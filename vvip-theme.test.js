@@ -526,12 +526,16 @@ test("vvip assets are served from relative paths only", () => {
   }
 });
 
-test("the vvip module only ships on the VIP Room page", () => {
+test("the vvip module ships on every entry document that can host the VIP view", () => {
+  // Inside a Discord Activity the VIP Room is a view of whichever document the Activity launched on,
+  // not a separate page load, so the module can no longer be limited to `player-b.html`: the very
+  // document that shows the Lobby has to be able to paint a dream-room theme without a navigation.
   for (const page of ["index.html", "lobby-b.html", "player-b.html"]) {
     const source = fs.readFileSync(path.join(ROOT, page), "utf8");
-    const loadsVvip = source.includes("./vvip/vvip-theme.js");
 
-    assert.equal(loadsVvip, page === "player-b.html", `${page} vvip script inclusion`);
+    assert.ok(source.includes("./vvip/vvip-theme.js"), `${page} must load the vvip module`);
+    assert.ok(source.includes('id="vip-skin-root"'), `${page} must declare the VIP skin surface`);
+    assert.ok(source.includes('id="vvip-rooms-view"'), `${page} must declare the room lobby the module opens in place`);
   }
 });
 

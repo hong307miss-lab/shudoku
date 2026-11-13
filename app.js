@@ -11,6 +11,13 @@ const ACTIVITY_SESSION_STORAGE_KEY = "discord-sudoku-activity-session-v1";
 // the cross-page layout failure lives in. Like `ACTIVITY_SESSION_STORAGE_KEY` it lives in
 // sessionStorage and is never read by the runtime decision.
 const ACTIVITY_PAGE_LOAD_STORAGE_KEY = "discord-sudoku-activity-page-loads-v1";
+// The three nav destinations. On the open web they are three real documents; inside a Discord
+// Activity they are three views of the one document that already holds a resolved SDK session. A
+// full-page jump is the single operation the real host cannot be trusted to survive, so the Activity
+// never performs one — see `switchPageView()`.
+const PAGE_VIEW_LOBBY = "lobby";
+const PAGE_VIEW_VIP = "vip";
+const PAGE_VIEW_VVIP = "vvip";
 const ROOM_LINK_PARAM = "roomId";
 const ROOM_CLIENT_ID_KEY = "discord-sudoku-room-client-id-v1";
 const ROOM_JOINED_AT_KEY = "discord-sudoku-room-joined-at-v1";
@@ -23,6 +30,9 @@ const DEFAULT_VIP_THEME = "retro";
 const ROOM_CONTEXT_TTL_MS = 45_000;
 const ROOM_PROTOCOL_VERSION = 3;
 let appBootstrapped = false;
+// Event wiring is a property of the document, not of the game: it is bound once the runtime is
+// resolved, even on the first Lobby where no mode has been picked and `bootstrap()` never runs.
+let appEventsBound = false;
 let sharedStateSyncPromise = Promise.resolve();
 let isApplyingRemoteState = false;
 let sharedRevision = 0;
@@ -319,6 +329,7 @@ async function initRuntimeEnvironment() {
     clearDiscordRuntimeError();
     revealDiscordActivitySurface();
     syncRuntimeSurface();
+    bindAppEvents();
     startApp();
     return;
   }
@@ -396,6 +407,12 @@ async function initRuntimeEnvironment() {
   // Same reason for the nav chips: the mode-picker Lobby has no `bootstrap()`, so this is the only
   // place that can keep the Activity's frame query on the anchors of the first page.
   applyDiscordHostParamsToNavLinks();
+  // And the same reason once more for the handlers themselves. Bound here rather than in
+  // `bootstrap()` so the nav can never navigate the whole page on a Lobby that has not picked a mode.
+  bindAppEvents();
+  // The runtime is resolved at this point, so this is the first moment the address bar can be
+  // trusted to name a view the served document does not.
+  normalizeActivityViewFromLocation();
   startApp();
 }
 
@@ -480,7 +497,7 @@ function getVvipStorage() {
 let vvipControllerInstance = null;
 
 function getVvipController() {
-  if (!isVipRoomPage) {
+  if (!isVipRoomView()) {
     return null;
   }
 
@@ -657,7 +674,23 @@ const state = {
     liveElapsedSeconds: null,
   },
 };
-const isVipRoomPage = document.body.dataset.pageLabel === "VIP Room";
+// The player identity this document was served with. A view swap inside an Activity rewrites
+// `dataset.pageLabel` in place, and the Lobby view is the one destination with no label of its own to
+// fall back on — a document served as the VIP Room is not a lobby document — so the served player
+// identity has to be remembered even though the view is free to move.
+const launchPlayerPage = document.body.dataset.playerPage || "A";
+
+/**
+ * Which view this document is showing right now.
+ *
+ * This used to be a load-time constant, which was correct while every view was its own document. It
+ * is a function now because an Activity swaps views inside a single document, so every VIP-gated
+ * entry point has to follow the *current* view rather than the one the file was served with.
+ */
+function isVipRoomView() {
+  return document.body?.dataset.pageLabel === "VIP Room";
+}
+
 let persistedStorageFallback = {};
 let gameModeStorageFallback = null;
 let vipThemeStorageFallback = null;
@@ -1103,6 +1136,16 @@ function guardVipEntry() {
     return false;
   }
 
+  // Inside a Discord frame a redirect is the one response that must never happen: it hands the host a
+  // brand-new document to bootstrap, and a handshake that does not land there drops the whole
+  // Activity back to the web layout — the failure this change exists to remove. The served document
+  // is taken as the intent instead and `view=vip` is written back by the view sync. This only ever
+  // *suppresses* a redirect; it grants no Discord identity, and `state.runtime.kind` still comes from
+  // `discordSdk.ready()` alone.
+  if (isLikelyDiscordFrame()) {
+    return false;
+  }
+
   const targetFile = readInitialStoredOperator() === "B" ? "lobby-b.html" : "index.html";
   const targetUrl = new URL(`./${targetFile}`, window.location.href);
   targetUrl.search = currentUrl.search;
@@ -1125,6 +1168,15 @@ function routeRoomEntryToLobby() {
 
   if (pageLabel === "Lobby" || pageLabel === "VIP Room") {
     return false;
+  }
+
+  // Inside an Activity the lobby is a view of this document, and a redirect here would hand the host
+  // a fresh document to bootstrap — the one response that can leave the Activity stuck in the web
+  // layout. The pending room intent is still recorded so the lobby can pick the room back up.
+  if (isActivityViewSwitching()) {
+    persistPendingRoomNavigation(window.location.href);
+    switchPageView(PAGE_VIEW_LOBBY);
+    return true;
   }
 
   const targetUrl = new URL(`./${getDefaultLobbyFile()}`, window.location.href);
@@ -1466,6 +1518,9 @@ function openVvipRoomsView() {
   vvipRoomsView.classList.remove("hidden");
   vvipRoomsView.setAttribute("aria-hidden", "false");
   document.body.classList.add("vvip-rooms-open");
+  // The overlay is part of the address inside the Activity so a reload comes back to it. On the web
+  // `?rooms=vvip` is already on the URL that loaded the page, so nothing is rewritten there.
+  syncLocationWithPageViewIfActivity();
   return true;
 }
 
@@ -1477,6 +1532,7 @@ function closeVvipRoomsView() {
   vvipRoomsView.classList.add("hidden");
   vvipRoomsView.setAttribute("aria-hidden", "true");
   document.body.classList.remove("vvip-rooms-open");
+  syncLocationWithPageViewIfActivity();
 }
 
 function isVvipRoomsViewOpen() {
@@ -1963,6 +2019,196 @@ function syncRuntimeSurface() {
 
   if (roomHubCreatePane) {
     roomHubCreatePane.hidden = state.roomHubView !== "create";
+  }
+}
+
+/**
+ * True once the SDK handshake has resolved inside this document.
+ *
+ * View swapping is only correct where the host context lives in a document that keeps running. On
+ * the open web the three destinations stay three real pages, exactly as before.
+ */
+function isActivityViewSwitching() {
+  return state.runtime.kind === "discord";
+}
+
+/**
+ * The body identity that belongs to one view.
+ *
+ * `data-page-label` is an input to both the layout (`body[data-page-label="Lobby"]` styles the drawer
+ * handle) and every VIP-only entry point, so a view swap has to move it. The Lobby view is the one
+ * destination that cannot simply restore what the document was served with: `player-b.html` is served
+ * as the VIP Room and still has to be able to show the Lobby. `data-player-page` never gates the
+ * layout, so borrowing the default lobby identity there costs nothing.
+ */
+function getPageIdentityForView(view) {
+  if (view === PAGE_VIEW_VIP) {
+    return {
+      label: "VIP Room",
+      playerPage: "vip",
+      title: "Discord Sudoku Prototype - VIP Room",
+    };
+  }
+
+  return {
+    label: "Lobby",
+    playerPage: launchPlayerPage === "vip" ? "A" : launchPlayerPage,
+    title: "Discord Sudoku Prototype - Lobby",
+  };
+}
+
+function syncPageLinkActiveState() {
+  const currentView = isVipRoomView() ? PAGE_VIEW_VIP : PAGE_VIEW_LOBBY;
+
+  pageLinkButtons.forEach((link) => {
+    // The VVIP entry is a mode layered on the VIP view, not a view of its own, so it is never the
+    // current one — the same reason it never carried `aria-current` while the views were documents.
+    const active = link.dataset.pageView === currentView;
+    link.classList.toggle("active", active);
+
+    if (active) {
+      link.setAttribute("aria-current", "page");
+    } else {
+      link.removeAttribute("aria-current");
+    }
+  });
+}
+
+/**
+ * Drops the VIP room's cosmetic surface.
+ *
+ * Leaving the room on the web throws the whole document away, so the destination comes back unthemed;
+ * a view swap has to reproduce that explicitly. The stored theme preference is deliberately left
+ * alone, so returning to the room restores exactly the theme the player picked.
+ */
+function clearVipRoomSurface() {
+  getVvipController()?.clearTheme();
+  delete document.body.dataset.vipTheme;
+  delete document.body.dataset.vvipTheme;
+
+  if (vipSkinRoot) {
+    vipSkinRoot.innerHTML = "";
+    vipSkinRoot.dataset.theme = "";
+  }
+
+  vipSkinLinkElement?.removeAttribute("href");
+}
+
+/**
+ * Records the current view in the address bar.
+ *
+ * `replaceState`, not `pushState`: an Activity has no browser chrome to walk a history stack with,
+ * and a reload has to land on the view that is actually on screen — which is what the URL now says.
+ * That includes the dream-room lobby, which is a layer on the VIP view: `view=vip&rooms=vvip` is
+ * exactly the address the web entry point uses, so a reload inside the Activity comes back to the
+ * same place instead of quietly dropping the overlay.
+ */
+function syncLocationWithPageView() {
+  const currentUrl = new URL(window.location.href);
+
+  if (isVipRoomView()) {
+    currentUrl.searchParams.set("view", "vip");
+  } else {
+    currentUrl.searchParams.delete("view");
+  }
+
+  if (isVipRoomView() && isVvipRoomsViewOpen()) {
+    currentUrl.searchParams.set("rooms", "vvip");
+  } else {
+    currentUrl.searchParams.delete("rooms");
+  }
+
+  window.history.replaceState({}, "", `${currentUrl.pathname}${currentUrl.search}${currentUrl.hash}`);
+}
+
+/**
+ * The address bar only has to be rewritten where the views are swapped inside one document.
+ *
+ * On the web each view is the page the player actually requested, so its URL is already correct and
+ * is left alone — a web deep link like `player-b.html?view=vip&rooms=vvip` must survive both a
+ * reload and being copied out of the address bar.
+ */
+function syncLocationWithPageViewIfActivity() {
+  if (isActivityViewSwitching()) {
+    syncLocationWithPageView();
+  }
+}
+
+/**
+ * Reconciles the served identity with the address bar, once, before the launch decision runs.
+ *
+ * A reload inside the Activity lands on the URL `syncLocationWithPageView()` last wrote, which can
+ * name a view the served document does not: `index.html?view=vip` is a real state. The correction
+ * only ever *adds* the VIP view. Demoting is deliberately not an option — a document served as the
+ * VIP Room stays the VIP Room, because a host that dropped `view=vip` from the URL has not thereby
+ * asked for the lobby, and answering that question with a redirect is the failure this change
+ * exists to remove. Only the identity is moved here; the launch decision below does the rendering.
+ */
+function normalizeActivityViewFromLocation() {
+  if (!isActivityViewSwitching() || isVipRoomView()) {
+    return;
+  }
+
+  if (new URL(window.location.href).searchParams.get("view") !== "vip") {
+    return;
+  }
+
+  const identity = getPageIdentityForView(PAGE_VIEW_VIP);
+  document.body.dataset.pageLabel = identity.label;
+  document.body.dataset.playerPage = identity.playerPage;
+  document.title = identity.title;
+  syncPageLinkActiveState();
+}
+
+/**
+ * Swaps the document's view without reloading it.
+ *
+ * Only ever reached from an Activity whose handshake already resolved, so `state.runtime.kind` is
+ * "discord" here and the re-assertion below can only write back the same value: a view swap can
+ * never downgrade a resolved Activity to the web layout. Nothing here reaches for storage either —
+ * the running round, its notes, the theme preference and the multiplayer socket are all left exactly
+ * as they were. No game content is re-rendered and none is needed: the three entry documents ship
+ * the same play surface, so what separates Lobby from the VIP Room is the identity below plus the
+ * room's cosmetic skin, not a different set of elements.
+ */
+function applyPageView(view) {
+  const wantsVip = view === PAGE_VIEW_VIP;
+
+  // Cleared while the label still says VIP Room: the VVIP controller refuses to run off that view.
+  if (!wantsVip) {
+    clearVipRoomSurface();
+  }
+
+  const identity = getPageIdentityForView(view);
+  document.body.dataset.pageLabel = identity.label;
+  document.body.dataset.playerPage = identity.playerPage;
+  document.title = identity.title;
+
+  syncPageLinkActiveState();
+  syncLocationWithPageView();
+  // The layout is gated on `body[data-runtime-kind]`. Rewriting it from the resolved runtime on every
+  // swap is what makes "a view change cannot leave a stale surface behind" hold by construction.
+  syncRuntimeSurface();
+
+  if (wantsVip) {
+    loadVipThemePreference();
+  }
+}
+
+/**
+ * The nav destinations, reached without a navigation.
+ *
+ * `vvip` is the dream-room lobby layered on the VIP view — the same thing
+ * `player-b.html?view=vip&rooms=vvip` means on the web. Opening it never touches the round in
+ * progress: the board stays mounted underneath and the multiplayer connection stays connected.
+ */
+function switchPageView(view) {
+  applyPageView(view === PAGE_VIEW_VVIP ? PAGE_VIEW_VIP : view);
+
+  if (view === PAGE_VIEW_VVIP) {
+    openVvipRoomsView();
+  } else {
+    closeVvipRoomsView();
   }
 }
 
@@ -3317,7 +3563,7 @@ function getVipThemeDefinition(theme) {
 }
 
 function ensureVipSkinLinkElement() {
-  if (!isVipRoomPage) {
+  if (!isVipRoomView()) {
     return null;
   }
 
@@ -3332,7 +3578,7 @@ function ensureVipSkinLinkElement() {
 }
 
 async function loadVipThemePackage(theme) {
-  if (!isVipRoomPage) {
+  if (!isVipRoomView()) {
     return;
   }
 
@@ -3389,7 +3635,7 @@ async function loadVipThemePackage(theme) {
 }
 
 function applyVipTheme(theme) {
-  if (!isVipRoomPage) {
+  if (!isVipRoomView()) {
     return;
   }
 
@@ -3424,7 +3670,7 @@ function applyVipTheme(theme) {
 }
 
 function loadVipThemePreference() {
-  if (!isVipRoomPage) {
+  if (!isVipRoomView()) {
     return;
   }
 
@@ -6877,6 +7123,17 @@ function handlePageLinkClick(event) {
     return;
   }
 
+  // Inside a resolved Activity not one of the three destinations is a document any more. A full-page
+  // jump is the operation the real host has not been observed to survive: the new document has to win
+  // its own SDK handshake, and when it does not, `body[data-runtime-kind]` is never written and the
+  // three-column layout is dead. The chips carry their destination in `data-page-view`, so the view
+  // is swapped in place here and nothing is reloaded.
+  if (isActivityViewSwitching() && link.dataset.pageView) {
+    event.preventDefault();
+    switchPageView(link.dataset.pageView);
+    return;
+  }
+
   // The VVIP Rooms entry is a real navigation target from the lobby pages, but on the VIP Room page
   // it opens the in-place room lobby so the board, timer, notes and socket connection are preserved.
   if (link.id === "open-vvip-rooms-button" && vvipRoomsView) {
@@ -6888,36 +7145,22 @@ function handlePageLinkClick(event) {
   persistPendingRoomNavigation(link.href);
 }
 
-function bootstrap() {
-  updateSyncStatus(isRankedSoloMode() ? "Ranked" : isSinglePlayerMode() ? "Solo" : "Choose Room");
-  loadState();
-  updateRoomAssignment();
-  loadVipThemePreference();
-  ensureSession("easy");
-  ensureSession("medium");
-  ensureSession("hard");
-  syncPageLinksWithRoom();
-
-  if (operatorGroup) {
-    operatorGroup.classList.add("hidden");
+/**
+ * Wires every event handler the document needs — once, and as soon as the runtime is resolved.
+ *
+ * These bindings used to live in `bootstrap()`, which only runs once a game mode is known. The first
+ * Lobby of an Activity opens the mode picker and never reaches it, so the nav chips had no click
+ * handler *at all* there and a jump to the VIP Room was a genuine page load — the very navigation
+ * that can leave the Activity in the web layout. Binding as soon as the runtime settles closes that
+ * hole structurally: no document the host keeps running can navigate the whole page from the nav,
+ * whether or not a mode has been chosen yet.
+ */
+function bindAppEvents() {
+  if (appEventsBound) {
+    return;
   }
 
-  updateGameStateAfterBoardChange();
-  renderControls();
-  renderRoomHub();
-  renderKeypad();
-  renderBoard();
-  if (isRankedSoloMode()) {
-    void refreshRankedLeaderboard({ force: true });
-  }
-  timerIntervalId = window.setInterval(syncTimerDisplay, 1000);
-
-  // Deep link straight from the lobby nav (`?rooms=vvip`). The board stays mounted underneath, so
-  // opening the room lobby never resets the running game or drops the multiplayer connection.
-  if (isVvipRoomsDeepLink()) {
-    openVvipRoomsView();
-  }
-
+  appEventsBound = true;
   boardElement.addEventListener("click", handleBoardClick);
   controlDrawerToggle?.addEventListener("click", toggleControlsDrawer);
   controlDrawerBackdrop?.addEventListener("click", handleControlsPanelClick);
@@ -6990,6 +7233,37 @@ function bootstrap() {
   newPuzzleButton.addEventListener("click", handleNewPuzzleClick);
   startGameButton.addEventListener("click", handleStartGameClick);
   setControlsDrawerOpen(false);
+}
+
+function bootstrap() {
+  updateSyncStatus(isRankedSoloMode() ? "Ranked" : isSinglePlayerMode() ? "Solo" : "Choose Room");
+  loadState();
+  updateRoomAssignment();
+  loadVipThemePreference();
+  ensureSession("easy");
+  ensureSession("medium");
+  ensureSession("hard");
+  syncPageLinksWithRoom();
+
+  if (operatorGroup) {
+    operatorGroup.classList.add("hidden");
+  }
+
+  updateGameStateAfterBoardChange();
+  renderControls();
+  renderRoomHub();
+  renderKeypad();
+  renderBoard();
+  if (isRankedSoloMode()) {
+    void refreshRankedLeaderboard({ force: true });
+  }
+  timerIntervalId = window.setInterval(syncTimerDisplay, 1000);
+
+  // Deep link straight from the lobby nav (`?rooms=vvip`). The board stays mounted underneath, so
+  // opening the room lobby never resets the running game or drops the multiplayer connection.
+  if (isVvipRoomsDeepLink()) {
+    openVvipRoomsView();
+  }
 }
 
 const RUNTIME_DEBUG_STORAGE_KEY = "discord-sudoku-runtime-debug-v1";

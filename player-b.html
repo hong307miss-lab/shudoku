@@ -23,10 +23,11 @@
               VIP Room for alternate layouts, special presentation, or future event-specific effects.
         </p>
         <nav class="page-switcher" aria-label="Player pages">
-              <a class="chip-button page-link-button" href="./index.html">Lobby</a>
-              <a class="chip-button page-link-button active" href="./player-b.html?view=vip" aria-current="page">VIP Room</a>
+              <a class="chip-button page-link-button" data-page-view="lobby" href="./index.html">Lobby</a>
+              <a class="chip-button page-link-button active" data-page-view="vip" href="./player-b.html?view=vip" aria-current="page">VIP Room</a>
               <a
                 class="chip-button page-link-button"
+                data-page-view="vvip"
                 id="open-vvip-rooms-button"
                 href="./player-b.html?view=vip&amp;rooms=vvip"
                 aria-haspopup="dialog"

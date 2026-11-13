@@ -13,6 +13,11 @@
     </style>
   </head>
   <body data-page-label="Lobby" data-player-page="B">
+    <!-- The VIP skin surface is declared on every entry document. Inside a Discord Activity the VIP
+         Room is reached by swapping this document's view, not by loading player-b.html, so the
+         container the VVIP controller paints into has to exist here as well. -->
+    <div id="vip-skin-root" aria-hidden="true"></div>
+
     <main class="app-shell">
       <header class="topbar">
         <p class="eyebrow">Discord Multiplayer Sudoku</p>
@@ -21,9 +26,9 @@
           Lobby for live shared Sudoku progress. Player-specific effects can be layered on top later.
         </p>
         <nav class="page-switcher" aria-label="Player pages">
-          <a class="chip-button page-link-button active" href="./lobby-b.html" aria-current="page">Lobby</a>
-          <a class="chip-button page-link-button" href="./player-b.html?view=vip">VIP Room</a>
-          <a class="chip-button page-link-button" href="./player-b.html?view=vip&amp;rooms=vvip">VVIP Rooms · 梦幻房间</a>
+          <a class="chip-button page-link-button active" data-page-view="lobby" href="./lobby-b.html" aria-current="page">Lobby</a>
+          <a class="chip-button page-link-button" data-page-view="vip" href="./player-b.html?view=vip">VIP Room</a>
+          <a class="chip-button page-link-button" data-page-view="vvip" href="./player-b.html?view=vip&amp;rooms=vvip">VVIP Rooms · 梦幻房间</a>
         </nav>
       </header>
 
@@ -339,6 +344,35 @@
       </div>
     </div>
 
+    <section
+      class="vvip-rooms-view hidden"
+      id="vvip-rooms-view"
+      aria-hidden="true"
+      aria-labelledby="vvip-rooms-title"
+    >
+      <div class="vvip-rooms-shell" role="dialog" aria-modal="true" aria-labelledby="vvip-rooms-title">
+        <header class="vvip-rooms-header">
+          <div class="vvip-rooms-heading">
+            <p class="modal-eyebrow">Dream Rooms</p>
+            <h2 id="vvip-rooms-title">VVIP Rooms · 梦幻房间</h2>
+            <p class="vvip-rooms-copy">
+              Themes only change how your own board looks. Your puzzle, timer, score and room connection stay exactly
+              the same, and the board keeps its size.
+            </p>
+          </div>
+          <button type="button" class="chip-button secondary-chip-button" id="close-vvip-rooms-button">
+            Back to board / 返回棋盘
+          </button>
+        </header>
+
+        <div class="vvip-room-grid" id="vvip-room-grid"></div>
+
+        <section class="vvip-rooms-extras" aria-label="Theme extras">
+          <div class="button-row" id="theme-controls"></div>
+        </section>
+      </div>
+    </section>
+
     <script src="./vendor/discord-runtime-loader.js?v=20261112-ranked-readability"></script>
     <script src="./config.js?v=20261008-local-preview"></script>
     <script src="./vendor/socket.io.min.js?v=20260830-remote-room-server"></script>
@@ -346,6 +380,7 @@
     <script src="./puzzle-bank/medium.js?v=20261006-puzzle-bank"></script>
     <script src="./puzzle-bank/hard.js?v=20261006-puzzle-bank"></script>
     <script src="./game-content.js?v=20261006-puzzle-bank"></script>
+    <script src="./vvip/vvip-theme.js?v=20261112-ranked-readability"></script>
     <script src="./app.js?v=20261113-activity-lobby"></script>
   </body>
 </html>
