@@ -2817,10 +2817,10 @@ body.vvip-rooms-open {
   --universe-gold: #e5d3ae;
   --universe-ink: #eef2ff;
   --universe-muted: rgba(238, 242, 255, 0.72);
-  /* The official home artwork is delivered by the user. Until then this resolves to
-     `none` and the deep-space gradient below stands in. To enable the art, point the
-     variable at the file, e.g. `--universe-home-image: url("./assets/universe/home.jpg")`. */
-  --universe-home-image: none;
+  /* The official home artwork. It is painted by the dedicated, non-interactive
+     `.universe-home-backdrop` layer; if the file ever fails to load the variable
+     resolves to a transparent layer and the deep-space gradient below stands in. */
+  --universe-home-image: url("./assets/universe/universe-home.webp");
 
   position: fixed;
   inset: 0;
@@ -2848,8 +2848,8 @@ body.vvip-rooms-open {
   display: none;
 }
 
-/* A dedicated, non-interactive image layer so the future artwork can be dropped in
-   without touching the layout; a scrim keeps copy readable on top of it. */
+/* A dedicated, non-interactive image layer painting the home artwork, sized to the
+   lobby surface and cropped with `cover`; a scrim keeps copy readable on top of it. */
 .universe-home-backdrop {
   position: fixed;
   inset: 0;

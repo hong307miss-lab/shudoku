@@ -8,6 +8,7 @@ const readFile = (relative) => fs.readFileSync(path.join(ROOT, relative), "utf8"
 
 const appSource = readFile("app.js");
 const registrySource = readFile("variant-registry.js");
+const stylesSource = readFile("styles.css");
 const indexPage = readFile("index.html");
 const lobbyPage = readFile("lobby-b.html");
 const playerPage = readFile("player-b.html");
@@ -248,4 +249,46 @@ test("all three entry documents carry the lobby and its registry", () => {
       assert.match(page, new RegExp(`id="${id}"`), `entry document #${pageIndex} is missing #${id}`);
     });
   });
+});
+
+/* ----------------------------------------------------------------- *
+ * The home artwork is a real asset wired through one CSS variable
+ * ----------------------------------------------------------------- */
+
+test("the home artwork is a shipped WebP, referenced instead of `none`", () => {
+  const assetPath = path.join(ROOT, "assets", "universe", "universe-home.webp");
+
+  assert.ok(fs.existsSync(assetPath), "assets/universe/universe-home.webp is missing");
+
+  const header = fs.readFileSync(assetPath).subarray(0, 12);
+  assert.equal(header.subarray(0, 4).toString("ascii"), "RIFF", "the home artwork must be a RIFF/WebP");
+  assert.equal(header.subarray(8, 12).toString("ascii"), "WEBP", "the home artwork must be a RIFF/WebP");
+
+  assert.match(
+    stylesSource,
+    /--universe-home-image:\s*url\("\.\/assets\/universe\/universe-home\.webp"\);/,
+    "the lobby must point the art variable at the shipped WebP",
+  );
+  assert.doesNotMatch(stylesSource, /--universe-home-image:\s*none;/);
+});
+
+test("the artwork layer stays non-interactive, cropped and scrimmed", () => {
+  const backdrop = stylesSource.slice(
+    stylesSource.indexOf(".universe-home-backdrop {"),
+    stylesSource.indexOf(".universe-home-backdrop::after"),
+  );
+
+  assert.match(backdrop, /background-image:\s*var\(--universe-home-image\);/);
+  // Cover + centre is the "reasonable crop" contract for an arbitrary viewport.
+  assert.match(backdrop, /background-size:\s*cover;/);
+  assert.match(backdrop, /background-position:\s*center;/);
+  // The art must never swallow a click, tap or key press.
+  assert.match(backdrop, /pointer-events:\s*none;/);
+
+  // The scrim and the deep-space gradient both survive as the readable/loading fallbacks.
+  assert.match(stylesSource, /\.universe-home-backdrop::after\s*\{[\s\S]*?linear-gradient/);
+  assert.match(
+    stylesSource,
+    /#universe-home\s*\{[\s\S]*?linear-gradient\(160deg, var\(--universe-deep-space\), var\(--universe-twilight\)\)/,
+  );
 });
