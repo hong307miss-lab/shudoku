@@ -41,8 +41,8 @@ body[data-vip-theme="vvip-moonlight"] {
   --text: #08202f;
   --muted: #2c4c65;
   --given: #5c7d95;
-  --player-a: #10497a;
-  --player-b: #0b6270;
+  --player-a: #0a2a52;
+  --player-b: #03302c;
   --accent: #3f8fc4;
   --selected: rgba(210, 236, 255, 0.92);
   --related: rgba(226, 242, 253, 0.8);
@@ -53,7 +53,7 @@ body[data-vip-theme="vvip-moonlight"] {
   --button-bg: rgba(224, 242, 254, 0.26);
   --button-border: #5b8db2;
   --board-bg: transparent;
-  --cell-bg: rgba(240, 250, 255, 0.94);
+  --cell-bg: rgba(226, 244, 255, 0.08);
   --feedback-surface: rgba(184, 220, 244, 0.26);
   --page-overlay:
     radial-gradient(circle at 50% 12%, rgba(214, 236, 255, 0.18), transparent 28%),
@@ -67,48 +67,51 @@ body[data-vip-theme="vvip-moonlight"] {
     radial-gradient(circle at top center, rgba(214, 238, 255, 0.16), transparent 52%);
   --panel-inset: inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 0 0 1px rgba(180, 214, 240, 0.14);
   --status-surface: linear-gradient(180deg, rgba(226, 242, 252, 0.26), rgba(176, 212, 238, 0.15));
-  /* Silver-blue board frame. */
+  /* Silver-blue crystal frame: a breath of frost on the pad around the grid, never a plate. */
   --board-frame:
-    linear-gradient(145deg, #dcebf7, #7ba3c4),
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.14) 3px, rgba(60, 110, 150, 0.08) 3px, rgba(60, 110, 150, 0.08) 10px);
-  --board-frame-shadow: inset 0 1px 0 rgba(244, 252, 255, 0.4), 0 12px 26px rgba(4, 18, 32, 0.26);
-  --board-inner-shadow: inset 0 0 0 2px rgba(240, 250, 255, 0.24);
+    linear-gradient(145deg, rgba(220, 235, 247, 0.12), rgba(123, 163, 196, 0.06)),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.09) 3px, rgba(60, 110, 150, 0.04) 3px, rgba(60, 110, 150, 0.04) 10px);
+  --board-frame-shadow: inset 0 1px 0 rgba(244, 252, 255, 0.32), 0 12px 26px rgba(4, 18, 32, 0.22);
+  --board-inner-shadow: inset 0 0 0 2px rgba(240, 250, 255, 0.2);
   --cell-surface:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(232, 245, 253, 0.9)),
-    radial-gradient(circle at bottom right, rgba(198, 226, 246, 0.3), transparent 46%);
-  --cell-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.76);
-  /* Nebula-glass board. Two ice-blue panes alternate like glazing, ringed by a cool moonlight
-   * halo. Every value is a tint over the room rather than an opaque plate, and the fixed, player
-   * and candidate inks are three separate shades so a mark can never disappear into the tile. */
+    linear-gradient(180deg, rgba(240, 250, 255, 0.28), rgba(206, 232, 250, 0.2));
+  --cell-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.46), 0 1px 2px rgba(6, 18, 32, 0.1);
+  /* Crystal Dream board. The panes are true ice-blue glass — the greenhouse reads straight through
+   * them — and the alternate row only shifts the tint instead of adding a second plate. Fixed,
+   * player and candidate stay three separate inks so a mark never vanishes into the glass. */
   --board-surface:
-    linear-gradient(180deg, rgba(245, 250, 255, 0.92), rgba(233, 244, 253, 0.92)),
-    radial-gradient(circle at 28% 18%, rgba(255, 255, 255, 0.6), transparent 62%);
+    linear-gradient(180deg, rgba(240, 250, 255, 0.28), rgba(206, 232, 250, 0.2));
   --board-surface-alt:
-    linear-gradient(180deg, rgba(232, 243, 252, 0.92), rgba(221, 236, 250, 0.92)),
-    radial-gradient(circle at 72% 82%, rgba(255, 255, 255, 0.5), transparent 62%);
-  --board-grid: rgba(150, 186, 212, 0.9);
-  --board-subgrid: #6d9cbe;
-  --board-glow: 0 0 34px rgba(176, 220, 255, 0.5);
-  --cell-text-fixed: #16324a;
-  --cell-text-user: #1f4f78;
-  --cell-text-note: #4a6275;
-  --cell-selected: rgba(206, 234, 255, 0.92);
-  --cell-related: rgba(224, 241, 253, 0.72);
+    linear-gradient(180deg, rgba(224, 243, 255, 0.38), rgba(190, 224, 248, 0.32));
+  --board-grid: rgba(182, 214, 236, 0.5);
+  --board-subgrid: rgba(104, 152, 190, 0.8);
+  --board-glow: 0 0 34px rgba(176, 220, 255, 0.4);
+  --cell-text-fixed: #081a26;
+  --cell-text-user: #0a2536;
+  --cell-text-note: #172c3d;
+  --cell-selected: rgba(206, 234, 255, 0.82);
+  --cell-related: rgba(224, 241, 253, 0.55);
   --cell-correct-accent: rgba(255, 210, 92, 0.28);
   --cell-error-accent: rgba(196, 74, 74, 0.5);
   --button-surface: linear-gradient(180deg, rgba(250, 254, 255, 0.4), rgba(200, 228, 246, 0.22));
   --button-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.46), 0 4px 10px rgba(6, 28, 46, 0.14);
-  --modal-surface: linear-gradient(180deg, rgba(241, 250, 255, 0.9), rgba(198, 226, 246, 0.86));
+  --modal-surface: linear-gradient(180deg, rgba(244, 251, 255, 0.84), rgba(206, 230, 248, 0.76));
   --modal-border: rgba(170, 212, 240, 0.4);
   /* Surface ink: the name field and the ranked cards stay light here, and this room's own `--text`
    * is already dark, so the values simply mirror the room. Declared anyway, so every dream room
    * states the full variable set and a later room can never inherit a stray light ink. */
   --field-text: #08202f;
-  --field-placeholder: #2c4c65;
+  --field-placeholder: #26435a;
   --field-focus-ring: #3f8fc4;
   --card-text: #08202f;
-  --card-muted: #2c4c65;
+  --card-muted: #22405a;
   --heading-glow: 0 0 22px rgba(198, 230, 255, 0.5);
+  /* Crystal Dream tokens: the engraved digit rim and its micro shadow, plus the translucent card
+   * and field glass that replaces the old opaque white slabs. */
+  --crystal-number-stroke: rgba(248, 252, 255, 0.55);
+  --crystal-number-shadow: 0 1px 1px rgba(6, 18, 32, 0.24), 0 0 4px rgba(240, 250, 255, 0.42);
+  --crystal-card-surface: linear-gradient(180deg, rgba(252, 254, 255, 0.54), rgba(224, 240, 252, 0.44));
+  --crystal-field-surface: rgba(255, 255, 255, 0.64);
   --panel-backdrop: blur(16px) saturate(126%);
   --button-backdrop: blur(9px) saturate(120%);
   --board-backdrop: blur(12px);
@@ -132,8 +135,8 @@ body[data-vip-theme="vvip-observatory"] {
   --text: #f3f0ff;
   --muted: #c4bcec;
   --given: #6a6398;
-  --player-a: #4b3fa8;
-  --player-b: #0f8a86;
+  --player-a: #180f42;
+  --player-b: #032a27;
   --accent: #d3b063;
   --selected: #eadfb6;
   --related: #e6e1f8;
@@ -144,7 +147,7 @@ body[data-vip-theme="vvip-observatory"] {
   --button-bg: rgba(66, 50, 118, 0.32);
   --button-border: #d3b063;
   --board-bg: transparent;
-  --cell-bg: rgba(247, 245, 255, 0.94);
+  --cell-bg: rgba(216, 202, 255, 0.13);
   --feedback-surface: rgba(48, 34, 88, 0.38);
   --page-overlay:
     radial-gradient(circle at 50% 10%, rgba(206, 184, 255, 0.2), transparent 30%),
@@ -158,49 +161,52 @@ body[data-vip-theme="vvip-observatory"] {
     radial-gradient(circle at 22% 8%, rgba(211, 176, 99, 0.1), transparent 44%);
   --panel-inset: inset 0 1px 0 rgba(206, 190, 255, 0.16), inset 0 0 0 1px rgba(140, 120, 210, 0.14);
   --status-surface: linear-gradient(180deg, rgba(66, 48, 120, 0.34), rgba(34, 20, 70, 0.22));
-  /* Gold-purple board frame. */
+  /* Gold-purple crystal frame: a champagne breath around the grid, not a slab. */
   --board-frame:
-    linear-gradient(145deg, #efd79a, #5b48a4),
-    repeating-linear-gradient(90deg, rgba(255, 246, 214, 0.12), rgba(255, 246, 214, 0.12) 3px, rgba(80, 62, 150, 0.1) 3px, rgba(80, 62, 150, 0.1) 10px);
-  --board-frame-shadow: inset 0 1px 0 rgba(255, 248, 220, 0.36), 0 14px 30px rgba(3, 1, 16, 0.44);
-  --board-inner-shadow: inset 0 0 0 2px rgba(211, 176, 99, 0.24);
+    linear-gradient(145deg, rgba(239, 215, 154, 0.12), rgba(91, 72, 164, 0.07)),
+    repeating-linear-gradient(90deg, rgba(255, 246, 214, 0.09), rgba(255, 246, 214, 0.09) 3px, rgba(80, 62, 150, 0.04) 3px, rgba(80, 62, 150, 0.04) 10px);
+  --board-frame-shadow: inset 0 1px 0 rgba(255, 248, 220, 0.3), 0 14px 30px rgba(3, 1, 16, 0.4);
+  --board-inner-shadow: inset 0 0 0 2px rgba(211, 176, 99, 0.22);
   --cell-surface:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(240, 238, 255, 0.92)),
-    radial-gradient(circle at bottom right, rgba(206, 192, 255, 0.32), transparent 48%);
-  --cell-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
-  /* Nebula-glass board, champagne ring around pale violet panes. This room's chrome is dark, so
-   * the board deliberately is not: the tiles stay near white and every digit is inked deep, which
-   * is the fix for the earlier round where the fixed digits were too pale to read. */
+    linear-gradient(180deg, rgba(238, 234, 255, 0.34), rgba(214, 206, 250, 0.28));
+  --cell-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 1px 2px rgba(3, 1, 16, 0.22);
+  /* Crystal Dream board. The chrome is dark and the starfield is the subject, so the violet panes
+   * stay true glass — the tiles are a tint, not a plate — and every digit is inked deep with a
+   * champagne rim, which is the durable fix for the earlier too-pale fixed digits. */
   --board-surface:
-    linear-gradient(180deg, rgba(248, 246, 255, 0.93), rgba(240, 236, 252, 0.93)),
-    radial-gradient(circle at 30% 18%, rgba(255, 255, 255, 0.6), transparent 62%);
+    linear-gradient(180deg, rgba(238, 234, 255, 0.34), rgba(214, 206, 250, 0.28));
   --board-surface-alt:
-    linear-gradient(180deg, rgba(236, 231, 250, 0.93), rgba(227, 221, 246, 0.93)),
-    radial-gradient(circle at 70% 82%, rgba(255, 255, 255, 0.5), transparent 62%);
-  --board-grid: rgba(146, 134, 192, 0.85);
-  --board-subgrid: #6b5fa8;
-  --board-glow: 0 0 30px rgba(211, 176, 99, 0.4), 0 0 46px rgba(150, 120, 220, 0.28);
-  --cell-text-fixed: #2b2160;
-  --cell-text-user: #5b3fb0;
-  --cell-text-note: #574d86;
-  --cell-selected: rgba(234, 219, 178, 0.9);
-  --cell-related: rgba(232, 228, 248, 0.72);
+    linear-gradient(180deg, rgba(226, 220, 252, 0.44), rgba(202, 194, 242, 0.38));
+  --board-grid: rgba(198, 188, 240, 0.46);
+  --board-subgrid: rgba(150, 134, 214, 0.78);
+  --board-glow: 0 0 30px rgba(211, 176, 99, 0.34), 0 0 46px rgba(150, 120, 220, 0.24);
+  --cell-text-fixed: #120a2e;
+  --cell-text-user: #1a1046;
+  --cell-text-note: #1a1233;
+  --cell-selected: rgba(234, 219, 178, 0.82);
+  --cell-related: rgba(230, 225, 248, 0.5);
   --cell-correct-accent: rgba(211, 176, 99, 0.5);
   --cell-error-accent: rgba(214, 96, 120, 0.55);
   --button-surface: linear-gradient(180deg, rgba(112, 88, 176, 0.26), rgba(52, 34, 98, 0.18));
   --button-shadow: inset 0 1px 0 rgba(214, 196, 255, 0.2), 0 4px 12px rgba(3, 1, 18, 0.28);
-  --modal-surface: linear-gradient(180deg, rgba(46, 32, 84, 0.94), rgba(26, 16, 54, 0.92));
+  --modal-surface: linear-gradient(180deg, rgba(48, 34, 88, 0.88), rgba(28, 18, 58, 0.84));
   --modal-border: rgba(158, 140, 226, 0.36);
   /* The modal itself is dark, but the name field inside it and the ranked cards are light
    * surfaces. Their ink is chosen from those surfaces rather than from the room, so the room can
    * keep its light `--text` on the starfield without the typed name disappearing into a white
    * field or the rank vanishing on a white card. */
   --field-text: #241a4a;
-  --field-placeholder: #625791;
+  --field-placeholder: #4c4276;
   --field-focus-ring: #d3b063;
   --card-text: #241a4a;
-  --card-muted: #544a80;
+  --card-muted: #463a70;
   --heading-glow: 0 0 26px rgba(190, 168, 255, 0.5);
+  /* Crystal Dream tokens: the engraved digit rim and its micro shadow, plus the translucent card
+   * and field glass. The card ink above stays dark so it still reads on the lighter glass. */
+  --crystal-number-stroke: rgba(244, 240, 255, 0.5);
+  --crystal-number-shadow: 0 1px 1px rgba(6, 2, 22, 0.3), 0 0 4px rgba(226, 216, 255, 0.4);
+  --crystal-card-surface: linear-gradient(180deg, rgba(248, 245, 255, 0.52), rgba(222, 214, 248, 0.42));
+  --crystal-field-surface: rgba(248, 246, 255, 0.64);
   --panel-backdrop: blur(16px) saturate(130%);
   --button-backdrop: blur(9px) saturate(125%);
   --board-backdrop: blur(12px);
@@ -223,8 +229,8 @@ body[data-vip-theme="vvip-sakura"] {
   --text: #26151f;
   --muted: #6b4a5a;
   --given: #9a7186;
-  --player-a: #9c4a6f;
-  --player-b: #0b7a70;
+  --player-a: #4a1b33;
+  --player-b: #063430;
   --accent: #c9a24a;
   --selected: rgba(255, 219, 232, 0.94);
   --related: rgba(255, 236, 242, 0.82);
@@ -235,7 +241,7 @@ body[data-vip-theme="vvip-sakura"] {
   --button-bg: rgba(255, 250, 246, 0.28);
   --button-border: #b98aa0;
   --board-bg: transparent;
-  --cell-bg: rgba(255, 253, 250, 0.94);
+  --cell-bg: rgba(255, 240, 246, 0.11);
   --feedback-surface: rgba(255, 244, 238, 0.28);
   --page-overlay:
     radial-gradient(circle at 50% 12%, rgba(255, 226, 236, 0.2), transparent 30%),
@@ -249,46 +255,49 @@ body[data-vip-theme="vvip-sakura"] {
     radial-gradient(circle at top center, rgba(255, 236, 214, 0.18), transparent 52%);
   --panel-inset: inset 0 1px 0 rgba(255, 255, 255, 0.4), inset 0 0 0 1px rgba(228, 194, 208, 0.14);
   --status-surface: linear-gradient(180deg, rgba(255, 251, 247, 0.28), rgba(253, 232, 236, 0.16));
-  /* Washi-paper / soft gold board frame. */
+  /* Washi / soft-gold crystal frame: a warm breath around the grid, never a slab. */
   --board-frame:
-    linear-gradient(145deg, #fbe3ea, #c9a24a),
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.16) 3px, rgba(180, 130, 150, 0.08) 3px, rgba(180, 130, 150, 0.08) 10px);
-  --board-frame-shadow: inset 0 1px 0 rgba(255, 246, 238, 0.5), 0 12px 26px rgba(40, 14, 28, 0.22);
-  --board-inner-shadow: inset 0 0 0 2px rgba(255, 246, 240, 0.28);
+    linear-gradient(145deg, rgba(251, 227, 234, 0.12), rgba(201, 162, 74, 0.06)),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.09) 3px, rgba(180, 130, 150, 0.04) 3px, rgba(180, 130, 150, 0.04) 10px);
+  --board-frame-shadow: inset 0 1px 0 rgba(255, 246, 238, 0.4), 0 12px 26px rgba(40, 14, 28, 0.2);
+  --board-inner-shadow: inset 0 0 0 2px rgba(255, 246, 240, 0.24);
   --cell-surface:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(255, 244, 246, 0.92)),
-    radial-gradient(circle at bottom right, rgba(255, 222, 228, 0.34), transparent 48%);
-  --cell-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.78);
-  /* Nebula-glass board, warm cream panes under a whisper of sakura and gold. The pink stays a
-   * tint so the grid reads as calm paper rather than candy, and the notes keep a neutral grey rose
-   * instead of a second pink so they do not blur into the tile wash. */
+    linear-gradient(180deg, rgba(255, 250, 250, 0.32), rgba(255, 238, 242, 0.26));
+  --cell-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.46), 0 1px 2px rgba(38, 12, 26, 0.1);
+  /* Crystal Dream board. Warm quartz panes that let the moon garden show through; the pink stays a
+   * tint so the grid reads as calm glass rather than candy, and the notes keep a deep plum so they
+   * do not blur into the wash. */
   --board-surface:
-    linear-gradient(180deg, rgba(255, 251, 249, 0.94), rgba(253, 245, 246, 0.94)),
-    radial-gradient(circle at 28% 18%, rgba(255, 255, 255, 0.62), transparent 62%);
+    linear-gradient(180deg, rgba(255, 250, 250, 0.32), rgba(255, 238, 242, 0.26));
   --board-surface-alt:
-    linear-gradient(180deg, rgba(252, 241, 244, 0.94), rgba(250, 235, 239, 0.94)),
-    radial-gradient(circle at 72% 82%, rgba(255, 255, 255, 0.52), transparent 62%);
-  --board-grid: rgba(198, 170, 184, 0.85);
-  --board-subgrid: #a8809b;
-  --board-glow: 0 0 28px rgba(255, 214, 200, 0.45), 0 0 40px rgba(201, 162, 74, 0.22);
-  --cell-text-fixed: #452a37;
-  --cell-text-user: #8c4a6b;
-  --cell-text-note: #736069;
-  --cell-selected: rgba(255, 224, 234, 0.92);
-  --cell-related: rgba(255, 240, 240, 0.72);
+    linear-gradient(180deg, rgba(255, 242, 245, 0.42), rgba(252, 228, 234, 0.36));
+  --board-grid: rgba(228, 198, 210, 0.5);
+  --board-subgrid: rgba(168, 128, 155, 0.78);
+  --board-glow: 0 0 28px rgba(255, 214, 200, 0.38), 0 0 40px rgba(201, 162, 74, 0.2);
+  --cell-text-fixed: #241019;
+  --cell-text-user: #3f1b2e;
+  --cell-text-note: #33202a;
+  --cell-selected: rgba(255, 224, 234, 0.82);
+  --cell-related: rgba(255, 236, 242, 0.5);
   --cell-correct-accent: rgba(201, 162, 74, 0.45);
   --cell-error-accent: rgba(196, 74, 92, 0.5);
   --button-surface: linear-gradient(180deg, rgba(255, 253, 251, 0.42), rgba(253, 234, 234, 0.26));
   --button-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 4px 10px rgba(70, 24, 44, 0.12);
-  --modal-surface: linear-gradient(180deg, rgba(255, 252, 249, 0.93), rgba(255, 240, 240, 0.9));
+  --modal-surface: linear-gradient(180deg, rgba(255, 252, 249, 0.86), rgba(255, 240, 240, 0.8));
   --modal-border: rgba(214, 172, 190, 0.4);
   /* Surface ink, mirroring this room's own dark `--text` on the light field and card surfaces. */
   --field-text: #26151f;
-  --field-placeholder: #6b4a5a;
+  --field-placeholder: #5a3e4c;
   --field-focus-ring: #c9a24a;
   --card-text: #26151f;
-  --card-muted: #6b4a5a;
+  --card-muted: #4c3644;
   --heading-glow: 0 0 22px rgba(255, 214, 200, 0.42);
+  /* Crystal Dream tokens: the engraved digit rim and its micro shadow, plus the translucent card
+   * and field glass that replaces the old opaque white slabs. */
+  --crystal-number-stroke: rgba(255, 251, 252, 0.55);
+  --crystal-number-shadow: 0 1px 1px rgba(38, 12, 26, 0.24), 0 0 4px rgba(255, 245, 248, 0.42);
+  --crystal-card-surface: linear-gradient(180deg, rgba(255, 253, 251, 0.54), rgba(253, 234, 238, 0.44));
+  --crystal-field-surface: rgba(255, 253, 251, 0.64);
   --panel-backdrop: blur(15px) saturate(120%);
   --button-backdrop: blur(9px) saturate(118%);
   --board-backdrop: blur(12px);
@@ -301,21 +310,72 @@ body[data-vip-theme="vvip-sakura"] {
  * Shared surface treatment — one implementation for all three rooms, web and Discord alike.
  *
  * The rooms differ only through the custom properties above; the structure below is identical
- * everywhere, so nothing is duplicated per host or per theme. A room background is the subject:
- *   A. info containers keep a whisper of glass instead of a card,
- *   B. the board loses its outer plate but keeps the themed frame and its own opaque tiles,
- *   C. the digit rail drops its plate and its keys become thin translucent chips.
+ * everywhere, so nothing is duplicated per host or per theme. In Crystal Dream every module is a
+ * pane of glass and the room artwork stays the subject:
+ *   A. info containers and the ranked cards drop their opaque white slab for tinted glass,
+ *   B. the board loses its outer plate and its tiles become true see-through crystal,
+ *   C. the digit rail drops its plate and its keys become thin translucent chips,
+ *   D. the digits are engraved crystal numerals rather than flat ink.
  * The board's own colours (tile wash, grid lines, digit ink, selection) are themed purely through
  * the `--board-*` and `--cell-*` variables above, so the shared rules below never restate them.
  * ---------------------------------------------------------------- */
 
-/* A. Info containers: the panel geometry stays (hit area, radius, focus ring), the slab does not. */
+/* A. Info containers: the panel geometry stays (hit area, radius, focus ring), the slab does not.
+ * The rails already paint `--panel` + `--panel-surface` from the theme above, so only the white
+ * cards and controls that the base sheet hard-codes to `rgba(255,255,255,0.72-0.94)` are restated
+ * here. They keep the dark card ink (`--card-text` / `--card-muted`), so the glass can be thinner
+ * than the old white slab without the copy losing its contrast. */
 body[data-vvip-theme] .status-panel,
 body[data-vvip-theme] .controls-panel,
 body[data-vvip-theme] .room-summary-card,
 body[data-vvip-theme] .ranked-summary-card,
 body[data-vvip-theme] .ranked-leaderboard-card {
   box-shadow: var(--panel-inset);
+}
+
+body[data-vvip-theme] .room-summary-card,
+body[data-vvip-theme] .ranked-summary-card,
+body[data-vvip-theme] .ranked-leaderboard-card,
+body[data-vvip-theme] .ranked-live-stat,
+body[data-vvip-theme] .mode-option-button {
+  background: transparent;
+  background-image: var(--crystal-card-surface);
+  border-color: var(--panel-border);
+  -webkit-backdrop-filter: var(--panel-backdrop);
+  backdrop-filter: var(--panel-backdrop);
+}
+
+/* The mode buttons and the live stat sit on the light card glass too, so they take the card ink
+ * instead of the room's `--text` / `--muted` (which flips light in the dark starfield room). */
+body[data-vvip-theme] .mode-option-button {
+  color: var(--card-text);
+  box-shadow: var(--panel-inset);
+}
+
+body[data-vvip-theme] .mode-option-button span {
+  color: var(--card-muted);
+}
+
+/* The name field keeps its light, usable input surface; only the white slab behind the glyphs
+ * becomes a thinner frosted pane. Height, padding and ink are untouched. */
+body[data-vvip-theme] .room-form-field input {
+  background: var(--crystal-field-surface);
+  border-color: var(--panel-border);
+  -webkit-backdrop-filter: var(--button-backdrop);
+  backdrop-filter: var(--button-backdrop);
+}
+
+/* The dialogs and the dream-room shell are large panes of frosted crystal rather than opaque white
+ * cards. The base sheet's white wash and its gold / rose / blue confetti are removed here so the
+ * room's own palette reads through the glass; the eyebrow chip keeps its own inverse treatment. */
+body[data-vvip-theme] .modal-card {
+  background: transparent;
+  background-image: var(--modal-surface);
+  border-color: var(--modal-border);
+}
+
+body[data-vvip-theme] .modal-card::before {
+  opacity: 0.3;
 }
 
 /* B. Board wrapper: no plate, no clip — the themed frame ring around the cells carries the shape. */
@@ -354,13 +414,13 @@ body[data-vvip-theme="vvip-observatory"] .keypad-panel .legend {
  * on a mid-purple fill here. The rule is more specific than `.chip-button:active`, so the pressed,
  * hover and focus states are restated here instead of being silently suppressed. */
 body[data-vvip-theme="vvip-observatory"] .ranked-summary-card .chip-button {
-  background: rgba(255, 255, 255, 0.72);
+  background: var(--crystal-field-surface);
   color: var(--card-text);
   border-color: #7b6fb0;
 }
 
 body[data-vvip-theme="vvip-observatory"] .ranked-summary-card .chip-button:hover {
-  background: rgba(255, 255, 255, 0.88);
+  background: rgba(252, 250, 255, 0.82);
 }
 
 body[data-vvip-theme="vvip-observatory"] .ranked-summary-card .chip-button.active,
@@ -383,6 +443,22 @@ body[data-vvip-theme="vvip-observatory"] .ranked-summary-card .chip-button[disab
 body[data-vvip-theme] .keypad-button,
 body[data-vvip-theme] .chip-button {
   font-weight: 700;
+}
+
+/* D. Engraved digits. The lit crystal rim is drawn *behind* the glyph with `paint-order: stroke
+ * fill`, so it never thins the numeral, and the fill stays the deep room ink, so the contrast on
+ * the glass is unchanged. The rim adds the cut-crystal edge; the micro shadow is what rescues a
+ * digit where a see-through tile floats over a bright patch of the artwork. The candidates take the
+ * shadow only, so the smaller glyphs stay crisp and the marked/unmarked split is untouched. */
+body[data-vvip-theme] .cell-value,
+body[data-vvip-theme] .cell-duel-value {
+  -webkit-text-stroke: 0.6px var(--crystal-number-stroke);
+  paint-order: stroke fill;
+  text-shadow: var(--crystal-number-shadow);
+}
+
+body[data-vvip-theme] .note-slot.filled {
+  text-shadow: var(--crystal-number-shadow);
 }
 
 /* ---------------------------------------------------------------- *
