@@ -25,6 +25,11 @@ const {
   resetRoomServiceState,
 } = require("./room-service");
 const { createDiscordActivitySessionToken } = require("./discord-auth");
+const { resolveAuthoritativeSelection } = require("./room-round-engine");
+
+function createEasySelection(puzzleIndex = 0) {
+  return resolveAuthoritativeSelection({ difficulty: "easy", puzzleIndex });
+}
 
 function waitForConnect(socket) {
   return new Promise((resolve, reject) => {
@@ -462,4 +467,143 @@ test("a guest leaving keeps the host seated in the same room", async (t) => {
   assert.equal(resumed.room.matchMode, "versus");
   assert.equal(resumed.roster.length, 1);
   assert.equal(resumed.roster[0].operator, "A");
+});
+
+// The Exit button sends exactly this one `room:leave`. These four tests pin the server side of the
+// four outcomes the Exit semantics promise: the seat is actually released, a double click is one
+// release, an emptied room does not survive as an orphan, and a mid-round exit does not end the
+// other player's round.
+
+test("Versus: the host Exit frees seat A and leaves the guest in the same room", async (t) => {
+  const harness = await createTestHarness(t);
+  const host = harness.makeClient();
+  const guest = harness.makeClient();
+  await Promise.all([waitForConnect(host), waitForConnect(guest)]);
+
+  const created = await emitAck(host, "room:create", {
+    clientId: "web-exit-host-aaaa-01",
+    roomName: "exithost1",
+    matchMode: "versus",
+  });
+
+  await emitAck(guest, "room:join", {
+    clientId: "web-exit-guest-bbbb-02",
+    roomId: created.room.roomId,
+  });
+
+  const left = await emitAck(host, "room:leave");
+  assert.equal(left.ok, true);
+
+  // The guest keeps the room, is promoted back into seat A, and the emptied seat B stays empty.
+  const resumed = await emitAck(guest, "room:resume", {
+    clientId: "web-exit-guest-bbbb-02",
+    roomId: created.room.roomId,
+  });
+
+  assert.equal(resumed.room.roomId, created.room.roomId);
+  assert.equal(resumed.room.matchMode, "versus");
+  assert.equal(resumed.roster.length, 1);
+  assert.equal(resumed.roster[0].operator, "A");
+  assert.equal(resumed.seats.B, null);
+});
+
+test("a repeated room:leave is one release and leaves no ghost seat", async (t) => {
+  const harness = await createTestHarness(t);
+  const host = harness.makeClient();
+  const guest = harness.makeClient();
+  await Promise.all([waitForConnect(host), waitForConnect(guest)]);
+
+  const created = await emitAck(host, "room:create", {
+    clientId: "web-exit-dup-host-01",
+    roomName: "exitdup1",
+    matchMode: "coop",
+  });
+
+  await emitAck(guest, "room:join", {
+    clientId: "web-exit-dup-guest-02",
+    roomId: created.room.roomId,
+  });
+
+  // Two Exit clicks before the first answer lands. Both must be answered, and the seat must be
+  // released exactly once.
+  const first = await emitRawAck(guest, "room:leave");
+  const second = await emitRawAck(guest, "room:leave");
+
+  assert.equal(first.ok, true);
+  assert.equal(second.ok, true);
+
+  const resumed = await emitAck(host, "room:resume", {
+    clientId: "web-exit-dup-host-01",
+    roomId: created.room.roomId,
+  });
+
+  assert.equal(resumed.roster.length, 1);
+  assert.equal(resumed.roster[0].operator, "A");
+});
+
+test("the last player's Exit frees the room name instead of leaving an orphan room", async (t) => {
+  const harness = await createTestHarness(t);
+  const client = harness.makeClient();
+  await waitForConnect(client);
+
+  const created = await emitAck(client, "room:create", {
+    clientId: "web-exit-orphan-01",
+    roomName: "orphan1",
+    matchMode: "coop",
+  });
+
+  await emitAck(client, "room:leave");
+
+  // If the empty room had been left behind, this second create would fail with "Room name already
+  // exists" and the seat would be un-reclaimable for the rest of the process.
+  const recreated = await emitAck(client, "room:create", {
+    clientId: "web-exit-orphan-01",
+    roomName: created.room.roomId,
+    matchMode: "coop",
+  });
+
+  assert.equal(recreated.room.roomId, created.room.roomId);
+  assert.equal(recreated.roster.length, 1);
+  assert.equal(recreated.roster[0].operator, "A");
+});
+
+test("a mid-round Exit releases the seat without ending the other player's round", async (t) => {
+  const harness = await createTestHarness(t);
+  const host = harness.makeClient();
+  const guest = harness.makeClient();
+  await Promise.all([waitForConnect(host), waitForConnect(guest)]);
+
+  const selection = createEasySelection();
+  const created = await emitAck(host, "room:create", {
+    clientId: "web-exit-live-host-01",
+    roomName: "exitlive1",
+    matchMode: "coop",
+  });
+
+  await emitAck(guest, "room:join", {
+    clientId: "web-exit-live-guest-02",
+    roomId: created.room.roomId,
+  });
+
+  await emitAck(host, "room:set_ready", { clientId: "web-exit-live-host-01", selection });
+  await emitAck(guest, "room:set_ready", { clientId: "web-exit-live-guest-02", selection });
+  const started = await emitAck(host, "room:start_round", {
+    clientId: "web-exit-live-host-01",
+    selection,
+  });
+
+  assert.ok(started.lobby.startedSessionKey, "the round must be live before the exit");
+
+  await emitAck(guest, "room:leave");
+
+  // The remaining player keeps the live round: leaving is not a way to wipe the other seat's game.
+  const resumed = await emitAck(host, "room:resume", {
+    clientId: "web-exit-live-host-01",
+    roomId: created.room.roomId,
+  });
+
+  assert.equal(resumed.roster.length, 1);
+  assert.equal(resumed.roster[0].operator, "A");
+  assert.equal(resumed.lobby.startedSessionKey, started.lobby.startedSessionKey);
+  assert.ok(resumed.roundState, "the authoritative round survives the other player's exit");
 });

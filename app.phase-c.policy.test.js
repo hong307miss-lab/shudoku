@@ -1033,15 +1033,64 @@ test("a chosen mode becomes active through one entry, not by rewriting the field
   assert.match(activateSource, /closeModeSelectModal\(\);/);
   assert.match(activateSource, /bootstrapOnce\(\);/);
 
-  // The launch paths, the post-authorization replay and the "Exit an empty room into Solo" path all
-  // go through it. The only direct assignment left in `startApp()` is the deliberate `null` of
-  // "no mode chosen yet"; the direct write in `applyGameModeSelection()` stays because it has to set
-  // `state.gameMode` before its own mode-change cleanup runs.
+  // The launch paths and the post-authorization replay both go through it. The only direct
+  // assignment left in `startApp()` is the deliberate `null` of "no mode chosen yet"; the direct
+  // write in `applyGameModeSelection()` stays because it has to set `state.gameMode` before its own
+  // mode-change cleanup runs.
   const startAppSource = extractFunctionSource("startApp");
   assert.equal((startAppSource.match(/state\.gameMode = /g) || []).length, 1);
   assert.match(startAppSource, /state\.gameMode = null;/);
   assert.match(extractFunctionSource("resumePendingRoomActionIfAny"), /activateGameMode\(/);
-  assert.match(extractFunctionSource("handleExitToModeSelectClick"), /activateGameMode\("single"\);/);
+});
+
+test("the single Exit steps out of the current context and never switches the player to Solo", () => {
+  const exitSource = extractFunctionSource("handleExitToModeSelectClick");
+
+  // Exit must not activate any mode on its own: a Co-op room with one player in it is still a room.
+  assert.doesNotMatch(exitSource, /activateGameMode\(/);
+  assert.doesNotMatch(exitSource, /roomRoster\.length < 2/);
+  assert.doesNotMatch(exitSource, /startSinglePlayerRound\(/);
+
+  // The Theme Rooms overlay is closed first and on its own: it is a look, not a seat.
+  const vvipIndex = exitSource.indexOf("isVvipRoomsViewOpen()");
+  const leaveIndex = exitSource.indexOf("leaveCurrentRoom()");
+  assert.ok(vvipIndex >= 0, "Exit must close the Theme Rooms overlay when it is showing");
+  assert.ok(leaveIndex > vvipIndex, "the overlay is closed before anything touches the room server");
+  assert.match(exitSource, /closeVvipRoomsView\(\);/);
+
+  // A released seat lands on the mode's own room picker, not on the four-mode picker.
+  assert.match(exitSource, /await leaveCurrentRoom\(\);/);
+  assert.ok(
+    exitSource.indexOf("clearMultiplayerRoomBinding()") > leaveIndex,
+    "the local binding is dropped only after the server confirmed the release",
+  );
+  assert.ok(
+    exitSource.indexOf("ensureCoopRoomSelection()") > exitSource.indexOf("clearMultiplayerRoomBinding()"),
+    "a multiplayer Exit returns to that mode's room picker",
+  );
+
+  // A failed release must not be swallowed into a fake success.
+  assert.match(exitSource, /catch \(error\)/);
+  assert.match(exitSource, /state\.lastRoomError = /);
+  assert.ok(
+    exitSource.indexOf("clearMultiplayerRoomBinding()") > exitSource.indexOf("catch (error)"),
+    "the binding survives a failed release",
+  );
+
+  // Only a player with no seat left reaches the four-mode picker.
+  assert.match(exitSource, /resetRoomStateForModeSelection\(\);/);
+});
+
+test("one room:leave per seat, and never from a theme change", () => {
+  // Exactly one emitter of the protocol event, and the in-flight request is shared.
+  assert.equal((appSource.match(/"room:leave"/g) || []).length, 1);
+  assert.match(extractFunctionSource("leaveCurrentRoom"), /pendingRoomLeave/);
+  assert.match(extractFunctionSource("leaveCurrentRoom"), /isRoomMultiplayerMode\(\)/);
+
+  // Switching a dream room repaints the local skin and returns to the board: no seat, no socket.
+  const themeSource = extractFunctionSource("handleThemeClick");
+  assert.doesNotMatch(themeSource, /leaveCurrentRoom|room:leave|roomSocket/);
+  assert.match(themeSource, /writePreferredVipTheme\(state\.vipTheme\);/);
 });
 
 test("a handshake that lands after the timeout closes an unfinished board too", () => {

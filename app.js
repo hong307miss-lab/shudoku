@@ -65,6 +65,10 @@ let pendingNavViewIntent = null;
 let roomSocket = null;
 let roomSocketReadyPromise = null;
 let roomReconnectPending = false;
+// One `room:leave` per seat. Exit is a real button and can be clicked twice before the first
+// request is answered; a second release would race the first snapshot and ask the server to give up
+// a seat it may already have handed to somebody else. The in-flight request is shared instead.
+let pendingRoomLeave = null;
 // One authorization round-trip per Activity, shared by every caller that needs it. Without this a
 // second room request that arrives while the OAuth page is still open used to start a *second*
 // authorization, which is exactly the "one click, two authorization prompts" failure.
@@ -7245,12 +7249,24 @@ function releaseRoomSeatOnUnload() {
   }
 }
 
+/**
+ * Releases this player's seat through the room protocol.
+ *
+ * This is the only place a `room:leave` is emitted. Two Exit clicks in quick succession share the
+ * one in-flight request, so a seat is never released twice.
+ */
 async function leaveCurrentRoom() {
   if (!state.roomId || !isRoomMultiplayerMode()) {
     return;
   }
 
-  await roomSocketRequest("room:leave");
+  if (!pendingRoomLeave) {
+    pendingRoomLeave = roomSocketRequest("room:leave").finally(() => {
+      pendingRoomLeave = null;
+    });
+  }
+
+  await pendingRoomLeave;
 }
 
 /**
@@ -7311,29 +7327,42 @@ function resetRoomStateForModeSelection() {
   openModeSelectModal();
 }
 
+/**
+ * The product has exactly one Exit, so it has exactly one meaning: step out of whatever the player
+ * is currently standing in.
+ *
+ *   - the Theme Rooms overlay is a look, not a room — closing it returns to the board underneath
+ *     and never touches the room server or the socket;
+ *   - a Co-op / Versus seat is released through the room protocol and then lands on that mode's own
+ *     room picker — the mode is kept, so a room with one player in it stays a room and never turns
+ *     into Solo on its own;
+ *   - with no seat to release (Solo, Ranked, or a picker already showing) it is the explicit
+ *     "back to Mode Selection" action.
+ *
+ * The VVIP theme and growth data belong to the look, so no branch here touches them.
+ */
 function handleExitToModeSelectClick() {
   void (async () => {
-    try {
-      await leaveCurrentRoom();
-    } catch (error) {
-      console.warn("Failed to leave current room before exiting.", error);
+    if (isVvipRoomsViewOpen()) {
+      closeVvipRoomsView();
+      return;
     }
 
-    // A room nobody has joined yet is the one case where Exit means "switch this seat to Solo"
-    // instead of "back to the picker": the board underneath is still an empty waiting room, so the
-    // round that starts here is a fresh Solo one.
-    if (isRoomMultiplayerMode() && !isCurrentRoundStarted() && state.roomRoster.length < 2 && hasPlayableSeat()) {
+    if (isRoomMultiplayerMode() && state.roomId) {
+      try {
+        await leaveCurrentRoom();
+      } catch (error) {
+        // The server never confirmed the release, so the seat may still be taken. Keep the player on
+        // the room they are actually still in instead of clearing the binding and pretending the
+        // exit worked.
+        state.lastRoomError = error.message || "Failed to leave the room.";
+        updateSyncStatus("Offline");
+        renderRoomHub();
+        return;
+      }
+
       clearMultiplayerRoomBinding();
-      closeRankedProfileModal();
-      closeControlsDrawer();
-      activateGameMode("single");
-      updateSyncStatus("Solo");
-      updateRoomAssignment();
-      syncPageLinksWithRoom();
-      syncCurrentUrlWithRoom();
-      startSinglePlayerRound(getCurrentSelection(), {
-        feedback: `Switched to Solo. Round started on ${difficultyLabels[state.difficulty]} puzzle ${state.puzzleIndexes[state.difficulty] + 1}.`,
-      });
+      void ensureCoopRoomSelection();
       return;
     }
 
