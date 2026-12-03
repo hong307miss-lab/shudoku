@@ -377,3 +377,89 @@ test("a full room rejects a third player instead of silently dropping them", asy
   assert.equal(overflow.ok, false);
   assert.match(overflow.error, /full|capacity/i);
 });
+
+test("a repeated auto_join from the same Activity instance never creates a second room", async (t) => {
+  const harness = await createTestHarness(t);
+  const client = harness.makeClient();
+  await waitForConnect(client);
+
+  const payload = makeDiscordPayload({
+    clientId: "discord-repeat-01",
+    authToken: makeDiscordIdentity("900000000000000031", "Repeat One"),
+    activityKey: "instance-repeat",
+    matchMode: "versus",
+  });
+
+  // A double click on "create / auto join" fires the request twice before the first reply lands.
+  const first = await emitAck(client, "room:auto_join", payload);
+  const second = await emitAck(client, "room:auto_join", payload);
+
+  assert.equal(first.room.roomId, second.room.roomId);
+  assert.equal(second.roster.length, 1);
+  assert.equal(second.roster[0].operator, "A");
+});
+
+test("room:leave releases the seat so the next player takes it while the host stays", async (t) => {
+  const harness = await createTestHarness(t);
+  const clientA = harness.makeClient();
+  const clientB = harness.makeClient();
+  const clientC = harness.makeClient();
+  await Promise.all([waitForConnect(clientA), waitForConnect(clientB), waitForConnect(clientC)]);
+
+  const created = await emitAck(clientA, "room:create", {
+    clientId: "web-leave-aaaa-01",
+    roomName: "leave1",
+    matchMode: "coop",
+  });
+
+  await emitAck(clientB, "room:join", {
+    clientId: "web-leave-bbbb-02",
+    roomId: created.room.roomId,
+  });
+
+  const left = await emitAck(clientB, "room:leave");
+  assert.equal(left.ok, true);
+
+  // Seat B must be free again, and the room must still exist for the host.
+  const refilled = await emitAck(clientC, "room:join", {
+    clientId: "web-leave-cccc-03",
+    roomId: created.room.roomId,
+  });
+
+  assert.equal(refilled.room.roomId, created.room.roomId);
+  assert.equal(refilled.roster.length, 2);
+  assert.deepEqual(
+    refilled.roster.map((player) => player.operator).sort(),
+    ["A", "B"],
+  );
+});
+
+test("a guest leaving keeps the host seated in the same room", async (t) => {
+  const harness = await createTestHarness(t);
+  const clientA = harness.makeClient();
+  const clientB = harness.makeClient();
+  await Promise.all([waitForConnect(clientA), waitForConnect(clientB)]);
+
+  const created = await emitAck(clientA, "room:create", {
+    clientId: "web-host-aaaa-01",
+    roomName: "host1",
+    matchMode: "versus",
+  });
+
+  await emitAck(clientB, "room:join", {
+    clientId: "web-host-bbbb-02",
+    roomId: created.room.roomId,
+  });
+
+  await emitAck(clientB, "room:leave");
+
+  const resumed = await emitAck(clientA, "room:resume", {
+    clientId: "web-host-aaaa-01",
+    roomId: created.room.roomId,
+  });
+
+  assert.equal(resumed.room.roomId, created.room.roomId);
+  assert.equal(resumed.room.matchMode, "versus");
+  assert.equal(resumed.roster.length, 1);
+  assert.equal(resumed.roster[0].operator, "A");
+});

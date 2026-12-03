@@ -360,7 +360,10 @@ test("the pending intent is cleared the moment the server confirms, fails, or th
   assert.match(extractFunctionSource("runRoomAction"), /clearRoomActionIntent\(\);/);
   assert.match(extractFunctionSource("handleRoomHubClick"), /clearRoomActionIntent\(\);/);
   assert.match(extractFunctionSource("applyGameModeSelection"), /clearRoomActionIntent\(\);/);
-  assert.match(extractFunctionSource("resetRoomStateForModeSelection"), /clearRoomActionIntent\(\);/);
+  // "Back to the picker" drops the whole room binding, and the pending request is part of it. The
+  // clearing moved into the shared helper both exits go through, so the intent is asserted there.
+  assert.match(extractFunctionSource("clearMultiplayerRoomBinding"), /clearRoomActionIntent\(\);/);
+  assert.match(extractFunctionSource("resetRoomStateForModeSelection"), /clearMultiplayerRoomBinding\(\);/);
 });
 
 test("the pending intent is only resumed inside a continuing Activity session", () => {

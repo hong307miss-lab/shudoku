@@ -988,7 +988,8 @@ test("the Activity session is opened after ready() and before the launch decisio
 test("a new Activity session opens on the lobby even when the stored round is unfinished", () => {
   const startAppSource = extractFunctionSource("startApp");
   const gateIndex = startAppSource.indexOf('state.runtime.activitySession === "new"');
-  const resumeIndex = startAppSource.indexOf("shouldResumeSinglePlayerModeOnLaunch(");
+  // The resume of the stored mode is the one shared branch now, so anchor on the block it guards.
+  const resumeIndex = startAppSource.indexOf("if (resumableMode) {");
 
   // "Not reopened" is not "not kept": the unfinished round is silenced for the launch, not deleted —
   // the only code that removes a stored board is `discardCompletedSoloBoards()`, and it removes
@@ -996,6 +997,51 @@ test("a new Activity session opens on the lobby even when the stored round is un
   assert.ok(gateIndex >= 0, "startApp must consult the Activity session marker before resuming");
   assert.ok(resumeIndex > gateIndex, "the Activity session must be checked before the round is resumed");
   assert.doesNotMatch(startAppSource, /hasWon|removeItem|\.clear\(\)/);
+});
+
+test("the stored mode is resumed on launch, and only three launches are not continuations", () => {
+  const startAppSource = extractFunctionSource("startApp");
+
+  // Rule 3.2 / 3.6: the mode the player picked survives a refresh and the trip through the Theme
+  // Rooms. Three launches deliberately do not resume it, and each is an explicit gate rather than a
+  // side effect of whether some single-player round happened to hold progress.
+  assert.match(startAppSource, /state\.runtime\.activitySession === "new"/);
+  assert.match(startAppSource, /isVvipRoomsDeepLink\(\)/);
+  assert.match(startAppSource, /readRoomActionIntent\(\)/);
+
+  const resumeIndex = startAppSource.indexOf("if (resumableMode) {");
+  assert.ok(resumeIndex >= 0, "the resume branch must exist");
+
+  // A resumed co-op / versus launch re-enters the room the same way picking the mode does.
+  assert.ok(
+    startAppSource.indexOf("ensureCoopRoomSelection()") > resumeIndex,
+    "a resumed multiplayer launch must re-enter the room",
+  );
+
+  // The picker is the fallback and nothing else: a resumable mode can never fall through to it.
+  assert.ok(
+    startAppSource.indexOf("shouldPromptModeSelectionOnLaunch()") > resumeIndex,
+    "the mode picker must be reached only after the resume branch declines",
+  );
+});
+
+test("a chosen mode becomes active through one entry, not by rewriting the fields per call site", () => {
+  const activateSource = extractFunctionSource("activateGameMode");
+
+  assert.match(activateSource, /state\.gameMode = mode;/);
+  assert.match(activateSource, /writeStoredGameMode\(mode\);/);
+  assert.match(activateSource, /closeModeSelectModal\(\);/);
+  assert.match(activateSource, /bootstrapOnce\(\);/);
+
+  // The launch paths, the post-authorization replay and the "Exit an empty room into Solo" path all
+  // go through it. The only direct assignment left in `startApp()` is the deliberate `null` of
+  // "no mode chosen yet"; the direct write in `applyGameModeSelection()` stays because it has to set
+  // `state.gameMode` before its own mode-change cleanup runs.
+  const startAppSource = extractFunctionSource("startApp");
+  assert.equal((startAppSource.match(/state\.gameMode = /g) || []).length, 1);
+  assert.match(startAppSource, /state\.gameMode = null;/);
+  assert.match(extractFunctionSource("resumePendingRoomActionIfAny"), /activateGameMode\(/);
+  assert.match(extractFunctionSource("handleExitToModeSelectClick"), /activateGameMode\("single"\);/);
 });
 
 test("a handshake that lands after the timeout closes an unfinished board too", () => {

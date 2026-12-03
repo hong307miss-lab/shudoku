@@ -2664,10 +2664,7 @@ async function resumePendingRoomActionIfAny() {
     return false;
   }
 
-  state.gameMode = intent.mode === "versus" ? "versus" : "coop";
-  writeStoredGameMode(state.gameMode);
-  closeModeSelectModal();
-  bootstrapOnce();
+  activateGameMode(intent.mode === "versus" ? "versus" : "coop");
 
   await runRoomAction(async () => {
     await executeRoomActionIntent(intent);
@@ -2706,6 +2703,8 @@ function applyGameModeSelection(mode) {
   }
 
   const previousMode = state.gameMode;
+  const modeChanged = previousMode !== mode;
+  const wasMultiplayer = previousMode === "coop" || previousMode === "versus";
   // Picking a mode supersedes whatever room request was in flight for the previous one, so a late
   // authorization result can never create the room the player just navigated away from. The new
   // request records its own intent below.
@@ -2716,7 +2715,15 @@ function applyGameModeSelection(mode) {
   }
   writeStoredGameMode(mode);
 
-  if (previousMode !== mode && isSinglePlayerMode()) {
+  if (modeChanged) {
+    // `state.sessions` is one in-memory object shared by every mode, and the room binding (`roomId`,
+    // its seats, the local operator, the authoritative round) survives a mode switch on its own.
+    // Both belong to the mode that produced them: without this a Co-op room surfaced under Versus,
+    // and a Solo board carried the previous mode's room into the next round.
+    if (wasMultiplayer) {
+      clearMultiplayerRoomBinding();
+    }
+
     resetInMemoryRoundForModeSwitch();
   }
 
@@ -2761,18 +2768,6 @@ function hasExplicitManualRoomEntry() {
   return Boolean(state.roomCode || state.roomId);
 }
 
-function getPersistedStateStorageKeyForMode(mode) {
-  if (mode === "ranked") {
-    return SOLO_RANKED_STORAGE_KEY;
-  }
-
-  if (mode === "single") {
-    return SOLO_STORAGE_KEY;
-  }
-
-  return "";
-}
-
 function hasStoredSessionProgress(session) {
   return Boolean(
     Array.isArray(session?.cells)
@@ -2787,66 +2782,6 @@ function hasStoredSessionProgress(session) {
   );
 }
 
-function getStoredLaunchSelection(parsedState) {
-  if (!parsedState || typeof parsedState !== "object") {
-    return null;
-  }
-
-  const difficulty = Object.prototype.hasOwnProperty.call(difficultyLabels, parsedState.difficulty)
-    ? parsedState.difficulty
-    : "easy";
-  const puzzleIndexes = normalizePuzzleIndexes(parsedState.puzzleIndexes || {});
-  const puzzleConfig = getDailyPuzzleConfigs(difficulty)[puzzleIndexes[difficulty]];
-
-  if (!puzzleConfig?.id) {
-    return null;
-  }
-
-  return {
-    difficulty,
-    sessionKey: getSessionKey(difficulty, puzzleConfig.id),
-  };
-}
-
-function shouldResumeSinglePlayerModeOnLaunch(storedMode) {
-  const storageKey = getPersistedStateStorageKeyForMode(storedMode);
-
-  if (!storageKey) {
-    return false;
-  }
-
-  const rawState = readPersistedStateByKey(storageKey);
-
-  if (!rawState) {
-    return false;
-  }
-
-  try {
-    const parsedState = JSON.parse(rawState);
-    const selection = getStoredLaunchSelection(parsedState);
-
-    if (!selection) {
-      return false;
-    }
-
-    const session = parsedState.sessions?.[selection.sessionKey];
-
-    if (!session || !Array.isArray(session.cells) || session.cells.length !== 81) {
-      return false;
-    }
-
-    const hasProgress = hasStoredSessionProgress(session);
-    const roundStarted = parsedState.gameStart?.startedSessionKey === selection.sessionKey;
-    const resumablePause = session.isPaused === true && hasProgress;
-    const completedBoard = session.hasWon === true;
-
-    return roundStarted || resumablePause || completedBoard || hasProgress;
-  } catch (error) {
-    console.warn("Failed to inspect persisted launch state.", error);
-    return false;
-  }
-}
-
 function shouldPromptModeSelectionOnLaunch() {
   return !hasExplicitManualRoomEntry();
 }
@@ -2855,24 +2790,30 @@ function isVvipRoomsDeepLink() {
   return new URLSearchParams(window.location.search).get("rooms") === "vvip";
 }
 
+/**
+ * The one place a chosen mode becomes the active mode.
+ *
+ * Picking a mode is exactly four steps and they always happen together: record the authoritative
+ * mode, remember it for the next launch, dismiss the picker, and start the surface that renders it.
+ * They used to be spelled out at each call site, which is how the launch paths drifted apart.
+ *
+ * It deliberately touches nothing else. The round belongs to `resetInMemoryRoundForModeSwitch()`,
+ * the room binding to `clearMultiplayerRoomBinding()`, and the look to the theme owner — a mode
+ * activation must never reach into any of them.
+ */
+function activateGameMode(mode) {
+  state.gameMode = mode;
+  writeStoredGameMode(mode);
+  closeModeSelectModal();
+  bootstrapOnce();
+}
+
 function startApp() {
   const crossPageRoomContext = getCrossPageRoomContextOnLaunch();
   const storedMode = readStoredGameMode();
-  // A brand new Activity launch opens on the initial lobby, so the round the player left behind must
-  // not be reopened behind their back. "Not reopened" is not "not kept": the board stays in its own
-  // store and comes back the moment the player picks that mode, which is the normal flow. A jump
-  // inside the Activity and a plain web refresh both keep the session marker, so they still resume
-  // exactly as before, and an explicit room entry / `?rooms=vvip` deep link is user intent, not an
-  // automatic resume, which is why only this branch is gated.
-  const resumableSinglePlayerMode = state.runtime.activitySession === "new"
-    ? null
-    : (shouldResumeSinglePlayerModeOnLaunch(storedMode) ? storedMode : null);
 
   if (hasExplicitManualRoomEntry()) {
-    state.gameMode = storedMode === "versus" ? "versus" : "coop";
-    writeStoredGameMode(state.gameMode);
-    closeModeSelectModal();
-    bootstrapOnce();
+    activateGameMode(storedMode === "versus" ? "versus" : "coop");
     void resolveExplicitRoomEntryOnLaunch();
     return;
   }
@@ -2881,30 +2822,51 @@ function startApp() {
     state.roomCode = crossPageRoomContext.roomCode;
     state.roomPassword = crossPageRoomContext.roomPassword;
     state.roomJoinMode = crossPageRoomContext.roomJoinMode || "manual";
-    state.gameMode = storedMode === "versus" ? "versus" : "coop";
-    writeStoredGameMode(state.gameMode);
-    closeModeSelectModal();
-    bootstrapOnce();
+    activateGameMode(storedMode === "versus" ? "versus" : "coop");
     void resolveExplicitRoomEntryOnLaunch();
     return;
   }
 
-  if (resumableSinglePlayerMode) {
-    state.gameMode = resumableSinglePlayerMode;
-    writeStoredGameMode(state.gameMode);
-    closeModeSelectModal();
-    bootstrapOnce();
+  // The stored mode is the mode the player chose last, and every launch that continues this browsing
+  // context — a plain refresh, or the trip out to the Theme Rooms and back, which on the open web is
+  // three real documents — has to keep them there. It used to be resumed only when the stored
+  // single-player round happened to hold progress, so a player who picked a mode, browsed the themes
+  // before starting a round and came back landed on the mode picker instead: the "the mode selection
+  // appeared out of nowhere" report. Resuming the stored mode unconditionally is the fix.
+  //
+  // Exactly three launches are *not* a continuation, and each is a real rule rather than a heuristic:
+  //   1. a brand-new Activity session — it opens on the mode picker by design (rule 3.6), and the
+  //      board itself is kept in storage, only kept off the screen;
+  //   2. the explicit `?rooms=vvip` entry, which is user intent to browse the dream rooms rather than
+  //      to re-enter the mode they last played;
+  //   3. a room request recorded before the authorization round-trip and not yet replayed — that
+  //      record is the authoritative description of what the player asked for, and
+  //      `resumePendingRoomActionIfAny()` runs right after this decision to execute it. Resuming the
+  //      mode here would route through `applyGameModeSelection()`, which drops the record as soon as
+  //      the player picks a mode, and the authorized request would be lost before it could run.
+  const hasPendingRoomAction = Boolean(readRoomActionIntent());
+  const resumableMode = state.runtime.activitySession === "new"
+    || isVvipRoomsDeepLink()
+    || hasPendingRoomAction
+    ? null
+    : storedMode;
+
+  if (resumableMode) {
+    activateGameMode(resumableMode);
+
+    // Co-op / Versus reconnect through the same entry choosing the mode uses, so a resumed launch
+    // re-establishes the room (or opens the room picker when there is none yet).
+    if (isRoomMultiplayerMode()) {
+      void ensureCoopRoomSelection();
+    }
+
     return;
   }
 
   // Reaching the room lobby straight from the nav (`?rooms=vvip`) must show the dream rooms, not
   // the mode picker. Start the stored/default solo board underneath so the lobby overlays a live game.
   if (isVvipRoomsDeepLink()) {
-    const mode = storedMode || "single";
-    state.gameMode = mode;
-    writeStoredGameMode(mode);
-    closeModeSelectModal();
-    bootstrapOnce();
+    activateGameMode(storedMode || "single");
     return;
   }
 
@@ -7291,13 +7253,21 @@ async function leaveCurrentRoom() {
   await roomSocketRequest("room:leave");
 }
 
-function resetRoomStateForModeSelection() {
+/**
+ * Drops every piece of state that belongs to one specific room — nothing here belongs to the visual
+ * theme or to a single-player round.
+ *
+ * Shared by "leave the room and pick a new mode" and by a mode switch that leaves a room-bound mode,
+ * so neither carries a room id, its seats, the local operator or the authoritative round into the
+ * next mode.
+ */
+function clearMultiplayerRoomBinding() {
   disconnectRoomEventStream();
   stopRoomHeartbeat();
   resetCurrentRoundGate();
-  resetCurrentSelectionSession();
   clearRoomActionIntent();
-  state.gameMode = null;
+  sharedRevision = 0;
+  roomCellRequestSeq = 0;
   state.roomProtocolVersion = 0;
   state.roomId = "";
   state.roomCode = "";
@@ -7316,13 +7286,17 @@ function resetRoomStateForModeSelection() {
   state.operator = null;
   state.selectedIndex = null;
   state.activeDigit = null;
-  sharedRevision = 0;
-  roomCellRequestSeq = 0;
-  clearStoredGameMode();
   writeStoredOperator(null);
   removeSessionValue(ROOM_CONTEXT_KEY);
   removeSessionValue(ROOM_NAV_INTENT_KEY);
   closeRoomHubModal();
+}
+
+function resetRoomStateForModeSelection() {
+  clearMultiplayerRoomBinding();
+  resetCurrentSelectionSession();
+  state.gameMode = null;
+  clearStoredGameMode();
   closeRankedProfileModal();
   closeControlsDrawer();
   saveState();
@@ -7345,32 +7319,14 @@ function handleExitToModeSelectClick() {
       console.warn("Failed to leave current room before exiting.", error);
     }
 
+    // A room nobody has joined yet is the one case where Exit means "switch this seat to Solo"
+    // instead of "back to the picker": the board underneath is still an empty waiting room, so the
+    // round that starts here is a fresh Solo one.
     if (isRoomMultiplayerMode() && !isCurrentRoundStarted() && state.roomRoster.length < 2 && hasPlayableSeat()) {
-      disconnectRoomEventStream();
-      stopRoomHeartbeat();
-      resetCurrentRoundGate();
-      sharedRevision = 0;
-      state.roomId = "";
-      state.roomCode = "";
-      state.roomName = "";
-      state.roomType = "";
-      state.roomSource = "";
-      state.roomInviteUrl = "";
-      state.roomCreateLinkReady = false;
-      state.roomPassword = "";
-      state.roomJoinMode = "";
-      state.lastRoomError = "";
-      state.roomHubView = "entry";
-      state.roomRoster = [];
-      state.roomSeats = normalizeRoomSeats();
-      state.operator = null;
-      removeSessionValue(ROOM_CONTEXT_KEY);
-      removeSessionValue(ROOM_NAV_INTENT_KEY);
-      closeRoomHubModal();
+      clearMultiplayerRoomBinding();
       closeRankedProfileModal();
       closeControlsDrawer();
-      state.gameMode = "single";
-      writeStoredGameMode("single");
+      activateGameMode("single");
       updateSyncStatus("Solo");
       updateRoomAssignment();
       syncPageLinksWithRoom();
