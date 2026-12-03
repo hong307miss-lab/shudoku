@@ -67,10 +67,12 @@ body[data-vip-theme="vvip-moonlight"] {
     radial-gradient(circle at top center, rgba(214, 238, 255, 0.16), transparent 52%);
   --panel-inset: inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 0 0 1px rgba(180, 214, 240, 0.14);
   --status-surface: linear-gradient(180deg, rgba(226, 242, 252, 0.26), rgba(176, 212, 238, 0.15));
-  /* Silver-blue crystal frame: a breath of frost on the pad around the grid, never a plate. */
+  /* Silver-blue crystal frame: a breath of frost on the pad around the grid, never a plate.
+   * One smooth diagonal wash only — the earlier repeating 90deg layer printed a 10px vertical
+   * stripe grid that the see-through tiles let straight through, so the pad now reflects the
+   * room as continuous glass. */
   --board-frame:
-    linear-gradient(145deg, rgba(220, 235, 247, 0.12), rgba(123, 163, 196, 0.06)),
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.09) 3px, rgba(60, 110, 150, 0.04) 3px, rgba(60, 110, 150, 0.04) 10px);
+    linear-gradient(145deg, rgba(220, 235, 247, 0.14), rgba(123, 163, 196, 0.06));
   --board-frame-shadow: inset 0 1px 0 rgba(244, 252, 255, 0.32), 0 12px 26px rgba(4, 18, 32, 0.22);
   --board-inner-shadow: inset 0 0 0 2px rgba(240, 250, 255, 0.2);
   --cell-surface:
@@ -83,8 +85,8 @@ body[data-vip-theme="vvip-moonlight"] {
     linear-gradient(180deg, rgba(240, 250, 255, 0.28), rgba(206, 232, 250, 0.2));
   --board-surface-alt:
     linear-gradient(180deg, rgba(224, 243, 255, 0.38), rgba(190, 224, 248, 0.32));
-  --board-grid: rgba(182, 214, 236, 0.5);
-  --board-subgrid: rgba(104, 152, 190, 0.8);
+  --board-grid: rgba(178, 210, 234, 0.42);
+  --board-subgrid: rgba(70, 122, 166, 0.92);
   --board-glow: 0 0 34px rgba(176, 220, 255, 0.4);
   --cell-text-fixed: #081a26;
   --cell-text-user: #0a2536;
@@ -112,6 +114,14 @@ body[data-vip-theme="vvip-moonlight"] {
   --crystal-number-shadow: 0 1px 1px rgba(6, 18, 32, 0.24), 0 0 4px rgba(240, 250, 255, 0.42);
   --crystal-card-surface: linear-gradient(180deg, rgba(252, 254, 255, 0.54), rgba(224, 240, 252, 0.44));
   --crystal-field-surface: rgba(255, 255, 255, 0.64);
+  /* Keypad ink. The keys and the action chips are see-through glass over the greenhouse, so the
+   * digits ride on this room's own dark ink instead of the base sheet's fixed `--button-text`,
+   * and a completed key keeps a softer but still readable tone. The micro shadow is a light halo,
+   * so a dark glyph stays crisp where a pane crosses a bright patch of the artwork. */
+  --key-ink: #05202f;
+  --key-ink-dim: #0e3350;
+  --key-active-ink: #041c2b;
+  --key-shadow: 0 1px 1px rgba(255, 255, 255, 0.6);
   --panel-backdrop: blur(16px) saturate(126%);
   --button-backdrop: blur(9px) saturate(120%);
   --board-backdrop: blur(12px);
@@ -161,10 +171,11 @@ body[data-vip-theme="vvip-observatory"] {
     radial-gradient(circle at 22% 8%, rgba(211, 176, 99, 0.1), transparent 44%);
   --panel-inset: inset 0 1px 0 rgba(206, 190, 255, 0.16), inset 0 0 0 1px rgba(140, 120, 210, 0.14);
   --status-surface: linear-gradient(180deg, rgba(66, 48, 120, 0.34), rgba(34, 20, 70, 0.22));
-  /* Gold-purple crystal frame: a champagne breath around the grid, not a slab. */
+  /* Gold-purple crystal frame: a champagne breath around the grid, not a slab. One smooth
+   * diagonal wash only — the earlier repeating 90deg layer printed vertical stripes through the
+   * see-through tiles. */
   --board-frame:
-    linear-gradient(145deg, rgba(239, 215, 154, 0.12), rgba(91, 72, 164, 0.07)),
-    repeating-linear-gradient(90deg, rgba(255, 246, 214, 0.09), rgba(255, 246, 214, 0.09) 3px, rgba(80, 62, 150, 0.04) 3px, rgba(80, 62, 150, 0.04) 10px);
+    linear-gradient(145deg, rgba(239, 215, 154, 0.14), rgba(91, 72, 164, 0.07));
   --board-frame-shadow: inset 0 1px 0 rgba(255, 248, 220, 0.3), 0 14px 30px rgba(3, 1, 16, 0.4);
   --board-inner-shadow: inset 0 0 0 2px rgba(211, 176, 99, 0.22);
   --cell-surface:
@@ -177,8 +188,8 @@ body[data-vip-theme="vvip-observatory"] {
     linear-gradient(180deg, rgba(238, 234, 255, 0.34), rgba(214, 206, 250, 0.28));
   --board-surface-alt:
     linear-gradient(180deg, rgba(226, 220, 252, 0.44), rgba(202, 194, 242, 0.38));
-  --board-grid: rgba(198, 188, 240, 0.46);
-  --board-subgrid: rgba(150, 134, 214, 0.78);
+  --board-grid: rgba(196, 186, 240, 0.4);
+  --board-subgrid: rgba(126, 108, 200, 0.9);
   --board-glow: 0 0 30px rgba(211, 176, 99, 0.34), 0 0 46px rgba(150, 120, 220, 0.24);
   --cell-text-fixed: #120a2e;
   --cell-text-user: #1a1046;
@@ -207,6 +218,14 @@ body[data-vip-theme="vvip-observatory"] {
   --crystal-number-shadow: 0 1px 1px rgba(6, 2, 22, 0.3), 0 0 4px rgba(226, 216, 255, 0.4);
   --crystal-card-surface: linear-gradient(180deg, rgba(248, 245, 255, 0.52), rgba(222, 214, 248, 0.42));
   --crystal-field-surface: rgba(248, 246, 255, 0.64);
+  /* Keypad ink. This room's chrome is darker than its artwork, so the see-through keys take the
+   * room's light ink instead of the base sheet's fixed dark `--button-text`; the completed key
+   * keeps a softer light tone. The micro shadow is a dark halo, so a light glyph stays crisp
+   * where a pane crosses a bright star. */
+  --key-ink: #f7f4ff;
+  --key-ink-dim: #cfc6ee;
+  --key-active-ink: #1a1030;
+  --key-shadow: 0 1px 3px rgba(4, 0, 20, 0.8);
   --panel-backdrop: blur(16px) saturate(130%);
   --button-backdrop: blur(9px) saturate(125%);
   --board-backdrop: blur(12px);
@@ -255,10 +274,11 @@ body[data-vip-theme="vvip-sakura"] {
     radial-gradient(circle at top center, rgba(255, 236, 214, 0.18), transparent 52%);
   --panel-inset: inset 0 1px 0 rgba(255, 255, 255, 0.4), inset 0 0 0 1px rgba(228, 194, 208, 0.14);
   --status-surface: linear-gradient(180deg, rgba(255, 251, 247, 0.28), rgba(253, 232, 236, 0.16));
-  /* Washi / soft-gold crystal frame: a warm breath around the grid, never a slab. */
+  /* Washi / soft-gold crystal frame: a warm breath around the grid, never a slab. One smooth
+   * diagonal wash only — the earlier repeating 90deg layer printed vertical stripes through the
+   * see-through tiles. */
   --board-frame:
-    linear-gradient(145deg, rgba(251, 227, 234, 0.12), rgba(201, 162, 74, 0.06)),
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.09) 3px, rgba(180, 130, 150, 0.04) 3px, rgba(180, 130, 150, 0.04) 10px);
+    linear-gradient(145deg, rgba(251, 227, 234, 0.14), rgba(201, 162, 74, 0.06));
   --board-frame-shadow: inset 0 1px 0 rgba(255, 246, 238, 0.4), 0 12px 26px rgba(40, 14, 28, 0.2);
   --board-inner-shadow: inset 0 0 0 2px rgba(255, 246, 240, 0.24);
   --cell-surface:
@@ -271,8 +291,8 @@ body[data-vip-theme="vvip-sakura"] {
     linear-gradient(180deg, rgba(255, 250, 250, 0.32), rgba(255, 238, 242, 0.26));
   --board-surface-alt:
     linear-gradient(180deg, rgba(255, 242, 245, 0.42), rgba(252, 228, 234, 0.36));
-  --board-grid: rgba(228, 198, 210, 0.5);
-  --board-subgrid: rgba(168, 128, 155, 0.78);
+  --board-grid: rgba(228, 198, 210, 0.44);
+  --board-subgrid: rgba(142, 100, 128, 0.9);
   --board-glow: 0 0 28px rgba(255, 214, 200, 0.38), 0 0 40px rgba(201, 162, 74, 0.2);
   --cell-text-fixed: #241019;
   --cell-text-user: #3f1b2e;
@@ -298,6 +318,14 @@ body[data-vip-theme="vvip-sakura"] {
   --crystal-number-shadow: 0 1px 1px rgba(38, 12, 26, 0.24), 0 0 4px rgba(255, 245, 248, 0.42);
   --crystal-card-surface: linear-gradient(180deg, rgba(255, 253, 251, 0.54), rgba(253, 234, 238, 0.44));
   --crystal-field-surface: rgba(255, 253, 251, 0.64);
+  /* Keypad ink. The keys and the action chips are see-through glass over the moon garden, so the
+   * digits ride on this room's own dark plum ink instead of the base sheet's fixed
+   * `--button-text`, and a completed key keeps a softer but still readable tone. The micro shadow
+   * is a light halo, so a dark glyph stays crisp over a bright patch of blossom. */
+  --key-ink: #241019;
+  --key-ink-dim: #3a202c;
+  --key-active-ink: #241019;
+  --key-shadow: 0 1px 1px rgba(255, 250, 250, 0.6);
   --panel-backdrop: blur(15px) saturate(120%);
   --button-backdrop: blur(9px) saturate(118%);
   --board-backdrop: blur(12px);
@@ -459,6 +487,64 @@ body[data-vvip-theme] .cell-duel-value {
 
 body[data-vvip-theme] .note-slot.filled {
   text-shadow: var(--crystal-number-shadow);
+}
+
+/* E. Digit-rail ink. The base sheet inks every key from `--button-text`, which is substituted at
+ * `:root` and so stays a fixed dark grey; on the dark starfield that left the digits and the
+ * Erase/Undo/Restart chips washed out, and the disabled key falls back to a translucent grey on
+ * top of that. Each room therefore names its own key ink (`--key-ink`, `--key-ink-dim`) so the
+ * digits stay a firm body colour on that room's artwork, backed by a micro shadow. Only the ink
+ * changes here — the keys keep their border, fill and transparency. */
+body[data-vvip-theme] .keypad-button,
+body[data-vvip-theme] .keypad-panel .chip-button {
+  color: var(--key-ink, var(--text));
+  text-shadow: var(--key-shadow, none);
+}
+
+body[data-vvip-theme] .keypad-button.completed,
+body[data-vvip-theme] .keypad-button:disabled {
+  color: var(--key-ink-dim, var(--key-ink, var(--text)));
+}
+
+/* The pressed / selected key sits on the room's own accent (a mid blue in Moonlight, a light
+ * champagne gold in the two star rooms). White glyphs wash out on the gold, so each room names a
+ * dark `--key-active-ink` for that one solid state; the free sheet keeps its white-on-black. */
+body[data-vvip-theme] .keypad-button.active,
+body[data-vvip-theme] .keypad-button:active,
+body[data-vvip-theme] .keypad-panel .chip-button.active,
+body[data-vvip-theme] .keypad-panel .chip-button:active {
+  color: var(--key-active-ink, #fff);
+  text-shadow: none;
+}
+
+/* Landscape windows shorter than 900px: the header, the player switcher and the status card give
+ * back a few pixels of margin and padding so the board and the digit rail stay whole. No grid,
+ * navigation, sizing or Discord rail change — only the vertical spacing of the dream rooms. */
+@media (max-height: 900px) {
+  body[data-vvip-theme] .topbar {
+    margin-bottom: 8px;
+  }
+
+  body[data-vvip-theme] .eyebrow {
+    margin-bottom: 2px;
+  }
+
+  body[data-vvip-theme] .subtitle {
+    margin-top: 4px;
+  }
+
+  body[data-vvip-theme] .page-switcher {
+    margin-top: 8px;
+  }
+
+  body[data-vvip-theme] .status-panel {
+    padding: 10px 12px;
+    margin-bottom: 10px;
+  }
+
+  body[data-vvip-theme] .status-strip > div {
+    padding: 5px 9px;
+  }
 }
 
 /* ---------------------------------------------------------------- *
