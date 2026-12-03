@@ -28,6 +28,7 @@
         <nav class="page-switcher" aria-label="Player pages">
           <a class="chip-button page-link-button active" data-page-view="lobby" href="./lobby-b.html" aria-current="page">Lobby / 大厅</a>
           <a class="chip-button page-link-button" data-page-view="vvip" href="./player-b.html?view=vip&amp;rooms=vvip">Theme Rooms / 主题房间</a>
+          <button type="button" class="chip-button secondary-chip-button" id="open-universe-home-button">Home / 主页</button>
         </nav>
       </header>
 
@@ -185,6 +186,52 @@
         </div>
       </section>
     </main>
+
+    <section
+      class="universe-home hidden"
+      id="universe-home"
+      aria-hidden="true"
+      aria-labelledby="universe-home-title"
+    >
+      <div class="universe-home-backdrop" aria-hidden="true"></div>
+      <div class="universe-home-shell" role="dialog" aria-modal="true" aria-labelledby="universe-home-title">
+        <header class="universe-home-header">
+          <div class="universe-home-heading">
+            <p class="universe-home-eyebrow">Kali's Sudoku Universe</p>
+            <h2 id="universe-home-title">Sudoku Universe</h2>
+            <p class="universe-home-copy" id="universe-home-copy">Choose a series to begin.</p>
+          </div>
+          <div class="universe-home-actions">
+            <button type="button" class="chip-button secondary-chip-button" id="universe-home-back-button" data-universe-action="back" hidden>
+              Back
+            </button>
+            <button type="button" class="chip-button secondary-chip-button" id="universe-home-board-button" data-universe-action="close" hidden>
+              Back to board / 返回棋盘
+            </button>
+          </div>
+        </header>
+
+        <div class="universe-pane" id="universe-series-pane">
+          <div class="universe-series-grid" id="universe-series-grid"></div>
+        </div>
+
+        <div class="universe-pane hidden" id="universe-catalog-pane">
+          <h3 class="universe-pane-title" id="universe-catalog-title"></h3>
+          <p class="universe-pane-copy" id="universe-catalog-copy"></p>
+          <div class="universe-variant-grid" id="universe-variant-grid"></div>
+        </div>
+
+        <div class="universe-pane hidden" id="universe-variant-pane">
+          <p class="universe-variant-series" id="universe-variant-series"></p>
+          <h3 class="universe-pane-title" id="universe-variant-title"></h3>
+          <p class="universe-pane-copy" id="universe-variant-copy"></p>
+          <dl class="universe-variant-meta" id="universe-variant-meta"></dl>
+          <div class="universe-variant-actions">
+            <button type="button" class="chip-button" id="universe-variant-enter-button" disabled>Coming Soon</button>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <div class="modal-backdrop hidden" id="mode-select-modal" aria-hidden="true">
       <div class="modal-card mode-select-card" role="dialog" aria-modal="true" aria-labelledby="mode-select-title">
@@ -380,6 +427,7 @@
     <script src="./puzzle-bank/hard.js?v=20261006-puzzle-bank"></script>
     <script src="./game-content.js?v=20261006-puzzle-bank"></script>
     <script src="./vvip/vvip-theme.js?v=20261112-ranked-readability"></script>
+    <script src="./variant-registry.js?v=20261203-universe-lobby"></script>
     <script src="./app.js?v=20261113-activity-lobby"></script>
   </body>
 </html>

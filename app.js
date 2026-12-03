@@ -1571,6 +1571,23 @@ const railHelp = document.querySelector("#rail-help");
 const feedbackElement = document.querySelector("#game-feedback");
 const modeSelectModal = document.querySelector("#mode-select-modal");
 const modeOptionButtons = document.querySelectorAll("[data-game-mode]");
+const universeHome = document.querySelector("#universe-home");
+const universeHomeCopy = document.querySelector("#universe-home-copy");
+const universeSeriesPane = document.querySelector("#universe-series-pane");
+const universeSeriesGrid = document.querySelector("#universe-series-grid");
+const universeCatalogPane = document.querySelector("#universe-catalog-pane");
+const universeCatalogTitle = document.querySelector("#universe-catalog-title");
+const universeCatalogCopy = document.querySelector("#universe-catalog-copy");
+const universeVariantGrid = document.querySelector("#universe-variant-grid");
+const universeVariantPane = document.querySelector("#universe-variant-pane");
+const universeVariantSeries = document.querySelector("#universe-variant-series");
+const universeVariantTitle = document.querySelector("#universe-variant-title");
+const universeVariantCopy = document.querySelector("#universe-variant-copy");
+const universeVariantMeta = document.querySelector("#universe-variant-meta");
+const universeVariantEnterButton = document.querySelector("#universe-variant-enter-button");
+const universeHomeBackButton = document.querySelector("#universe-home-back-button");
+const universeHomeBoardButton = document.querySelector("#universe-home-board-button");
+const openUniverseHomeButton = document.querySelector("#open-universe-home-button");
 const roomHubModal = document.querySelector("#room-hub-modal");
 const roomHubTitle = document.querySelector("#room-hub-title");
 const roomHubCopy = document.querySelector("#room-hub-copy");
@@ -1658,6 +1675,361 @@ function closeModeSelectModal() {
 
   modeSelectModal.classList.add("hidden");
   modeSelectModal.setAttribute("aria-hidden", "true");
+}
+
+/**
+ * The Universe lobby is the product's home: three series, then the variants of a series, then the
+ * modes of the one implemented variant. It is a *view* layered over the existing Classic board, and
+ * it keeps its own navigation state outside `state` on purpose so it can never compete with the one
+ * authoritative game mode (`state.gameMode`) or the one round store (`state.sessions`). The
+ * `selectedMode` concept from the product spec is exactly `state.gameMode` — nothing here copies it.
+ */
+const universeNav = {
+  // "series" (three series), "cards" (a series' modes or catalogue), "variant" (one catalogue entry).
+  view: "series",
+  seriesId: null,
+  variantId: null,
+};
+
+function getVariantRegistry() {
+  return window.SUDOKU_VARIANTS || null;
+}
+
+function isUniverseHomeOpen() {
+  return Boolean(universeHome) && !universeHome.classList.contains("hidden");
+}
+
+function getImplementationStatusLabel(status) {
+  if (status === "available") {
+    return "Available";
+  }
+
+  if (status === "research") {
+    return "In research";
+  }
+
+  return "Coming Soon";
+}
+
+function createUniverseCard(config) {
+  const registry = getVariantRegistry();
+  const card = document.createElement("button");
+  card.type = "button";
+  card.className = config.className;
+
+  Object.entries(config.dataset || {}).forEach(([key, value]) => {
+    card.dataset[key] = value;
+  });
+
+  const icon = document.createElement("span");
+  icon.className = "universe-card-icon";
+  icon.setAttribute("aria-hidden", "true");
+  // The icon is authored markup from the registry, never player input.
+  icon.innerHTML = registry.getIconSvg(config.iconKey);
+  card.appendChild(icon);
+
+  const body = document.createElement("span");
+  body.className = "universe-card-body";
+
+  const title = document.createElement("strong");
+  title.className = "universe-card-title";
+  title.textContent = config.title;
+  body.appendChild(title);
+
+  const copy = document.createElement("span");
+  copy.className = "universe-card-copy";
+  copy.textContent = config.copy;
+  body.appendChild(copy);
+
+  if (config.statusLabel) {
+    const status = document.createElement("span");
+    status.className = "universe-card-status";
+    status.textContent = config.statusLabel;
+    body.appendChild(status);
+  }
+
+  card.appendChild(body);
+  return card;
+}
+
+function renderUniverseSeriesGrid(registry) {
+  if (!universeSeriesGrid) {
+    return;
+  }
+
+  universeSeriesGrid.innerHTML = "";
+
+  registry.series.forEach((series) => {
+    const variants = registry.getVariantsForSeries(series.seriesId);
+    const playable = variants.filter((entry) => entry.implementationStatus === "available").length;
+
+    universeSeriesGrid.appendChild(createUniverseCard({
+      className: "universe-card universe-series-card",
+      dataset: {
+        universeAction: "open-series",
+        seriesId: series.seriesId,
+        accent: series.accent || "cyan",
+      },
+      iconKey: series.iconKey,
+      title: series.displayName,
+      copy: series.description,
+      statusLabel: playable > 0 ? `${playable} playable` : "Coming Soon",
+    }));
+  });
+}
+
+function renderUniverseCardsGrid(registry, series) {
+  if (!universeVariantGrid) {
+    return;
+  }
+
+  universeVariantGrid.innerHTML = "";
+
+  if (series.seriesId === "classic") {
+    // Classic ships exactly one implemented variant and all four of its modes are live, so the
+    // series card opens those modes directly rather than adding a catalogue step in front of a game
+    // that already works.
+    const variant = registry.getVariant("classic", "classic-9x9");
+    const modes = variant ? variant.availableModes : [];
+
+    modes.forEach((modeId) => {
+      const mode = registry.getMode(modeId);
+
+      if (!mode) {
+        return;
+      }
+
+      universeVariantGrid.appendChild(createUniverseCard({
+        className: "universe-card universe-mode-card",
+        dataset: {
+          universeAction: "choose-mode",
+          universeMode: modeId,
+          accent: series.accent || "cyan",
+        },
+        iconKey: mode.iconKey,
+        title: mode.displayName,
+        copy: mode.description,
+        statusLabel: "Play now",
+      }));
+    });
+
+    return;
+  }
+
+  registry.getVariantsForSeries(series.seriesId).forEach((variant) => {
+    universeVariantGrid.appendChild(createUniverseCard({
+      className: "universe-card universe-variant-card",
+      dataset: {
+        universeAction: "open-variant",
+        variantId: variant.variantId,
+        accent: series.accent || "cyan",
+      },
+      iconKey: variant.iconKey,
+      title: variant.displayName,
+      copy: variant.description,
+      statusLabel: getImplementationStatusLabel(variant.implementationStatus),
+    }));
+  });
+}
+
+function renderUniverseVariantDetail(registry) {
+  const variant = registry.getVariant(universeNav.seriesId, universeNav.variantId);
+
+  if (!variant) {
+    universeNav.view = "cards";
+    renderUniverseHome();
+    return;
+  }
+
+  const series = registry.getSeries(variant.seriesId);
+
+  if (universeVariantSeries) {
+    universeVariantSeries.textContent = series ? series.displayName : "";
+  }
+
+  if (universeVariantTitle) {
+    universeVariantTitle.textContent = variant.displayName;
+  }
+
+  if (universeVariantCopy) {
+    universeVariantCopy.textContent = variant.description;
+  }
+
+  if (universeVariantMeta) {
+    universeVariantMeta.innerHTML = "";
+
+    const plannedModes = variant.supportedModes
+      .map((modeId) => {
+        const mode = registry.getMode(modeId);
+        return mode ? mode.displayName : modeId;
+      })
+      .join(", ");
+
+    [
+      ["Status", getImplementationStatusLabel(variant.implementationStatus)],
+      ["Rule version", variant.ruleVersion],
+      ["Planned modes", plannedModes || "—"],
+      ["Requirements", (variant.requirements || []).join(", ") || "—"],
+    ].forEach(([label, value]) => {
+      const term = document.createElement("dt");
+      term.textContent = label;
+      const detail = document.createElement("dd");
+      detail.textContent = value;
+      universeVariantMeta.append(term, detail);
+    });
+  }
+
+  // Every catalogue entry the lobby can reach here is still unplayable, so the action stays a
+  // disabled notice rather than a button that would enter the Classic board under a false name.
+  if (universeVariantEnterButton) {
+    universeVariantEnterButton.disabled = true;
+    universeVariantEnterButton.textContent = getImplementationStatusLabel(variant.implementationStatus);
+  }
+}
+
+function renderUniverseHome() {
+  const registry = getVariantRegistry();
+
+  if (!registry || !universeHome) {
+    return;
+  }
+
+  const view = universeNav.view;
+  const series = universeNav.seriesId ? registry.getSeries(universeNav.seriesId) : null;
+
+  universeSeriesPane?.classList.toggle("hidden", view !== "series");
+  universeCatalogPane?.classList.toggle("hidden", view !== "cards");
+  universeVariantPane?.classList.toggle("hidden", view !== "variant");
+
+  // Back steps one level up, and only exists below the root.
+  if (universeHomeBackButton) {
+    universeHomeBackButton.hidden = view === "series";
+    universeHomeBackButton.textContent = view === "variant" ? "Back to catalog" : "Back to series";
+  }
+
+  // The lobby is only a layer when a mode is already active underneath, so "Back to board" is
+  // offered exactly then.
+  if (universeHomeBoardButton) {
+    universeHomeBoardButton.hidden = !state.gameMode;
+  }
+
+  if (view === "series") {
+    if (universeHomeCopy) {
+      universeHomeCopy.textContent = "Choose a series to begin.";
+    }
+
+    renderUniverseSeriesGrid(registry);
+    return;
+  }
+
+  if (view === "cards") {
+    if (!series) {
+      universeNav.view = "series";
+      renderUniverseHome();
+      return;
+    }
+
+    if (universeCatalogTitle) {
+      universeCatalogTitle.textContent = series.displayName;
+    }
+
+    if (universeCatalogCopy) {
+      universeCatalogCopy.textContent = series.description;
+    }
+
+    if (universeHomeCopy) {
+      universeHomeCopy.textContent = series.tagline || "";
+    }
+
+    renderUniverseCardsGrid(registry, series);
+    return;
+  }
+
+  renderUniverseVariantDetail(registry);
+}
+
+function openUniverseHome() {
+  // The Universe lobby is the product's mode-selection surface. The legacy picker is kept as the
+  // internal fallback the product spec allows, so a document that cannot paint the lobby still lets
+  // the player choose a mode instead of stranding them on a board with no way forward.
+  if (!universeHome || !getVariantRegistry()) {
+    openModeSelectModal();
+    return;
+  }
+
+  universeNav.view = "series";
+  universeNav.seriesId = null;
+  universeNav.variantId = null;
+  renderUniverseHome();
+  universeHome.classList.remove("hidden");
+  universeHome.setAttribute("aria-hidden", "false");
+  document.body.classList.add("universe-home-open");
+}
+
+function closeUniverseHome() {
+  if (!universeHome) {
+    return;
+  }
+
+  universeHome.classList.add("hidden");
+  universeHome.setAttribute("aria-hidden", "true");
+  document.body.classList.remove("universe-home-open");
+}
+
+function handleUniverseHomeClick(event) {
+  const trigger = event.target instanceof Element
+    ? event.target.closest("[data-universe-action]")
+    : null;
+
+  if (!trigger || !universeHome?.contains(trigger)) {
+    return;
+  }
+
+  const action = trigger.dataset.universeAction;
+
+  if (action === "close") {
+    closeUniverseHome();
+    return;
+  }
+
+  if (action === "back") {
+    if (universeNav.view === "variant") {
+      universeNav.view = "cards";
+      universeNav.variantId = null;
+    } else {
+      universeNav.view = "series";
+      universeNav.seriesId = null;
+      universeNav.variantId = null;
+    }
+
+    renderUniverseHome();
+    return;
+  }
+
+  if (action === "open-series") {
+    universeNav.seriesId = trigger.dataset.seriesId || null;
+    universeNav.variantId = null;
+    universeNav.view = "cards";
+    renderUniverseHome();
+    return;
+  }
+
+  if (action === "open-variant") {
+    universeNav.variantId = trigger.dataset.variantId || null;
+    universeNav.view = "variant";
+    renderUniverseHome();
+    return;
+  }
+
+  if (action === "choose-mode") {
+    const mode = trigger.dataset.universeMode;
+
+    if (mode) {
+      // The single implemented path: hand the exact runtime id to the one mode-selection entry, the
+      // same one the old picker fed. Nothing shape- or dimension-specific is reachable from here.
+      applyGameModeSelection(mode);
+    }
+  }
 }
 
 function openVvipRoomsView() {
@@ -2734,6 +3106,7 @@ function applyGameModeSelection(mode) {
   state.lastRoomError = "";
   updateSyncStatus(isRankedSoloMode() ? "Ranked" : isSinglePlayerMode() ? "Solo" : "Choose Room");
   closeModeSelectModal();
+  closeUniverseHome();
   bootstrapOnce();
 
   if (isRoomMultiplayerMode()) {
@@ -2809,6 +3182,7 @@ function activateGameMode(mode) {
   state.gameMode = mode;
   writeStoredGameMode(mode);
   closeModeSelectModal();
+  closeUniverseHome();
   bootstrapOnce();
 }
 
@@ -2877,7 +3251,10 @@ function startApp() {
   if (shouldPromptModeSelectionOnLaunch()) {
     state.gameMode = null;
     clearStoredGameMode();
-    openModeSelectModal();
+    // The Universe lobby is the product's mode-selection surface now, so a launch that is not a
+    // continuation opens the lobby instead of forcing the old Solo/Ranked/Multiplayer modal. The
+    // stored mode stays cleared so the lobby is what the next launch builds on.
+    openUniverseHome();
   }
 }
 
@@ -7324,7 +7701,9 @@ function resetRoomStateForModeSelection() {
   renderRoomHub();
   renderKeypad();
   renderBoard();
-  openModeSelectModal();
+  // Stepping out lands on the product's mode-selection surface, which is the Universe lobby: the
+  // old picker only remains as the lobby's own fallback (see `openUniverseHome()`).
+  openUniverseHome();
 }
 
 /**
@@ -7539,6 +7918,13 @@ function bindAppEvents() {
   pageLinkButtons.forEach((link) => {
     link.addEventListener("click", handlePageLinkClick);
   });
+  // The Home chip and the lobby it opens. The lobby is a view over the live board, so it is bound
+  // with the rest of the shell and never triggers a page load — the delegated handler walks the
+  // series → variant → mode path in place.
+  openUniverseHomeButton?.addEventListener("click", () => {
+    openUniverseHome();
+  });
+  universeHome?.addEventListener("click", handleUniverseHomeClick);
   newPuzzleButton.addEventListener("click", handleNewPuzzleClick);
   startGameButton.addEventListener("click", handleStartGameClick);
   setControlsDrawerOpen(false);

@@ -2799,3 +2799,322 @@ body.vvip-rooms-open {
     width: min(100%, calc(100vw - 20px), calc(100dvh - 180px));
   }
 }
+
+/* ------------------------------------------------------------------
+ * Sudoku Universe lobby (home)
+ *
+ * The lobby is a new, self-contained surface layered over the existing
+ * Classic board. Every selector below is namespaced under `#universe-home`
+ * / `.universe-*`, so the board, the keypad, the VVIP themes and the Discord
+ * three-column layout keep their own rules untouched.
+ * ------------------------------------------------------------------ */
+
+#universe-home {
+  --universe-deep-space: #0b1226;
+  --universe-twilight: #25375f;
+  --universe-amethyst: #a7a1da;
+  --universe-cyan: #a5d9e8;
+  --universe-gold: #e5d3ae;
+  --universe-ink: #eef2ff;
+  --universe-muted: rgba(238, 242, 255, 0.72);
+  /* The official home artwork is delivered by the user. Until then this resolves to
+     `none` and the deep-space gradient below stands in. To enable the art, point the
+     variable at the file, e.g. `--universe-home-image: url("./assets/universe/home.jpg")`. */
+  --universe-home-image: none;
+
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow-y: auto;
+  padding: clamp(16px, 3vw, 40px);
+  color: var(--universe-ink);
+  background:
+    radial-gradient(circle at 18% 12%, rgba(165, 217, 232, 0.16), transparent 30%),
+    radial-gradient(circle at 84% 16%, rgba(167, 161, 218, 0.18), transparent 32%),
+    radial-gradient(circle at 50% 96%, rgba(229, 211, 174, 0.12), transparent 36%),
+    linear-gradient(160deg, var(--universe-deep-space), var(--universe-twilight));
+  /* Makes the responsive rules below follow the lobby's own width, which inside a
+     Discord Activity is the real Activity container rather than the browser window. */
+  container-type: inline-size;
+}
+
+/* `#universe-home` carries an id, so its `display: flex` would out-rank the generic
+   `.hidden { display: none }`. This specific variant restores the hide, the same way
+   `.vvip-rooms-view.hidden` does. */
+#universe-home.hidden {
+  display: none;
+}
+
+/* A dedicated, non-interactive image layer so the future artwork can be dropped in
+   without touching the layout; a scrim keeps copy readable on top of it. */
+.universe-home-backdrop {
+  position: fixed;
+  inset: 0;
+  background-image: var(--universe-home-image);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.universe-home-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(11, 18, 38, 0.62), rgba(11, 18, 38, 0.84));
+}
+
+/* The Discord Activity hides its surfaces until the runtime resolves
+   (`body.discord-pending`), and the lobby has to respect that. */
+body.discord-pending #universe-home {
+  visibility: hidden;
+}
+
+body.universe-home-open {
+  overflow: hidden;
+}
+
+.universe-home-shell {
+  position: relative;
+  z-index: 1;
+  width: min(1080px, 100%);
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(18px, 3vw, 32px);
+}
+
+.universe-home-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.universe-home-heading h2 {
+  margin: 0;
+  font-size: clamp(1.8rem, 4vw, 2.6rem);
+  letter-spacing: 0.02em;
+}
+
+.universe-home-eyebrow {
+  margin: 0 0 6px;
+  font-size: 0.72rem;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--universe-cyan);
+}
+
+.universe-home-copy {
+  margin: 8px 0 0;
+  max-width: 46ch;
+  color: var(--universe-muted);
+  font-size: 0.95rem;
+}
+
+.universe-home-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.universe-pane {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(14px, 2vw, 22px);
+}
+
+.universe-pane.hidden {
+  display: none;
+}
+
+.universe-pane-title {
+  margin: 0;
+  font-size: clamp(1.2rem, 2.4vw, 1.6rem);
+}
+
+.universe-pane-copy {
+  margin: 0;
+  max-width: 62ch;
+  color: var(--universe-muted);
+  font-size: 0.92rem;
+}
+
+.universe-series-grid,
+.universe-variant-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 2vw, 22px);
+}
+
+.universe-card {
+  --accent: var(--universe-cyan);
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+  padding: clamp(16px, 2vw, 22px);
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  border-radius: 20px;
+  border: 1px solid rgba(167, 161, 218, 0.26);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.universe-card:hover,
+.universe-card:focus-visible {
+  transform: translateY(-3px);
+  border-color: var(--accent);
+  box-shadow: 0 18px 40px rgba(11, 18, 38, 0.45), 0 0 0 1px var(--accent);
+  outline: none;
+}
+
+.universe-card[data-accent="cyan"] {
+  --accent: var(--universe-cyan);
+}
+
+.universe-card[data-accent="amethyst"] {
+  --accent: var(--universe-amethyst);
+}
+
+.universe-card[data-accent="gold"] {
+  --accent: var(--universe-gold);
+}
+
+.universe-card-icon {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  color: var(--accent);
+  background: rgba(11, 18, 38, 0.5);
+  border: 1px solid rgba(167, 161, 218, 0.28);
+}
+
+.universe-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.universe-card-title {
+  font-size: 1.05rem;
+  letter-spacing: 0.01em;
+}
+
+.universe-card-copy {
+  color: var(--universe-muted);
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.universe-card-status {
+  margin-top: 2px;
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.universe-variant-series {
+  margin: 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--universe-amethyst);
+}
+
+.universe-variant-meta {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 20px;
+  margin: 0;
+  padding: clamp(14px, 2vw, 20px);
+  border-radius: 16px;
+  border: 1px solid rgba(167, 161, 218, 0.22);
+  background: rgba(11, 18, 38, 0.42);
+}
+
+.universe-variant-meta dt {
+  color: var(--universe-cyan);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.universe-variant-meta dd {
+  margin: 0;
+  color: var(--universe-ink);
+  font-size: 0.88rem;
+}
+
+.universe-variant-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.universe-variant-actions .chip-button[disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* The Activity container can be wide and short, so trim the vertical rhythm there. */
+body[data-runtime-kind="discord"] #universe-home {
+  padding: clamp(12px, 2vw, 24px);
+}
+
+body[data-runtime-kind="discord"] .universe-home-shell {
+  gap: clamp(12px, 1.6vw, 20px);
+}
+
+body[data-runtime-kind="discord"] .universe-home-heading h2 {
+  font-size: clamp(1.5rem, 2.4vw, 2rem);
+}
+
+/* Responsive by the lobby's own width (container query), with a window-width fallback
+   for engines without container query support. Phone widths collapse to one column. */
+@container (max-width: 820px) {
+  .universe-series-grid,
+  .universe-variant-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 820px) {
+  .universe-series-grid,
+  .universe-variant-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .universe-card {
+    padding: 14px;
+    gap: 12px;
+  }
+
+  .universe-home-actions {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .universe-card {
+    transition: none;
+  }
+
+  .universe-card:hover,
+  .universe-card:focus-visible {
+    transform: none;
+  }
+}

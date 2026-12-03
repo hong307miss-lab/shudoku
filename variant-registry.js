@@ -1,0 +1,371 @@
+// Kali's Sudoku Universe — variant registry.
+//
+// One lightweight, dependency-free description of what the Universe lobby can offer: three series,
+// the variants that belong to each, and the four play modes Classic already runs. It is deliberately
+// pure data plus a handful of lookups — no engine, no board, no rules. The game itself still lives
+// in app.js; this file only says which series/variant/mode ids exist, what they are called, and
+// whether a variant is actually playable yet.
+//
+// Two mode lists are kept apart on purpose:
+//   - `supportedModes` is the product design intent (what we plan to support one day).
+//   - `availableModes` is what is implemented AND verified today, i.e. what a player may enter.
+// They must never be conflated: a planned mode has to stay unreachable until its rules are proven.
+(function (global) {
+  "use strict";
+
+  // The four modes Classic ships today. `modeId` matches the runtime ids app.js already uses
+  // (`state.gameMode`), so the lobby hands the exact same value to the existing game logic and no
+  // second mode vocabulary is introduced. "Solo" is the player-facing name of runtime mode "single".
+  var MODES = [
+    {
+      modeId: "single",
+      displayName: "Solo",
+      description: "Play the board on your own. Your progress is saved locally.",
+      iconKey: "mode-solo",
+    },
+    {
+      modeId: "ranked",
+      displayName: "Ranked",
+      description: "Race the clock on a shared puzzle and post your best time.",
+      iconKey: "mode-ranked",
+    },
+    {
+      modeId: "coop",
+      displayName: "Co-op",
+      description: "Solve one shared board together in a live room.",
+      iconKey: "mode-coop",
+    },
+    {
+      modeId: "versus",
+      displayName: "Versus",
+      description: "Claim cells against a rival. Correct claims score.",
+      iconKey: "mode-versus",
+    },
+  ];
+
+  // The three first-level series shown on the home screen.
+  var SERIES = [
+    {
+      seriesId: "classic",
+      displayName: "Classic Sudoku",
+      tagline: "The 9×9 you already know",
+      description:
+        "The traditional 9×9 grid with the four modes that ship today: Solo, Ranked, Co-op and Versus.",
+      iconKey: "series-classic",
+      accent: "cyan",
+    },
+    {
+      seriesId: "shape",
+      displayName: "Shape Sudoku",
+      tagline: "Irregular 2D regions",
+      description:
+        "Two-dimensional variants where the regions stop being perfect squares. Planned, not yet playable.",
+      iconKey: "series-shape",
+      accent: "amethyst",
+    },
+    {
+      seriesId: "dimension",
+      displayName: "Dimension Sudoku",
+      tagline: "Space and multi-layer logic",
+      description:
+        "Spatial, multi-layer logic puzzles. The Voxel track is the first research focus; the rest stay planned.",
+      iconKey: "series-dimension",
+      accent: "gold",
+    },
+  ];
+
+  // Every variant that is either implemented or on the drawing board. Only `implementationStatus
+  // === "available"` may be entered from the lobby; everything else is a catalogue entry that shows
+  // its own status.
+  var VARIANTS = [
+    {
+      seriesId: "classic",
+      variantId: "classic-9x9",
+      displayName: "Classic 9×9",
+      description: "The implemented nine-by-nine grid. Every mode below is live today.",
+      iconKey: "series-classic",
+      ruleVersion: "1.0.0",
+      implementationStatus: "available",
+      supportedModes: ["single", "ranked", "coop", "versus"],
+      availableModes: ["single", "ranked", "coop", "versus"],
+      requirements: [],
+    },
+    {
+      seriesId: "shape",
+      variantId: "irregular-regions",
+      displayName: "Irregular Regions",
+      description: "The 9×9 grid with 9 jigsaw-shaped regions instead of perfect 3×3 boxes.",
+      iconKey: "var-irregular",
+      ruleVersion: "0.0.0-draft",
+      implementationStatus: "planned",
+      supportedModes: ["single"],
+      availableModes: [],
+      requirements: [
+        "rule-definition",
+        "generator",
+        "unique-solution",
+        "difficulty-analysis",
+        "interaction-tests",
+        "browser-mobile-verification",
+      ],
+    },
+    {
+      seriesId: "shape",
+      variantId: "butterfly",
+      displayName: "Butterfly",
+      description: "A mirrored region layout that fans out from a central spine.",
+      iconKey: "var-butterfly",
+      ruleVersion: "0.0.0-draft",
+      implementationStatus: "planned",
+      supportedModes: ["single"],
+      availableModes: [],
+      requirements: ["rule-definition", "generator", "unique-solution", "interaction-tests"],
+    },
+    {
+      seriesId: "shape",
+      variantId: "snowflake",
+      displayName: "Snowflake",
+      description: "Six-fold symmetric regions arranged around a shared core.",
+      iconKey: "var-snowflake",
+      ruleVersion: "0.0.0-draft",
+      implementationStatus: "planned",
+      supportedModes: ["single"],
+      availableModes: [],
+      requirements: ["rule-definition", "generator", "unique-solution", "interaction-tests"],
+    },
+    {
+      seriesId: "shape",
+      variantId: "diamond",
+      displayName: "Diamond",
+      description: "A rotated square layout whose regions run on the diagonal.",
+      iconKey: "var-diamond",
+      ruleVersion: "0.0.0-draft",
+      implementationStatus: "planned",
+      supportedModes: ["single"],
+      availableModes: [],
+      requirements: ["rule-definition", "generator", "unique-solution", "interaction-tests"],
+    },
+    {
+      seriesId: "shape",
+      variantId: "star",
+      displayName: "Star",
+      description: "Point-to-point regions that radiate from a central star.",
+      iconKey: "var-star",
+      ruleVersion: "0.0.0-draft",
+      implementationStatus: "planned",
+      supportedModes: ["single"],
+      availableModes: [],
+      requirements: ["rule-definition", "generator", "unique-solution", "interaction-tests"],
+    },
+    {
+      seriesId: "shape",
+      variantId: "maze",
+      displayName: "Maze",
+      description: "A single winding corridor of regions that doubles back on itself.",
+      iconKey: "var-maze",
+      ruleVersion: "0.0.0-draft",
+      implementationStatus: "planned",
+      supportedModes: ["single"],
+      availableModes: [],
+      requirements: ["rule-definition", "generator", "unique-solution", "interaction-tests"],
+    },
+    {
+      seriesId: "shape",
+      variantId: "honeycomb",
+      displayName: "Honeycomb",
+      description: "Hexagonal cells grouped into six-sided regions.",
+      iconKey: "var-honeycomb",
+      ruleVersion: "0.0.0-draft",
+      implementationStatus: "planned",
+      supportedModes: ["single"],
+      availableModes: [],
+      requirements: [
+        "rule-definition",
+        "cell-topology",
+        "generator",
+        "unique-solution",
+        "interaction-tests",
+      ],
+    },
+    {
+      seriesId: "dimension",
+      variantId: "voxel",
+      displayName: "Voxel Sudoku",
+      description:
+        "The first spatial track: a 3×3×3 stack of 3×3 grids under one all-different constraint per axis.",
+      iconKey: "var-voxel",
+      ruleVersion: "0.0.0-draft",
+      implementationStatus: "research",
+      supportedModes: ["single"],
+      availableModes: [],
+      requirements: [
+        "rule-definition",
+        "generator",
+        "unique-solution",
+        "interaction-tests",
+        "mode-compat",
+        "browser-mobile-verification",
+      ],
+    },
+    {
+      seriesId: "dimension",
+      variantId: "projection",
+      displayName: "Projection Sudoku",
+      description: "A spatial puzzle whose constraints are read from its two-dimensional projections.",
+      iconKey: "var-projection",
+      ruleVersion: "0.0.0-draft",
+      implementationStatus: "planned",
+      supportedModes: ["single"],
+      availableModes: [],
+      requirements: ["rule-definition", "projection-model", "information-analysis", "unique-solution"],
+    },
+    {
+      seriesId: "dimension",
+      variantId: "hollow",
+      displayName: "Hollow Sudoku",
+      description: "A shell-shaped layout whose empty core is itself part of the constraint.",
+      iconKey: "var-hollow",
+      ruleVersion: "0.0.0-draft",
+      implementationStatus: "planned",
+      supportedModes: ["single"],
+      availableModes: [],
+      requirements: ["rule-definition", "generator", "unique-solution", "interaction-tests"],
+    },
+    {
+      seriesId: "dimension",
+      variantId: "cube",
+      displayName: "Cube Sudoku",
+      description: "A cube net whose faces share rows across the folds.",
+      iconKey: "var-cube",
+      ruleVersion: "0.0.0-draft",
+      implementationStatus: "planned",
+      supportedModes: ["single"],
+      availableModes: [],
+      requirements: ["rule-definition", "generator", "unique-solution", "rotation-interaction"],
+    },
+    {
+      seriesId: "dimension",
+      variantId: "hyper",
+      displayName: "Hyper Sudoku",
+      description: "Nested frames that impose additional all-different windows on the grid.",
+      iconKey: "var-hyper",
+      ruleVersion: "0.0.0-draft",
+      implementationStatus: "planned",
+      supportedModes: ["single"],
+      availableModes: [],
+      requirements: ["rule-definition", "generator", "unique-solution", "interaction-tests"],
+    },
+    {
+      seriesId: "dimension",
+      variantId: "quantum",
+      displayName: "Quantum / Multi-State Sudoku",
+      description: "Cells that hold more than one candidate state until the board resolves them.",
+      iconKey: "var-quantum",
+      ruleVersion: "0.0.0-draft",
+      implementationStatus: "planned",
+      supportedModes: ["single"],
+      availableModes: [],
+      requirements: ["rule-definition", "state-model", "generator", "unique-solution", "interaction-tests"],
+    },
+  ];
+
+  // One shared stroke-icon language. Every icon is a 24×24 outline drawn from the same primitives so
+  // the series, the modes and the catalogue read as one family.
+  function icon(inner) {
+    return (
+      '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor"' +
+      ' stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"' +
+      ' aria-hidden="true" focusable="false">' +
+      inner +
+      "</svg>"
+    );
+  }
+
+  var ICONS = {
+    "series-classic": icon(
+      '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>',
+    ),
+    "series-shape": icon(
+      '<path d="M3 9l4-5 5 3 5-3 4 5"/><path d="M3 15l4 5 5-3 5 3 4-5"/><path d="M12 7v10"/>',
+    ),
+    "series-dimension": icon(
+      '<path d="M12 2l8 4.5v9L12 20l-8-4.5v-9L12 2z"/><path d="M4 6.5l8 4.5 8-4.5"/><path d="M12 11v9"/>',
+    ),
+    "mode-solo": icon('<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="12" r="2.6"/>'),
+    "mode-ranked": icon(
+      '<path d="M4 20h16"/><rect x="9" y="8" width="6" height="8" rx="1"/><rect x="3" y="12.5" width="5" height="3.5" rx="1"/><rect x="16" y="10.5" width="5" height="5.5" rx="1"/>',
+    ),
+    "mode-coop": icon(
+      '<circle cx="9" cy="9" r="3"/><circle cx="16" cy="15" r="3"/><path d="M3 20c0-3 3-5 6-5"/><path d="M21 20c0-2-2-3.4-4-3.6"/>',
+    ),
+    "mode-versus": icon(
+      '<path d="M4 4l6 6"/><path d="M14 14l6 6"/><path d="M20 4l-6 6"/><path d="M10 14l-6 6"/>',
+    ),
+    "var-irregular": icon('<path d="M4 4h7l-1 6 5 2v8H4z"/><path d="M11 4h9v7l-5 1-3-2z"/>'),
+    "var-butterfly": icon(
+      '<path d="M12 12c-2-4-8-5-8-1s6 5 8 1z"/><path d="M12 12c2-4 8-5 8-1s-6 5-8 1z"/><path d="M12 4v16"/>',
+    ),
+    "var-snowflake": icon('<path d="M12 2v20M4 6l16 12M20 6L4 18"/><path d="M9 4l3 3 3-3M9 20l3-3 3 3"/>'),
+    "var-diamond": icon('<path d="M12 3l7 9-7 9-7-9 7-9z"/><path d="M5 12h14"/>'),
+    "var-star": icon(
+      '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.1 1.2 6L12 16.9 6.6 19.4l1.2-6L3.3 9.3l6.1-.7L12 3z"/>',
+    ),
+    "var-maze": icon('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v10h10v8"/><path d="M21 11h-8"/>'),
+    "var-honeycomb": icon('<path d="M8 4l5 3v6l-5 3-5-3V7z"/><path d="M16 8l5 3v6l-5 3-5-3v-3"/>'),
+    "var-voxel": icon(
+      '<rect x="9" y="3" width="6" height="6" rx="1"/><rect x="3" y="12" width="6" height="6" rx="1"/><rect x="15" y="12" width="6" height="6" rx="1"/><path d="M12 9v3M6 12h12"/>',
+    ),
+    "var-projection": icon(
+      '<rect x="3" y="6" width="8" height="8" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="6" rx="1"/><path d="M11 10l3-3M11 12l3 2"/>',
+    ),
+    "var-hollow": icon('<rect x="3" y="3" width="18" height="18" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/>'),
+    "var-cube": icon('<path d="M12 2l8 4.5v9L12 20l-8-4.5v-9L12 2z"/><path d="M4 6.5l8 4.5 8-4.5M12 11v9"/>'),
+    "var-hyper": icon('<rect x="3" y="3" width="14" height="14" rx="1.5"/><path d="M7 7h14v14H7z"/>'),
+    "var-quantum": icon(
+      '<circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="4"/><ellipse cx="12" cy="12" rx="4" ry="10"/>',
+    ),
+  };
+
+  var FALLBACK_ICON = "series-classic";
+
+  var registry = {
+    modes: MODES,
+    series: SERIES,
+    variants: VARIANTS,
+
+    getSeries: function (seriesId) {
+      return SERIES.find(function (entry) {
+        return entry.seriesId === seriesId;
+      }) || null;
+    },
+
+    getVariant: function (seriesId, variantId) {
+      return VARIANTS.find(function (entry) {
+        return entry.seriesId === seriesId && entry.variantId === variantId;
+      }) || null;
+    },
+
+    getVariantsForSeries: function (seriesId) {
+      return VARIANTS.filter(function (entry) {
+        return entry.seriesId === seriesId;
+      });
+    },
+
+    getMode: function (modeId) {
+      return MODES.find(function (entry) {
+        return entry.modeId === modeId;
+      }) || null;
+    },
+
+    getIconSvg: function (iconKey) {
+      return ICONS[iconKey] || ICONS[FALLBACK_ICON];
+    },
+  };
+
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = registry;
+  }
+  if (global) {
+    global.SUDOKU_VARIANTS = registry;
+  }
+})(typeof globalThis !== "undefined" ? globalThis : this);
