@@ -115,13 +115,27 @@ body[data-vip-theme="vvip-moonlight"] {
   --crystal-card-surface: linear-gradient(180deg, rgba(252, 254, 255, 0.54), rgba(224, 240, 252, 0.44));
   --crystal-field-surface: rgba(255, 255, 255, 0.64);
   /* Keypad ink. The keys and the action chips are see-through glass over the greenhouse, so the
-   * digits ride on this room's own dark ink instead of the base sheet's fixed `--button-text`,
-   * and a completed key keeps a softer but still readable tone. The micro shadow is a light halo,
-   * so a dark glyph stays crisp where a pane crosses a bright patch of the artwork. */
-  --key-ink: #05202f;
-  --key-ink-dim: #0e3350;
+   * digits ride on this room's own ink instead of the base sheet's fixed `--button-text`. The base
+   * sheet darkens a completed/disabled tile toward a mid blue, so a spent glyph must flip to the
+   * tone that actually clears AA on that tile rather than fade out; the disabled state itself is
+   * carried by the key's muted fill and faded border, never by faint type.
+   *   - live digits and Erase: the near-black `--key-ink` / `--key-erase-ink-dim`, because those
+   *     spent tiles sit brighter than the black/white crossover, where the dark tone wins. Erase
+   *     rides the brightest tile of all, so its ink is the deeper of the two blacks.
+   *   - spent digits and Undo/Restart: the frost `--key-ink-dim` / `--key-action-ink-dim`, because
+   *     their tiles are darker and the light tone wins there.
+   * The frost rim and the light halo keep the dark live digits crisp wherever a pane crosses a bright
+   * patch of the artwork; because the spent glyph is light, its own rim and halo flip dark
+   * (`--key-dim-*`) so the edge always reads as the numeral's opposite. */
+  --key-ink: #041924;
+  --key-ink-dim: #ffffff;
+  --key-action-ink-dim: #ffffff;
+  --key-erase-ink-dim: #020c14;
+  --key-dim-stroke: rgba(9, 32, 47, 0.5);
+  --key-dim-shadow: 0 1px 1px rgba(6, 22, 34, 0.42);
   --key-active-ink: #041c2b;
-  --key-shadow: 0 1px 1px rgba(255, 255, 255, 0.6);
+  --key-stroke: rgba(244, 251, 255, 0.6);
+  --key-shadow: 0 1px 1px rgba(255, 255, 255, 0.85), 0 0 2px rgba(226, 242, 255, 0.75);
   --panel-backdrop: blur(16px) saturate(126%);
   --button-backdrop: blur(9px) saturate(120%);
   --board-backdrop: blur(12px);
@@ -220,12 +234,18 @@ body[data-vip-theme="vvip-observatory"] {
   --crystal-field-surface: rgba(248, 246, 255, 0.64);
   /* Keypad ink. This room's chrome is darker than its artwork, so the see-through keys take the
    * room's light ink instead of the base sheet's fixed dark `--button-text`; the completed key
-   * keeps a softer light tone. The micro shadow is a dark halo, so a light glyph stays crisp
-   * where a pane crosses a bright star. */
+   * stays only a shade below full so it still clears AA on the brightest star patches. The dark
+   * halo and the near-black rim keep a light glyph crisp wherever a pane crosses a bright star, and
+   * the completed key keeps that same dark rim and halo (`--key-dim-*`) since its glyph is light too. */
   --key-ink: #f7f4ff;
-  --key-ink-dim: #cfc6ee;
+  --key-ink-dim: #ece7ff;
+  --key-action-ink-dim: #ece7ff;
+  --key-erase-ink-dim: #ece7ff;
+  --key-dim-stroke: rgba(8, 3, 26, 0.55);
+  --key-dim-shadow: 0 1px 3px rgba(4, 0, 20, 0.85), 0 0 6px rgba(4, 0, 20, 0.45);
   --key-active-ink: #1a1030;
-  --key-shadow: 0 1px 3px rgba(4, 0, 20, 0.8);
+  --key-stroke: rgba(8, 3, 26, 0.55);
+  --key-shadow: 0 1px 3px rgba(4, 0, 20, 0.85), 0 0 6px rgba(4, 0, 20, 0.45);
   --panel-backdrop: blur(16px) saturate(130%);
   --button-backdrop: blur(9px) saturate(125%);
   --board-backdrop: blur(12px);
@@ -319,13 +339,24 @@ body[data-vip-theme="vvip-sakura"] {
   --crystal-card-surface: linear-gradient(180deg, rgba(255, 253, 251, 0.54), rgba(253, 234, 238, 0.44));
   --crystal-field-surface: rgba(255, 253, 251, 0.64);
   /* Keypad ink. The keys and the action chips are see-through glass over the moon garden, so the
-   * digits ride on this room's own dark plum ink instead of the base sheet's fixed
-   * `--button-text`, and a completed key keeps a softer but still readable tone. The micro shadow
-   * is a light halo, so a dark glyph stays crisp over a bright patch of blossom. */
-  --key-ink: #241019;
-  --key-ink-dim: #3a202c;
+   * digits ride on this room's own dark plum ink instead of the base sheet's fixed `--button-text`.
+   * The disabled cue is the key's own muted fill and faded border, never a washed-out glyph: the base
+   * sheet darkens a completed/disabled tile toward a mid grey-purple, so a spent digit flips to a
+   * frost and its rim and halo flip to a dark plum (`--key-dim-*`) so the numeral keeps a firm edge.
+   * The spent tiles span the black/white crossover, so each label takes the tone that clears AA on its
+   * own tile: the spent digit and Erase ride on the brighter tiles and take the frost
+   * (`--key-ink-dim` / `--key-erase-ink-dim`), while Undo and Restart sit on darker tiles and take the
+   * plum back (`--key-action-ink-dim`). The light halo and the warm rim keep the dark live glyph crisp
+   * over a bright patch of blossom. */
+  --key-ink: #170b13;
+  --key-ink-dim: #ffffff;
+  --key-action-ink-dim: #050102;
+  --key-erase-ink-dim: #ffffff;
+  --key-dim-stroke: rgba(32, 12, 24, 0.5);
+  --key-dim-shadow: 0 1px 1px rgba(28, 10, 20, 0.4);
   --key-active-ink: #241019;
-  --key-shadow: 0 1px 1px rgba(255, 250, 250, 0.6);
+  --key-stroke: rgba(255, 250, 252, 0.6);
+  --key-shadow: 0 1px 1px rgba(255, 250, 250, 0.85), 0 0 2px rgba(255, 226, 238, 0.7);
   --panel-backdrop: blur(15px) saturate(120%);
   --button-backdrop: blur(9px) saturate(118%);
   --board-backdrop: blur(12px);
@@ -493,27 +524,50 @@ body[data-vvip-theme] .note-slot.filled {
  * `:root` and so stays a fixed dark grey; on the dark starfield that left the digits and the
  * Erase/Undo/Restart chips washed out, and the disabled key falls back to a translucent grey on
  * top of that. Each room therefore names its own key ink (`--key-ink`, `--key-ink-dim`) so the
- * digits stay a firm body colour on that room's artwork, backed by a micro shadow. Only the ink
- * changes here — the keys keep their border, fill and transparency. */
+ * digits stay a firm body colour on that room's artwork, backed by a micro shadow and a hairline
+ * rim drawn *behind* the glyph (`paint-order: stroke fill`), which is what keeps a key legible
+ * where a see-through tile floats over a bright patch. Only the ink, the rim and the shadow change
+ * here — the keys keep their border, fill and transparency. */
 body[data-vvip-theme] .keypad-button,
 body[data-vvip-theme] .keypad-panel .chip-button {
   color: var(--key-ink, var(--text));
+  -webkit-text-stroke: 0.6px var(--key-stroke, transparent);
+  paint-order: stroke fill;
   text-shadow: var(--key-shadow, none);
 }
 
-body[data-vvip-theme] .keypad-button.completed,
-body[data-vvip-theme] .keypad-button:disabled {
+/* A spent digit key (`completed`) flips to the room's disabled frost, with a rim and halo of the
+ * opposite tone (`--key-dim-*`) so the numeral keeps a firm edge on the darkened tile. The action
+ * chips (Erase / Undo / Restart) are only `:disabled`, never `completed`, and take their own role
+ * ink so their word stays the tone that actually clears AA on that room's glass; Erase sits on the
+ * brightest of those tiles and keeps a separate ink, so it is split out below. The muted fill and
+ * the faded border are what mark every one of them disabled. */
+body[data-vvip-theme] .keypad-button.completed {
   color: var(--key-ink-dim, var(--key-ink, var(--text)));
+  -webkit-text-stroke-color: var(--key-dim-stroke, var(--key-stroke, transparent));
+  text-shadow: var(--key-dim-shadow, var(--key-shadow, none));
+}
+
+body[data-vvip-theme] .keypad-button:disabled:not(.completed) {
+  color: var(--key-action-ink-dim, var(--key-ink));
+  -webkit-text-stroke-color: var(--key-dim-stroke, var(--key-stroke, transparent));
+  text-shadow: var(--key-dim-shadow, var(--key-shadow, none));
+}
+
+body[data-vvip-theme] .keypad-panel .erase-button:disabled {
+  color: var(--key-erase-ink-dim, var(--key-action-ink-dim, var(--key-ink)));
 }
 
 /* The pressed / selected key sits on the room's own accent (a mid blue in Moonlight, a light
  * champagne gold in the two star rooms). White glyphs wash out on the gold, so each room names a
- * dark `--key-active-ink` for that one solid state; the free sheet keeps its white-on-black. */
+ * dark `--key-active-ink` for that one solid state; the free sheet keeps its white-on-black. The
+ * rim is dropped here so the solid key keeps a clean, un-rimmed numeral. */
 body[data-vvip-theme] .keypad-button.active,
 body[data-vvip-theme] .keypad-button:active,
 body[data-vvip-theme] .keypad-panel .chip-button.active,
 body[data-vvip-theme] .keypad-panel .chip-button:active {
   color: var(--key-active-ink, #fff);
+  -webkit-text-stroke-width: 0;
   text-shadow: none;
 }
 
