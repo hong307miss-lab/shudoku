@@ -583,8 +583,8 @@ body[data-runtime-kind="discord"] .topbar .page-switcher {
 
 body[data-runtime-kind="discord"] .topbar .page-link-button {
   min-width: 0;
-  padding: 8px 12px;
-  font-size: 12px;
+  padding: 6px 9px;
+  font-size: 11px;
 }
 
 body[data-runtime-kind="discord"] .status-panel,
@@ -1097,6 +1097,22 @@ body[data-runtime-kind="discord"] .board {
 
   body[data-runtime-kind="discord"] .status-panel {
     padding: 6px 9px;
+  }
+
+  /* A 480px-tall Activity cannot show the whole status card, and with `overflow: visible` the
+   * card spilled out of its row and grew the document — a page scrollbar on top of the rails'.
+   * The rail now owns a bounded scroll instead, so the controls rail below it never collapses to
+   * a sliver. */
+  body[data-runtime-kind="discord"] .status-panel {
+    max-height: 40vh;
+    overflow-y: auto;
+  }
+
+  /* One scroll container, not two: on a short panel the digit rail already scrolls, so the Top 10
+   * list stops scrolling on its own and rides that rail instead of nesting a second scrollbar. */
+  body[data-runtime-kind="discord"] .ranked-leaderboard-list {
+    max-height: none;
+    overflow-y: visible;
   }
 
   body[data-runtime-kind="discord"] .status-strip > div {

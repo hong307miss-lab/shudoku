@@ -1391,7 +1391,6 @@ const controlDrawerBackdrop = document.querySelector("#control-drawer-backdrop")
 const topbarEyebrow = document.querySelector(".eyebrow");
 const topbarTitle = document.querySelector(".topbar h1");
 const topbarSubtitle = document.querySelector(".subtitle");
-const pageSwitcher = document.querySelector(".page-switcher");
 const difficultyControls = document.querySelector("#difficulty-controls");
 const operatorGroup = document.querySelector("#operator-group");
 const operatorControls = document.querySelector("#operator-controls");
@@ -2448,16 +2447,40 @@ async function resolveExplicitRoomEntryOnLaunch() {
   }
 }
 
+function resetInMemoryRoundForModeSwitch() {
+  // `state.sessions` is one in-memory object shared by every mode, while each single-player mode
+  // persists to its own store. Without dropping it here, the round the player just left would be
+  // shown under the new mode — Solo's board leaking into Ranked — and then saved into Ranked's
+  // store on the next write. Clearing the in-memory round lets `loadState()` bring back the target
+  // mode's own board (or a clean one), so `roundState` is isolated per `gameMode` while the room /
+  // theme stays a pure visual preference.
+  state.sessions = {};
+  state.puzzleIndexes = normalizePuzzleIndexes(null);
+  state.gameStart = normalizeGameStartState(null);
+  state.selectedIndex = null;
+  state.activeDigit = null;
+  loadState();
+  ensureSession("easy");
+  ensureSession("medium");
+  ensureSession("hard");
+}
+
 function applyGameModeSelection(mode) {
   if (mode !== "single" && mode !== "ranked" && mode !== "coop" && mode !== "versus") {
     return;
   }
 
+  const previousMode = state.gameMode;
   state.gameMode = mode;
   if (isVersusMode()) {
     state.entryMode = "value";
   }
   writeStoredGameMode(mode);
+
+  if (previousMode !== mode && isSinglePlayerMode()) {
+    resetInMemoryRoundForModeSwitch();
+  }
+
   state.lastRoomError = "";
   updateSyncStatus(isRankedSoloMode() ? "Ranked" : isSinglePlayerMode() ? "Solo" : "Choose Room");
   closeModeSelectModal();
@@ -5367,7 +5390,10 @@ function renderControls() {
 
   roomControlGroup?.toggleAttribute("hidden", rankedMode);
   operatorGroup?.toggleAttribute("hidden", rankedMode);
-  pageSwitcher?.toggleAttribute("hidden", rankedMode);
+  // The room switcher (Lobby / VIP Room / VVIP Rooms) stays visible in every mode. Ranked Solo is
+  // a scoring mode, not a different room, so hiding this rail used to strand a Ranked player in
+  // whichever dream room they had picked in Solo with no way back. The room remains a pure visual
+  // preference: it never touches the board, the timer or the leaderboard classification.
 
   if (operatorControls) {
     operatorControls.querySelectorAll("button").forEach((button) => {
