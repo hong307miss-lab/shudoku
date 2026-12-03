@@ -106,6 +106,31 @@ test("the Activity swaps the three destinations inside one document instead of l
   );
 });
 
+test("a nav-chip click is intercepted from the first paint, before the SDK handshake settles", () => {
+  // The in-place handler is bound only once `ready()` resolves, so a click before that has to be held
+  // rather than fall through to the anchor's default full-page load — the very jump that drops the
+  // host query and forces the next document to win its own handshake.
+  assert.match(appSource, /document\.addEventListener\("click", guardActivityNavClick, true\);/);
+
+  const guardSource = extractFunctionSource("guardActivityNavClick");
+  assert.match(guardSource, /if \(appEventsBound \|\| !isLikelyDiscordFrame\(\)\)/);
+  assert.match(guardSource, /event\.preventDefault\(\);/);
+  assert.match(guardSource, /pendingNavViewIntent = link\.dataset\.pageView;/);
+  // Holding a click must never grant a Discord identity: the layout still follows the resolved runtime.
+  assert.doesNotMatch(guardSource, /state\.runtime\.kind/);
+
+  const replaySource = extractFunctionSource("applyPendingNavIntent");
+  assert.match(replaySource, /switchPageView\(view\);/);
+
+  // Both runtime paths replay the held intent after the launch decision, exactly once each.
+  const initSource = extractFunctionSource("initRuntimeEnvironment");
+  assert.equal(initSource.split("applyPendingNavIntent();").length - 1, 2);
+  assert.ok(
+    initSource.lastIndexOf("applyPendingNavIntent();") > initSource.lastIndexOf("startApp();"),
+    "the held intent must be replayed after the launch decision",
+  );
+});
+
 test("each nav chip names the view it swaps to, on every entry document", () => {
   [indexPage, lobbyPage, playerPage].forEach((page, pageIndex) => {
     ["lobby", "vvip"].forEach((view) => {

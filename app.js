@@ -44,6 +44,10 @@ let discordSdk = null;
 // The `ready()` promise is kept so a handshake that outlives the timeout can still promote the
 // surface once it lands, instead of dropping the Activity back to the web layout for the session.
 let discordReadyHandshake = null;
+// A nav-chip click that lands before the handshake settles has no handler yet, so the anchor's
+// default would load a whole document. The intent is held here and replayed once the launch
+// decision has run — see `guardActivityNavClick()` and `applyPendingNavIntent()`.
+let pendingNavViewIntent = null;
 let roomSocket = null;
 let roomSocketReadyPromise = null;
 let roomReconnectPending = false;
@@ -331,6 +335,7 @@ async function initRuntimeEnvironment() {
     syncRuntimeSurface();
     bindAppEvents();
     startApp();
+    applyPendingNavIntent();
     return;
   }
 
@@ -414,6 +419,9 @@ async function initRuntimeEnvironment() {
   // trusted to name a view the served document does not.
   normalizeActivityViewFromLocation();
   startApp();
+  // The runtime is resolved and the launch decision has run, so anything the pre-handshake guard
+  // held can be applied now — identical to a click made after the handshake.
+  applyPendingNavIntent();
 }
 
 const STORAGE_KEY = "discord-sudoku-prototype-v4";
@@ -7173,6 +7181,50 @@ function handlePageLinkClick(event) {
 }
 
 /**
+ * Stops a nav-chip click from loading a whole document before the runtime has settled.
+ *
+ * Each chip is a real `<a>`, and the handler that replaces its default action (`handlePageLinkClick`)
+ * is bound only once `discordSdk.ready()` resolves — up to `DISCORD_READY_TIMEOUT_MS` later. A click
+ * in that window would load the destination document, drop the host's `frame_id` / `instance_id`,
+ * and make the new document win its own handshake: exactly the host-parameter scramble the in-place
+ * view swap exists to remove. This capture-phase guard is installed synchronously at boot, so it is
+ * live for every moment the handlers are not.
+ *
+ * It only suppresses the jump — it grants no Discord identity. `guardVipEntry()` already gates its
+ * redirect on `isLikelyDiscordFrame()` the same way, and `state.runtime.kind` still comes from
+ * `ready()` alone. On a plain page the guard does nothing and the chips stay ordinary links.
+ */
+function guardActivityNavClick(event) {
+  if (appEventsBound || !isLikelyDiscordFrame()) {
+    return;
+  }
+
+  const link = event.target instanceof Element ? event.target.closest(".page-link-button") : null;
+
+  if (!link || !link.dataset.pageView) {
+    return;
+  }
+
+  event.preventDefault();
+  pendingNavViewIntent = link.dataset.pageView;
+}
+
+/**
+ * Replays an intent the guard held while the runtime was unresolved. Called after the launch
+ * decision has run, so the swap lands on exactly the state a click made after the handshake would
+ * have produced, and the round, notes, theme and multiplayer socket are left as they were.
+ */
+function applyPendingNavIntent() {
+  if (!pendingNavViewIntent) {
+    return;
+  }
+
+  const view = pendingNavViewIntent;
+  pendingNavViewIntent = null;
+  switchPageView(view);
+}
+
+/**
  * Wires every event handler the document needs — once, and as soon as the runtime is resolved.
  *
  * These bindings used to live in `bootstrap()`, which only runs once a game mode is known. The first
@@ -7587,6 +7639,10 @@ window.addEventListener("keydown", (event) => {
   event.preventDefault();
   toggleRuntimeDiagnostics();
 });
+
+// Installed synchronously, before `initRuntimeEnvironment()` starts the SDK race, so no nav-chip
+// click can ever fall through to a full-page load while the view handlers are still unbound.
+document.addEventListener("click", guardActivityNavClick, true);
 
 recordActivityPageLoad();
 
