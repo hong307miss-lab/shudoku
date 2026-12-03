@@ -24,6 +24,20 @@ const ROOM_JOINED_AT_KEY = "discord-sudoku-room-joined-at-v1";
 const ROOM_OPERATOR_KEY = "discord-sudoku-room-operator-v1";
 const ROOM_CONTEXT_KEY = "discord-sudoku-room-context-v1";
 const ROOM_NAV_INTENT_KEY = "discord-sudoku-room-nav-intent-v1";
+// The room the player asked for, recorded before the Discord authorization round-trip starts.
+//
+// This is a different thing from `ROOM_NAV_INTENT_KEY`: that one carries a room the player is
+// *already in* across an in-app view jump, while this one carries the *request* that produced it.
+// The distinction matters because the authorization step is the single part of the multiplayer flow
+// that can hand the Activity a brand-new document — the OAuth round-trip is the host's navigation,
+// not ours — and a request that only lived in the promise chain was destroyed by that reload, which
+// is why the player finished authorizing and landed back on the room picker.
+//
+// It holds the player's own room parameters and nothing else: no authorization code, no access
+// token, no session token, no Discord user data. It expires on its own and is dropped the moment the
+// action resolves, fails, or the player changes their mind.
+const ROOM_ACTION_INTENT_KEY = "discord-sudoku-room-action-intent-v1";
+const ROOM_ACTION_INTENT_TTL_MS = 120_000;
 const VIP_THEME_STORAGE_KEY = "discord-sudoku-vip-theme-v1";
 const RANKED_PLAYER_NAME_STORAGE_KEY = "discord-sudoku-ranked-player-name-v1";
 const DEFAULT_VIP_THEME = "retro";
@@ -51,6 +65,14 @@ let pendingNavViewIntent = null;
 let roomSocket = null;
 let roomSocketReadyPromise = null;
 let roomReconnectPending = false;
+// One authorization round-trip per Activity, shared by every caller that needs it. Without this a
+// second room request that arrives while the OAuth page is still open used to start a *second*
+// authorization, which is exactly the "one click, two authorization prompts" failure.
+let discordAuthInFlightPromise = null;
+// Where the multiplayer chain currently is, for the diagnostics panel only. Nothing reads it back:
+// it exists so the real host can say whether the flow stopped in authorization, in the socket
+// handshake, or waiting for the server, instead of collapsing all three into one error string.
+let roomFlowStage = "idle";
 const puzzleSolutionCache = new Map();
 
 function getRoomJoinCode() {
@@ -422,6 +444,9 @@ async function initRuntimeEnvironment() {
   // The runtime is resolved and the launch decision has run, so anything the pre-handshake guard
   // held can be applied now — identical to a click made after the handshake.
   applyPendingNavIntent();
+  // And the same for a room action whose authorization step reloaded this document: the request is
+  // only now resumable, because only now does the runtime know it is a Discord Activity.
+  void resumePendingRoomActionIfAny();
 }
 
 const STORAGE_KEY = "discord-sudoku-prototype-v4";
@@ -932,6 +957,19 @@ async function ensureDiscordAuthenticated() {
     return cachedAuth;
   }
 
+  // Sharing the in-flight round-trip is what keeps one player action to one authorization page: a
+  // room request that arrives while the OAuth page is open joins the same promise instead of
+  // opening a second one, and a failure clears the slot so the player can retry.
+  if (!discordAuthInFlightPromise) {
+    discordAuthInFlightPromise = runDiscordAuthentication(cachedAuth).finally(() => {
+      discordAuthInFlightPromise = null;
+    });
+  }
+
+  return discordAuthInFlightPromise;
+}
+
+async function runDiscordAuthentication(cachedAuth) {
   if (!discordSdk?.commands?.authenticate) {
     throw new Error("Discord authenticate() is unavailable in this client.");
   }
@@ -944,7 +982,9 @@ async function ensureDiscordAuthenticated() {
   clearDiscordRuntimeError();
 
   try {
+    roomFlowStage = "auth:authorize";
     const code = await requestDiscordActivityAuthCode();
+    roomFlowStage = "auth:exchange";
     const response = await window.fetch("./api/discord/auth", {
       method: "POST",
       headers: {
@@ -952,13 +992,24 @@ async function ensureDiscordAuthenticated() {
       },
       body: JSON.stringify({ code }),
     });
-    const payload = await response.json();
+    // Read the body as text first: a non-JSON answer (the Activity proxy answering instead of the
+    // room server, an HTML error page) used to surface as "Unexpected token '<'", which said
+    // nothing about what actually went wrong.
+    const rawPayload = await response.text();
+    let payload = null;
+
+    try {
+      payload = JSON.parse(rawPayload);
+    } catch (error) {
+      payload = null;
+    }
 
     if (!response.ok || payload?.ok !== true) {
-      throw new Error(payload?.error || "Discord authorization failed.");
+      throw new Error(payload?.error || `Discord authorization was rejected by the room server (HTTP ${response.status}).`);
     }
 
     const accessToken = typeof payload?.accessToken === "string" ? payload.accessToken : "";
+    roomFlowStage = "auth:authenticate";
     const authenticated = await discordSdk.commands.authenticate({
       access_token: accessToken,
     });
@@ -1121,6 +1172,96 @@ function persistPendingRoomNavigation(targetHref) {
     createdAt: Date.now(),
   };
   writeSessionValue(ROOM_NAV_INTENT_KEY, JSON.stringify(payload));
+}
+
+/**
+ * Records the room action the player just asked for, before anything asynchronous starts.
+ *
+ * Called at the top of every Discord room action so the request is durable by the time the first
+ * `await` can hand control back to the host. It is the same idea as `persistPendingRoomNavigation()`
+ * and deliberately uses the same storage (sessionStorage: survives an in-Activity reload, dies with
+ * the Activity), so a brand-new launch can never inherit an old request.
+ */
+function createRoomActionIntent(action, params = {}) {
+  if (action !== "create" && action !== "auto-join" && action !== "join-by-name") {
+    clearRoomActionIntent();
+    return null;
+  }
+
+  const intent = {
+    id: `intent-${Date.now().toString(36)}-${Math.random().toString(16).slice(2, 8)}`,
+    action,
+    mode: params.mode === "versus" ? "versus" : "coop",
+    roomName: typeof params.roomName === "string" ? params.roomName.trim().slice(0, 32) : "",
+    password: typeof params.password === "string" ? params.password.trim().slice(0, 32) : "",
+    roomCode: typeof params.roomCode === "string" ? params.roomCode.trim().slice(0, 64) : "",
+    createdAt: Date.now(),
+  };
+
+  writeSessionValue(ROOM_ACTION_INTENT_KEY, JSON.stringify(intent));
+  return intent;
+}
+
+function readRoomActionIntent() {
+  const rawValue = readSessionValue(ROOM_ACTION_INTENT_KEY);
+
+  if (!rawValue) {
+    return null;
+  }
+
+  try {
+    const parsed = JSON.parse(rawValue);
+    const action = parsed?.action;
+    const createdAt = Number(parsed?.createdAt);
+
+    if (
+      (action !== "create" && action !== "auto-join" && action !== "join-by-name")
+      || !Number.isFinite(createdAt)
+      || Date.now() - createdAt > ROOM_ACTION_INTENT_TTL_MS
+    ) {
+      removeSessionValue(ROOM_ACTION_INTENT_KEY);
+      return null;
+    }
+
+    return {
+      id: typeof parsed?.id === "string" ? parsed.id : "",
+      action,
+      mode: parsed?.mode === "versus" ? "versus" : "coop",
+      roomName: typeof parsed?.roomName === "string" ? parsed.roomName : "",
+      password: typeof parsed?.password === "string" ? parsed.password : "",
+      roomCode: typeof parsed?.roomCode === "string" ? parsed.roomCode : "",
+      createdAt,
+    };
+  } catch (error) {
+    removeSessionValue(ROOM_ACTION_INTENT_KEY);
+    return null;
+  }
+}
+
+function clearRoomActionIntent() {
+  removeSessionValue(ROOM_ACTION_INTENT_KEY);
+}
+
+/**
+ * The redacted one-liner the diagnostics panel shows. Never the room password.
+ */
+function describeRoomActionIntent() {
+  const intent = readRoomActionIntent();
+
+  if (!intent) {
+    return "(none)";
+  }
+
+  return `${intent.action}/${intent.mode} id=${intent.id || "(none)"} age=${Math.round((Date.now() - intent.createdAt) / 1000)}s`;
+}
+
+/**
+ * A declined authorization comes back to the Activity as `?error=access_denied`, which is a cancel,
+ * not a request to try again — so the pending action must be dropped rather than replayed.
+ */
+function hasDiscordAuthorizationDenialInLocation() {
+  const params = new URLSearchParams(window.location.search);
+  return Boolean(params.get("error") || params.get("error_description"));
 }
 
 function readInitialStoredOperator() {
@@ -2283,6 +2424,9 @@ async function copyInviteLink() {
 
 async function finalizeRoomJoin(snapshot, options = {}) {
   state.lastRoomError = "";
+  // The request has been answered by the server — a room the player is standing in is no longer a
+  // pending action, so nothing may replay it.
+  clearRoomActionIntent();
   state.roomCreateLinkReady = false;
   state.roomName = options.roomName ?? state.roomName;
   state.roomPassword = options.roomPassword ?? state.roomPassword;
@@ -2301,6 +2445,10 @@ async function joinDiscordAutoRoom() {
   if (!getDiscordActivityKey()) {
     throw new Error("Discord Activity context is missing. Reopen the Activity from the same channel and try again.");
   }
+
+  // Durable before the first `await`: the authorization round-trip below is the one step that can
+  // reload this document, and a request that only lived in memory did not survive it.
+  createRoomActionIntent("auto-join", { mode: getRoomMatchMode() });
 
   updateSyncStatus("Connecting...");
   renderRoomHub();
@@ -2324,6 +2472,7 @@ async function createManualRoom(options = {}) {
   renderRoomHub();
   const password = String(options.password || "").trim();
   const roomName = sanitizeRoomNameInput(options.roomName || "");
+  createRoomActionIntent("create", { mode: getRoomMatchMode(), roomName, password });
   const snapshot = await roomSocketRequest("room:create", {
     clientId: roomClientId,
     joinedAt: roomJoinedAt,
@@ -2343,6 +2492,7 @@ async function createManualRoom(options = {}) {
 }
 
 async function joinManualRoomByCode(roomCode, password) {
+  createRoomActionIntent("join-by-name", { mode: getRoomMatchMode(), roomCode, password });
   updateSyncStatus("Connecting...");
   renderRoomHub();
   const snapshot = await roomSocketRequest("room:join", {
@@ -2456,6 +2606,82 @@ async function resolveExplicitRoomEntryOnLaunch() {
   }
 }
 
+/**
+ * Runs the room action that was recorded before the authorization round-trip.
+ */
+async function executeRoomActionIntent(intent) {
+  if (intent.action === "join-by-name") {
+    await joinManualRoomByCode(intent.roomCode, intent.password);
+    return;
+  }
+
+  if (intent.action === "auto-join") {
+    await joinDiscordAutoRoom();
+    return;
+  }
+
+  await createManualRoom({
+    source: "discord",
+    kind: "manual",
+    roomName: intent.roomName,
+    password: intent.password,
+  });
+}
+
+/**
+ * Picks the request back up after the Activity document was reloaded mid-authorization.
+ *
+ * Only a *reloaded* Activity document can reach here. A brand-new launch gets its own
+ * sessionStorage, so it can never inherit somebody's earlier request, and `activitySession` reads
+ * "continuing" exactly when this browsing context already existed. A declined authorization is a
+ * cancel rather than a retry, so it is reported and dropped instead of being executed later behind
+ * the player's back. The action re-records its own intent when it runs, so a second reload during a
+ * retry is still recoverable, and the record is cleared the moment the action resolves or fails.
+ */
+async function resumePendingRoomActionIfAny() {
+  if (state.runtime.kind !== "discord" || state.runtime.activitySession !== "continuing") {
+    return false;
+  }
+
+  const intent = readRoomActionIntent();
+
+  if (!intent) {
+    return false;
+  }
+
+  if (hasDiscordAuthorizationDenialInLocation()) {
+    clearRoomActionIntent();
+    state.lastRoomError = "Discord authorization was cancelled. Choose a room to try again.";
+    updateSyncStatus("Choose Room");
+    setRoomHubView("entry");
+    openRoomHubModal();
+    renderRoomHub();
+    return false;
+  }
+
+  if (state.roomId || hasExplicitManualRoomEntry()) {
+    clearRoomActionIntent();
+    return false;
+  }
+
+  state.gameMode = intent.mode === "versus" ? "versus" : "coop";
+  writeStoredGameMode(state.gameMode);
+  closeModeSelectModal();
+  bootstrapOnce();
+
+  await runRoomAction(async () => {
+    await executeRoomActionIntent(intent);
+
+    if (routeRoomEntryToLobby()) {
+      return;
+    }
+
+    closeRoomHubModal();
+  });
+
+  return true;
+}
+
 function resetInMemoryRoundForModeSwitch() {
   // `state.sessions` is one in-memory object shared by every mode, while each single-player mode
   // persists to its own store. Without dropping it here, the round the player just left would be
@@ -2480,6 +2706,10 @@ function applyGameModeSelection(mode) {
   }
 
   const previousMode = state.gameMode;
+  // Picking a mode supersedes whatever room request was in flight for the previous one, so a late
+  // authorization result can never create the room the player just navigated away from. The new
+  // request records its own intent below.
+  clearRoomActionIntent();
   state.gameMode = mode;
   if (isVersusMode()) {
     state.entryMode = "value";
@@ -4102,12 +4332,18 @@ async function ensureRoomSocket() {
 }
 
 async function roomSocketRequest(eventName, payload = {}) {
+  // Stage markers: the authorization page, the socket handshake and the server's answer all used to
+  // collapse into one rejected promise, so the diagnostics panel could not say which one stopped.
+  roomFlowStage = "room:payload";
   const identityPayload = await getBaseRoomRequestPayload();
+  roomFlowStage = "room:socket";
   const socket = await ensureRoomSocket();
+  roomFlowStage = `room:${eventName}:sent`;
 
   return new Promise((resolve, reject) => {
     const timeoutId = window.setTimeout(() => {
-      reject(new Error("Room request timed out."));
+      roomFlowStage = `room:${eventName}:timeout`;
+      reject(new Error(`Room request timed out (${eventName}).`));
     }, 10000);
 
     socket.emit(eventName, {
@@ -4123,6 +4359,7 @@ async function roomSocketRequest(eventName, payload = {}) {
       }
 
       if (!response.ok) {
+        roomFlowStage = `room:${eventName}:rejected`;
         if (response.error && /refresh/i.test(response.error)) {
           state.lastRoomError = response.error;
           state.feedback = response.error;
@@ -4134,6 +4371,7 @@ async function roomSocketRequest(eventName, payload = {}) {
         return;
       }
 
+      roomFlowStage = `room:${eventName}:confirmed`;
       resolve(response.snapshot || response);
     });
   });
@@ -6865,6 +7103,9 @@ function handleControlsPanelClick(event) {
 
 function handleRoomHubClick(event) {
   if (event.target === roomHubModal) {
+    // Dismissing the room picker is the player changing their mind, so a room request still waiting
+    // on an authorization page must never be executed after this point.
+    clearRoomActionIntent();
     closeRoomHubModal();
   }
 }
@@ -6876,6 +7117,9 @@ async function runRoomAction(action) {
     await action();
     renderRoomHub();
   } catch (error) {
+    // A failure is an answer. Dropping the record here is what stops a failed attempt from being
+    // replayed later as a real room: retrying stays a deliberate act by the player.
+    clearRoomActionIntent();
     state.lastRoomError = error.message || "Room action failed.";
     updateSyncStatus("Offline");
     renderRoomHub();
@@ -7052,6 +7296,7 @@ function resetRoomStateForModeSelection() {
   stopRoomHeartbeat();
   resetCurrentRoundGate();
   resetCurrentSelectionSession();
+  clearRoomActionIntent();
   state.gameMode = null;
   state.roomProtocolVersion = 0;
   state.roomId = "";
@@ -7429,10 +7674,13 @@ function readElementBox(selector) {
  *   8. is the breakpoint iframe / viewport sized    -> viewport + media-query matches
  *   9. did it fall back because of height           -> "three-column gate" + board box
  *  10. is a stale cache or lost priority to blame   -> "build css / js"
+ *  11. where did a room request stop                -> auth status / pending room intent /
+ *                                                      room flow stage / room socket / room state
  *
  * It never mutates state, the DOM surface or the SDK, and reports no tokens, secrets, session
  * identifiers, query parameter values or user profile data: the host signals are reduced to
- * present / absent and the URL is reduced to its origin.
+ * present / absent, the URL is reduced to its origin, the authorized identity to present / absent
+ * and the room authorization session to its remaining life.
  */
 function collectRuntimeDiagnostics() {
   const shell = document.querySelector(".app-shell");
@@ -7448,6 +7696,12 @@ function collectRuntimeDiagnostics() {
   const gridColumns = shellStyle ? shellStyle.gridTemplateColumns : "none";
   const gridColumnCount = gridColumns && gridColumns !== "none" ? gridColumns.trim().split(/\s+/).length : 0;
   const threeColumn = typeof gridAreas === "string" && gridAreas.includes("board") && gridAreas.indexOf("board") !== gridAreas.lastIndexOf("board");
+  const auth = state.runtime.auth || getDefaultDiscordAuthState();
+  const authSessionLeft = auth.status === "authenticated" && auth.expiresAt > Date.now()
+    ? `${Math.round((auth.expiresAt - Date.now()) / 1000)}s`
+    : "(none)";
+  const seatCount = Object.values(state.roomSeats || {}).filter(Boolean).length;
+  const roomPickerOpen = Boolean(roomHubModal && !roomHubModal.classList.contains("hidden"));
 
   return [
     ["page entry", `${document.body?.dataset.pageLabel || "(none)"} / player=${document.body?.dataset.playerPage || "(none)"} / ${window.location.pathname}`],
@@ -7460,6 +7714,18 @@ function collectRuntimeDiagnostics() {
     ["SDK constructor", state.runtime.sdkConstructor],
     ["ready() handshake", state.runtime.readyState],
     ["init failure", state.runtime.lastError || "none"],
+    // Multiplayer chain. The Discord sign-in page, the socket handshake and the server's answer are
+    // three different failures, and this is where they stay distinguishable. Nothing private is
+    // reported: the identity is reduced to present / absent, the session to its remaining life.
+    ["auth status", auth.status],
+    ["auth identity", auth.userId ? "present (id hidden)" : "(none)"],
+    ["auth session left", authSessionLeft],
+    ["pending room intent", describeRoomActionIntent()],
+    ["room flow stage", roomFlowStage],
+    ["room socket", roomSocket ? (roomSocket.connected ? "connected" : "disconnected") : "(not created)"],
+    ["room state", state.roomId ? `${state.roomId} / ${state.gameMode || "(no mode)"} / seats=${seatCount}` : "(no room)"],
+    ["room picker open", roomPickerOpen ? `yes (${state.roomHubView})` : `no (${state.roomHubView})`],
+    ["room error", state.lastRoomError || "none"],
     ["host signal: hostname", signals.byHostname ? "present" : "absent"],
     ["host signal: query params", signals.byQueryParam ? "present" : "absent"],
     ["host signal: referrer", signals.byReferrer ? "present" : "absent"],

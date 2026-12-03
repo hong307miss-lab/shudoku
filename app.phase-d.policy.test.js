@@ -318,3 +318,99 @@ test("a handshake that fails still reports why, and one that lands late still ra
   assert.match(initSource, /syncRuntimeSurface\(\);/);
   assert.match(initSource, /state\.runtime\.sdkConstructor = `failed \(/);
 });
+
+/* ----------------------------------------------------------------- *
+ * The room request outlives the authorization round-trip
+ * ----------------------------------------------------------------- */
+
+test("every room entry records what the player asked for before it can await anything", () => {
+  // The authorization step is the one part of the flow that can reload the Activity, so the record
+  // has to exist before the first `await` — otherwise the reload destroys the only description of
+  // the room the player wanted, which is exactly the "authorized but still on the picker" failure.
+  const autoSource = extractFunctionSource("joinDiscordAutoRoom");
+  const createSource = extractFunctionSource("createManualRoom");
+  const joinSource = extractFunctionSource("joinManualRoomByCode");
+
+  assert.ok(autoSource.indexOf('createRoomActionIntent("auto-join"') < autoSource.indexOf('await roomSocketRequest("room:auto_join"'));
+  assert.ok(createSource.indexOf('createRoomActionIntent("create"') < createSource.indexOf('await roomSocketRequest("room:create"'));
+  assert.ok(joinSource.indexOf('createRoomActionIntent("join-by-name"') < joinSource.indexOf('await roomSocketRequest("room:join"'));
+});
+
+test("the recorded room intent holds only the player's own room parameters", () => {
+  const createSource = extractFunctionSource("createRoomActionIntent");
+
+  // No authorization material may ever be written down here.
+  assert.doesNotMatch(createSource, /token|secret|authorization/i);
+  assert.match(createSource, /writeSessionValue\(ROOM_ACTION_INTENT_KEY/);
+  assert.match(createSource, /action/);
+  assert.match(createSource, /mode/);
+  assert.match(createSource, /createdAt: Date\.now\(\)/);
+});
+
+test("a recorded intent expires and is discarded instead of being replayed late", () => {
+  const readSource = extractFunctionSource("readRoomActionIntent");
+
+  assert.match(readSource, /ROOM_ACTION_INTENT_TTL_MS/);
+  assert.match(readSource, /Date\.now\(\) - createdAt > ROOM_ACTION_INTENT_TTL_MS/);
+  assert.match(readSource, /removeSessionValue\(ROOM_ACTION_INTENT_KEY\)/);
+});
+
+test("the pending intent is cleared the moment the server confirms, fails, or the player changes their mind", () => {
+  assert.match(extractFunctionSource("finalizeRoomJoin"), /clearRoomActionIntent\(\);/);
+  assert.match(extractFunctionSource("runRoomAction"), /clearRoomActionIntent\(\);/);
+  assert.match(extractFunctionSource("handleRoomHubClick"), /clearRoomActionIntent\(\);/);
+  assert.match(extractFunctionSource("applyGameModeSelection"), /clearRoomActionIntent\(\);/);
+  assert.match(extractFunctionSource("resetRoomStateForModeSelection"), /clearRoomActionIntent\(\);/);
+});
+
+test("the pending intent is only resumed inside a continuing Activity session", () => {
+  const resumeSource = extractFunctionSource("resumePendingRoomActionIfAny");
+
+  assert.match(resumeSource, /state\.runtime\.activitySession !== "continuing"/);
+  assert.match(resumeSource, /readRoomActionIntent\(\)/);
+  assert.match(resumeSource, /hasDiscordAuthorizationDenialInLocation\(\)/);
+  assert.match(resumeSource, /state\.roomId \|\| hasExplicitManualRoomEntry\(\)/);
+});
+
+test("a declined authorization is a cancel, not a request to retry", () => {
+  assert.match(extractFunctionSource("hasDiscordAuthorizationDenialInLocation"), /error_description/);
+  assert.match(extractFunctionSource("hasDiscordAuthorizationDenialInLocation"), /params\.get\("error"\)/);
+});
+
+test("resuming the pending action is wired into the boot sequence after the layout decision", () => {
+  const initSource = extractFunctionSource("initRuntimeEnvironment");
+
+  assert.match(initSource, /void resumePendingRoomActionIfAny\(\);/);
+  assert.ok(initSource.indexOf("applyPendingNavIntent()") < initSource.indexOf("resumePendingRoomActionIfAny()"));
+});
+
+test("one player action opens exactly one sign-in page", () => {
+  const ensureSource = extractFunctionSource("ensureDiscordAuthenticated");
+
+  assert.match(ensureSource, /discordAuthInFlightPromise/);
+  assert.match(ensureSource, /if \(!discordAuthInFlightPromise\)/);
+  assert.match(ensureSource, /cachedAuth\.status === "authenticated"/);
+  assert.match(ensureSource, /cachedAuth\.expiresAt > Date\.now\(\) \+ 5_000/);
+});
+
+/* ----------------------------------------------------------------- *
+ * Locating a stall in the socket chain
+ * ----------------------------------------------------------------- */
+
+test("a room socket request marks each stage so a stall can be located", () => {
+  const requestSource = extractFunctionSource("roomSocketRequest");
+
+  assert.match(requestSource, /roomFlowStage = "room:payload"/);
+  assert.match(requestSource, /roomFlowStage = "room:socket"/);
+  assert.match(requestSource, /roomFlowStage = `room:\$\{eventName\}:sent`/);
+  assert.match(requestSource, /roomFlowStage = `room:\$\{eventName\}:confirmed`/);
+  assert.match(requestSource, /roomFlowStage = `room:\$\{eventName\}:rejected`/);
+  assert.match(requestSource, /roomFlowStage = `room:\$\{eventName\}:timeout`/);
+});
+
+test("the diagnostics panel reports the pending intent and the socket stage", () => {
+  const diagnosticsSource = extractFunctionSource("collectRuntimeDiagnostics");
+
+  assert.match(diagnosticsSource, /describeRoomActionIntent\(\)/);
+  assert.match(diagnosticsSource, /roomFlowStage/);
+});

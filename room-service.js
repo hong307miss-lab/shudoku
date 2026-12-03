@@ -754,6 +754,10 @@ function attachRoomSocketHandlers(io) {
 
     socket.on("room:create", (payload = {}, callback = () => {}) => {
       try {
+        // Verify identity *before* the room exists. `joinRoom()` verifies it again, but by then the
+        // room has already been registered, so a rejected identity used to leave an orphan room
+        // behind — a ghost room nothing could join and no player was ever in.
+        getVerifiedPlayerIdentity(payload);
         const reqLike = { headers: getInviteRequestHeaders(payload) };
         const room = createManualRoom(reqLike, {
           roomName: payload.roomName || "",
