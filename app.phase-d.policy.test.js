@@ -108,13 +108,19 @@ test("the Activity swaps the three destinations inside one document instead of l
 
 test("each nav chip names the view it swaps to, on every entry document", () => {
   [indexPage, lobbyPage, playerPage].forEach((page, pageIndex) => {
-    ["lobby", "vip", "vvip"].forEach((view) => {
+    ["lobby", "vvip"].forEach((view) => {
       assert.match(
         page,
         new RegExp(`data-page-view="${view}"`),
         `entry document #${pageIndex} is missing the ${view} chip`,
       );
     });
+    // VIP and VVIP share a single Theme Rooms entry, so the standalone `vip` chip is gone.
+    assert.doesNotMatch(
+      page,
+      /data-page-view="vip"/,
+      `entry document #${pageIndex} still ships a separate VIP chip`,
+    );
   });
 });
 

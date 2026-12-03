@@ -234,15 +234,18 @@ test("renderControls keeps the mode chip in sync with the active game mode", () 
 });
 
 /* ----------------------------------------------------------------- *
- * 3. VVIP Rooms as a first-class navigation entry
+ * 3. Theme Rooms as the single VIP / VVIP navigation entry
  * ----------------------------------------------------------------- */
 
-test("all three pages expose Lobby, VIP Room and VVIP Rooms as parallel navigation entries", () => {
+test("all three pages expose Lobby and Theme Rooms as the two navigation entries", () => {
   [playerPage, indexPage, lobbyPage].forEach((page) => {
-    assert.match(page, />Lobby</);
-    assert.match(page, />VIP Room</);
-    assert.match(page, /VVIP Rooms · 梦幻房间/);
+    assert.match(page, />Lobby \/ 大厅</);
+    assert.match(page, />Theme Rooms \/ 主题房间</);
     assert.match(page, /href="\.\/player-b\.html\?view=vip&amp;rooms=vvip"/);
+    // The redundant standalone VIP Room / VVIP Rooms chips are gone: VIP and VVIP themes live in
+    // one picker now, so the nav names it once.
+    assert.doesNotMatch(page, />VIP Room</);
+    assert.doesNotMatch(page, /VVIP Rooms · 梦幻房间/);
   });
 });
 
@@ -884,8 +887,8 @@ test("the in-app nav links carry the Discord frame query so the next page can st
   const linkSyncSource = extractFunctionSource("syncPageLinksWithRoom");
   const carrySource = extractFunctionSource("carryDiscordHostParams");
 
-  // The nav chips are the only full-page jump between Lobby / VIP Room / VVIP Rooms, and the href
-  // they publish has to keep `frame_id` — the vendored SDK reads it back out of location.search and
+  // The nav chips are the only full-page jump between Lobby / Theme Rooms, and the href they
+  // publish has to keep `frame_id` — the vendored SDK reads it back out of location.search and
   // throws without it, which is what used to drop every later page onto the web layout.
   assert.match(linkSyncSource, /carryDiscordHostParams\(targetUrl\)/);
 

@@ -1896,12 +1896,12 @@ body[data-vip-theme="hacker"] .note-slot {
 }
 
 /* ------------------------------------------------------------------ *
- * VVIP Rooms lobby.
+ * Theme Rooms lobby.
  *
- * `VVIP Rooms · 梦幻房间` is a first-class entry in the page nav. It opens this
- * in-place lobby layer instead of a modal inside the info panel, so the theme
- * browser has room to breathe while the board, timer, notes and socket stay
- * mounted underneath. Nothing here touches game state.
+ * `Theme Rooms · 主题房间` is one of the two page-nav entries, and it is the single picker for both
+ * the free VIP themes and the three VVIP dream rooms. It opens this in-place lobby layer instead of
+ * a modal inside the info panel, so the theme browser has room to breathe while the board, timer,
+ * notes and socket stay mounted underneath. Nothing here touches game state.
  * ------------------------------------------------------------------ */
 
 .vvip-rooms-view {

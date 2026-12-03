@@ -2057,11 +2057,12 @@ function getPageIdentityForView(view) {
 }
 
 function syncPageLinkActiveState() {
-  const currentView = isVipRoomView() ? PAGE_VIEW_VIP : PAGE_VIEW_LOBBY;
+  // The nav now offers exactly two entries: Lobby and Theme Rooms. Theme Rooms *is* the VIP
+  // surface — the free themes and the dream-room cards live in the same view — so the current chip
+  // is Theme Rooms whenever the document is showing the VIP Room, and Lobby otherwise.
+  const currentView = isVipRoomView() ? PAGE_VIEW_VVIP : PAGE_VIEW_LOBBY;
 
   pageLinkButtons.forEach((link) => {
-    // The VVIP entry is a mode layered on the VIP view, not a view of its own, so it is never the
-    // current one — the same reason it never carried `aria-current` while the views were documents.
     const active = link.dataset.pageView === currentView;
     link.classList.toggle("active", active);
 
