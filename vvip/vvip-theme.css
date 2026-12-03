@@ -109,8 +109,11 @@ body[data-vip-theme="vvip-moonlight"] {
   --card-muted: #22405a;
   --heading-glow: 0 0 22px rgba(198, 230, 255, 0.5);
   /* Crystal Dream tokens: the engraved digit rim and its micro shadow, plus the translucent card
-   * and field glass that replaces the old opaque white slabs. */
+   * and field glass that replaces the old opaque white slabs. The greenhouse master is a bright
+   * cool scene, so the dark body already carries the numeral on its own and the rim stays a
+   * hairline cut-crystal highlight. */
   --crystal-number-stroke: rgba(248, 252, 255, 0.62);
+  --crystal-number-stroke-width: 0.75px;
   --crystal-number-shadow: 0 1px 1px rgba(6, 18, 32, 0.24), 0 0 4px rgba(240, 250, 255, 0.42);
   --crystal-card-surface: linear-gradient(180deg, rgba(252, 254, 255, 0.54), rgba(224, 240, 252, 0.44));
   --crystal-field-surface: rgba(255, 255, 255, 0.64);
@@ -230,9 +233,16 @@ body[data-vip-theme="vvip-observatory"] {
   --card-muted: #463a70;
   --heading-glow: 0 0 26px rgba(190, 168, 255, 0.5);
   /* Crystal Dream tokens: the engraved digit rim and its micro shadow, plus the translucent card
-   * and field glass. The card ink above stays dark so it still reads on the lighter glass. */
-  --crystal-number-stroke: rgba(244, 240, 255, 0.62);
-  --crystal-number-shadow: 0 1px 1px rgba(6, 2, 22, 0.3), 0 0 4px rgba(226, 216, 255, 0.4);
+   * and field glass. The card ink above stays dark so it still reads on the lighter glass.
+   * The chrome here is dark and the sky behind the near-clear panes is a starfield, so a dark
+   * violet numeral can only reach ~2.3:1 against the darkest patches on its body alone — that is
+   * the physical ceiling for ink on that patch, not a tuning miss. Legibility therefore rides on
+   * the reverse rim: at the base 0.75px the stroke is sub-pixel and never paints at full colour,
+   * so the rim width is opened up until the lit edge actually reads, which clears AA on the
+   * brightest and darkest sky alike. */
+  --crystal-number-stroke: rgba(246, 242, 255, 0.9);
+  --crystal-number-stroke-width: 1.6px;
+  --crystal-number-shadow: 0 1px 1px rgba(6, 2, 22, 0.3), 0 0 5px rgba(232, 224, 255, 0.62);
   --crystal-card-surface: linear-gradient(180deg, rgba(248, 245, 255, 0.52), rgba(222, 214, 248, 0.42));
   --crystal-field-surface: rgba(248, 246, 255, 0.64);
   /* Keypad ink. This room's chrome is darker than its artwork, so the see-through keys take the
@@ -338,9 +348,13 @@ body[data-vip-theme="vvip-sakura"] {
   --card-muted: #4c3644;
   --heading-glow: 0 0 22px rgba(255, 214, 200, 0.42);
   /* Crystal Dream tokens: the engraved digit rim and its micro shadow, plus the translucent card
-   * and field glass that replaces the old opaque white slabs. */
-  --crystal-number-stroke: rgba(255, 251, 252, 0.62);
-  --crystal-number-shadow: 0 1px 1px rgba(38, 12, 26, 0.24), 0 0 4px rgba(255, 245, 248, 0.42);
+   * and field glass that replaces the old opaque white slabs. The moon garden is a bright sky over
+   * dark branches: the plum body reads on the blossom, and where a pane crosses a branch the lit
+   * rim is what keeps the numeral separable, so it is opened to the same reading width as
+   * Observatory. */
+  --crystal-number-stroke: rgba(255, 251, 252, 0.82);
+  --crystal-number-stroke-width: 1.6px;
+  --crystal-number-shadow: 0 1px 1px rgba(38, 12, 26, 0.24), 0 0 5px rgba(255, 245, 248, 0.6);
   --crystal-card-surface: linear-gradient(180deg, rgba(255, 253, 251, 0.54), rgba(253, 234, 238, 0.44));
   --crystal-field-surface: rgba(255, 253, 251, 0.64);
   /* Keypad ink. The keys and the action chips are see-through glass over the moon garden, so the
@@ -514,11 +528,14 @@ body[data-vvip-theme] .chip-button {
 /* D. Engraved digits. The lit crystal rim is drawn *behind* the glyph with `paint-order: stroke
  * fill`, so it never thins the numeral, and the fill stays the deep room ink, so the contrast on
  * the glass is unchanged. The rim adds the cut-crystal edge; the micro shadow is what rescues a
- * digit where a see-through tile floats over a bright patch of the artwork. The candidates take the
- * shadow only, so the smaller glyphs stay crisp and the marked/unmarked split is untouched. */
+ * digit where a see-through tile floats over a bright patch of the artwork. The rim width is a
+ * per-room token (`--crystal-number-stroke-width`): a sub-pixel stroke is antialiased away and
+ * cannot carry a dark numeral over a dark patch, so the two star rooms open it up while the
+ * bright greenhouse keeps its hairline. The candidates take the shadow only, so the smaller
+ * glyphs stay crisp and the marked/unmarked split is untouched. */
 body[data-vvip-theme] .cell-value,
 body[data-vvip-theme] .cell-duel-value {
-  -webkit-text-stroke: 0.75px var(--crystal-number-stroke);
+  -webkit-text-stroke: var(--crystal-number-stroke-width, 0.75px) var(--crystal-number-stroke);
   paint-order: stroke fill;
   text-shadow: var(--crystal-number-shadow);
 }
