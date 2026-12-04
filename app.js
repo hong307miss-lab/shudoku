@@ -210,6 +210,19 @@ function applyDiscordRuntimeDetails() {
 }
 
 /**
+ * Records one navigation the player drove by hand inside the Activity. See `state.navigationVersion`
+ * for what the counter is for; `hasPlayerNavigatedSince()` is the read side every recovery step uses.
+ */
+function notePlayerNavigation() {
+  state.navigationVersion += 1;
+  return state.navigationVersion;
+}
+
+function hasPlayerNavigatedSince(navigationVersion) {
+  return state.navigationVersion !== navigationVersion;
+}
+
+/**
  * On a cold Activity start `discordSdk.ready()` can outlive the timeout. Pinning the page to the
  * web layout for the rest of the session used to be the only outcome; instead, keep the handshake
  * that was already started and promote the surface the moment it resolves. `ready()` is never
@@ -219,6 +232,12 @@ function promoteSurfaceWhenDiscordHandshakeLands() {
   if (!discordReadyHandshake) {
     return;
   }
+
+  // The recovery reset below is a step for a launch nobody touched. Record the navigation version
+  // of the moment the handshake lost its race and compare it when the handshake finally lands: any
+  // explicit navigation the player made in between bumps the counter, so the late callback steps
+  // aside rather than overwrite a choice that came after it.
+  const navigationVersionAtTimeout = state.navigationVersion;
 
   discordReadyHandshake.then(
     () => {
@@ -232,13 +251,26 @@ function promoteSurfaceWhenDiscordHandshakeLands() {
       applyDiscordRuntimeDetails();
       syncRuntimeSurface();
 
+      // The session split still runs so the marker, the host instance id and the diagnostics panel
+      // stay correct even when the recovery reset below is skipped.
+      const isNewActivitySession = beginDiscordActivitySession();
+      // A request recorded by a previous Activity session is stale by definition here, so it is
+      // dropped rather than left for a later replay behind the player's back.
+      discardRoomActionIntentForNewSession(isNewActivitySession);
+
       // The late handshake means the launch decision already ran against the web surface, so the
       // board has to be reset here instead of before `startApp()`: a board that has already been
       // rendered cannot be retracted by cleaning storage. That covers the finished board and the
       // round that was still in progress — a new Activity opens on the initial lobby either way,
       // and the unfinished round keeps its data, it is only taken off the screen. A live
-      // multiplayer room is left alone.
-      if (beginDiscordActivitySession() && appBootstrapped && !isRoomMultiplayerMode()) {
+      // multiplayer room is left alone, and so is any screen the player navigated to themselves:
+      // their navigation bumped the counter past the one recorded above.
+      if (
+        !hasPlayerNavigatedSince(navigationVersionAtTimeout)
+        && isNewActivitySession
+        && appBootstrapped
+        && !isRoomMultiplayerMode()
+      ) {
         const session = getCurrentSession();
 
         if (session?.hasWon === true || hasStoredSessionProgress(session)) {
@@ -667,6 +699,14 @@ const DISCORD_VOICE_CHANNEL_TYPES = new Set([2, 13, "2", "13"]);
 
 const state = {
   gameMode: readStoredGameMode(),
+  // A plain operation sequence number, bumped by every navigation the *player* drove by hand:
+  // choosing a mode, swapping a view chip, opening the room lobby or the Theme Rooms. A late
+  // `ready()` handshake records the value it saw when it lost its race and refuses its "a brand-new
+  // Activity opens on the lobby" reset once the value has moved, so a callback that arrives after
+  // the player acted can never pull the screen out from under them. It is deliberately a counter
+  // and not a DOM reading: a page the player merely looked away from must never be torn down, and a
+  // page they opened must never be yanked back.
+  navigationVersion: 0,
   difficulty: "easy",
   operator: null,
   entryMode: "value",
@@ -1309,6 +1349,31 @@ function describeRoomActionIntent() {
   }
 
   return `${intent.action}/${intent.mode} id=${intent.id || "(none)"} age=${Math.round((Date.now() - intent.createdAt) / 1000)}s`;
+}
+
+/**
+ * Drops a room request that belongs to a previous Activity session.
+ *
+ * `sessionStorage` travels with the browsing context and dies with the Activity, but the host may
+ * keep one context alive across a close and reopen, so an unexpired request can outlive the session
+ * that recorded it. A launch the host judged new must never execute it — and must never inherit it as
+ * the reason a stored Co-op / Versus mode is resumed — so it is removed here, where a later
+ * `resumePendingRoomActionIfAny()` can no longer replay it either. Only the request is dropped: the
+ * player's round, the ranked history, the saved name and the VIP / VVIP data all live under other
+ * keys. A `continuing` session is left exactly as it was, so the authorization round-trip it carries
+ * is preserved.
+ */
+function discardRoomActionIntentForNewSession(isNewActivitySession) {
+  if (!isNewActivitySession) {
+    return false;
+  }
+
+  if (!readRoomActionIntent()) {
+    return false;
+  }
+
+  clearRoomActionIntent();
+  return true;
 }
 
 /**
@@ -2135,6 +2200,9 @@ function handleUniverseHomeClick(event) {
     return;
   }
 
+  // Any recognised lobby action — opening a series or variant, stepping Back, dismissing the lobby,
+  // or choosing a mode — is the player navigating by hand, so it counts before the branch is picked.
+  notePlayerNavigation();
   const action = trigger.dataset.universeAction;
 
   if (action === "close") {
@@ -2200,6 +2268,9 @@ function openVvipRoomsView() {
     return false;
   }
 
+  // Opening the Theme Rooms is a navigation the player drove — through the nav chip, the VIP Room
+  // entry or the `?rooms=vvip` address — so it records itself like any other choice.
+  notePlayerNavigation();
   renderVvipRoomCards();
   renderThemeControls();
   vvipRoomsView.classList.remove("hidden");
@@ -2893,6 +2964,9 @@ function applyPageView(view) {
  * progress: the board stays mounted underneath and the multiplayer connection stays connected.
  */
 function switchPageView(view) {
+  // An explicit destination change is a navigation the player drove: record it before the swap so a
+  // late SDK handshake can see it happened after its race and stand down. See `navigationVersion`.
+  notePlayerNavigation();
   // The lobby is a layer over whatever view it was opened on, so an explicit view change has to
   // dismiss it: otherwise the arena would stay painted over the destination the player just chose.
   closeUniverseHome();
@@ -3199,7 +3273,19 @@ async function executeRoomActionIntent(intent) {
  * retry is still recoverable, and the record is cleared the moment the action resolves or fails.
  */
 async function resumePendingRoomActionIfAny() {
-  if (state.runtime.kind !== "discord" || state.runtime.activitySession !== "continuing") {
+  if (state.runtime.kind !== "discord") {
+    return false;
+  }
+
+  // A brand-new Activity session must never execute the request a previous session recorded: it is
+  // dropped here so a later replay cannot pick it up either, and the player lands on the Universe
+  // lobby with only their own explicit Co-op / Versus request able to open a room again. This does
+  // not loosen the `continuing` gate below — that gate is still what authorizes a replay.
+  if (discardRoomActionIntentForNewSession(state.runtime.activitySession === "new")) {
+    return false;
+  }
+
+  if (state.runtime.activitySession !== "continuing") {
     return false;
   }
 
@@ -3262,6 +3348,10 @@ function applyGameModeSelection(mode) {
     return;
   }
 
+  // The player just chose a mode by hand — Solo, Ranked, or the Co-op / Versus room lobby. Record
+  // the navigation first, so a late SDK handshake can tell this selection came after its race and
+  // must not be reset out from under them.
+  notePlayerNavigation();
   const previousMode = state.gameMode;
   const modeChanged = previousMode !== mode;
   const wasMultiplayer = previousMode === "coop" || previousMode === "versus";

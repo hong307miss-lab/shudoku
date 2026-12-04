@@ -1240,3 +1240,325 @@ test("the diagnostics report which Activity session the page belongs to", () => 
   assert.match(extractFunctionSource("collectRuntimeDiagnostics"), /\["activity session", state\.runtime\.activitySession\]/);
   assert.match(appSource, /activitySession: "pending"/);
 });
+
+/* ----------------------------------------------------------------- *
+ * V2.4 P-a — a late SDK handshake must never overwrite a later choice.
+ *
+ * The recovery reset in `promoteSurfaceWhenDiscordHandshakeLands()` exists for a brand-new Activity
+ * whose `ready()` outlived the timeout: the launch decision already ran against the web surface, so
+ * a finished or in-progress solo board has to be taken off the screen. It is only legitimate while
+ * nobody has touched the screen. The guard is a navigation sequence number (`state.navigationVersion`)
+ * captured when the handshake loses its race and compared when it finally lands — deliberately not a
+ * DOM reading, so a panel the player merely hid can never be dragged back and a page they opened can
+ * never be yanked away.
+ * ----------------------------------------------------------------- */
+
+const promoteFactory = new Function(
+  "discordReadyHandshake",
+  "state",
+  "applyDiscordRuntimeDetails",
+  "syncRuntimeSurface",
+  "beginDiscordActivitySession",
+  "discardRoomActionIntentForNewSession",
+  "hasPlayerNavigatedSince",
+  "appBootstrapped",
+  "isRoomMultiplayerMode",
+  "getCurrentSession",
+  "hasStoredSessionProgress",
+  "resetRoomStateForModeSelection",
+  "renderRoomHub",
+  `${extractFunctionSource("promoteSurfaceWhenDiscordHandshakeLands")}; return promoteSurfaceWhenDiscordHandshakeLands;`,
+);
+
+/**
+ * Drives the exact race the fix is about: the handshake loses its race, the player may navigate
+ * while it is still pending, and only then does the handshake land.
+ */
+async function resolveLateHandshake(options = {}) {
+  const {
+    navigateDuringDelay = false,
+    isNewActivitySession = true,
+    session = null,
+    multiplayer = false,
+    runtimeKind = "web",
+  } = options;
+  let settleReady;
+  const readyPromise = new Promise((resolve) => { settleReady = resolve; });
+  const state = { navigationVersion: 0, runtime: { kind: runtimeKind } };
+  const calls = { reset: 0, rendered: 0, discarded: [] };
+
+  const promote = promoteFactory(
+    readyPromise,
+    state,
+    () => {},
+    () => {},
+    () => isNewActivitySession,
+    (isNew) => { calls.discarded.push(isNew); return isNew; },
+    (navigationVersion) => state.navigationVersion !== navigationVersion,
+    true,
+    () => multiplayer,
+    () => session,
+    (candidate) => Boolean(candidate && candidate.inProgress),
+    () => { calls.reset += 1; },
+    () => { calls.rendered += 1; },
+  );
+
+  promote();
+  if (navigateDuringDelay) {
+    state.navigationVersion += 1;
+  }
+  settleReady();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  return { calls, state };
+}
+
+test("the late-handshake reset is a navigation guard, not a DOM reading", () => {
+  const promoteSource = extractFunctionSource("promoteSurfaceWhenDiscordHandshakeLands");
+
+  // The guard captures the operation sequence number when the handshake loses its race …
+  assert.match(promoteSource, /const navigationVersionAtTimeout = state\.navigationVersion;/);
+  // … and compares it when the handshake lands.
+  assert.match(promoteSource, /hasPlayerNavigatedSince\(navigationVersionAtTimeout\)/);
+  assert.ok(
+    promoteSource.indexOf("!hasPlayerNavigatedSince(navigationVersionAtTimeout)")
+      < promoteSource.indexOf("resetRoomStateForModeSelection()"),
+    "the reset must sit behind the navigation guard",
+  );
+  // Never the current visibility of a panel.
+  assert.doesNotMatch(promoteSource, /classList\.contains|isUniverseHomeOpen\(|\.hidden/);
+
+  // The session split and the stale-request cleanup still run, so the marker and the diagnostics
+  // panel stay correct even when the reset is skipped.
+  assert.match(promoteSource, /const isNewActivitySession = beginDiscordActivitySession\(\);/);
+  assert.match(promoteSource, /discardRoomActionIntentForNewSession\(isNewActivitySession\);/);
+});
+
+test("the recovery reset is registered only when the handshake loses its race", () => {
+  const initSource = extractFunctionSource("initRuntimeEnvironment");
+  // `lastIndexOf` on purpose: the web fallback branch also reveals the surface and the channel
+  // lookup has its own inner catch, so the *last* of each is the post-timeout path.
+  const catchIndex = initSource.lastIndexOf("catch (error)");
+  const promoteIndex = initSource.indexOf("promoteSurfaceWhenDiscordHandshakeLands()");
+  const revealIndex = initSource.lastIndexOf("revealDiscordActivitySurface()");
+
+  assert.ok(
+    catchIndex >= 0 && promoteIndex > catchIndex && promoteIndex < revealIndex,
+    "the late-handshake recovery belongs to the timeout branch alone",
+  );
+  assert.equal((initSource.match(/promoteSurfaceWhenDiscordHandshakeLands\(\)/g) || []).length, 1);
+});
+
+test("every hand-driven navigation bumps the shared navigation version", () => {
+  // Solo / Ranked / Co-op / Versus all arrive through the one mode entry.
+  assert.match(extractFunctionSource("applyGameModeSelection"), /notePlayerNavigation\(\);/);
+  // The view chips (Theme Rooms / VIP / Lobby) swap in place through `switchPageView()`.
+  assert.match(extractFunctionSource("switchPageView"), /notePlayerNavigation\(\);/);
+  // The Theme Rooms open through their own entry as well as the chip.
+  assert.match(extractFunctionSource("openVvipRoomsView"), /notePlayerNavigation\(\);/);
+  // And every recognised lobby action — open series/variant, Back, close, choose mode.
+  assert.match(extractFunctionSource("handleUniverseHomeClick"), /notePlayerNavigation\(\);/);
+
+  assert.match(extractFunctionSource("notePlayerNavigation"), /state\.navigationVersion \+= 1;/);
+  assert.match(appSource, /navigationVersion: 0,/);
+});
+
+// The four choices the brief names. Each is a real, distinguishable entry point above; at the moment
+// the late handshake lands they are all "the player navigated after the race", which is exactly what
+// the guard has to catch.
+["Solo", "Ranked", "the Co-op room lobby", "the Theme Rooms"].forEach((label) => {
+  test(`a delayed handshake never overwrites ${label} chosen after the timeout`, async () => {
+    const { calls } = await resolveLateHandshake({
+      navigateDuringDelay: true,
+      isNewActivitySession: true,
+      session: { inProgress: true },
+    });
+
+    assert.equal(calls.reset, 0, "the late reset must not overwrite the player's own navigation");
+    assert.equal(calls.rendered, 1, "the board still repaints against the promoted runtime");
+    assert.deepEqual(calls.discarded, [true], "the session split still ran");
+  });
+});
+
+test("a late handshake still lands an untouched brand-new Activity on the lobby", async () => {
+  const { calls } = await resolveLateHandshake({ session: { inProgress: true } });
+
+  assert.equal(calls.reset, 1, "with nobody acting, the recovery reset runs as before");
+});
+
+test("a late handshake leaves a live multiplayer room alone", async () => {
+  const { calls } = await resolveLateHandshake({ session: { inProgress: true }, multiplayer: true });
+
+  assert.equal(calls.reset, 0);
+});
+
+test("a late handshake on a continuing session reopens no board", async () => {
+  const { calls } = await resolveLateHandshake({
+    session: { inProgress: true },
+    isNewActivitySession: false,
+  });
+
+  assert.equal(calls.reset, 0);
+  assert.deepEqual(calls.discarded, [false], "a continuation keeps its request");
+});
+
+test("a handshake that already resolved promotes nothing and resets nothing", async () => {
+  let settleReady;
+  const readyPromise = new Promise((resolve) => { settleReady = resolve; });
+  const state = { navigationVersion: 0, runtime: { kind: "discord" } };
+  const calls = { reset: 0, rendered: 0 };
+  const promote = promoteFactory(
+    readyPromise,
+    state,
+    () => {},
+    () => {},
+    () => { throw new Error("an already-resolved handshake must not open a session"); },
+    () => false,
+    (navigationVersion) => state.navigationVersion !== navigationVersion,
+    true,
+    () => false,
+    () => null,
+    () => false,
+    () => { calls.reset += 1; },
+    () => { calls.rendered += 1; },
+  );
+
+  promote();
+  settleReady();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  assert.equal(calls.reset, 0);
+  assert.equal(calls.rendered, 0);
+});
+
+/* ----------------------------------------------------------------- *
+ * V2.4 P-b — a brand-new Activity must invalidate the previous session's room request.
+ * ----------------------------------------------------------------- */
+
+const discardIntentFactory = new Function(
+  "readRoomActionIntent",
+  "clearRoomActionIntent",
+  `${extractFunctionSource("discardRoomActionIntentForNewSession")}; return discardRoomActionIntentForNewSession;`,
+);
+
+test("the stale-request discard only ever drops a request from a new session", () => {
+  let cleared = 0;
+  const withIntent = discardIntentFactory(
+    () => ({ action: "create", mode: "coop", roomName: "old-room" }),
+    () => { cleared += 1; },
+  );
+
+  assert.equal(withIntent(false), false, "a continuing session keeps its request");
+  assert.equal(cleared, 0);
+  assert.equal(withIntent(true), true, "a new session drops it");
+  assert.equal(cleared, 1);
+
+  const withoutIntent = discardIntentFactory(() => null, () => { cleared += 1; });
+  assert.equal(withoutIntent(true), false, "nothing to drop when no request survives");
+  assert.equal(cleared, 1);
+});
+
+test("the stale-request discard touches one key and never the player's progress", () => {
+  const discardSource = extractFunctionSource("discardRoomActionIntentForNewSession");
+
+  assert.match(discardSource, /clearRoomActionIntent\(\);/);
+  // No storage wipe, no local store, no solo / ranked / VIP data.
+  assert.doesNotMatch(discardSource, /removeItem|\.clear\(\)|localStorage|sessions|SOLO_|VIP|vvip/i);
+});
+
+test("a new Activity session invalidates the previous session's room request", () => {
+  const resumeSource = extractFunctionSource("resumePendingRoomActionIfAny");
+
+  assert.match(
+    resumeSource,
+    /discardRoomActionIntentForNewSession\(state\.runtime\.activitySession === "new"\)/,
+  );
+  // The continuing gate is not loosened: it is still what authorizes a replay.
+  assert.match(resumeSource, /state\.runtime\.activitySession !== "continuing"/);
+});
+
+test("a session with no host instance id still falls back to the sessionStorage marker", () => {
+  const beginSource = extractFunctionSource("beginDiscordActivitySession");
+
+  assert.match(beginSource, /instanceId \? storedInstanceId !== instanceId : !hasMarker/);
+  assert.match(beginSource, /state\.runtime\.instanceId/);
+});
+
+const resumeFactory = new Function(
+  "state",
+  "discardRoomActionIntentForNewSession",
+  "readRoomActionIntent",
+  "hasDiscordAuthorizationDenialInLocation",
+  "clearRoomActionIntent",
+  "updateSyncStatus",
+  "setRoomHubView",
+  "openRoomHubModal",
+  "renderRoomHub",
+  "hasExplicitManualRoomEntry",
+  "activateGameMode",
+  "runRoomAction",
+  "executeRoomActionIntent",
+  "routeRoomEntryToLobby",
+  "closeRoomHubModal",
+  `async ${extractFunctionSource("resumePendingRoomActionIfAny")}; return resumePendingRoomActionIfAny;`,
+);
+
+function buildResume(overrides = {}) {
+  const calls = { activated: [], ranAction: 0, cleared: 0, discardedWith: "untouched" };
+  const state = Object.assign(
+    { runtime: { kind: "discord", activitySession: "new" }, roomId: "", roomCode: "", lastRoomError: "" },
+    overrides.state,
+  );
+  const resume = resumeFactory(
+    state,
+    overrides.discard || ((isNew) => { calls.discardedWith = isNew; return isNew; }),
+    overrides.readIntent || (() => ({ action: "create", mode: "coop", id: "intent-1" })),
+    () => false,
+    () => { calls.cleared += 1; },
+    () => {},
+    () => {},
+    () => {},
+    () => {},
+    overrides.hasManualEntry || (() => false),
+    (mode) => { calls.activated.push(mode); },
+    async (fn) => { calls.ranAction += 1; await fn(); },
+    async () => {},
+    () => false,
+    () => {},
+  );
+  return { resume, calls, state };
+}
+
+test("a brand-new Activity never executes the previous session's request", async () => {
+  const { resume, calls } = buildResume();
+
+  const resumed = await resume();
+
+  assert.equal(resumed, false);
+  assert.equal(calls.discardedWith, true, "the new session is the one that discards");
+  assert.equal(calls.activated.length, 0, "no mode is auto-activated for a stale request");
+  assert.equal(calls.ranAction, 0, "the old request is never executed");
+});
+
+test("an authorized continuing request is still resumed, never discarded", async () => {
+  const { resume, calls } = buildResume({
+    state: { runtime: { kind: "discord", activitySession: "continuing" } },
+  });
+
+  const resumed = await resume();
+
+  assert.equal(resumed, true);
+  assert.equal(calls.discardedWith, false, "a continuing session is never discarded");
+  assert.deepEqual(calls.activated, ["coop"], "the authorized request still activates its mode");
+  assert.equal(calls.ranAction, 1, "and still runs");
+});
+
+test("a plain web page never reads or clears the room request", async () => {
+  let discardConsulted = false;
+  const { resume } = buildResume({
+    state: { runtime: { kind: "web", activitySession: "new" } },
+    discard: () => { discardConsulted = true; return true; },
+  });
+
+  assert.equal(await resume(), false);
+  assert.equal(discardConsulted, false, "the request is only touched inside a resolved Activity");
+});
