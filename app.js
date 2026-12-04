@@ -1721,6 +1721,23 @@ function createUniverseCard(config) {
     card.dataset[key] = value;
   });
 
+  // `tone` drives the available/locked treatment and `selected` marks the mode the player is
+  // already in when the lobby is reopened over a live board. Both are presentational: the chosen
+  // mode is read from the authoritative state, never written from here.
+  if (config.tone) {
+    card.dataset.tone = config.tone;
+  }
+
+  if (config.selected) {
+    card.dataset.selected = "true";
+  }
+
+  // The mode cards are one single-select group, so each reports its pressed state to assistive
+  // tech; the series and catalogue cards are not toggles and carry no such attribute.
+  if (typeof config.pressed === "boolean") {
+    card.setAttribute("aria-pressed", config.pressed ? "true" : "false");
+  }
+
   const icon = document.createElement("span");
   icon.className = "universe-card-icon";
   icon.setAttribute("aria-hidden", "true");
@@ -1770,6 +1787,7 @@ function renderUniverseSeriesGrid(registry) {
         seriesId: series.seriesId,
         accent: series.accent || "cyan",
       },
+      tone: playable > 0 ? "available" : "locked",
       iconKey: series.iconKey,
       title: series.displayName,
       copy: series.description,
@@ -1799,6 +1817,10 @@ function renderUniverseCardsGrid(registry, series) {
         return;
       }
 
+      // The one live mode is remembered by the authoritative round, so reopening the lobby over a
+      // running game can mark the tile the player is already on. It is a read for display only.
+      const isCurrentMode = modeId === state.gameMode;
+
       universeVariantGrid.appendChild(createUniverseCard({
         className: "universe-card universe-mode-card",
         dataset: {
@@ -1806,6 +1828,9 @@ function renderUniverseCardsGrid(registry, series) {
           universeMode: modeId,
           accent: series.accent || "cyan",
         },
+        tone: "available",
+        selected: isCurrentMode,
+        pressed: isCurrentMode,
         iconKey: mode.iconKey,
         title: mode.displayName,
         copy: mode.description,
@@ -1824,6 +1849,7 @@ function renderUniverseCardsGrid(registry, series) {
         variantId: variant.variantId,
         accent: series.accent || "cyan",
       },
+      tone: variant.implementationStatus === "available" ? "available" : "locked",
       iconKey: variant.iconKey,
       title: variant.displayName,
       copy: variant.description,
@@ -2728,6 +2754,9 @@ function applyPageView(view) {
  * progress: the board stays mounted underneath and the multiplayer connection stays connected.
  */
 function switchPageView(view) {
+  // The lobby is a layer over whatever view it was opened on, so an explicit view change has to
+  // dismiss it: otherwise the arena would stay painted over the destination the player just chose.
+  closeUniverseHome();
   applyPageView(view === PAGE_VIEW_VVIP ? PAGE_VIEW_VIP : view);
 
   if (view === PAGE_VIEW_VVIP) {

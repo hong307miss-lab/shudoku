@@ -2801,26 +2801,37 @@ body.vvip-rooms-open {
 }
 
 /* ------------------------------------------------------------------
- * Sudoku Universe lobby (home)
+ * Kali's Sudoku — Game UI V2 "Modern Puzzle Arena"
  *
- * The lobby is a new, self-contained surface layered over the existing
- * Classic board. Every selector below is namespaced under `#universe-home`
- * / `.universe-*`, so the board, the keypad, the VVIP themes and the Discord
- * three-column layout keep their own rules untouched.
+ * The lobby is a self-contained surface layered over the Classic board. Every selector below is
+ * namespaced under `#universe-home` / `.universe-*`, so the board, the keypad, the VVIP themes and
+ * the Discord three-column layout keep their own rules untouched. No global `.card`, `.button` or
+ * `.panel` rule is introduced and no second theme system is created: the arena paints only inside
+ * its own namespace.
  * ------------------------------------------------------------------ */
 
 #universe-home {
-  --universe-deep-space: #0b1226;
-  --universe-twilight: #25375f;
-  --universe-amethyst: #a7a1da;
-  --universe-cyan: #a5d9e8;
-  --universe-gold: #e5d3ae;
-  --universe-ink: #eef2ff;
-  --universe-muted: rgba(238, 242, 255, 0.72);
-  /* The official home artwork. It is painted by the dedicated, non-interactive
-     `.universe-home-backdrop` layer; if the file ever fails to load the variable
-     resolves to a transparent layer and the deep-space gradient below stands in. */
-  --universe-home-image: url("./assets/universe/universe-home.webp");
+  /* Arena palette. Each pair is checked against the deep-navy base rather than assumed. */
+  --arena-bg: #0d1524;
+  --arena-surface: #17253b;
+  --arena-elevated: #22344c;
+  --arena-border: #344861;
+  --arena-accent: #65d7e8;
+  --arena-accent-2: #ab91f2;
+  --arena-success: #67d6a2;
+  --arena-ink: #f4f7ff;
+  --arena-muted: #aab9d2;
+
+  /* Series identities: Classic cyan, Shape violet, Dimension jade. */
+  --arena-classic: #65d7e8;
+  --arena-shape: #ab91f2;
+  --arena-dimension: #67d6a2;
+
+  /* The Phase-1 home artwork is preserved on disk (assets/universe/universe-home.webp) and stays
+     wired through this single variable, so the old backdrop is one edit away:
+        --universe-home-image: url("./assets/universe/universe-home.webp");
+     Game UI V2 ships the CSS-painted arena scene below instead, so the artwork is off by default. */
+  --universe-home-image: none;
 
   position: fixed;
   inset: 0;
@@ -2830,12 +2841,18 @@ body.vvip-rooms-open {
   align-items: center;
   overflow-y: auto;
   padding: clamp(16px, 3vw, 40px);
-  color: var(--universe-ink);
-  background:
-    radial-gradient(circle at 18% 12%, rgba(165, 217, 232, 0.16), transparent 30%),
-    radial-gradient(circle at 84% 16%, rgba(167, 161, 218, 0.18), transparent 32%),
-    radial-gradient(circle at 50% 96%, rgba(229, 211, 174, 0.12), transparent 36%),
-    linear-gradient(160deg, var(--universe-deep-space), var(--universe-twilight));
+  color: var(--arena-ink);
+  background-color: var(--arena-bg);
+  /* Deep navy base, a low-contrast geometric grid, a few static halos and one vertical shade.
+     Nothing here animates: no keyframes, no particle loop, no scroll-linked effect. */
+  background-image:
+    radial-gradient(120% 90% at 12% -12%, rgba(101, 215, 232, 0.16), transparent 55%),
+    radial-gradient(110% 80% at 102% -4%, rgba(171, 145, 242, 0.14), transparent 52%),
+    radial-gradient(90% 70% at 50% 118%, rgba(103, 214, 162, 0.1), transparent 58%),
+    repeating-linear-gradient(0deg, rgba(101, 215, 232, 0.05) 0 1px, transparent 1px 56px),
+    repeating-linear-gradient(90deg, rgba(101, 215, 232, 0.05) 0 1px, transparent 1px 56px),
+    linear-gradient(180deg, #0d1524 0%, #0b1220 58%, #090f1a 100%);
+  background-attachment: fixed;
   /* Makes the responsive rules below follow the lobby's own width, which inside a
      Discord Activity is the real Activity container rather than the browser window. */
   container-type: inline-size;
@@ -2848,8 +2865,8 @@ body.vvip-rooms-open {
   display: none;
 }
 
-/* A dedicated, non-interactive image layer painting the home artwork, sized to the
-   lobby surface and cropped with `cover`; a scrim keeps copy readable on top of it. */
+/* The recoverable Phase-1 artwork layer. It is non-interactive and, because the variable above
+   resolves to `none`, paints nothing in Game UI V2 unless the artwork is switched back on. */
 .universe-home-backdrop {
   position: fixed;
   inset: 0;
@@ -2861,11 +2878,12 @@ body.vvip-rooms-open {
   pointer-events: none;
 }
 
+/* A static vignette that both keeps copy readable over the artwork and adds depth to the arena. */
 .universe-home-backdrop::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(11, 18, 38, 0.62), rgba(11, 18, 38, 0.84));
+  background: radial-gradient(120% 80% at 50% 0%, transparent 42%, rgba(9, 14, 26, 0.55) 100%);
 }
 
 /* The Discord Activity hides its surfaces until the runtime resolves
@@ -2881,45 +2899,99 @@ body.universe-home-open {
 .universe-home-shell {
   position: relative;
   z-index: 1;
-  width: min(1080px, 100%);
+  width: min(1120px, 100%);
   margin: auto;
   display: flex;
   flex-direction: column;
-  gap: clamp(18px, 3vw, 32px);
+  gap: clamp(18px, 3vw, 34px);
 }
 
-.universe-home-header {
+/* The arena top bar: wordmark, a small section nav and the functional entries. */
+.universe-arena-bar {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: clamp(12px, 2vw, 20px);
+  flex-wrap: wrap;
+  padding: clamp(12px, 1.6vw, 16px) clamp(14px, 2vw, 20px);
+  border: 1px solid var(--arena-border);
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(34, 52, 76, 0.72), rgba(23, 37, 59, 0.62));
+  box-shadow: 0 18px 40px rgba(4, 9, 18, 0.45);
 }
 
-.universe-home-heading h2 {
+.universe-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   margin: 0;
-  font-size: clamp(1.8rem, 4vw, 2.6rem);
-  letter-spacing: 0.02em;
+  font-size: clamp(1rem, 1.6vw, 1.2rem);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--arena-ink);
+  white-space: nowrap;
+}
+
+/* A small gradient pip stands in for the (not yet designed) brand mark. */
+.universe-wordmark::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  background: linear-gradient(135deg, var(--arena-classic), var(--arena-accent-2));
+  box-shadow: 0 0 14px rgba(101, 215, 232, 0.55);
+}
+
+.universe-arena-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.universe-arena-nav-current {
+  padding: clamp(9px, 1.5vw, 11px) clamp(14px, 2.2vw, 18px);
+  font-size: clamp(14px, 1.8vw, 15px);
+  font-weight: 600;
+  color: var(--arena-bg);
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(101, 215, 232, 0.95), rgba(101, 215, 232, 0.78));
+}
+
+.universe-arena-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.universe-arena-hero h2 {
+  margin: 0;
+  font-size: clamp(1.9rem, 4.2vw, 2.9rem);
+  letter-spacing: 0.01em;
 }
 
 .universe-home-eyebrow {
-  margin: 0 0 6px;
+  margin: 0;
   font-size: 0.72rem;
   letter-spacing: 0.32em;
   text-transform: uppercase;
-  color: var(--universe-cyan);
+  color: var(--arena-accent);
 }
 
 .universe-home-copy {
-  margin: 8px 0 0;
-  max-width: 46ch;
-  color: var(--universe-muted);
+  margin: 0;
+  max-width: 54ch;
+  color: var(--arena-muted);
   font-size: 0.95rem;
 }
 
 .universe-home-actions {
   display: flex;
   gap: 10px;
+  flex-wrap: wrap;
 }
 
 .universe-pane {
@@ -2940,66 +3012,117 @@ body.universe-home-open {
 .universe-pane-copy {
   margin: 0;
   max-width: 62ch;
-  color: var(--universe-muted);
+  color: var(--arena-muted);
   font-size: 0.92rem;
 }
 
-.universe-series-grid,
-.universe-variant-grid {
+/* Three series cards keep a fixed three-column rhythm; the catalogue/mode grid fits as many equal
+   tiles as the width allows, so four modes sit on one row on desktop and one per row on a phone
+   without ever squashing a card. */
+.universe-series-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(14px, 2vw, 22px);
 }
 
+.universe-variant-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(232px, 1fr));
+  gap: clamp(14px, 2vw, 22px);
+}
+
 .universe-card {
-  --accent: var(--universe-cyan);
+  --accent: var(--arena-classic);
+  position: relative;
   display: flex;
-  align-items: flex-start;
+  align-items: stretch;
   gap: 14px;
   width: 100%;
   padding: clamp(16px, 2vw, 22px);
   text-align: left;
-  color: inherit;
+  color: var(--arena-ink);
   font: inherit;
   cursor: pointer;
-  border-radius: 20px;
-  border: 1px solid rgba(167, 161, 218, 0.26);
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid var(--arena-border);
+  background: linear-gradient(180deg, rgba(34, 52, 76, 0.82), rgba(23, 37, 59, 0.82));
+  box-shadow: 0 14px 30px rgba(4, 9, 18, 0.4), inset 0 1px 0 rgba(244, 247, 255, 0.05);
   transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
 
-.universe-card:hover,
-.universe-card:focus-visible {
-  transform: translateY(-3px);
+/* A thin series-coloured rail marks the top edge of every tile. */
+.universe-card::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent), transparent 72%);
+  opacity: 0.9;
+}
+
+.universe-card:hover {
+  transform: translateY(-2px);
   border-color: var(--accent);
-  box-shadow: 0 18px 40px rgba(11, 18, 38, 0.45), 0 0 0 1px var(--accent);
-  outline: none;
+  box-shadow: 0 20px 44px rgba(4, 9, 18, 0.5), 0 0 0 1px var(--accent);
+}
+
+/* Keyboard focus gets a real outline as well as the accent ring, so it stays unmistakable even when
+ * the tinted border is the only other clue. */
+.universe-card:focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 20px 44px rgba(4, 9, 18, 0.5), 0 0 0 1px var(--accent);
+  outline: 2px solid var(--arena-accent);
+  outline-offset: 3px;
+}
+
+/* The mode the player is currently in, marked when the lobby is reopened over a live board. */
+.universe-card[data-selected="true"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent), 0 20px 44px rgba(4, 9, 18, 0.5);
+}
+
+/* A planned/unimplemented entry: still browsable, never advertised as playable. */
+.universe-card[data-tone="locked"] {
+  border-style: dashed;
+  background: linear-gradient(180deg, rgba(23, 37, 59, 0.72), rgba(16, 26, 42, 0.72));
+}
+
+.universe-card[data-tone="locked"]::after {
+  opacity: 0.4;
 }
 
 .universe-card[data-accent="cyan"] {
-  --accent: var(--universe-cyan);
+  --accent: var(--arena-classic);
 }
 
 .universe-card[data-accent="amethyst"] {
-  --accent: var(--universe-amethyst);
+  --accent: var(--arena-shape);
 }
 
+.universe-card[data-accent="jade"],
 .universe-card[data-accent="gold"] {
-  --accent: var(--universe-gold);
+  --accent: var(--arena-dimension);
 }
 
 .universe-card-icon {
   flex: 0 0 auto;
+  align-self: flex-start;
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
   color: var(--accent);
-  background: rgba(11, 18, 38, 0.5);
-  border: 1px solid rgba(167, 161, 218, 0.28);
+  background: rgba(13, 21, 36, 0.65);
+  border: 1px solid var(--arena-border);
+}
+
+.universe-card-icon svg {
+  width: 24px;
+  height: 24px;
 }
 
 .universe-card-body {
@@ -3015,17 +3138,27 @@ body.universe-home-open {
 }
 
 .universe-card-copy {
-  color: var(--universe-muted);
+  color: var(--arena-muted);
   font-size: 0.86rem;
   line-height: 1.5;
 }
 
 .universe-card-status {
-  margin-top: 2px;
-  font-size: 0.68rem;
-  letter-spacing: 0.16em;
+  margin-top: auto;
+  align-self: flex-start;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--arena-border);
+  background: rgba(13, 21, 36, 0.6);
+  font-size: 0.66rem;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--accent);
+  white-space: nowrap;
+}
+
+.universe-card[data-tone="locked"] .universe-card-status {
+  color: var(--arena-muted);
 }
 
 .universe-variant-series {
@@ -3033,7 +3166,7 @@ body.universe-home-open {
   font-size: 0.72rem;
   letter-spacing: 0.28em;
   text-transform: uppercase;
-  color: var(--universe-amethyst);
+  color: var(--arena-accent-2);
 }
 
 .universe-variant-meta {
@@ -3043,12 +3176,12 @@ body.universe-home-open {
   margin: 0;
   padding: clamp(14px, 2vw, 20px);
   border-radius: 16px;
-  border: 1px solid rgba(167, 161, 218, 0.22);
-  background: rgba(11, 18, 38, 0.42);
+  border: 1px solid var(--arena-border);
+  background: rgba(13, 21, 36, 0.6);
 }
 
 .universe-variant-meta dt {
-  color: var(--universe-cyan);
+  color: var(--arena-accent);
   font-size: 0.78rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -3056,7 +3189,7 @@ body.universe-home-open {
 
 .universe-variant-meta dd {
   margin: 0;
-  color: var(--universe-ink);
+  color: var(--arena-ink);
   font-size: 0.88rem;
 }
 
@@ -3066,8 +3199,37 @@ body.universe-home-open {
 }
 
 .universe-variant-actions .chip-button[disabled] {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* The arena is a dark surface, so its chips are restyled inside the lobby namespace only. The
+   board, the keypad and the themed rooms live outside this namespace and are not touched. */
+#universe-home .chip-button {
+  --button-bg: rgba(34, 52, 76, 0.72);
+  --button-surface: none;
+  --button-shadow: 0 2px 10px rgba(4, 9, 18, 0.35);
+  --button-text: var(--arena-ink);
+  --button-border: var(--arena-border);
+  border-color: var(--arena-border);
+  color: var(--arena-ink);
+}
+
+#universe-home .chip-button:hover {
+  border-color: var(--arena-accent);
+  background: rgba(52, 72, 97, 0.9);
+}
+
+#universe-home .chip-button.active,
+#universe-home .chip-button:active {
+  background: linear-gradient(180deg, rgba(101, 215, 232, 0.95), rgba(101, 215, 232, 0.78));
+  border-color: transparent;
+  color: var(--arena-bg);
+}
+
+#universe-home .chip-button:focus-visible {
+  outline: 2px solid var(--arena-accent);
+  outline-offset: 2px;
 }
 
 /* The Activity container can be wide and short, so trim the vertical rhythm there. */
@@ -3079,32 +3241,41 @@ body[data-runtime-kind="discord"] .universe-home-shell {
   gap: clamp(12px, 1.6vw, 20px);
 }
 
-body[data-runtime-kind="discord"] .universe-home-heading h2 {
+body[data-runtime-kind="discord"] .universe-arena-hero h2 {
   font-size: clamp(1.5rem, 2.4vw, 2rem);
 }
 
 /* Responsive by the lobby's own width (container query), with a window-width fallback
-   for engines without container query support. Phone widths collapse to one column. */
-@container (max-width: 820px) {
-  .universe-series-grid,
-  .universe-variant-grid {
+   for engines without container query support. Below ~860px the series cards stack to one
+   per row; the catalogue/mode grid already wraps itself. */
+@container (max-width: 860px) {
+  .universe-series-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
-@media (max-width: 820px) {
-  .universe-series-grid,
-  .universe-variant-grid {
+@media (max-width: 860px) {
+  .universe-series-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .universe-card {
-    padding: 14px;
+    padding: 15px;
     gap: 12px;
   }
 
+  .universe-arena-bar {
+    justify-content: center;
+  }
+
+  .universe-arena-nav,
   .universe-home-actions {
     width: 100%;
+    justify-content: center;
+  }
+
+  .universe-home-actions .chip-button {
+    flex: 1 1 auto;
   }
 }
 

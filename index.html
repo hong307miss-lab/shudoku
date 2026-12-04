@@ -201,12 +201,13 @@
     >
       <div class="universe-home-backdrop" aria-hidden="true"></div>
       <div class="universe-home-shell" role="dialog" aria-modal="true" aria-labelledby="universe-home-title">
-        <header class="universe-home-header">
-          <div class="universe-home-heading">
-            <p class="universe-home-eyebrow">Kali's Sudoku Universe</p>
-            <h2 id="universe-home-title">Sudoku Universe</h2>
-            <p class="universe-home-copy" id="universe-home-copy">Choose a series to begin.</p>
-          </div>
+        <header class="universe-arena-bar">
+          <p class="universe-wordmark">Kali's Sudoku</p>
+          <nav class="universe-arena-nav" aria-label="Sections">
+            <span class="universe-arena-nav-current" aria-current="page">Home</span>
+            <a class="chip-button page-link-button" data-page-view="lobby" href="./index.html">Lobby / 大厅</a>
+            <a class="chip-button page-link-button" data-page-view="vvip" href="./player-b.html?view=vip&amp;rooms=vvip">Theme Rooms / 主题房间</a>
+          </nav>
           <div class="universe-home-actions">
             <button type="button" class="chip-button secondary-chip-button" id="universe-home-back-button" data-universe-action="back" hidden>
               Back
@@ -216,6 +217,12 @@
             </button>
           </div>
         </header>
+
+        <div class="universe-arena-hero">
+          <p class="universe-home-eyebrow">Kali's Sudoku Universe</p>
+          <h2 id="universe-home-title">Sudoku Universe</h2>
+          <p class="universe-home-copy" id="universe-home-copy">Choose a series to begin.</p>
+        </div>
 
         <div class="universe-pane" id="universe-series-pane">
           <div class="universe-series-grid" id="universe-series-grid"></div>

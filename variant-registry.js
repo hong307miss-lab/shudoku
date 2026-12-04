@@ -70,7 +70,7 @@
       description:
         "Spatial, multi-layer logic puzzles. The Voxel track is the first research focus; the rest stay planned.",
       iconKey: "series-dimension",
-      accent: "gold",
+      accent: "jade",
     },
   ];
 

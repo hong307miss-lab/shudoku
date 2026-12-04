@@ -252,43 +252,92 @@ test("all three entry documents carry the lobby and its registry", () => {
 });
 
 /* ----------------------------------------------------------------- *
- * The home artwork is a real asset wired through one CSS variable
+ * Game UI V2: a static CSS-painted arena replaces the Phase-1 artwork by default
  * ----------------------------------------------------------------- */
 
-test("the home artwork is a shipped WebP, referenced instead of `none`", () => {
+test("the Phase-1 home artwork is preserved on disk and stays recoverable", () => {
   const assetPath = path.join(ROOT, "assets", "universe", "universe-home.webp");
 
-  assert.ok(fs.existsSync(assetPath), "assets/universe/universe-home.webp is missing");
+  // Rollback safety: the asset is never deleted, even though Game UI V2 no longer paints it.
+  assert.ok(fs.existsSync(assetPath), "assets/universe/universe-home.webp must be kept for rollback");
 
   const header = fs.readFileSync(assetPath).subarray(0, 12);
   assert.equal(header.subarray(0, 4).toString("ascii"), "RIFF", "the home artwork must be a RIFF/WebP");
   assert.equal(header.subarray(8, 12).toString("ascii"), "WEBP", "the home artwork must be a RIFF/WebP");
 
+  // The artwork is off by default, but its path survives as the documented one-line rollback.
+  assert.match(stylesSource, /--universe-home-image:\s*none;/);
   assert.match(
     stylesSource,
-    /--universe-home-image:\s*url\("\.\/assets\/universe\/universe-home\.webp"\);/,
-    "the lobby must point the art variable at the shipped WebP",
+    /assets\/universe\/universe-home\.webp/,
+    "the artwork path must survive as the documented rollback",
   );
-  assert.doesNotMatch(stylesSource, /--universe-home-image:\s*none;/);
 });
 
-test("the artwork layer stays non-interactive, cropped and scrimmed", () => {
+test("the default backdrop is a static, CSS-painted arena rather than an image", () => {
+  const lobby = stylesSource.slice(
+    stylesSource.indexOf("#universe-home {"),
+    stylesSource.indexOf("#universe-home.hidden"),
+  );
+
+  // Deep-navy base plus a low-contrast geometric grid and a few static halos.
+  assert.match(lobby, /--arena-bg:\s*#0d1524;/);
+  assert.match(lobby, /repeating-linear-gradient\(/);
+  assert.match(lobby, /radial-gradient\(/);
+  assert.match(lobby, /--universe-home-image:\s*none;/);
+
+  // Nothing in the lobby namespace animates: no keyframes, no particle loop.
+  const lobbyNamespace = stylesSource.slice(stylesSource.indexOf("#universe-home {"));
+  assert.doesNotMatch(lobbyNamespace, /@keyframes|animation:/);
+});
+
+test("the artwork layer stays non-interactive and the arena restyle stays namespaced", () => {
   const backdrop = stylesSource.slice(
     stylesSource.indexOf(".universe-home-backdrop {"),
     stylesSource.indexOf(".universe-home-backdrop::after"),
   );
 
   assert.match(backdrop, /background-image:\s*var\(--universe-home-image\);/);
-  // Cover + centre is the "reasonable crop" contract for an arbitrary viewport.
+  // Cover + centre is the "reasonable crop" contract for the rollback artwork.
   assert.match(backdrop, /background-size:\s*cover;/);
   assert.match(backdrop, /background-position:\s*center;/);
-  // The art must never swallow a click, tap or key press.
+  // The layer must never swallow a click, tap or key press.
   assert.match(backdrop, /pointer-events:\s*none;/);
 
-  // The scrim and the deep-space gradient both survive as the readable/loading fallbacks.
-  assert.match(stylesSource, /\.universe-home-backdrop::after\s*\{[\s\S]*?linear-gradient/);
-  assert.match(
-    stylesSource,
-    /#universe-home\s*\{[\s\S]*?linear-gradient\(160deg, var\(--universe-deep-space\), var\(--universe-twilight\)\)/,
-  );
+  // The dark-surface chip treatment lives inside the lobby, never as a bare global rule.
+  assert.match(stylesSource, /#universe-home \.chip-button \{/);
+  assert.match(stylesSource, /#universe-home \.chip-button:focus-visible \{/);
+});
+
+test("all three entry documents ship the arena bar and keep the lobby ids intact", () => {
+  [indexPage, lobbyPage, playerPage].forEach((page, pageIndex) => {
+    assert.match(page, /class="universe-arena-bar"/, `entry document #${pageIndex} is missing the arena bar`);
+    assert.match(page, /class="universe-wordmark"/, `entry document #${pageIndex} is missing the wordmark`);
+    assert.match(page, /class="universe-arena-hero"/, `entry document #${pageIndex} is missing the hero`);
+    // The home section nav reuses the shared page-link chips so the existing handlers apply.
+    assert.match(page, /class="universe-arena-nav"/, `entry document #${pageIndex} is missing the section nav`);
+    assert.match(
+      page,
+      /class="universe-arena-nav-current"[^>]*>Home</,
+      `entry document #${pageIndex} is missing the current Home marker`,
+    );
+  });
+});
+
+test("the lobby marks availability and the current mode without writing game state", () => {
+  const cardsSource = extractFunctionSource("renderUniverseCardsGrid");
+  const seriesSource = extractFunctionSource("renderUniverseSeriesGrid");
+
+  // Planned series and variants carry the locked tone; only shipped entries read as available.
+  assert.match(seriesSource, /tone:\s*playable > 0 \? "available" : "locked"/);
+  assert.match(cardsSource, /tone:\s*variant\.implementationStatus === "available" \? "available" : "locked"/);
+  // The current mode is a read for display only, and the lobby still never writes it.
+  assert.match(cardsSource, /modeId === state\.gameMode/);
+  assert.doesNotMatch(universeBundle, /state\.gameMode\s*=[^=]/);
+});
+
+test("an explicit view change dismisses the lobby layer", () => {
+  const switchSource = extractFunctionSource("switchPageView");
+
+  assert.match(switchSource, /closeUniverseHome\(\);/);
 });
