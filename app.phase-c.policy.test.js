@@ -796,12 +796,14 @@ test("the diagnostics entry is read-only, reports the required fields and never 
   // `runtime.kind` is read straight off the state the rest of the app uses.
   assert.match(diagnosticsSource, /\["runtime\.kind", state\.runtime\.kind\]/);
 
-  ["runtime.kind", "ready() handshake", "viewport", "grid column count", "active theme", "build css / js"].forEach((label) => {
+  // Every field the release checklist needs the panel to show, including the socket's own transport
+  // and connection status as two separate rows.
+  ["runtime.kind", "ready() handshake", "viewport", "grid column count", "active theme", "build css / js", "activity session", "activity instance", "auth status", "pending room intent", "room flow stage", "room socket", "room socket transport", "room error"].forEach((label) => {
     assert.match(diagnosticsSource, new RegExp(`\\["${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}",`), `the panel must report ${label}`);
   });
 
-  // No tokens, secrets or profile data.
-  assert.doesNotMatch(diagnosticsSource, /token|secret|authorization/i);
+  // No tokens, secrets, OAuth codes, room passwords or profile data.
+  assert.doesNotMatch(diagnosticsSource, /token|secret|authorization|password|oauth|\bcode\b/i);
   assert.doesNotMatch(diagnosticsSource, /global_name|avatar|discriminator|email/i);
 });
 

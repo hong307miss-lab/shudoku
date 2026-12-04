@@ -8333,6 +8333,9 @@ function collectRuntimeDiagnostics() {
     ["pending room intent", describeRoomActionIntent()],
     ["room flow stage", roomFlowStage],
     ["room socket", roomSocket ? (roomSocket.connected ? "connected" : "disconnected") : "(not created)"],
+    // Which transport the socket actually settled on. polling-first is the shipping order, so this is
+    // how a real host confirms whether it upgraded to websocket or stayed on long-polling.
+    ["room socket transport", roomSocket?.io?.engine?.transport?.name || "(none)"],
     ["room state", state.roomId ? `${state.roomId} / ${state.gameMode || "(no mode)"} / seats=${seatCount}` : "(no room)"],
     ["room picker open", roomPickerOpen ? `yes (${state.roomHubView})` : `no (${state.roomHubView})`],
     ["room error", state.lastRoomError || "none"],
