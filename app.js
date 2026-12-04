@@ -3077,6 +3077,24 @@ async function quickMatchRoom() {
   });
 }
 
+/**
+ * Shows this mode's own room picker and starts nothing.
+ *
+ * `ensureCoopRoomSelection()` is the *entry* rule: inside an Activity it also auto-joins the shared
+ * room for the instance. That is right when the player has just chosen Co-op or Versus, and wrong
+ * right after they asked to stop being in a room — auto-joining there would drag them straight back
+ * into the seat they just released. Exit uses this instead, so the next `room:create` /
+ * `room:auto_join` / `room:join` only happens when the player picks Create Room, Quick Match or Join
+ * by Code themselves. The mode is left untouched, so the lobby shown is the Co-op or Versus one and
+ * never Solo.
+ */
+function showRoomSelectionLobby() {
+  setRoomHubView("entry");
+  openRoomHubModal();
+  updateSyncStatus("Choose Room");
+  renderRoomHub();
+}
+
 async function ensureCoopRoomSelection() {
   if (!isRoomMultiplayerMode()) {
     disconnectRoomEventStream();
@@ -3097,20 +3115,12 @@ async function ensureCoopRoomSelection() {
       return;
     } catch (error) {
       state.lastRoomError = error.message || "Failed to join the Discord Activity room.";
-      updateSyncStatus("Choose Room");
-      setRoomHubView("entry");
-      openRoomHubModal();
-      renderRoomHub();
+      showRoomSelectionLobby();
       return;
     }
   }
 
-  setRoomHubView("entry");
-  openRoomHubModal();
-  renderRoomHub();
-
-  updateSyncStatus("Choose Room");
-  renderRoomHub();
+  showRoomSelectionLobby();
 }
 
 async function resolveExplicitRoomEntryOnLaunch() {
@@ -4762,6 +4772,41 @@ function getRealtimeRoomUnavailableMessage() {
   return "This web deployment does not have the live room service available. Local play works, but create/join room needs server.js + Socket.IO running on a Node host.";
 }
 
+/**
+ * Builds the safe half of a socket failure message.
+ *
+ * Engine.IO names the transport that gave up ("websocket error", "polling error", …) and the
+ * request that produced it; that is the only difference between "the Activity proxy carries neither
+ * transport" and "the room server is down". Nothing here is a credential: the server URL, the
+ * transport names and the engine's own type strings are already public to the page.
+ */
+function describeSocketTransportError(error) {
+  const details = [];
+  const description = error && error.description;
+
+  if (typeof description === "string" && description) {
+    details.push(description);
+  } else if (description && typeof description === "object") {
+    if (description.type) {
+      details.push(String(description.type));
+    }
+
+    if (description.description) {
+      details.push(String(description.description));
+    }
+  }
+
+  const transport = roomSocket && roomSocket.io && roomSocket.io.engine
+    ? roomSocket.io.engine.transport && roomSocket.io.engine.transport.name
+    : "";
+
+  if (transport) {
+    details.push(`transport=${transport}`);
+  }
+
+  return details.length ? ` (${details.join("; ")})` : "";
+}
+
 async function ensureRoomSocket() {
   if (roomSocket?.connected) {
     return roomSocket;
@@ -4783,13 +4828,13 @@ async function ensureRoomSocket() {
       if (!roomSocket) {
         roomSocket = ioFactory(getRoomServerUrl(), {
           path: "/api/socket-io.js",
-          // The Discord Activity host reaches this server through its own proxy, and a websocket-only
-          // client skips the HTTP handshake that proxy forwards. Inside an Activity that left the
-          // socket stuck in "connecting" until the room request timed out — indistinguishable, from
-          // the player's side, from "authorized but the room never opened". Allowing the HTTP
-          // long-polling fallback keeps the direct upgrade on the open web and gains a transport the
-          // proxy actually carries in the Activity.
-          transports: ["websocket", "polling"],
+          // Polling first, which is Socket.IO's own default order and the only one that actually
+          // falls back. The Discord Activity host reaches this server through its own proxy, and the
+          // HTTP requests that proxy forwards are what the long-polling transport is made of, so the
+          // session comes up over HTTP and then upgrades to a websocket where the proxy allows it. A
+          // websocket-first list does not degrade: engine.io only tries the next transport on
+          // `tryAllTransports`, so it failed the whole connect instead of falling back.
+          transports: ["polling", "websocket"],
           autoConnect: false,
         });
 
@@ -4836,7 +4881,7 @@ async function ensureRoomSocket() {
       roomSocketReadyPromise = null;
         roomFlowStage = "room:socket:error";
         const errorMessage = error instanceof Error ? error.message : "Socket connection failed.";
-        reject(new Error(`Failed to reach the room server at ${getRoomServerUrl()}. ${errorMessage}`));
+        reject(new Error(`Failed to reach the room server at ${getRoomServerUrl()}. ${errorMessage}${describeSocketTransportError(error)}`));
     };
 
     const cleanup = () => {
@@ -7928,7 +7973,10 @@ function handleExitToModeSelectClick() {
       }
 
       clearMultiplayerRoomBinding();
-      void ensureCoopRoomSelection();
+      // The seat is released and the mode is kept; show the mode's own lobby and wait for a fresh
+      // choice. Deliberately not the *entry* helper, which auto-joins the Activity's shared room and
+      // would undo the exit the player just made.
+      showRoomSelectionLobby();
       return;
     }
 

@@ -1098,8 +1098,20 @@ test("the single Exit steps out of the current context and never switches the pl
     "the local binding is dropped only after the server confirmed the release",
   );
   assert.ok(
-    exitSource.indexOf("ensureCoopRoomSelection()") > exitSource.indexOf("clearMultiplayerRoomBinding()"),
+    exitSource.indexOf("showRoomSelectionLobby()") > exitSource.indexOf("clearMultiplayerRoomBinding()"),
     "a multiplayer Exit returns to that mode's room picker",
+  );
+  // That picker must not start anything: auto-joining here would drag the player back into the seat
+  // they just released. Only a fresh Create / Quick Match / Join by Code may open a room again.
+  assert.doesNotMatch(
+    exitSource,
+    /ensureCoopRoomSelection\(\)/,
+    "Exit must show the room lobby instead of auto-joining the shared room",
+  );
+  assert.doesNotMatch(
+    exitSource,
+    /room:auto_join|joinDiscordAutoRoom\(\)/,
+    "Exit never auto-joins"
   );
 
   // A failed release must not be swallowed into a fake success.
@@ -1112,6 +1124,74 @@ test("the single Exit steps out of the current context and never switches the pl
 
   // Only a player with no seat left reaches the four-mode picker.
   assert.match(exitSource, /resetRoomStateForModeSelection\(\);/);
+});
+
+const exitHandlerFactory = new Function(
+  "isVvipRoomsViewOpen",
+  "closeVvipRoomsView",
+  "isRoomMultiplayerMode",
+  "state",
+  "leaveCurrentRoom",
+  "clearMultiplayerRoomBinding",
+  "showRoomSelectionLobby",
+  "updateSyncStatus",
+  "renderRoomHub",
+  "resetRoomStateForModeSelection",
+  `${extractFunctionSource("handleExitToModeSelectClick")}; return handleExitToModeSelectClick;`,
+);
+
+test("a confirmed Exit releases the seat, shows that mode's lobby and starts nothing", async () => {
+  const order = [];
+  const state = { roomId: "seat-room", lastRoomError: null };
+  const handleExit = exitHandlerFactory(
+    () => false,
+    () => {},
+    () => true,
+    state,
+    async () => { order.push("leave"); },
+    () => { order.push("clear"); },
+    () => { order.push("lobby"); },
+    () => {},
+    () => {},
+    () => { order.push("resetMode"); },
+  );
+
+  handleExit();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  // Release first, then drop the binding, then show the picker — and never fall through to the
+  // four-mode picker once a multiplayer seat was involved.
+  assert.deepEqual(order, ["leave", "clear", "lobby"]);
+  assert.equal(state.lastRoomError, null);
+});
+
+test("a failed Exit keeps the seat bound, names the error and never shows the released lobby", async () => {
+  const calls = { cleared: 0, lobby: 0, rendered: 0, resetMode: 0, sync: "" };
+  const state = { roomId: "seat-room", lastRoomError: null };
+  const handleExit = exitHandlerFactory(
+    () => false,
+    () => {},
+    () => true,
+    state,
+    async () => { throw new Error("Room request timed out (room:leave)."); },
+    () => { calls.cleared += 1; },
+    () => { calls.lobby += 1; },
+    (label) => { calls.sync = label; },
+    () => { calls.rendered += 1; },
+    () => { calls.resetMode += 1; },
+  );
+
+  handleExit();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  // The seat was never confirmed released, so the binding must survive: clearing it would fake a
+  // successful exit and strand the player in a room they are still sitting in.
+  assert.equal(calls.cleared, 0, "the binding must survive a failed release");
+  assert.equal(calls.lobby, 0, "the released lobby must not be shown on failure");
+  assert.equal(calls.resetMode, 0, "a failed release must not drop the player to the mode picker");
+  assert.equal(calls.sync, "Offline", "the failure must be surfaced as an explicit offline state");
+  assert.match(String(state.lastRoomError), /room:leave/, "the server error must be kept, not swallowed");
+  assert.equal(calls.rendered, 1, "the room hub is repainted so the error is visible");
 });
 
 test("one room:leave per seat, and never from a theme change", () => {
