@@ -1739,10 +1739,12 @@ function createUniverseCard(config) {
   }
 
   const icon = document.createElement("span");
-  icon.className = "universe-card-icon";
+  // The series cards open with a large decorative play graphic; the catalogue and mode tiles keep
+  // the smaller icon. Both are authored markup from the registry, never player input.
+  const hasArt = Boolean(config.art);
+  icon.className = hasArt ? "universe-card-art" : "universe-card-icon";
   icon.setAttribute("aria-hidden", "true");
-  // The icon is authored markup from the registry, never player input.
-  icon.innerHTML = registry.getIconSvg(config.iconKey);
+  icon.innerHTML = hasArt ? registry.getSeriesArtSvg(config.art) : registry.getIconSvg(config.iconKey);
   card.appendChild(icon);
 
   const body = document.createElement("span");
@@ -1766,6 +1768,16 @@ function createUniverseCard(config) {
   }
 
   card.appendChild(body);
+
+  // The clear action row a series card closes with. The whole card is the one control, so this is a
+  // plain label — "PLAY CLASSIC" or "EXPLORE" — and never a second, nested button.
+  if (config.actionLabel) {
+    const action = document.createElement("span");
+    action.className = "universe-card-action";
+    action.textContent = config.actionLabel;
+    card.appendChild(action);
+  }
+
   return card;
 }
 
@@ -1779,6 +1791,10 @@ function renderUniverseSeriesGrid(registry) {
   registry.series.forEach((series) => {
     const variants = registry.getVariantsForSeries(series.seriesId);
     const playable = variants.filter((entry) => entry.implementationStatus === "available").length;
+    // Classic is the series that ships today, so its card invites a game ("PLAY CLASSIC"); the two
+    // planned series can only open their catalogue ("EXPLORE"). The action word is what keeps a
+    // browsable card from reading as a playable one.
+    const isPlayable = series.seriesId === "classic" && playable > 0;
 
     universeSeriesGrid.appendChild(createUniverseCard({
       className: "universe-card universe-series-card",
@@ -1788,10 +1804,10 @@ function renderUniverseSeriesGrid(registry) {
         accent: series.accent || "cyan",
       },
       tone: playable > 0 ? "available" : "locked",
-      iconKey: series.iconKey,
+      art: series.seriesId,
       title: series.displayName,
-      copy: series.description,
-      statusLabel: playable > 0 ? `${playable} playable` : "Coming Soon",
+      copy: series.tagline || series.description,
+      actionLabel: isPlayable ? "PLAY CLASSIC" : "EXPLORE",
     }));
   });
 }

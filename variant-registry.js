@@ -44,31 +44,30 @@
   ];
 
   // The three first-level series shown on the home screen.
+  // The one-line copy is player-facing and short; whether a series is playable is stated by the
+  // card's action word and by each variant's own status, never by promotional filler here.
   var SERIES = [
     {
       seriesId: "classic",
       displayName: "Classic Sudoku",
       tagline: "The 9×9 you already know",
-      description:
-        "The traditional 9×9 grid with the four modes that ship today: Solo, Ranked, Co-op and Versus.",
+      description: "The classic 9×9 board with four ways to play.",
       iconKey: "series-classic",
       accent: "cyan",
     },
     {
       seriesId: "shape",
       displayName: "Shape Sudoku",
-      tagline: "Irregular 2D regions",
-      description:
-        "Two-dimensional variants where the regions stop being perfect squares. Planned, not yet playable.",
+      tagline: "Regions that break the 3×3 box",
+      description: "Two-dimensional boards whose regions are no longer perfect squares.",
       iconKey: "series-shape",
       accent: "amethyst",
     },
     {
       seriesId: "dimension",
       displayName: "Dimension Sudoku",
-      tagline: "Space and multi-layer logic",
-      description:
-        "Spatial, multi-layer logic puzzles. The Voxel track is the first research focus; the rest stay planned.",
+      tagline: "Logic with an extra dimension",
+      description: "Spatial, multi-layer puzzles that read across more than one grid.",
       iconKey: "series-dimension",
       accent: "jade",
     },
@@ -328,6 +327,46 @@
 
   var FALLBACK_ICON = "series-classic";
 
+  // The larger "play graphic" that opens each series card. Same stroke language as the icons above,
+  // but drawn at 96×96 so the shape of a series reads at a glance. They are pure decoration — a
+  // sketch of what the series looks like, never a claim that a variant is ready to play.
+  function art(inner) {
+    return (
+      '<svg viewBox="0 0 96 96" width="96" height="96" fill="none" stroke="currentColor"' +
+      ' stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"' +
+      ' aria-hidden="true" focusable="false">' +
+      inner +
+      "</svg>"
+    );
+  }
+
+  var SERIES_ART = {
+    // A clean number grid: a 3×3 box board with a few held digits.
+    classic: art(
+      '<rect x="10" y="10" width="76" height="76" rx="10"/>' +
+        '<path d="M35.3 10v76M60.7 10v76M10 35.3h76M10 60.7h76"/>' +
+        '<path stroke-width="1" opacity="0.4" d="M22 10v76M48 10v76M74 10v76M10 22h76M10 48h76M10 74h76"/>' +
+        '<g fill="currentColor" stroke="none" font-size="11" font-weight="600" text-anchor="middle" dominant-baseline="central">' +
+        '<text x="22.7" y="22.7">5</text><text x="48" y="22.7">3</text><text x="73.3" y="22.7">8</text>' +
+        '<text x="22.7" y="48">6</text><text x="48" y="48">7</text><text x="73.3" y="48">2</text>' +
+        '<text x="22.7" y="73.3">9</text><text x="48" y="73.3">1</text><text x="73.3" y="73.3">4</text>' +
+        "</g>",
+    ),
+    // A board whose regions step out of the regular grid: two jogged dividers split it into
+    // jigsaw-shaped areas.
+    shape: art(
+      '<rect x="10" y="10" width="76" height="76" rx="10"/>' +
+        '<path d="M10 40h18v14h20V40h38"/>' +
+        '<path d="M40 10v16h14v22H40v38"/>',
+    ),
+    // A stack of spatial cells: an isometric cube whose faces are subdivided into a grid.
+    dimension: art(
+      '<path d="M48 12L80 29V63L48 80 16 63V29Z"/>' +
+        '<path d="M16 29l32 17 32-17M48 46v34"/>' +
+        '<path stroke-width="1" opacity="0.5" d="M64 20.5L32 37.5M32 20.5L64 37.5M32 37.5V71.5M16 46l32 17M64 37.5V71.5M48 63l32-17"/>',
+    ),
+  };
+
   var registry = {
     modes: MODES,
     series: SERIES,
@@ -359,6 +398,10 @@
 
     getIconSvg: function (iconKey) {
       return ICONS[iconKey] || ICONS[FALLBACK_ICON];
+    },
+
+    getSeriesArtSvg: function (seriesId) {
+      return SERIES_ART[seriesId] || SERIES_ART.classic;
     },
   };
 
