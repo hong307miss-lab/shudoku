@@ -1025,6 +1025,39 @@ test("the stored mode is resumed on launch, and only three launches are not cont
   );
 });
 
+test("the Activity session split is decided by the host instance id, not by sessionStorage alone", () => {
+  const beginSource = extractFunctionSource("beginDiscordActivitySession");
+
+  // The host id (`instance_id`, exposed as `sdk.instanceId`) is the primary signal: Discord reissues
+  // it on a fresh launch and preserves it across a reload of the running Activity, which is exactly
+  // the difference the stored Coop / Versus mode used to blur.
+  assert.match(beginSource, /ACTIVITY_INSTANCE_STORAGE_KEY/);
+  assert.match(beginSource, /storedInstanceId !== instanceId/);
+  // sessionStorage stays the fallback, and only for a host that supplies no id at all.
+  assert.match(beginSource, /instanceId \? storedInstanceId !== instanceId : !hasMarker/);
+  // A missing id is reported, never guessed at — the panel names the limitation instead.
+  assert.match(beginSource, /"\(host did not supply\)"/);
+
+  // Still non-destructive: the split changes what is resumed, never what is stored.
+  assert.doesNotMatch(beginSource, /removeItem|\.clear\(\)/);
+});
+
+test("an OAuth code/error return is a continuation of an authorization, not a fresh Activity", () => {
+  const returnSource = extractFunctionSource("hasDiscordAuthorizationReturnInLocation");
+
+  ["code", "error", "error_description"].forEach((param) => {
+    assert.match(returnSource, new RegExp(`params\\.get\\("${param}"\\)`));
+  });
+
+  const beginSource = extractFunctionSource("beginDiscordActivitySession");
+
+  // A launch that looks new is demoted to a continuation only while a pending request (or a
+  // recorded denial) proves the document load is the tail of an authorization already started — so a
+  // reissued instance id can never strand the request the round-trip was carrying.
+  assert.match(beginSource, /hasDiscordAuthorizationReturnInLocation\(\)/);
+  assert.match(beginSource, /readRoomActionIntent\(\) \|\| hasDiscordAuthorizationDenialInLocation\(\)/);
+});
+
 test("a chosen mode becomes active through one entry, not by rewriting the fields per call site", () => {
   const activateSource = extractFunctionSource("activateGameMode");
 

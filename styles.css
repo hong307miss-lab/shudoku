@@ -3343,6 +3343,153 @@ body.universe-home-open {
   outline-offset: 2px;
 }
 
+/* ------------------------------------------------------------------
+ * Room lobby (Co-op / Versus)
+ *
+ * The room picker is a pane of the arena rather than a detached dialog, so the controls the room
+ * runtime already owns are re-inked for the dark surface instead of being duplicated into a second
+ * building system. Every selector is scoped to `#universe-room-pane`, because the light `.room-*`
+ * rules (the ranked profile card uses `.room-form-field` and `.room-hub-inline-actions` too) have
+ * to keep working outside the lobby.
+ * ------------------------------------------------------------------ */
+.universe-room-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#universe-room-pane {
+  gap: clamp(14px, 2vw, 20px);
+}
+
+/* The runtime badge and the status line sit on one row where the width allows it. */
+#universe-room-pane .room-hub-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-bottom: 0;
+}
+
+#universe-room-pane .room-env-badge {
+  border: 1px solid rgba(101, 215, 232, 0.35);
+  background: rgba(101, 215, 232, 0.14);
+  color: var(--arena-accent);
+}
+
+#universe-room-pane .room-hub-status {
+  color: var(--arena-muted);
+  font-size: 0.88rem;
+}
+
+#universe-room-pane .room-hub-nav {
+  margin-bottom: 0;
+}
+
+/* The entry pane is the lobby proper: its option cards pair up on a wide Activity and stack on a
+   phone. The create / join panes below stay single-column because they are forms. */
+#universe-room-pane #room-hub-entry-pane {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  align-items: stretch;
+}
+
+#universe-room-pane .room-hub-option {
+  gap: 12px;
+  padding: clamp(14px, 1.8vw, 18px);
+  border-radius: 16px;
+  border: 1px solid var(--arena-border);
+  background: linear-gradient(180deg, rgba(34, 52, 76, 0.72), rgba(23, 37, 59, 0.68));
+  box-shadow: 0 12px 26px rgba(4, 9, 18, 0.32), inset 0 1px 0 rgba(244, 247, 255, 0.05);
+}
+
+#universe-room-pane .room-hub-option strong {
+  color: var(--arena-ink);
+}
+
+#universe-room-pane .room-hub-option p {
+  color: var(--arena-muted);
+}
+
+/* The form fields keep their light-surface rules outside the lobby; inside it they are re-inked
+   through the same `--field-*` hooks so the typed value stays readable on the dark field. */
+#universe-room-pane .room-form-field {
+  color: var(--arena-muted);
+}
+
+#universe-room-pane .room-form-field input {
+  --field-text: var(--arena-ink);
+  --field-placeholder: rgba(170, 185, 210, 0.7);
+  --field-focus-ring: rgba(101, 215, 232, 0.55);
+  border-color: var(--arena-border);
+  background: rgba(13, 21, 36, 0.72);
+  color: var(--arena-ink);
+}
+
+#universe-room-pane .room-form-field input::placeholder {
+  color: rgba(170, 185, 210, 0.7);
+}
+
+/* The invite block is a quiet footnote surface, not another option card. */
+#universe-room-pane .room-invite-block {
+  padding: clamp(14px, 1.8vw, 18px);
+  border-radius: 16px;
+  border: 1px dashed var(--arena-border);
+  background: rgba(13, 21, 36, 0.5);
+}
+
+/* The primary entries — Create / Quick Match / Join by Name — carry the arena accent so the four
+   room options read with a clear action order; the invite-link entries keep the outlined treatment
+   the shared secondary chip already gives them. */
+#universe-room-pane .chip-button:not(.secondary-chip-button) {
+  border-color: transparent;
+  background: linear-gradient(180deg, rgba(101, 215, 232, 0.98), rgba(101, 215, 232, 0.82));
+  color: var(--arena-bg);
+  font-weight: 700;
+}
+
+#universe-room-pane .chip-button:not(.secondary-chip-button):hover {
+  border-color: transparent;
+  background: linear-gradient(180deg, #65d7e8, #4fc3d6);
+}
+
+#universe-room-pane .chip-button:not(.secondary-chip-button):focus-visible {
+  outline: 2px solid var(--arena-accent);
+  outline-offset: 2px;
+}
+
+/* Every option's action fills the card foot, so Create / Quick Match / Join line up as equal
+   primary actions instead of ragged pills. */
+#universe-room-pane .room-hub-option > .chip-button {
+  width: 100%;
+  justify-content: center;
+}
+
+#universe-room-pane .room-hub-inline-actions {
+  justify-content: flex-start;
+}
+
+/* The Classic mode grid is fixed at two columns — a clean 2x2 for the four modes instead of the
+   auto-fit rhythm that could leave a lone fourth card on its own row. Only the Classic mode
+   catalogue carries `data-grid="modes"`, so the three-series home grid and the planned-series
+   catalogue keep their own layouts. */
+.universe-variant-grid[data-grid="modes"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* A phone-width lobby falls to one column; a short-but-wide Activity keeps two and simply scrolls
+   (`#universe-home` already owns the vertical scroll). */
+@container (max-width: 640px) {
+  .universe-variant-grid[data-grid="modes"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .universe-variant-grid[data-grid="modes"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* The Activity container can be wide and short, so trim the vertical rhythm there. */
 body[data-runtime-kind="discord"] #universe-home {
   padding: clamp(12px, 2vw, 24px);

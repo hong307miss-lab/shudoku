@@ -358,7 +358,9 @@ test("a recorded intent expires and is discarded instead of being replayed late"
 test("the pending intent is cleared the moment the server confirms, fails, or the player changes their mind", () => {
   assert.match(extractFunctionSource("finalizeRoomJoin"), /clearRoomActionIntent\(\);/);
   assert.match(extractFunctionSource("runRoomAction"), /clearRoomActionIntent\(\);/);
-  assert.match(extractFunctionSource("handleRoomHubClick"), /clearRoomActionIntent\(\);/);
+  // The room picker is a pane of the Universe lobby now, so "the player changes their mind" is the
+  // lobby's own close action rather than the old detached dialog's backdrop click.
+  assert.match(extractFunctionSource("handleUniverseHomeClick"), /clearRoomActionIntent\(\);/);
   assert.match(extractFunctionSource("applyGameModeSelection"), /clearRoomActionIntent\(\);/);
   // "Back to the picker" drops the whole room binding, and the pending request is part of it. The
   // clearing moved into the shared helper both exits go through, so the intent is asserted there.

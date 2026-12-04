@@ -243,6 +243,122 @@
             <button type="button" class="chip-button" id="universe-variant-enter-button" disabled>Coming Soon</button>
           </div>
         </div>
+
+        <!-- The Co-op / Versus room lobby. It is a pane of the Universe page rather than a dialog, so
+             the entrance a multiplayer mode has always used now lands in the arena instead of on a
+             detached modal. Every control here keeps the id the room runtime already owns, so there
+             is exactly one building system: this is where the old dialog's markup lives now. -->
+        <div class="universe-pane hidden" id="universe-room-pane">
+          <div class="universe-room-head">
+            <p class="universe-variant-series" id="room-hub-mode-label"></p>
+            <h3 class="universe-pane-title" id="room-hub-title">Choose Room Action</h3>
+            <p class="universe-pane-copy" id="room-hub-copy">
+              Choose whether to join an existing room or create a new one.
+            </p>
+          </div>
+
+          <div class="room-hub-meta">
+            <span class="room-env-badge" id="room-environment-badge">Detecting...</span>
+            <p class="room-hub-status" id="room-hub-status">Checking runtime...</p>
+          </div>
+
+          <div class="room-hub-nav" id="room-hub-nav" hidden>
+            <button type="button" class="chip-button secondary-chip-button" id="room-hub-back-button">Back</button>
+          </div>
+
+          <section class="room-hub-pane" id="room-hub-entry-pane">
+            <div class="room-hub-option">
+              <div>
+                <strong>Create Room</strong>
+                <p>Start a private room and wait for the second player to join with your room name.</p>
+              </div>
+              <button type="button" class="chip-button" id="room-hub-enter-create-button">Create Room</button>
+            </div>
+
+            <div class="room-hub-option">
+              <div>
+                <strong>Quick Match</strong>
+                <p id="room-hub-auto-join-copy">Join the current Discord voice-channel room, or auto-assign one waiting room when you are on the web.</p>
+              </div>
+              <button type="button" class="chip-button" id="room-join-auto-button">Quick Match</button>
+            </div>
+
+            <div class="room-hub-option room-hub-form">
+              <div>
+                <strong>Join by Code</strong>
+                <p>Enter the room name and password your friend shared with you.</p>
+              </div>
+              <label class="room-form-field">
+                <span>Room name</span>
+                <input id="room-join-code-input" type="text" maxlength="24" placeholder="Example: 7, a7, b12" />
+              </label>
+              <label class="room-form-field">
+                <span>Password</span>
+                <input id="room-join-password-input" type="text" maxlength="32" placeholder="Room password" />
+              </label>
+              <button type="button" class="chip-button" id="room-join-by-code-button">Join By Name</button>
+            </div>
+
+            <div class="room-hub-option">
+              <div>
+                <strong>Join by Invite Link</strong>
+                <p>Paste a room invite link. The password inside the link is used automatically.</p>
+              </div>
+              <button type="button" class="chip-button secondary-chip-button" id="room-hub-enter-join-button">Join by Link</button>
+            </div>
+          </section>
+
+          <section class="room-hub-pane" id="room-hub-join-pane" hidden>
+            <div class="room-hub-option room-hub-form">
+              <div>
+                <strong>Join With Invite Link</strong>
+                <p>Paste a room invite link. The password inside the link will be used automatically.</p>
+              </div>
+              <label class="room-form-field">
+                <span>Invite link</span>
+                <input id="room-join-link-input" type="text" maxlength="512" placeholder="Paste invite link" />
+              </label>
+              <button type="button" class="chip-button" id="room-join-by-link-button">Join By Link</button>
+            </div>
+          </section>
+
+          <section class="room-hub-pane" id="room-hub-create-pane" hidden>
+            <div class="room-hub-option room-hub-form">
+              <div>
+                <strong>Create Room</strong>
+                <p>Enter a unique room name and password to create and enter a private room. Use a short name like 7, a7, or b12.</p>
+              </div>
+              <label class="room-form-field">
+                <span>Room name</span>
+                <input id="room-create-name-input" type="text" maxlength="24" placeholder="Example: 7, a7, b12" />
+              </label>
+              <label class="room-form-field">
+                <span>Password</span>
+                <input id="room-create-password-input" type="text" maxlength="32" placeholder="Optional password" />
+              </label>
+              <button type="button" class="chip-button" id="room-create-button">Create Room</button>
+            </div>
+
+            <div class="room-hub-option room-hub-form">
+              <div>
+                <strong>Create With Invite Link</strong>
+                <p>Create a room instantly and generate an invite link right away. A short room name will be created automatically.</p>
+              </div>
+              <button type="button" class="chip-button secondary-chip-button" id="room-create-link-button">Generate Invite Link</button>
+            </div>
+          </section>
+
+          <div class="room-invite-block">
+            <label class="room-form-field">
+              <span>Invite link</span>
+              <input id="room-invite-field" type="text" readonly placeholder="Create or join a room to generate an invite." />
+            </label>
+            <div class="room-hub-inline-actions">
+              <button type="button" class="chip-button secondary-chip-button" id="copy-room-link-inline-button">Copy Invite</button>
+              <button type="button" class="chip-button" id="enter-created-room-button" hidden>Enter Room</button>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -268,111 +384,6 @@
             <strong>Versus Mode</strong>
             <span>Race to claim cells. Correct answers score points, wrong answers lose points, and claimed cells stay locked.</span>
           </button>
-        </div>
-      </div>
-    </div>
-
-    <div class="modal-backdrop hidden" id="room-hub-modal" aria-hidden="true">
-      <div class="modal-card room-hub-card" role="dialog" aria-modal="true" aria-labelledby="room-hub-title">
-        <p class="modal-eyebrow">Room Lobby</p>
-        <h2 id="room-hub-title">Choose Room Action</h2>
-        <p class="modal-copy" id="room-hub-copy">
-          Choose whether to join an existing room or create a new one.
-        </p>
-
-        <div class="room-hub-meta">
-          <span class="room-env-badge" id="room-environment-badge">Detecting...</span>
-          <p class="room-hub-status" id="room-hub-status">Checking runtime...</p>
-        </div>
-
-        <div class="room-hub-nav" id="room-hub-nav" hidden>
-          <button type="button" class="chip-button secondary-chip-button" id="room-hub-back-button">Back</button>
-        </div>
-
-        <section class="room-hub-pane" id="room-hub-entry-pane">
-          <div class="room-hub-option">
-            <button type="button" class="chip-button" id="room-hub-enter-join-button">Join Room</button>
-          </div>
-
-          <div class="room-hub-option">
-            <button type="button" class="chip-button" id="room-hub-enter-create-button">Create Room</button>
-          </div>
-        </section>
-
-        <section class="room-hub-pane" id="room-hub-join-pane" hidden>
-          <div class="room-hub-option">
-            <div>
-              <strong>Auto Join</strong>
-              <p id="room-hub-auto-join-copy">Join the current Discord voice-channel room, or auto-assign one waiting room when you are on the web.</p>
-            </div>
-            <button type="button" class="chip-button" id="room-join-auto-button">Auto Join</button>
-          </div>
-
-          <div class="room-hub-option room-hub-form">
-            <div>
-              <strong>Join With Room Name</strong>
-              <p>Enter your friend&apos;s room name and password.</p>
-            </div>
-            <label class="room-form-field">
-              <span>Room name</span>
-              <input id="room-join-code-input" type="text" maxlength="24" placeholder="Example: 7, a7, b12" />
-            </label>
-            <label class="room-form-field">
-              <span>Password</span>
-              <input id="room-join-password-input" type="text" maxlength="32" placeholder="Room password" />
-            </label>
-            <button type="button" class="chip-button" id="room-join-by-code-button">Join By Name</button>
-          </div>
-
-          <div class="room-hub-option room-hub-form">
-            <div>
-              <strong>Join With Invite Link</strong>
-              <p>Paste a room invite link. The password inside the link will be used automatically.</p>
-            </div>
-            <label class="room-form-field">
-              <span>Invite link</span>
-              <input id="room-join-link-input" type="text" maxlength="512" placeholder="Paste invite link" />
-            </label>
-            <button type="button" class="chip-button" id="room-join-by-link-button">Join By Link</button>
-          </div>
-
-        </section>
-
-        <section class="room-hub-pane" id="room-hub-create-pane" hidden>
-          <div class="room-hub-option room-hub-form">
-            <div>
-              <strong>Create Room</strong>
-              <p>Enter a unique room name and password to create and enter a private room. Use a short name like 7, a7, or b12.</p>
-            </div>
-            <label class="room-form-field">
-              <span>Room name</span>
-              <input id="room-create-name-input" type="text" maxlength="24" placeholder="Example: 7, a7, b12" />
-            </label>
-            <label class="room-form-field">
-              <span>Password</span>
-              <input id="room-create-password-input" type="text" maxlength="32" placeholder="Optional password" />
-            </label>
-            <button type="button" class="chip-button" id="room-create-button">Create Room</button>
-          </div>
-
-          <div class="room-hub-option room-hub-form">
-            <div>
-              <strong>Create With Invite Link</strong>
-              <p>Create a room instantly and generate an invite link right away. A short room name will be created automatically.</p>
-            </div>
-            <button type="button" class="chip-button secondary-chip-button" id="room-create-link-button">Generate Invite Link</button>
-          </div>
-        </section>
-
-        <div class="room-invite-block">
-          <label class="room-form-field">
-            <span>Invite link</span>
-            <input id="room-invite-field" type="text" readonly placeholder="Create or join a room to generate an invite." />
-          </label>
-          <div class="room-hub-inline-actions">
-            <button type="button" class="chip-button secondary-chip-button" id="copy-room-link-inline-button">Copy Invite</button>
-            <button type="button" class="chip-button" id="enter-created-room-button" hidden>Enter Room</button>
-          </div>
         </div>
       </div>
     </div>

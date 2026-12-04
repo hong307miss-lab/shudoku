@@ -11,6 +11,14 @@ const ACTIVITY_SESSION_STORAGE_KEY = "discord-sudoku-activity-session-v1";
 // the cross-page layout failure lives in. Like `ACTIVITY_SESSION_STORAGE_KEY` it lives in
 // sessionStorage and is never read by the runtime decision.
 const ACTIVITY_PAGE_LOAD_STORAGE_KEY = "discord-sudoku-activity-page-loads-v1";
+// The host-provided Activity instance id (`instance_id`, exposed by the SDK as `instanceId`) of the
+// launch this browsing context last saw. Discord regenerates the id when the Activity is launched
+// again from the channel and keeps it when the already-running Activity is reloaded, so comparing
+// the stored id with the current one is the one host-supplied signal that separates "the player
+// reopened the Activity" from "the player refreshed it". sessionStorage on its own cannot: the host
+// may keep the same browsing context alive across a close and reopen, which is exactly how a stale
+// Coop / Versus board used to greet a brand-new launch.
+const ACTIVITY_INSTANCE_STORAGE_KEY = "discord-sudoku-activity-instance-v1";
 // The three nav destinations. On the open web they are three real documents; inside a Discord
 // Activity they are three views of the one document that already holds a resolved SDK session. A
 // full-page jump is the single operation the real host cannot be trusted to survive, so the Activity
@@ -320,17 +328,57 @@ function discardCompletedSoloBoards() {
 }
 
 /**
+ * A declined or completed authorization comes back to the document as an OAuth redirect: `error` /
+ * `error_description` on a cancel, `code` on a grant. Either one proves the document load is the
+ * tail of an authorization the player already started, not a fresh Activity launch — so a
+ * re-launch that happens to change the instance id (or a host that drops it) must not be allowed to
+ * strand the pending room action that the round-trip was carrying.
+ */
+function hasDiscordAuthorizationReturnInLocation() {
+  const params = new URLSearchParams(window.location.search);
+  return Boolean(params.get("code") || params.get("error") || params.get("error_description"));
+}
+
+/**
  * Marks the first page of a Discord Activity session. Returns true exactly once per Activity launch
  * — on every later page of the same session the marker is already there. Only ever called once
  * `runtime.kind` is "discord", so it can never act on a plain web visit.
+ *
+ * The Activity/session split is decided by the *host*: `discordSdk.instanceId` comes straight from
+ * the `instance_id` the host puts on the Activity frame, and the host reissues it for a fresh
+ * launch while preserving it across a reload of the running Activity. sessionStorage alone was the
+ * original signal and it is not trustworthy for this: when the host reuses one browsing context
+ * across a close and reopen the store survives, the marker still reads "continuing", and the stored
+ * Coop / Versus mode was resumed onto a board the player had never re-entered. When the host gives
+ * no id at all the marker stays the fallback — a documented limitation, reported in the diagnostics
+ * panel as `activity instance` — and no storage is ever wiped in either branch.
  */
 function beginDiscordActivitySession() {
-  if (readActivitySessionMarker()) {
+  const instanceId = typeof state.runtime.instanceId === "string" ? state.runtime.instanceId : "";
+  const storedInstanceId = readSessionValue(ACTIVITY_INSTANCE_STORAGE_KEY) || "";
+  const hasMarker = readActivitySessionMarker();
+  let isNewSession = instanceId ? storedInstanceId !== instanceId : !hasMarker;
+
+  // The authorization round-trip is the one navigation that reaches back into an Activity the
+  // player never left, so it stays a continuation even if the host reissued the instance id.
+  if (isNewSession && hasDiscordAuthorizationReturnInLocation()) {
+    isNewSession = !(readRoomActionIntent() || hasDiscordAuthorizationDenialInLocation());
+  }
+
+  writeSessionValue(ACTIVITY_SESSION_STORAGE_KEY, "1");
+
+  if (instanceId) {
+    writeSessionValue(ACTIVITY_INSTANCE_STORAGE_KEY, instanceId);
+  }
+
+  state.runtime.activityInstanceMatched = Boolean(instanceId) && !isNewSession;
+  state.runtime.activityInstanceId = instanceId || "(host did not supply)";
+
+  if (!isNewSession) {
     state.runtime.activitySession = "continuing";
     return false;
   }
 
-  writeSessionValue(ACTIVITY_SESSION_STORAGE_KEY, "1");
   state.runtime.activitySession = "new";
   discardCompletedSoloBoards();
   return true;
@@ -663,6 +711,10 @@ const state = {
     auth: getDefaultDiscordAuthState(),
     lastError: "",
     activitySession: "pending",
+    // The host-supplied Activity instance id and whether it matched the one the previous load of this
+    // browsing context saw. Diagnostics only: the split itself happens in `beginDiscordActivitySession`.
+    activityInstanceId: "",
+    activityInstanceMatched: false,
     // Launch stages, recorded for the diagnostics panel only. They never feed the runtime decision:
     // they exist so the real Discord host can tell "the SDK module never loaded" apart from "the
     // module loaded but the constructor threw" and from "the handshake never came back", which the
@@ -1585,10 +1637,11 @@ const universeVariantTitle = document.querySelector("#universe-variant-title");
 const universeVariantCopy = document.querySelector("#universe-variant-copy");
 const universeVariantMeta = document.querySelector("#universe-variant-meta");
 const universeVariantEnterButton = document.querySelector("#universe-variant-enter-button");
+const universeRoomPane = document.querySelector("#universe-room-pane");
+const roomHubModeLabel = document.querySelector("#room-hub-mode-label");
 const universeHomeBackButton = document.querySelector("#universe-home-back-button");
 const universeHomeBoardButton = document.querySelector("#universe-home-board-button");
 const openUniverseHomeButton = document.querySelector("#open-universe-home-button");
-const roomHubModal = document.querySelector("#room-hub-modal");
 const roomHubTitle = document.querySelector("#room-hub-title");
 const roomHubCopy = document.querySelector("#room-hub-copy");
 const roomHubStatus = document.querySelector("#room-hub-status");
@@ -1685,7 +1738,8 @@ function closeModeSelectModal() {
  * `selectedMode` concept from the product spec is exactly `state.gameMode` — nothing here copies it.
  */
 const universeNav = {
-  // "series" (three series), "cards" (a series' modes or catalogue), "variant" (one catalogue entry).
+  // "series" (three series), "cards" (a series' modes or catalogue), "variant" (one catalogue entry),
+  // "room" (the Co-op / Versus room lobby, which is the multiplayer entrance).
   view: "series",
   seriesId: null,
   variantId: null,
@@ -1819,6 +1873,12 @@ function renderUniverseCardsGrid(registry, series) {
 
   universeVariantGrid.innerHTML = "";
 
+  // The Classic series opens its four live modes; every other series opens its catalogue. The two
+  // grids hold different things and size differently — the four modes must read as one 2x2 block
+  // rather than the ragged 3+1 an auto-fit track produced at some widths — so the container is told
+  // which of the two it is currently holding.
+  universeVariantGrid.dataset.grid = series.seriesId === "classic" ? "modes" : "catalog";
+
   if (series.seriesId === "classic") {
     // Classic ships exactly one implemented variant and all four of its modes are live, so the
     // series card opens those modes directly rather than adding a catalogue step in front of a game
@@ -1944,11 +2004,22 @@ function renderUniverseHome() {
   universeSeriesPane?.classList.toggle("hidden", view !== "series");
   universeCatalogPane?.classList.toggle("hidden", view !== "cards");
   universeVariantPane?.classList.toggle("hidden", view !== "variant");
+  universeRoomPane?.classList.toggle("hidden", view !== "room");
+
+  // The room lobby is a live surface, not a static pane: its status line, its disabled buttons and
+  // the invite block all read from the room state, so it is repainted whenever the lobby is shown.
+  if (view === "room") {
+    renderRoomHub();
+  }
 
   // Back steps one level up, and only exists below the root.
   if (universeHomeBackButton) {
     universeHomeBackButton.hidden = view === "series";
-    universeHomeBackButton.textContent = view === "variant" ? "Back to catalog" : "Back to series";
+    universeHomeBackButton.textContent = view === "room"
+      ? "Back to modes"
+      : view === "variant"
+        ? "Back to catalog"
+        : "Back to series";
   }
 
   // The lobby is only a layer when a mode is already active underneath, so "Back to board" is
@@ -1989,6 +2060,16 @@ function renderUniverseHome() {
     return;
   }
 
+  if (view === "room") {
+    // The room pane paints itself through `renderRoomHub()` above; nothing else on the lobby is
+    // rebuilt for it, so the `variant` fall-through below is never reached with this view.
+    if (universeHomeCopy) {
+      universeHomeCopy.textContent = "Create a room or join the one your friend already opened.";
+    }
+
+    return;
+  }
+
   renderUniverseVariantDetail(registry);
 }
 
@@ -2010,6 +2091,25 @@ function openUniverseHome() {
   document.body.classList.add("universe-home-open");
 }
 
+function openUniverseRoomLobby() {
+  // The Co-op / Versus entrance. It is a pane of the lobby, so the room controls, their ids and the
+  // room runtime all stay where they were and only the surface changes. `seriesId` is pinned to
+  // Classic so the lobby's Back step returns to the four mode cards the player came from, and the
+  // home's own fallback picker still covers a document without a variant registry.
+  if (!universeHome || !getVariantRegistry()) {
+    openModeSelectModal();
+    return;
+  }
+
+  universeNav.view = "room";
+  universeNav.seriesId = "classic";
+  universeNav.variantId = null;
+  renderUniverseHome();
+  universeHome.classList.remove("hidden");
+  universeHome.setAttribute("aria-hidden", "false");
+  document.body.classList.add("universe-home-open");
+}
+
 function closeUniverseHome() {
   if (!universeHome) {
     return;
@@ -2018,6 +2118,12 @@ function closeUniverseHome() {
   universeHome.classList.add("hidden");
   universeHome.setAttribute("aria-hidden", "true");
   document.body.classList.remove("universe-home-open");
+}
+
+function isUniverseRoomLobbyOpen() {
+  return Boolean(universeHome)
+    && !universeHome.classList.contains("hidden")
+    && universeNav.view === "room";
 }
 
 function handleUniverseHomeClick(event) {
@@ -2032,12 +2138,25 @@ function handleUniverseHomeClick(event) {
   const action = trigger.dataset.universeAction;
 
   if (action === "close") {
+    // Dismissing the room lobby is the player changing their mind, so a room request still waiting on
+    // an authorization page must never be executed afterwards. The same rule the old picker's
+    // backdrop had; the lobby's own Back step keeps the intent, because that one only walks up one
+    // level of the lobby.
+    if (universeNav.view === "room") {
+      clearRoomActionIntent();
+    }
+
     closeUniverseHome();
     return;
   }
 
   if (action === "back") {
     if (universeNav.view === "variant") {
+      universeNav.view = "cards";
+      universeNav.variantId = null;
+    } else if (universeNav.view === "room") {
+      // Leaving the room lobby returns to the mode cards it was opened from, not all the way to the
+      // series root — the player is backing out of one decision, not out of the whole lobby.
       universeNav.view = "cards";
       universeNav.variantId = null;
     } else {
@@ -2108,21 +2227,20 @@ function isVvipRoomsViewOpen() {
 }
 
 function openRoomHubModal() {
-  if (!roomHubModal) {
-    return;
-  }
-
-  roomHubModal.classList.remove("hidden");
-  roomHubModal.setAttribute("aria-hidden", "false");
+  // The room picker is the lobby's own room pane now. The room runtime calls this name from every
+  // entrance — the mode activation, a failed auto-join, the Exit flow, the "Room Lobby" chip — and
+  // what it opens changed, not what it means, so none of those call sites had to move.
+  openUniverseRoomLobby();
 }
 
 function closeRoomHubModal() {
-  if (!roomHubModal) {
-    return;
+  if (
+    universeHome
+    && universeNav.view === "room"
+    && !universeHome.classList.contains("hidden")
+  ) {
+    closeUniverseHome();
   }
-
-  roomHubModal.classList.add("hidden");
-  roomHubModal.setAttribute("aria-hidden", "true");
 }
 
 function getRankedBoardKey(selection = getCurrentSelection()) {
@@ -2574,7 +2692,10 @@ function syncRuntimeSurface() {
   }
 
   if (roomHubMeta) {
-    roomHubMeta.hidden = state.roomHubView === "entry";
+    // The entry pane now hosts the actionable forms (Quick Match, Join by Code), so the status line
+    // that reports their result — and every room error — has to stay visible there instead of only
+    // appearing below the entry step.
+    roomHubMeta.hidden = false;
   }
 
   if (roomHubEntryPane) {
@@ -2790,6 +2911,12 @@ function renderRoomHub() {
 
   if (roomEnvironmentBadge) {
     roomEnvironmentBadge.textContent = environmentLabel;
+  }
+
+  if (roomHubModeLabel) {
+    roomHubModeLabel.textContent = isRoomMultiplayerMode()
+      ? `${gameModeLabels[state.gameMode] || "Multiplayer"} · Room Lobby`
+      : "Room Lobby";
   }
 
   if (roomHubStatus) {
@@ -4656,7 +4783,13 @@ async function ensureRoomSocket() {
       if (!roomSocket) {
         roomSocket = ioFactory(getRoomServerUrl(), {
           path: "/api/socket-io.js",
-          transports: ["websocket"],
+          // The Discord Activity host reaches this server through its own proxy, and a websocket-only
+          // client skips the HTTP handshake that proxy forwards. Inside an Activity that left the
+          // socket stuck in "connecting" until the room request timed out — indistinguishable, from
+          // the player's side, from "authorized but the room never opened". Allowing the HTTP
+          // long-polling fallback keeps the direct upgrade on the open web and gains a transport the
+          // proxy actually carries in the Activity.
+          transports: ["websocket", "polling"],
           autoConnect: false,
         });
 
@@ -4701,6 +4834,7 @@ async function ensureRoomSocket() {
     const handleError = (error) => {
       cleanup();
       roomSocketReadyPromise = null;
+        roomFlowStage = "room:socket:error";
         const errorMessage = error instanceof Error ? error.message : "Socket connection failed.";
         reject(new Error(`Failed to reach the room server at ${getRoomServerUrl()}. ${errorMessage}`));
     };
@@ -7491,16 +7625,20 @@ function handleControlsPanelClick(event) {
   }
 }
 
-function handleRoomHubClick(event) {
-  if (event.target === roomHubModal) {
-    // Dismissing the room picker is the player changing their mind, so a room request still waiting
-    // on an authorization page must never be executed after this point.
-    clearRoomActionIntent();
-    closeRoomHubModal();
-  }
-}
+// One room action at a time. Every room entrance — Create, Quick Match, Join by Code, the resumed
+// post-authorization request — runs through `runRoomAction`, and a second click while the first is
+// still waiting on the socket used to emit a second `room:create` / `room:auto_join`. The server
+// answered both, so one player ended up holding two rooms. The flag makes the repeat a no-op
+// instead of a second request.
+let roomActionInFlight = false;
 
 async function runRoomAction(action) {
+  if (roomActionInFlight) {
+    return;
+  }
+
+  roomActionInFlight = true;
+
   try {
     state.lastRoomError = "";
     renderRoomHub();
@@ -7513,6 +7651,8 @@ async function runRoomAction(action) {
     state.lastRoomError = error.message || "Room action failed.";
     updateSyncStatus("Offline");
     renderRoomHub();
+  } finally {
+    roomActionInFlight = false;
   }
 }
 
@@ -7935,7 +8075,6 @@ function bindAppEvents() {
   closeWinModalButton.addEventListener("click", handleWinModalClose);
   winModal.addEventListener("click", handleWinModalClick);
   rankedProfileModal?.addEventListener("click", handleRankedProfileModalClick);
-  roomHubModal?.addEventListener("click", handleRoomHubClick);
   openRoomHubButton?.addEventListener("click", handleOpenRoomHubClick);
   roomHubBackButton?.addEventListener("click", handleRoomHubBackClick);
   copyRoomLinkButton?.addEventListener("click", () => {
@@ -8119,7 +8258,7 @@ function collectRuntimeDiagnostics() {
     ? `${Math.round((auth.expiresAt - Date.now()) / 1000)}s`
     : "(none)";
   const seatCount = Object.values(state.roomSeats || {}).filter(Boolean).length;
-  const roomPickerOpen = Boolean(roomHubModal && !roomHubModal.classList.contains("hidden"));
+  const roomPickerOpen = isUniverseRoomLobbyOpen();
 
   return [
     ["page entry", `${document.body?.dataset.pageLabel || "(none)"} / player=${document.body?.dataset.playerPage || "(none)"} / ${window.location.pathname}`],
@@ -8127,6 +8266,11 @@ function collectRuntimeDiagnostics() {
     ["full-page navigation", state.runtime.pageLoads > 1 ? `yes, document ${state.runtime.pageLoads} of this Activity session` : "no, first document of this Activity session"],
     ["runtime.kind", state.runtime.kind],
     ["activity session", state.runtime.activitySession],
+    // The host id the session split is decided on, and whether it matched the stored one. Reported as
+    // presence/mismatch only — the value itself is a host identifier and stays out of the panel.
+    ["activity instance", state.runtime.activityInstanceId
+      ? (state.runtime.activityInstanceMatched ? "matched the previous load" : "new (fresh launch)")
+      : "(host did not supply one)"],
     ["SDK module load", state.runtime.sdkModule],
     ["SDK library", state.runtime.sdkLibrary],
     ["SDK constructor", state.runtime.sdkConstructor],
