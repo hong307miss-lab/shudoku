@@ -20,25 +20,25 @@
     {
       modeId: "single",
       displayName: "Solo",
-      description: "Play the board on your own. Your progress is saved locally.",
+      description: "Solve puzzles at your own pace.",
       iconKey: "mode-solo",
     },
     {
       modeId: "ranked",
       displayName: "Ranked",
-      description: "Race the clock on a shared puzzle and post your best time.",
+      description: "Beat the clock. Climb the ranks.",
       iconKey: "mode-ranked",
     },
     {
       modeId: "coop",
       displayName: "Co-op",
-      description: "Solve one shared board together in a live room.",
+      description: "Solve one puzzle together.",
       iconKey: "mode-coop",
     },
     {
       modeId: "versus",
       displayName: "Versus",
-      description: "Claim cells against a rival. Correct claims score.",
+      description: "Compete for the highest score.",
       iconKey: "mode-versus",
     },
   ];

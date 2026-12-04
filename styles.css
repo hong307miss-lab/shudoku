@@ -2899,7 +2899,7 @@ body.universe-home-open {
 .universe-home-shell {
   position: relative;
   z-index: 1;
-  width: min(1120px, 100%);
+  width: min(1160px, 100%);
   margin: auto;
   display: flex;
   flex-direction: column;
@@ -3036,13 +3036,13 @@ body.universe-home-open {
 .universe-series-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(14px, 2vw, 22px);
+  gap: clamp(14px, 1.6vw, 20px);
 }
 
 .universe-variant-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(232px, 1fr));
-  gap: clamp(14px, 2vw, 22px);
+  grid-template-columns: repeat(auto-fit, minmax(236px, 1fr));
+  gap: clamp(14px, 1.6vw, 20px);
 }
 
 .universe-card {
@@ -3139,9 +3139,11 @@ body.universe-home-open {
   height: 24px;
 }
 
-/* The series cards stack: a large decorative play graphic, the series name, a one-line description
-   and a clear action row at the foot. The catalogue and mode tiles keep their compact shape. */
-.universe-series-card {
+/* The series cards and the Classic mode tiles share one stacked shape: a graphic, the name, a
+   readable description and an action row at the foot. The catalogue tiles keep their compact
+   shape, because there the trailing pill is a status, not an action. */
+.universe-series-card,
+.universe-mode-card {
   flex-direction: column;
   align-items: stretch;
   gap: clamp(10px, 1.3vw, 16px);
@@ -3169,7 +3171,7 @@ body.universe-home-open {
 }
 
 .universe-card-art svg {
-  width: clamp(84px, 40%, 132px);
+  width: clamp(92px, 46%, 148px);
   height: auto;
 }
 
@@ -3181,9 +3183,21 @@ body.universe-home-open {
   font-size: clamp(1.1rem, 2.2vw, 1.32rem);
 }
 
+/* The mode tiles carry the most copy in the lobby, so they get the larger body size and a taller
+   line box than the catalogue tiles — the four descriptions stay easy to read on desktop and on a
+   phone. */
+.universe-mode-card .universe-card-title {
+  font-size: clamp(1.05rem, 1.9vw, 1.22rem);
+}
+
+.universe-mode-card .universe-card-copy {
+  font-size: 0.98rem;
+  line-height: 1.6;
+}
+
 /* The action row. A shipped series gets a filled pill; a planned one gets only an outlined pill, so
    "EXPLORE" can never be read as "PLAY". The whole card is the control — this is a label, not a
-   nested button. */
+   nested button, so it swallows no clicks of its own. */
 .universe-card-action {
   margin-top: auto;
   align-self: flex-start;
@@ -3198,12 +3212,28 @@ body.universe-home-open {
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
+  pointer-events: none;
 }
 
 .universe-card[data-tone="locked"] .universe-card-action {
   color: var(--accent);
   background: rgba(13, 21, 36, 0.5);
   border-color: var(--arena-border);
+}
+
+/* PLAY NOW is a start button, not a status chip: a full-width, centred, filled block with dark text
+   on the accent. The fill carries the contrast on its own, so no glow is added. */
+.universe-mode-card .universe-card-action {
+  align-self: stretch;
+  justify-content: center;
+  padding: 12px 18px;
+  font-size: 0.8rem;
+  letter-spacing: 0.18em;
+}
+
+/* The mode the player is already in reads as a live, active button rather than a plain label. */
+.universe-mode-card[data-selected="true"] .universe-card-action {
+  box-shadow: 0 0 0 2px rgba(101, 215, 232, 0.35);
 }
 
 .universe-card-body {
@@ -3220,8 +3250,8 @@ body.universe-home-open {
 
 .universe-card-copy {
   color: var(--arena-muted);
-  font-size: 0.86rem;
-  line-height: 1.5;
+  font-size: 0.92rem;
+  line-height: 1.55;
 }
 
 .universe-card-status {

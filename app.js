@@ -1837,6 +1837,8 @@ function renderUniverseCardsGrid(registry, series) {
       // running game can mark the tile the player is already on. It is a read for display only.
       const isCurrentMode = modeId === state.gameMode;
 
+      // Every Classic mode is live, so each tile closes with a PLAY NOW action. Like the series
+      // cards, that action is a label inside the one card-button, never a second control.
       universeVariantGrid.appendChild(createUniverseCard({
         className: "universe-card universe-mode-card",
         dataset: {
@@ -1850,7 +1852,7 @@ function renderUniverseCardsGrid(registry, series) {
         iconKey: mode.iconKey,
         title: mode.displayName,
         copy: mode.description,
-        statusLabel: "Play now",
+        actionLabel: "PLAY NOW",
       }));
     });
 
