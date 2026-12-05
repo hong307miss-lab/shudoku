@@ -142,7 +142,18 @@ async function resolveDiscordSdkConstructor() {
     state.runtime.sdkModule = "loading";
 
     try {
-      const resolved = await pendingSdk;
+      // Bounded exactly like the `ready()` race below. The startup mask cannot be lifted until the
+      // runtime is resolved, so an SDK import that never answers would leave the Activity on the
+      // mask for good; the timeout turns that into the same safe web fallback a failed import gets.
+      const resolved = await Promise.race([
+        pendingSdk,
+        new Promise((_, reject) => {
+          window.setTimeout(
+            () => reject(new Error("Discord Activity SDK module load timed out")),
+            DISCORD_READY_TIMEOUT_MS,
+          );
+        }),
+      ]);
 
       if (resolved) {
         state.runtime.sdkModule = "loaded";
@@ -2754,7 +2765,7 @@ function syncRuntimeSurface() {
 
   if (roomHubAutoJoinCopy) {
     roomHubAutoJoinCopy.textContent = isDiscordVoiceChannelContext()
-      ? "Inside Discord, choosing Coop or Versus now creates or rejoins the shared room for this Activity instance."
+      ? "Join this Activity's shared room, or create it if it does not exist yet."
       : "If you are on the web or not in a Discord voice channel, this will join any waiting room. If none is waiting, it creates one for you.";
   }
 
@@ -3154,13 +3165,11 @@ async function quickMatchRoom() {
 /**
  * Shows this mode's own room picker and starts nothing.
  *
- * `ensureCoopRoomSelection()` is the *entry* rule: inside an Activity it also auto-joins the shared
- * room for the instance. That is right when the player has just chosen Co-op or Versus, and wrong
- * right after they asked to stop being in a room — auto-joining there would drag them straight back
- * into the seat they just released. Exit uses this instead, so the next `room:create` /
- * `room:auto_join` / `room:join` only happens when the player picks Create Room, Quick Match or Join
- * by Code themselves. The mode is left untouched, so the lobby shown is the Co-op or Versus one and
- * never Solo.
+ * This is the single landing surface for every multiplayer entry that is not an explicit room
+ * action: choosing Co-op or Versus, resuming a stored multiplayer mode, and a confirmed Exit all
+ * end here. The next `room:create` / `room:auto_join` / `room:join` only happens when the player
+ * picks Create Room, Quick Match or Join by Code themselves. The mode is left untouched, so the
+ * lobby shown is the Co-op or Versus one and never Solo.
  */
 function showRoomSelectionLobby() {
   setRoomHubView("entry");
@@ -3169,29 +3178,28 @@ function showRoomSelectionLobby() {
   renderRoomHub();
 }
 
+/**
+ * The entry rule for a multiplayer mode: show that mode's own room picker and start nothing.
+ *
+ * Choosing Co-op or Versus and creating or joining a room are two separate events. This used to
+ * auto-join the Activity's shared room the moment a multiplayer mode became active, which is why a
+ * click on Co-op skipped the room lobby entirely; the first `room:create` / `room:auto_join` /
+ * `room:join` now only leaves the client when the player picks Create Room, Quick Match or Join by
+ * Code.
+ *
+ * The two legitimate automatic entries live elsewhere and are untouched: a valid invite link
+ * resumes through `resolveExplicitRoomEntryOnLaunch()`, and a request recorded before the
+ * authorization round-trip replays through `resumePendingRoomActionIfAny()`. Both record the request
+ * before authorizing, so neither fires when the player merely opens the mode. A room already
+ * bound to this browsing context is not re-created or re-seated either — the lobby reads that
+ * binding from `state.roomId` and the socket keeps the seat.
+ */
 async function ensureCoopRoomSelection() {
   if (!isRoomMultiplayerMode()) {
     disconnectRoomEventStream();
     stopRoomHeartbeat();
     renderRoomHub();
     return;
-  }
-
-  if (state.runtime.kind === "discord") {
-    try {
-      await joinDiscordAutoRoom();
-      if (routeRoomEntryToLobby()) {
-        return;
-      }
-
-      closeRoomHubModal();
-      renderRoomHub();
-      return;
-    } catch (error) {
-      state.lastRoomError = error.message || "Failed to join the Discord Activity room.";
-      showRoomSelectionLobby();
-      return;
-    }
   }
 
   showRoomSelectionLobby();
@@ -8064,8 +8072,7 @@ function handleExitToModeSelectClick() {
 
       clearMultiplayerRoomBinding();
       // The seat is released and the mode is kept; show the mode's own lobby and wait for a fresh
-      // choice. Deliberately not the *entry* helper, which auto-joins the Activity's shared room and
-      // would undo the exit the player just made.
+      // choice. Nothing on this path starts a request, so the exit can never be undone by a re-join.
       showRoomSelectionLobby();
       return;
     }

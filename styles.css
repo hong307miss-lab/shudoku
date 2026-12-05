@@ -2892,6 +2892,51 @@ body.discord-pending #universe-home {
   visibility: hidden;
 }
 
+/* The startup mask for a Discord Activity launch.
+ *
+ * Every entry document ships the whole Classic Lobby board in its markup, so without this the first
+ * painted frame — held for as long as the SDK handshake takes — is that board, and `openUniverseHome()`
+ * only replaces it afterwards. The fix is the correct first-frame visibility, not a delayed hide:
+ * `body` carries `discord-pending` in the markup itself, so the board is invisible from the very
+ * first paint and the first thing that can appear is the arena's own deep-navy surface.
+ *
+ * `revealDiscordActivitySurface()` drops the class the moment the runtime and the launch decision
+ * are settled. On the open web that happens before the browser paints (the SDK module is never
+ * requested, so the resolution needs no event-loop turn), so a plain page never shows the mask.
+ *
+ * The mask paints the brand mark and nothing else — no board, no controls, no second surface — and
+ * it takes no pointer event. It is not an animation and holds no fixed delay: the same palette the
+ * Universe lobby underneath uses, so the switch to the lobby is seamless. */
+body.discord-pending {
+  background-color: #0b1220;
+  background-image:
+    radial-gradient(120% 90% at 12% -12%, rgba(101, 215, 232, 0.16), transparent 55%),
+    radial-gradient(110% 80% at 102% -4%, rgba(171, 145, 242, 0.14), transparent 52%),
+    linear-gradient(180deg, #0d1524 0%, #0b1220 58%, #090f1a 100%);
+  background-attachment: fixed;
+  color: #f4f7ff;
+}
+
+/* `body.discord-pending` out-ranks the decorative `body::after` ambient layer, which is replaced by
+   the single brand wordmark below for the duration of the mask. */
+body.discord-pending::after {
+  content: "Kali's Sudoku";
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  mix-blend-mode: normal;
+  opacity: 1;
+  pointer-events: none;
+  color: #f4f7ff;
+  font-size: clamp(18px, 3vw, 26px);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
 body.universe-home-open {
   overflow: hidden;
 }

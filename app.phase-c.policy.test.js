@@ -1562,3 +1562,203 @@ test("a plain web page never reads or clears the room request", async () => {
   assert.equal(await resume(), false);
   assert.equal(discardConsulted, false, "the request is only touched inside a resolved Activity");
 });
+
+/* ----------------------------------------------------------------- *
+ * V2.5 §2 — choosing Co-op / Versus opens that mode's room lobby; it never creates or joins a room.
+ *
+ * Picking a mode and asking for a room are two separate events. Every multiplayer entry that is not
+ * an explicit room action — choosing Co-op / Versus, resuming a stored multiplayer mode, a confirmed
+ * Exit — lands on `showRoomSelectionLobby()`, whose only job is to show the picker. The first
+ * `room:create` / `room:auto_join` / `room:join` leaves the client only when the player picks Create
+ * Room, Quick Match or Join by Code themselves.
+ * ----------------------------------------------------------------- */
+
+const showRoomSelectionLobbyFactory = new Function(
+  "setRoomHubView",
+  "openRoomHubModal",
+  "updateSyncStatus",
+  "renderRoomHub",
+  `${extractFunctionSource("showRoomSelectionLobby")}; return showRoomSelectionLobby;`,
+);
+
+const ensureCoopRoomSelectionFactory = new Function(
+  "isRoomMultiplayerMode",
+  "disconnectRoomEventStream",
+  "stopRoomHeartbeat",
+  "renderRoomHub",
+  "showRoomSelectionLobby",
+  `${extractFunctionSource("ensureCoopRoomSelection")}; return ensureCoopRoomSelection;`,
+);
+
+test("the multiplayer entry lobby only shows the picker and starts no room request", () => {
+  const showSource = extractFunctionSource("showRoomSelectionLobby");
+
+  assert.match(showSource, /setRoomHubView\("entry"\);/);
+  assert.match(showSource, /openRoomHubModal\(\);/);
+  assert.match(showSource, /renderRoomHub\(\);/);
+  // Not one of the three room requests may be reachable from the picker surface itself.
+  assert.doesNotMatch(
+    showSource,
+    /room:create|room:auto_join|room:join|joinDiscordAutoRoom\(|createManualRoom\(|quickMatchRoom\(|roomSocketRequest\(/,
+  );
+});
+
+test("opening the picker drives the entry view and nothing else", () => {
+  const calls = { view: null, opened: 0, status: null, rendered: 0 };
+  const show = showRoomSelectionLobbyFactory(
+    (view) => { calls.view = view; },
+    () => { calls.opened += 1; },
+    (status) => { calls.status = status; },
+    () => { calls.rendered += 1; },
+  );
+
+  show();
+
+  assert.deepEqual(calls, { view: "entry", opened: 1, status: "Choose Room", rendered: 1 });
+});
+
+test("activating a multiplayer mode no longer auto-joins the shared room", () => {
+  const ensureSource = extractFunctionSource("ensureCoopRoomSelection");
+
+  // The whole Discord auto-join branch is gone: the mode entry now only opens the picker.
+  assert.match(ensureSource, /showRoomSelectionLobby\(\);/);
+  assert.doesNotMatch(
+    ensureSource,
+    /joinDiscordAutoRoom|room:auto_join|room:create|room:join|quickMatchRoom|createManualRoom|roomSocketRequest/,
+  );
+});
+
+test("activating a multiplayer mode reaches only the picker and leaves the room socket alone", async () => {
+  const calls = { disconnected: 0, stopped: 0, rendered: 0, lobby: 0 };
+  const ensure = ensureCoopRoomSelectionFactory(
+    () => true,
+    () => { calls.disconnected += 1; },
+    () => { calls.stopped += 1; },
+    () => { calls.rendered += 1; },
+    () => { calls.lobby += 1; },
+  );
+
+  await ensure();
+
+  assert.equal(calls.lobby, 1, "the picker is the only surface a mode entry opens");
+  assert.equal(calls.disconnected, 0, "opening a mode never tears down a live room stream");
+  assert.equal(calls.stopped, 0);
+});
+
+test("a non-multiplayer mode simply drops the stream without opening any room surface", async () => {
+  const calls = { disconnected: 0, stopped: 0, rendered: 0, lobby: 0 };
+  const ensure = ensureCoopRoomSelectionFactory(
+    () => false,
+    () => { calls.disconnected += 1; },
+    () => { calls.stopped += 1; },
+    () => { calls.rendered += 1; },
+    () => { calls.lobby += 1; },
+  );
+
+  await ensure();
+
+  assert.equal(calls.disconnected, 1);
+  assert.equal(calls.stopped, 1);
+  assert.equal(calls.rendered, 1);
+  assert.equal(calls.lobby, 0);
+});
+
+test("choosing Co-op / Versus by hand routes through the picker, never a room request", () => {
+  const applySource = extractFunctionSource("applyGameModeSelection");
+
+  assert.match(applySource, /if \(isRoomMultiplayerMode\(\)\) \{\n\s*void ensureCoopRoomSelection\(\);\n\s*\}/);
+  assert.doesNotMatch(applySource, /room:auto_join|joinDiscordAutoRoom\(|room:create|room:join|roomSocketRequest\(/);
+});
+
+test("a resumed multiplayer launch also routes through the picker", () => {
+  const startAppSource = extractFunctionSource("startApp");
+  const resumeIndex = startAppSource.indexOf("if (resumableMode) {");
+
+  assert.ok(resumeIndex >= 0);
+  assert.ok(
+    startAppSource.indexOf("ensureCoopRoomSelection()") > resumeIndex,
+    "a resumed multiplayer launch re-enters through the same picker",
+  );
+  assert.doesNotMatch(startAppSource, /room:auto_join|joinDiscordAutoRoom\(|createManualRoom\(|quickMatchRoom\(/);
+});
+
+test("the two legitimate automatic room entries are untouched", () => {
+  // A valid invite link still resumes its room …
+  assert.match(extractFunctionSource("resolveExplicitRoomEntryOnLaunch"), /room:resume/);
+
+  // … and a request recorded before the authorization round-trip still replays …
+  const executeSource = extractFunctionSource("executeRoomActionIntent");
+  assert.match(executeSource, /joinDiscordAutoRoom\(\)/);
+  assert.match(executeSource, /createManualRoom\(/);
+  assert.match(executeSource, /joinManualRoomByCode\(/);
+
+  // … but only for a document that already existed, gated exactly as before.
+  assert.match(
+    extractFunctionSource("resumePendingRoomActionIfAny"),
+    /state\.runtime\.activitySession !== "continuing"/,
+  );
+});
+
+/* ----------------------------------------------------------------- *
+ * V2.5 §3 — a fresh Activity launch must show the Universe lobby first, never the old board.
+ *
+ * The old board is the document's own markup, so hiding it with JavaScript after the fact is always
+ * one frame too late. `discord-pending` ships on `<body>` in the markup, so the board is invisible
+ * from the very first painted frame; `revealDiscordActivitySurface()` drops it the moment the
+ * runtime and the launch decision are settled.
+ * ----------------------------------------------------------------- */
+
+[["index.html", indexPage], ["lobby-b.html", lobbyPage], ["player-b.html", playerPage]]
+  .forEach(([name, source]) => {
+    test(`${name} hides its board from the first frame, before app.js runs`, () => {
+      // The class is in the static markup, not applied later by script.
+      assert.match(source, /<body class="discord-pending"/);
+      // The inline rule — parsed with the document, not fetched — is what keeps the board off screen.
+      assert.match(source, /body\.discord-pending \.app-shell/);
+    });
+  });
+
+test("the startup mask is lifted by the runtime owner and never by a fixed delay", () => {
+  const revealSource = extractFunctionSource("revealDiscordActivitySurface");
+
+  assert.match(revealSource, /classList\.remove\("discord-pending"\)/);
+  assert.doesNotMatch(revealSource, /setTimeout|setInterval|animation|transition/);
+
+  const initSource = extractFunctionSource("initRuntimeEnvironment");
+  // The open web drops the mask inside the resolved microtask chain, before `startApp()` and the
+  // first paint …
+  const firstReveal = initSource.indexOf("revealDiscordActivitySurface()");
+  const firstStartApp = initSource.indexOf("startApp()");
+  assert.ok(firstReveal >= 0 && firstReveal < firstStartApp, "the open web must drop the mask first");
+  // … and the resolved-Discord / timeout tail does the same, right before its own launch decision.
+  assert.ok(
+    initSource.lastIndexOf("revealDiscordActivitySurface()") < initSource.lastIndexOf("startApp()"),
+    "a resolved handshake drops the mask before the launch decision runs",
+  );
+  assert.equal((initSource.match(/revealDiscordActivitySurface\(\)/g) || []).length, 2);
+});
+
+test("the startup mask is the brand surface and contains no board element", () => {
+  const maskBody = extractCssRuleBody(stylesSource, "body.discord-pending");
+  assert.ok(maskBody, "the mask background rule must exist");
+  assert.match(maskBody, /background-color:\s*#0b1220/);
+
+  const maskAfter = extractCssRuleBody(stylesSource, "body.discord-pending::after");
+  assert.ok(maskAfter, "the brand wordmark rule must exist");
+  assert.match(maskAfter, /content:\s*"Kali's Sudoku"/);
+  assert.match(maskAfter, /background:\s*none/);
+  assert.match(maskAfter, /pointer-events:\s*none/);
+  // It is a still surface: no animation and no fixed hold.
+  assert.doesNotMatch(maskAfter, /animation|transition|keyframes/);
+
+  // The static hook that keeps the board off the first frame is the visibility rule.
+  assert.match(stylesSource, /body\.discord-pending #universe-home\s*\{\s*visibility:\s*hidden/);
+});
+
+test("a stalled SDK module import falls back to the web surface instead of masking forever", () => {
+  const resolveSource = extractFunctionSource("resolveDiscordSdkConstructor");
+
+  assert.match(resolveSource, /Promise\.race\(/);
+  assert.match(resolveSource, /DISCORD_READY_TIMEOUT_MS/);
+  assert.match(resolveSource, /SDK module load timed out/);
+});

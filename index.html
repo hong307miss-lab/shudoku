@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>Discord Sudoku Prototype - Lobby</title>
-    <link rel="stylesheet" href="./styles.css?v=20261112-ranked-readability" />
+    <link rel="stylesheet" href="./styles.css?v=20261205-entry-flash" />
     <style>
       body.discord-pending .app-shell,
       body.discord-pending #win-modal {
@@ -12,7 +12,12 @@
       }
     </style>
   </head>
-      <body data-page-label="Lobby" data-player-page="A">
+      <!-- `discord-pending` ships in the markup on purpose: it hides the Classic Lobby board the
+           document contains from the very first painted frame, so a fresh Discord Activity launch
+           can never show that board before it switches to the Universe lobby. app.js removes the
+           class in `revealDiscordActivitySurface()` once the runtime and the launch decision are
+           settled, which on the open web happens before the first paint. -->
+      <body class="discord-pending" data-page-label="Lobby" data-player-page="A">
     <!-- The VIP skin surface is declared on every entry document. Inside a Discord Activity the VIP
          Room is reached by swapping this document's view, not by loading player-b.html, so the
          container the VVIP controller paints into has to exist here as well. -->
@@ -452,6 +457,6 @@
       <script src="./game-content.js?v=20261006-puzzle-bank"></script>
       <script src="./vvip/vvip-theme.js?v=20261112-ranked-readability"></script>
       <script src="./variant-registry.js?v=20261203-universe-lobby"></script>
-      <script src="./app.js?v=20261113-activity-lobby"></script>
+      <script src="./app.js?v=20261205-entry-flash"></script>
   </body>
 </html>
