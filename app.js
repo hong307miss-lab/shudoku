@@ -6293,10 +6293,6 @@ function renderControls() {
   const versusSummary = isVersusMode() ? getVersusScoreSummary(currentSession) : null;
   const rankedMode = isRankedSoloMode();
   const multiplayerAutoStarting = !isSinglePlayerMode() && hasBothPlayersReady() && !roundStarted && !resumableSession;
-  const canSwitchWaitingRoomToSolo = !isSinglePlayerMode()
-    && !roundStarted
-    && state.roomRoster.length < 2
-    && hasPlayableSeat();
 
   difficultyControls.querySelectorAll("button").forEach((button) => {
     button.classList.toggle("active", button.dataset.difficulty === state.difficulty);
@@ -6383,7 +6379,12 @@ function renderControls() {
     roomPlayerStatus.classList.toggle("ready", !isSinglePlayerMode() && state.roomRoster.length >= 2 && hasPlayableSeat());
   }
   if (exitToModeSelectButton) {
-    exitToModeSelectButton.textContent = canSwitchWaitingRoomToSolo ? "Switch to Solo" : "Exit";
+    // A player who holds a seat names the control after the thing it releases. "Exit" alone read as
+    // "leave this screen", and the waiting-room label used to promise a switch to Solo that the
+    // handler never performs — it leaves the room and lands on that mode's own lobby. One label, in
+    // Co-op and Versus alike, matching the one `room:leave` the click actually sends.
+    const exitsRoom = isRoomMultiplayerMode() && Boolean(state.roomId);
+    exitToModeSelectButton.textContent = exitsRoom ? "Exit Room" : "Exit";
     exitToModeSelectButton.setAttribute("title", exitToModeSelectButton.textContent);
   }
   if (topbarEyebrow) {
@@ -8393,7 +8394,7 @@ function collectRuntimeDiagnostics() {
   const origin = `${window.location.protocol}//${hostname || "(none)"}`;
   const proxySuffix = /^[a-z0-9-]+\.discordsays\.com$/.test(hostname) ? "(Discord Activity proxy host)" : "(not a Discord proxy host)";
   const wideMatch = window.matchMedia("(min-width: 880px)").matches;
-  const shortMatch = window.matchMedia("(max-height: 559px)").matches;
+  const shortMatch = window.matchMedia("(max-height: 719px)").matches;
   const gridAreas = shellStyle ? shellStyle.gridTemplateAreas : "(not found)";
   const gridColumns = shellStyle ? shellStyle.gridTemplateColumns : "none";
   const gridColumnCount = gridColumns && gridColumns !== "none" ? gridColumns.trim().split(/\s+/).length : 0;
@@ -8443,7 +8444,7 @@ function collectRuntimeDiagnostics() {
     ["body data-runtime-kind", document.body?.getAttribute("data-runtime-kind") || "(unset)"],
     ["viewport", `${window.innerWidth} x ${window.innerHeight}`],
     ["media: min-width 880px", wideMatch ? "matched" : "no"],
-    ["media: max-height 559px", shortMatch ? "matched" : "no"],
+    ["media: max-height 719px", shortMatch ? "matched" : "no"],
     ["three-column gate", threeColumn ? "active" : "inactive"],
     ["app-shell box", shellBox ? `${Math.round(shellBox.width)} x ${Math.round(shellBox.height)}` : "(not found)"],
     ["grid-template-areas", gridAreas],

@@ -194,12 +194,19 @@ test("the wide Discord layout declares the three-column rail grid and no full-wi
   assert.doesNotMatch(stylesSource, /@media \(min-width: 880px\) and \(min-height: 560px\)/);
 
   // Short landscape is still three columns, just tightened: the rows become fractions so a crowded
-  // rail scrolls inside the viewport rather than overflowing the page.
-  assert.match(stylesSource, /@media \(min-width: 880px\) and \(max-height: 559px\)/);
+  // rail scrolls inside the viewport rather than overflowing the page. The band has to reach the
+  // 720px large preset, because the two content-sized rows above the controls rail already need
+  // ~536px on their own — a 559px ceiling left the real 1226x560 Activity on the broken side of it.
+  assert.match(stylesSource, /@media \(min-width: 880px\) and \(max-height: 719px\)/);
+  assert.doesNotMatch(
+    stylesSource,
+    /@media \(min-width: 880px\) and \(max-height: 559px\)/,
+    "a 559px ceiling puts a 560px Activity host outside the tightened layout",
+  );
 
   // The only stacked, page-scrolling fallback is the narrow layout.
   assert.match(stylesSource, /@media \(max-width: 879px\) \{/);
-  assert.doesNotMatch(stylesSource, /\(max-width: 879px\), \(max-height: 559px\)/);
+  assert.doesNotMatch(stylesSource, /\(max-width: 879px\), \(max-height: 719px\)/);
 });
 
 test("the board owns the widest track and the rails stay bounded", () => {
@@ -1126,6 +1133,19 @@ test("the single Exit steps out of the current context and never switches the pl
 
   // Only a player with no seat left reaches the four-mode picker.
   assert.match(exitSource, /resetRoomStateForModeSelection\(\);/);
+});
+
+test("the room Exit names the seat it releases, in Co-op and Versus alike", () => {
+  const renderSource = extractFunctionSource("renderControls");
+
+  // The label follows the same condition the click handler uses, so the wording and the behaviour
+  // cannot drift apart: a held multiplayer seat is what makes the control an "Exit Room".
+  assert.match(renderSource, /isRoomMultiplayerMode\(\) && Boolean\(state\.roomId\)/);
+  assert.match(renderSource, /exitsRoom \? "Exit Room" : "Exit"/);
+
+  // The retired "Switch to Solo" wording promised a mode change the handler never performs: Exit
+  // leaves the room and lands on that mode's own lobby.
+  assert.doesNotMatch(appSource, /Switch to Solo/);
 });
 
 const exitHandlerFactory = new Function(
