@@ -1,0 +1,177 @@
+'use strict';
+
+/**
+ * Shape Shift - Easy : puzzle generator (round 2).
+ *
+ * Round 1 only asked "is the puzzle unique?". That was not enough: a unique puzzle could be unique
+ * under a single rule family, which means it never shows what makes Shape Shift different. The
+ * generator now walks the required pipeline and applies a hard gate:
+ *
+ *   1. generate a complete solution,
+ *   2. carve a clue subset out of it,
+ *   3. verify uniqueness under the full rule set,
+ *   4. verify the DUAL-NECESSITY gate: dropping the fold rule (B) or the vein rule (C) must free at
+ *      least a second solution, otherwise the puzzle does not actually need that rule,
+ *   5. verify the puzzle is solvable by pure logic (no guessing) with the recorded logic solver.
+ *
+ * A puzzle is returned only when 3, 4 and 5 all hold. Everything is a pure function of a 32-bit
+ * seed, which is what the daily challenge needs. The search is bounded and falls back to a
+ * deterministic sweep, so it can never loop forever.
+ */
+
+const S = require('../solver/shape-shift.js');
+const L = require('../solver/logic-solver.js');
+
+/* ------------------------------- rng ------------------------------- */
+
+/** mulberry32: small, fast, fully deterministic 32-bit PRNG. */
+function makeRng(seed) {
+  let state = seed >>> 0;
+  return function next() {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** FNV-1a over a string, mapped to a 32-bit unsigned seed. */
+function hashSeed(text) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i += 1) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
+
+function shuffle(list, rng) {
+  const out = list.slice();
+  for (let i = out.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rng() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/* ---------------------------- defaults ---------------------------- */
+
+// Clue-count band for Easy. Sizes 4-6 were measured to be 100% solvable by pure logic while still
+// needing both rule families; sizes 2-3 are kept in a separate difficulty band for later.
+const EASY_SIZES = [4, 5, 6];
+const DEFAULT_MAX_ATTEMPTS = 120;
+
+/* ---------------------------- generation ---------------------------- */
+
+/** Step 1: a complete, rule-valid solution (the answer key). */
+function generateSolution(rng) {
+  const lefts = S.solutionLefts();
+  const left = lefts[Math.floor(rng() * lefts.length)] || lefts[0];
+  return S.boardFromLeftWing(left);
+}
+
+/** Evaluate one candidate clue subset against the full gate. */
+function evaluateClues(givens) {
+  const gate = S.dualNecessity(givens);
+  if (!gate.pass) return { ok: false, gate, logic: null, reason: 'gate' };
+  const logic = L.logicSolve(givens);
+  if (!logic.solved) return { ok: false, gate, logic, reason: 'needs-guessing' };
+  return { ok: true, gate, logic, reason: null };
+}
+
+/** All size-k subsets of the 12 cells, as arrays of ids. Deterministic order. */
+function subsetsOfSize(size) {
+  const out = [];
+  const walk = (start, chosen) => {
+    if (chosen.length === size) { out.push(chosen.slice()); return; }
+    for (let i = start; i < S.CELL_IDS.length; i += 1) walk(i + 1, chosen.concat(S.CELL_IDS[i]));
+  };
+  walk(0, []);
+  return out;
+}
+
+const pickClues = (solution, subset) => Object.fromEntries(subset.map((id) => [id, solution[id]]));
+
+/**
+ * Steps 2-5 with the bounded search. Returns a full result record, or null only if even the
+ * deterministic fallback could not satisfy the gate (which the round-2 study shows cannot happen
+ * for the Easy band, but is handled so the caller never spins).
+ */
+function generatePuzzle(seed, options = {}) {
+  const numericSeed = typeof seed === 'number' ? seed : hashSeed(String(seed));
+  const rng = makeRng(numericSeed);
+  const sizes = options.sizes || EASY_SIZES;
+  const maxAttempts = options.maxAttempts || DEFAULT_MAX_ATTEMPTS;
+  const solution = generateSolution(rng);
+
+  let attempts = 0;
+  let rejections = 0;
+  const rejectionReasons = { gate: 0, 'needs-guessing': 0 };
+
+  // Stage 1: bounded random search, deterministic for the seed.
+  for (let i = 0; i < maxAttempts; i += 1) {
+    attempts += 1;
+    const size = sizes[i % sizes.length];
+    const order = shuffle(S.CELL_IDS, rng).slice(0, size);
+    const givens = pickClues(solution, order);
+    const result = evaluateClues(givens);
+    if (result.ok) {
+      return finish(solution, givens, result, { seed: numericSeed, attempts, rejections, rejectionReasons, usedFallback: false });
+    }
+    rejections += 1;
+    rejectionReasons[result.reason] += 1;
+  }
+
+  // Stage 2: deterministic exhaustive sweep over the Easy sizes. Finite, so this always terminates.
+  for (const size of sizes) {
+    for (const subset of subsetsOfSize(size)) {
+      attempts += 1;
+      const givens = pickClues(solution, subset);
+      const result = evaluateClues(givens);
+      if (result.ok) {
+        return finish(solution, givens, result, { seed: numericSeed, attempts, rejections, rejectionReasons, usedFallback: true });
+      }
+      rejections += 1;
+      rejectionReasons[result.reason] += 1;
+    }
+  }
+
+  return null;
+}
+
+function finish(solution, givens, result, meta) {
+  return {
+    givens,
+    solution,
+    givenCount: S.validatePuzzle(givens).givenCount,
+    unique: result.gate.unique,
+    legal: S.isLegalClues(givens),
+    solutions: result.gate.full,
+    gate: result.gate,
+    logic: {
+      solved: result.logic.solved,
+      stepCount: result.logic.stepCount,
+      usedRuleA: result.logic.usedRuleA,
+      usedRuleB: result.logic.usedRuleB,
+      usedRuleC: result.logic.usedRuleC,
+    },
+    seed: meta.seed,
+    attempts: meta.attempts,
+    rejections: meta.rejections,
+    rejectionReasons: meta.rejectionReasons,
+    usedFallback: meta.usedFallback,
+  };
+}
+
+module.exports = {
+  EASY_SIZES,
+  DEFAULT_MAX_ATTEMPTS,
+  makeRng,
+  hashSeed,
+  shuffle,
+  generateSolution,
+  evaluateClues,
+  subsetsOfSize,
+  generatePuzzle,
+};

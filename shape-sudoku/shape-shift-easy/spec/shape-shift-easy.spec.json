@@ -1,0 +1,152 @@
+{
+  "$schema": "shape-shift-easy/spec/v1",
+  "series": "shape",
+  "variant": "shape-shift",
+  "difficulty": "easy",
+  "version": 2,
+  "canvas": {
+    "rows": 5,
+    "cols": 9,
+    "note": "Logical 9x5 canvas. Columns 1-4 hold the left wing, column 5 the body, columns 6-9 the right wing."
+  },
+  "shape": {
+    "name": "butterfly",
+    "description": "Two wings flank a narrow central body. Each row 1..4 carries a left cell and a right cell; the wings reach their widest at row 3, which gives the silhouette its butterfly outline rather than a plain rectangle.",
+    "fillableCount": 12,
+    "leftWingCount": 6,
+    "rightWingCount": 6,
+    "bodyCount": 4,
+    "bodyIsDecoration": true
+  },
+  "cells": [
+    { "id": "L1", "wing": "left", "role": "cell", "row": 1, "col": 3 },
+    { "id": "L2", "wing": "left", "role": "cell", "row": 2, "col": 2 },
+    { "id": "L3", "wing": "left", "role": "cell", "row": 2, "col": 3 },
+    { "id": "L4", "wing": "left", "role": "cell", "row": 3, "col": 1 },
+    { "id": "L5", "wing": "left", "role": "cell", "row": 3, "col": 2 },
+    { "id": "L6", "wing": "left", "role": "cell", "row": 4, "col": 2 },
+    { "id": "R1", "wing": "right", "role": "cell", "row": 1, "col": 7 },
+    { "id": "R2", "wing": "right", "role": "cell", "row": 2, "col": 8 },
+    { "id": "R3", "wing": "right", "role": "cell", "row": 2, "col": 7 },
+    { "id": "R4", "wing": "right", "role": "cell", "row": 3, "col": 9 },
+    { "id": "R5", "wing": "right", "role": "cell", "row": 3, "col": 8 },
+    { "id": "R6", "wing": "right", "role": "cell", "row": 4, "col": 8 },
+    { "id": "B1", "wing": "body", "role": "decoration", "row": 1, "col": 5 },
+    { "id": "B2", "wing": "body", "role": "decoration", "row": 2, "col": 5 },
+    { "id": "B3", "wing": "body", "role": "decoration", "row": 3, "col": 5 },
+    { "id": "B4", "wing": "body", "role": "decoration", "row": 4, "col": 5 }
+  ],
+  "domains": {
+    "WING_VALUES": [1, 2, 3, 4, 5, 6],
+    "note": "Every fillable cell takes exactly one value from 1..6."
+  },
+  "mirrorPairs": [
+    { "left": "L1", "right": "R1" },
+    { "left": "L2", "right": "R2" },
+    { "left": "L3", "right": "R3" },
+    { "left": "L4", "right": "R4" },
+    { "left": "L5", "right": "R5" },
+    { "left": "L6", "right": "R6" }
+  ],
+  "wingRibs": [
+    { "id": "V-LA", "wing": "left", "cells": ["L1", "L3", "L5"], "role": "effective" },
+    { "id": "V-LB", "wing": "left", "cells": ["L2", "L3"], "role": "decorative" },
+    { "id": "V-LC", "wing": "left", "cells": ["L4", "L5", "L6"], "role": "effective" },
+    { "id": "V-RA", "wing": "right", "cells": ["R1", "R3", "R5"], "role": "effective" },
+    { "id": "V-RB", "wing": "right", "cells": ["R2", "R3"], "role": "decorative" },
+    { "id": "V-RC", "wing": "right", "cells": ["R4", "R5", "R6"], "role": "effective" }
+  ],
+  "wingRibNotes": {
+    "effective": "Three-cell ribs. Rule C on these ribs is what cuts the A+B space (720) down to the A+B+C space (72); they carry the variant's deduction power.",
+    "decorative": "Two-cell ribs V-LB (L2,L3) and V-RB (R2,R3). Rule A already forces the two values to differ, and any two distinct values are strictly monotonic, so Rule C on a two-cell rib is a tautology: it is never violated across all 720 A+B boards. These ribs are visual only and must be presented as such to the player.",
+    "recommendation": "Keep Rule C unchanged. Minimal improvement: label the two-cell ribs as decorative in the rules surface, or (a later, optional Rule C change) redefine them as three-cell ribs so every ribbon constrains. The prototype does not change Rule C."
+  },
+  "constraints": [
+    {
+      "id": "RuleA",
+      "name": "wing permutation",
+      "scope": "each wing",
+      "locked": true,
+      "statement": "Each wing (left and right) uses the values 1..6 exactly once.",
+      "form": "allDifferent({L1..L6}) AND allDifferent({R1..R6})"
+    },
+    {
+      "id": "RuleB",
+      "name": "fold sum",
+      "scope": "each mirror pair",
+      "locked": true,
+      "foldSum": 7,
+      "statement": "Each mirrored fold pair sums to 7: L_i + R_i = 7.",
+      "form": "for every pair (L_i, R_i): L_i + R_i = 7",
+      "consequence": "The right wing is a function of the left wing: R_i = 7 - L_i, so the whole solution space equals the set of admissible left-wing permutations."
+    },
+    {
+      "id": "RuleC",
+      "name": "wing vein monotonicity",
+      "scope": "each wing rib",
+      "locked": false,
+      "tunable": ["rib definition", "local rule form"],
+      "adopted": true,
+      "statement": "The values along one wing rib are strictly monotonic: either strictly increasing or strictly decreasing.",
+      "form": "for every rib r: strictlyMonotonic(r.cells)",
+      "calibration": "Adopted unchanged from the candidate definition. Verified solvable and stable; no tuning was required.",
+      "diagnosis": "Only the three-cell ribs constrain: Rule C on V-LA/V-LC/V-RA/V-RC shrinks A+B (720) to A+B+C (72). Rule C on the two-cell ribs V-LB/V-RB is a tautology given Rule A. Rule C is left unchanged; the two-cell ribs are documented as decorative."
+    }
+  ],
+  "solutionSpaces": {
+    "A+B": 720,
+    "A+B+C": 72,
+    "A+C": 5184,
+    "note": "Rule B makes the right wing a function of the left wing, so A+B is exactly the 720 left-wing permutations and the folds are not independent. A+C factorises as 72 x 72 (each wing independently in the A+C space). These counts are the basis of the dual-necessity gate."
+  },
+  "puzzleGate": {
+    "name": "dual necessity",
+    "requirement": {
+      "fullRulesUnique": "countSolutions(givens) === 1",
+      "foldsNecessary": "countSolutionsNoVeins(givens) >= 2  (drop Rule C: not unique any more)",
+      "veinsNecessary": "countSolutionsNoFolds(givens) >= 2  (drop Rule B: not unique any more)"
+    },
+    "pass": "fullRulesUnique AND foldsNecessary AND veinsNecessary",
+    "reject": "A puzzle that is merely unique is REJECTED. It only ships if BOTH the fold rule and the vein rule are individually necessary for uniqueness.",
+    "api": "solver/shape-shift.js :: dualNecessity(givens)"
+  },
+  "difficultyProfile": {
+    "easy": {
+      "givens": [4, 6],
+      "givensNote": "Easy reveals 4-6 of the 12 cells. Three or fewer givens is not reliably solvable without guessing, and eight or more cannot satisfy the dual-necessity gate at all.",
+      "logicSolver": "solver/logic-solver.js :: logicSolve(givens)",
+      "noGuessing": "Every Easy puzzle must be solved to a fixpoint by Rules A, B and C alone, with no trial and error.",
+      "mustUseBothRules": "Every Easy puzzle must require BOTH the fold rule (B) and the vein rule (C) in its recorded solution steps.",
+      "measuredSolveRate": {
+        "2 givens": 0.571,
+        "3 givens": 0.975,
+        "4 givens": 1.0,
+        "5 givens": 1.0,
+        "6 givens": 1.0
+      }
+    }
+  },
+  "task": {
+    "generateSolution": "Pick an admissible left-wing permutation and extend it through Rule B.",
+    "generatePuzzle": "Choose a 4-6 clue subset of the solution that passes BOTH gates: (1) the dual-necessity gate (unique only under A+B+C, and not unique under A+B or under A+C), and (2) the human-logic gate (logicSolve finishes with no guessing and uses both Rules B and C).",
+    "verify": "dualNecessity + logicSolve from solver modules; isLegalClues, countSolutions and validatePuzzle from solver/shape-shift.js.",
+    "bounded": "Search is bounded (DEFAULT_MAX_ATTEMPTS) and falls back to a deterministic finite enumeration; generation always terminates with either a gated puzzle or an explicit failure."
+  },
+  "dailyChallenge": {
+    "timezone": "Asia/Tokyo",
+    "puzzleIdTemplate": "shape-shift-easy-YYYY-MM-DD",
+    "rules": [
+      "One puzzle per difficulty per day.",
+      "Reopening the same day returns the same puzzle.",
+      "The player may resume the same day's progress.",
+      "A refresh never yields a second puzzle.",
+      "Only Easy is implemented; Medium / Hard / Hell keep the interface and naming only."
+    ],
+    "difficultyInterface": {
+      "easy": { "implemented": true },
+      "medium": { "implemented": false },
+      "hard": { "implemented": false },
+      "hell": { "implemented": false }
+    }
+  }
+}

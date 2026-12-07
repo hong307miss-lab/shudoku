@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Shape Shift - Easy : butterfly board demo</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #e9edff;
+        --muted: #9aa3c7;
+        --wing: #2a3352;
+        --wing-line: #5b6aa8;
+        --given: #ffce6b;
+        --blank: #cfd6ff;
+        --accent: #7be0c8;
+        --pair: #ff8fb1;
+        --body: #3a2f4d;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 24px;
+        font: 15px/1.5 -apple-system, "Segoe UI", Roboto, sans-serif;
+        background: radial-gradient(1200px 700px at 50% -10%, #1b2140, #0b0e1c 70%);
+        color: var(--ink);
+      }
+      h1 { font-size: 20px; margin: 0 0 4px; }
+      .sub { color: var(--muted); margin: 0 0 18px; font-size: 13px; }
+      .layout { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-start; }
+      .board-card {
+        background: #131829;
+        border: 1px solid #232b47;
+        border-radius: 18px;
+        padding: 14px;
+        box-shadow: 0 20px 60px rgba(0,0,0,.45);
+      }
+      svg { display: block; width: min(560px, 78vw); height: auto; }
+      .controls { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+      button {
+        font: inherit; font-size: 13px; color: var(--ink);
+        background: #1d2540; border: 1px solid #313c66; border-radius: 10px;
+        padding: 8px 12px; cursor: pointer;
+      }
+      button[aria-pressed="true"] { background: #2b3a6b; border-color: var(--accent); color: var(--accent); }
+      button:hover { border-color: var(--wing-line); }
+      .side { max-width: 360px; }
+      .side h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 18px 0 8px; }
+      .side p { margin: 6px 0; }
+      code { background: #1a2138; padding: 1px 6px; border-radius: 6px; font-size: 13px; }
+      .rules { list-style: none; padding: 0; margin: 0; }
+      .rules li { padding: 7px 10px; background: #151b30; border: 1px solid #232b47; border-radius: 10px; margin-bottom: 8px; }
+      .rules b { color: var(--accent); }
+      .fold-tag { fill: var(--pair); font: 600 12px -apple-system, sans-serif; }
+      .cell-value { font: 600 22px -apple-system, sans-serif; }
+      .cell-id { font: 10px -apple-system, sans-serif; fill: #7f89b3; }
+      .cell-value, .cell-id, .fold-tag { pointer-events: none; -webkit-user-select: none; user-select: none; }
+      .meta { font-size: 13px; color: var(--muted); margin-top: 10px; }
+      .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; background: #17324a; color: var(--accent); font-size: 12px; }
+      .modes { display: inline-flex; border: 1px solid #313c66; border-radius: 10px; overflow: hidden; }
+      .modes button { border: none; border-radius: 0; }
+      .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 10px; }
+      .legend i { display: inline-block; width: 22px; height: 0; border-top-width: 2px; border-top-style: solid; vertical-align: middle; margin-right: 6px; }
+      .mode-note { font-size: 12px; color: var(--muted); margin: 8px 0 0; min-height: 32px; }
+      .wing-band { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 6; }
+      .deco-note { color: var(--muted); }
+    </style>
+  </head>
+  <body>
+    <h1>Shape Shift &ndash; Easy</h1>
+    <p class="sub">Butterfly board &middot; 12 fillable cells (6 left + 6 right) &middot; Series <code>shape</code> / Variant <code>shape-shift</code> / Difficulty <code>easy</code></p>
+
+    <div class="layout">
+      <div>
+        <div class="board-card">
+          <svg id="board" viewBox="-24 -24 588 348" role="img" aria-label="Shape Shift butterfly board"></svg>
+        </div>
+        <div class="controls">
+          <div class="modes" role="group" aria-label="Board view mode">
+            <button id="mode-open" aria-pressed="false">OPEN</button>
+            <button id="mode-fold" aria-pressed="true">FOLD</button>
+          </div>
+          <button id="toggle-solution" aria-pressed="false">Reveal solution</button>
+          <button id="toggle-labels" aria-pressed="true">Cell ids</button>
+        </div>
+        <div class="legend">
+          <span><i style="border-color: var(--accent)"></i>effective rib (3 cells)</span>
+          <span><i style="border-color: var(--muted); border-top-style: dashed"></i>decorative rib (2 cells, auto-satisfied)</span>
+        </div>
+        <p class="mode-note" id="mode-note"></p>
+        <p class="meta">Daily challenge <span class="badge" id="puzzle-id"></span></p>
+      </div>
+
+      <div class="side">
+        <h2>Rules</h2>
+        <ul class="rules">
+          <li><b>Rule A</b> &mdash; each wing uses 1&ndash;6 exactly once. <span class="deco-note">(visible in OPEN view)</span></li>
+          <li><b>Rule B</b> &mdash; each fold pair sums to 7: L<sub>i</sub> + R<sub>i</sub> = 7. <span class="deco-note">(visible in FOLD view)</span></li>
+          <li><b>Rule C</b> &mdash; every wing vein is strictly monotonic (increasing or decreasing).</li>
+        </ul>
+        <h2>Veins (ribs)</h2>
+        <p><code>V-LA</code> L1&rarr;L3&rarr;L5 &nbsp; <code>V-LC</code> L4&rarr;L5&rarr;L6</p>
+        <p><code>V-RA</code> R1&rarr;R3&rarr;R5 &nbsp; <code>V-RC</code> R4&rarr;R5&rarr;R6</p>
+        <p class="deco-note">Decorative only: <code>V-LB</code> L2&rarr;L3 &nbsp; <code>V-RB</code> R2&rarr;R3. A two-cell rib is always strictly monotonic once its values differ, which Rule A already guarantees &mdash; it never removes a candidate.</p>
+        <h2>This puzzle</h2>
+        <p id="status">Unique solution verified by <code>solver/shape-shift.js</code>.</p>
+        <p class="meta">Click any wing cell to highlight its fold partner and the sum that ties them together.</p>
+      </div>
+    </div>
+
+    <script>
+      // Sample daily puzzle: shape-shift-easy-2026-12-07 (generated by generator/daily.js).
+      // 4 givens; passes the dual-necessity gate and solves with recorded logic, no guessing.
+      const PUZZLE = {
+        id: "shape-shift-easy-2026-12-07",
+        givens: { L2: 4, R1: 1, R2: 3, R4: 2 },
+        solution: { L1: 6, L2: 4, L3: 3, L4: 5, L5: 2, L6: 1, R1: 1, R2: 3, R3: 4, R4: 2, R5: 5, R6: 6 },
+      };
+
+      // Ribs (veins). `effective` ribs carry Rule C; `decorative` ribs cannot.
+      const VEINS = [
+        { id: "V-LA", cells: ["L1", "L3", "L5"], role: "effective" },
+        { id: "V-LB", cells: ["L2", "L3"], role: "decorative" },
+        { id: "V-LC", cells: ["L4", "L5", "L6"], role: "effective" },
+        { id: "V-RA", cells: ["R1", "R3", "R5"], role: "effective" },
+        { id: "V-RB", cells: ["R2", "R3"], role: "decorative" },
+        { id: "V-RC", cells: ["R4", "R5", "R6"], role: "effective" },
+      ];
+
+      const CELLS = [
+        { id: "L1", wing: "left", role: "cell", row: 1, col: 3 },
+        { id: "L2", wing: "left", role: "cell", row: 2, col: 2 },
+        { id: "L3", wing: "left", role: "cell", row: 2, col: 3 },
+        { id: "L4", wing: "left", role: "cell", row: 3, col: 1 },
+        { id: "L5", wing: "left", role: "cell", row: 3, col: 2 },
+        { id: "L6", wing: "left", role: "cell", row: 4, col: 2 },
+        { id: "R1", wing: "right", role: "cell", row: 1, col: 7 },
+        { id: "R2", wing: "right", role: "cell", row: 2, col: 8 },
+        { id: "R3", wing: "right", role: "cell", row: 2, col: 7 },
+        { id: "R4", wing: "right", role: "cell", row: 3, col: 9 },
+        { id: "R5", wing: "right", role: "cell", row: 3, col: 8 },
+        { id: "R6", wing: "right", role: "cell", row: 4, col: 8 },
+        { id: "B1", wing: "body", role: "decoration", row: 1, col: 5 },
+        { id: "B2", wing: "body", role: "decoration", row: 2, col: 5 },
+        { id: "B3", wing: "body", role: "decoration", row: 3, col: 5 },
+        { id: "B4", wing: "body", role: "decoration", row: 4, col: 5 },
+      ];
+      const MIRROR = ["L1", "L2", "L3", "L4", "L5", "L6"].map((l) => [l, "R" + l.slice(1)]);
+      const S = 60;
+      const x = (col) => (col - 1) * S + S / 2;
+      const y = (row) => (row - 1) * S + S / 2;
+
+      const svg = document.getElementById("board");
+      const NS = "http://www.w3.org/2000/svg";
+      const el = (tag, attrs = {}) => {
+        const node = document.createElementNS(NS, tag);
+        for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+        return node;
+      };
+
+      document.getElementById("puzzle-id").textContent = PUZZLE.id;
+
+      // --- butterfly silhouette behind the grid ---
+      const gSil = el("g");
+      gSil.appendChild(el("ellipse", { cx: x(3), cy: y(2.5) + 20, rx: 108, ry: 128, fill: "url(#wingGradL)", opacity: "0.55" }));
+      gSil.appendChild(el("ellipse", { cx: x(7), cy: y(2.5) + 20, rx: 108, ry: 128, fill: "url(#wingGradR)", opacity: "0.55" }));
+      gSil.appendChild(el("ellipse", { cx: x(5), cy: y(2.5) + 12, rx: 26, ry: 140, fill: "var(--body)", opacity: "0.9" }));
+      // antennae
+      for (const dir of [-1, 1]) {
+        const p = el("path", {
+          d: `M ${x(5)} ${y(1) - 6} q ${26 * dir} -34 ${44 * dir} -44`,
+          stroke: "var(--wing-line)", "stroke-width": "3", fill: "none", "stroke-linecap": "round",
+        });
+        gSil.appendChild(p);
+        gSil.appendChild(el("circle", { cx: x(5) + 44 * dir, cy: y(1) - 50, r: 5, fill: "var(--wing-line)" }));
+      }
+      svg.appendChild(gSil);
+
+      const defs = el("defs");
+      const LG = el("linearGradient", { id: "wingGradL", x1: "0", y1: "0", x2: "1", y2: "1" });
+      LG.appendChild(el("stop", { offset: "0", "stop-color": "#3a4a86" }));
+      LG.appendChild(el("stop", { offset: "1", "stop-color": "#1d2440" }));
+      const RG = el("linearGradient", { id: "wingGradR", x1: "1", y1: "0", x2: "0", y2: "1" });
+      RG.appendChild(el("stop", { offset: "0", "stop-color": "#3a4a86" }));
+      RG.appendChild(el("stop", { offset: "1", "stop-color": "#1d2440" }));
+      defs.appendChild(LG);
+      defs.appendChild(RG);
+      svg.appendChild(defs);
+
+      // --- wing ribs: effective = solid accent, decorative = dashed muted ---
+      const gRibs = el("g", { opacity: "1" });
+      for (const vein of VEINS) {
+        const pts = vein.cells.map((id) => { const c = CELLS.find((x) => x.id === id); return `${x(c.col)},${y(c.row)}`; }).join(" ");
+        const effective = vein.role === "effective";
+        gRibs.appendChild(el("polyline", {
+          points: pts, fill: "none",
+          stroke: effective ? "var(--accent)" : "var(--muted)",
+          "stroke-width": effective ? "2.5" : "1.5",
+          "stroke-dasharray": effective ? "" : "3 5",
+          "stroke-linecap": "round", "stroke-linejoin": "round",
+          opacity: effective ? "0.9" : "0.5",
+        }));
+      }
+      svg.appendChild(gRibs);
+
+      // --- OPEN view: Rule A bands around each wing (each wing holds 1-6 once) ---
+      const gOpenBands = el("g", { opacity: "0" });
+      for (const [c1, c2] of [[1, 3], [7, 9]]) {
+        gOpenBands.appendChild(el("rect", {
+          x: x(c1) - 34, y: y(1) - 34, width: x(c2) - x(c1) + 68, height: y(4) - y(1) + 68,
+          rx: 22, class: "wing-band",
+        }));
+      }
+      svg.appendChild(gOpenBands);
+
+      // --- fold links (FOLD view) ---
+      const gFold = el("g", { opacity: "1" });
+      for (const [l, r] of MIRROR) {
+        const lc = CELLS.find((c) => c.id === l);
+        const rc = CELLS.find((c) => c.id === r);
+        const link = el("line", {
+          x1: x(lc.col), y1: y(lc.row), x2: x(rc.col), y2: y(rc.row),
+          stroke: "var(--pair)", "stroke-width": "2", "stroke-dasharray": "5 6", opacity: "0.75",
+        });
+        link.dataset.pair = l + r;
+        gFold.appendChild(link);
+        const tag = el("text", {
+          x: (x(lc.col) + x(rc.col)) / 2, y: (y(lc.row) + y(rc.row)) / 2 - 4,
+          "text-anchor": "middle", class: "fold-tag", opacity: "1", "data-label-for": l + r,
+        });
+        tag.textContent = l + " + " + r + " = 7";
+        gFold.appendChild(tag);
+      }
+      svg.appendChild(gFold);
+
+      // --- cells ---
+      const gCells = el("g");
+      const cellNodes = {};
+      for (const c of CELLS) {
+        const cx = x(c.col);
+        const cy = y(c.row);
+        const isBody = c.wing === "body";
+        const w = isBody ? 26 : S - 10;
+        const rect = el("rect", {
+          x: cx - w / 2, y: cy - (S - 10) / 2, width: w, height: S - 10, rx: 12,
+          fill: isBody ? "var(--body)" : "var(--wing)",
+          stroke: isBody ? "#5a4a72" : "var(--wing-line)", "stroke-width": "1.5",
+        });
+        if (!isBody) rect.style.cursor = "pointer";
+        gCells.appendChild(rect);
+
+        const given = PUZZLE.givens[c.id];
+        const value = el("text", {
+          x: cx, y: cy + 8, "text-anchor": "middle", class: "cell-value",
+          fill: given ? "var(--given)" : "var(--blank)",
+        });
+        gCells.appendChild(value);
+
+        if (!isBody) {
+          const idText = el("text", { x: cx, y: cy - (S - 10) / 2 + 15, "text-anchor": "middle", class: "cell-id" });
+          idText.textContent = c.id;
+          gCells.appendChild(idText);
+          cellNodes[c.id] = { rect, value, idText, isBody };
+          rect.addEventListener("click", () => selectPair(c.id));
+        }
+      }
+      svg.appendChild(gCells);
+
+      // --- interaction ---
+      let showSolution = false;
+      const renderValues = () => {
+        for (const c of CELLS) {
+          if (c.wing === "body") continue;
+          const node = cellNodes[c.id];
+          const given = PUZZLE.givens[c.id];
+          if (given !== undefined) { node.value.textContent = String(given); node.value.style.fill = "var(--given)"; }
+          else if (showSolution) { node.value.textContent = String(PUZZLE.solution[c.id]); node.value.style.fill = "var(--accent)"; }
+          else { node.value.textContent = ""; }
+        }
+      };
+      renderValues();
+
+      let selected = null;
+      function selectPair(id) {
+        selected = id.startsWith("L") ? id : "L" + id.slice(1);
+        const partner = "R" + selected.slice(1);
+        for (const key of Object.keys(cellNodes)) {
+          const on = key === selected || key === partner;
+          cellNodes[key].rect.setAttribute("stroke", on ? "var(--accent)" : "var(--wing-line)");
+          cellNodes[key].rect.setAttribute("stroke-width", on ? "3" : "1.5");
+        }
+        document.getElementById("status").textContent =
+          `${selected} + ${partner} = 7  (fold pair highlighted)`;
+      }
+
+      // --- OPEN / FOLD view: which Shape Shift constraint is shown ---
+      let mode = "fold";
+      function renderMode() {
+        const open = mode === "open";
+        document.getElementById("mode-open").setAttribute("aria-pressed", String(open));
+        document.getElementById("mode-fold").setAttribute("aria-pressed", String(!open));
+        gOpenBands.setAttribute("opacity", open ? "1" : "0");
+        gFold.setAttribute("opacity", open ? "0" : "1");
+        document.querySelectorAll("[data-label-for]").forEach((t) => t.setAttribute("opacity", open ? "0" : "1"));
+        document.getElementById("mode-note").textContent = open
+          ? "OPEN view \u2014 Rule A is the visible constraint: each wing holds 1\u20136 exactly once. Fold links are hidden; you can still click a cell to test its fold partner."
+          : "FOLD view \u2014 Rule B is the visible constraint: each mirrored pair sums to 7 (L\u1d62 + R\u1d62 = 7).";
+      }
+
+      document.getElementById("mode-open").addEventListener("click", () => { mode = "open"; renderMode(); });
+      document.getElementById("mode-fold").addEventListener("click", () => { mode = "fold"; renderMode(); });
+      renderMode();
+
+      const solBtn = document.getElementById("toggle-solution");
+      solBtn.addEventListener("click", () => {
+        showSolution = solBtn.getAttribute("aria-pressed") !== "true";
+        solBtn.setAttribute("aria-pressed", String(showSolution));
+        renderValues();
+      });
+
+      const labelBtn = document.getElementById("toggle-labels");
+      labelBtn.addEventListener("click", () => {
+        const on = labelBtn.getAttribute("aria-pressed") !== "true";
+        labelBtn.setAttribute("aria-pressed", String(on));
+        for (const key of Object.keys(cellNodes)) cellNodes[key].idText.setAttribute("opacity", on ? "1" : "0");
+      });
+    </script>
+  </body>
+</html>

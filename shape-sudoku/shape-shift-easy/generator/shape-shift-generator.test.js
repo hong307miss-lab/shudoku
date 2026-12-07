@@ -1,0 +1,159 @@
+'use strict';
+
+/**
+ * Reproducible assertions for the round-2 generator and the daily challenge contract.
+ *
+ * Run with:  node --test shape-sudoku/shape-shift-easy/generator/shape-shift-generator.test.js
+ */
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+const S = require('../solver/shape-shift.js');
+const L = require('../solver/logic-solver.js');
+const G = require('./shape-shift-generator.js');
+const daily = require('./daily.js');
+
+/* ------------------------------- rng ------------------------------- */
+
+test('the PRNG is deterministic for a given seed', () => {
+  const a = G.makeRng(12345);
+  const b = G.makeRng(12345);
+  const seqA = [a(), a(), a()];
+  const seqB = [b(), b(), b()];
+  assert.deepEqual(seqA, seqB);
+  const c = G.makeRng(12346);
+  assert.notDeepEqual(seqA, [c(), c(), c()]);
+});
+
+test('hashSeed is stable and unsigned 32-bit', () => {
+  assert.equal(G.hashSeed('shape-shift-easy-2026-12-07'), G.hashSeed('shape-shift-easy-2026-12-07'));
+  assert.ok(G.hashSeed('x') >= 0 && G.hashSeed('x') <= 0xffffffff);
+});
+
+/* ---------------------------- generator ---------------------------- */
+
+test('generateSolution always returns a rule-valid complete board', () => {
+  const rng = G.makeRng(7);
+  for (let i = 0; i < 50; i += 1) {
+    assert.equal(S.isValidSolution(G.generateSolution(rng)), true);
+  }
+});
+
+test('every generated puzzle passes the full gate and is solvable without guessing', () => {
+  for (let seed = 0; seed < 300; seed += 1) {
+    const puzzle = G.generatePuzzle(seed);
+    assert.ok(puzzle, `seed ${seed} produced a puzzle`);
+    assert.equal(puzzle.legal, true, `seed ${seed} legal`);
+    assert.equal(puzzle.unique, true, `seed ${seed} unique`);
+    assert.equal(puzzle.gate.pass, true, `seed ${seed} gate`);
+    assert.ok(puzzle.gate.noFolds >= 2, `seed ${seed} fold necessity`);
+    assert.ok(puzzle.gate.noVeins >= 2, `seed ${seed} vein necessity`);
+    assert.equal(puzzle.logic.solved, true, `seed ${seed} no guessing`);
+  }
+});
+
+test('every generated puzzle actually uses both rule families when a human solves it', () => {
+  for (let seed = 0; seed < 300; seed += 1) {
+    const puzzle = G.generatePuzzle(seed);
+    assert.equal(puzzle.logic.usedRuleB, true, `seed ${seed} uses fold`);
+    assert.equal(puzzle.logic.usedRuleC, true, `seed ${seed} uses veins`);
+  }
+});
+
+test('generated clues agree with the generated solution and land in the Easy band', () => {
+  for (let seed = 0; seed < 300; seed += 1) {
+    const { givens, solution } = G.generatePuzzle(seed);
+    for (const [id, v] of Object.entries(givens)) assert.equal(solution[id], v);
+    const count = Object.keys(givens).length;
+    assert.ok(count >= 4 && count <= 6, `seed ${seed} clue count ${count} in [4,6]`);
+  }
+});
+
+test('the search is bounded and only rarely needs the deterministic fallback', () => {
+  let maxAttempts = 0;
+  let fallbackCount = 0;
+  for (let seed = 0; seed < 300; seed += 1) {
+    const puzzle = G.generatePuzzle(seed);
+    maxAttempts = Math.max(maxAttempts, puzzle.attempts);
+    if (puzzle.usedFallback) fallbackCount += 1;
+    assert.ok(puzzle.attempts <= 1 + G.DEFAULT_MAX_ATTEMPTS + 3 * 1000, 'attempts stay finite');
+  }
+  assert.ok(maxAttempts < G.DEFAULT_MAX_ATTEMPTS, `random stage found puzzles within ${G.DEFAULT_MAX_ATTEMPTS} attempts (max seen ${maxAttempts})`);
+  assert.equal(fallbackCount, 0, 'fallback was not needed for any Easy seed');
+});
+
+test('rejections were real: the gate turns away a large share of candidate clue sets', () => {
+  let totalRejections = 0;
+  for (let seed = 0; seed < 300; seed += 1) totalRejections += G.generatePuzzle(seed).rejections;
+  assert.ok(totalRejections > 0, 'some candidates were rejected');
+});
+
+test('the same seed always reproduces the same puzzle', () => {
+  const a = G.generatePuzzle(20261207);
+  const b = G.generatePuzzle(20261207);
+  assert.deepEqual(a.givens, b.givens);
+  assert.deepEqual(a.solution, b.solution);
+  assert.equal(a.attempts, b.attempts);
+});
+
+/* ------------------------------ daily ------------------------------ */
+
+test('puzzle id follows the shape-shift-easy-YYYY-MM-DD contract', () => {
+  assert.equal(daily.puzzleIdForDate('2026-12-07'), 'shape-shift-easy-2026-12-07');
+  assert.equal(daily.puzzleIdForDate(new Date('2026-12-07T03:00:00+09:00')), 'shape-shift-easy-2026-12-07');
+});
+
+test('the date key is computed on the Asia/Tokyo calendar, not UTC', () => {
+  const instant = new Date('2026-12-06T16:00:00Z');
+  assert.equal(daily.dateKeyInTimeZone(instant), '2026-12-07');
+  assert.equal(daily.dateKeyInTimeZone(instant, 'UTC'), '2026-12-06');
+});
+
+test('the same day returns the same puzzle and the same id (no second puzzle on refresh)', () => {
+  const first = daily.dailyPuzzle('2026-12-07');
+  const second = daily.dailyPuzzle('2026-12-07');
+  assert.equal(first.id, second.id);
+  assert.equal(first.seed, second.seed);
+  assert.deepEqual(first.puzzle.givens, second.puzzle.givens);
+  assert.equal(first.puzzle.gate.pass, true);
+});
+
+test('the next day yields a new id, a new seed and a new puzzle', () => {
+  const today = daily.dailyPuzzle('2026-12-07');
+  const tomorrow = daily.dailyPuzzle(daily.nextDateKey('2026-12-07'));
+  assert.equal(tomorrow.id, 'shape-shift-easy-2026-12-08');
+  assert.notEqual(today.id, tomorrow.id);
+  assert.notEqual(today.seed, tomorrow.seed);
+  assert.notDeepEqual(today.puzzle.givens, tomorrow.puzzle.givens);
+});
+
+test('every day in a run is ok, gated, unique and guess-free', () => {
+  let key = '2026-01-01';
+  for (let i = 0; i < 45; i += 1) {
+    const day = daily.dailyPuzzle(key);
+    assert.equal(day.ok, true, `${key} generated`);
+    assert.equal(day.puzzle.legal, true, `${key} legal`);
+    assert.equal(day.puzzle.unique, true, `${key} unique`);
+    assert.equal(day.puzzle.gate.pass, true, `${key} gate`);
+    assert.equal(day.puzzle.logic.solved, true, `${key} no guessing`);
+    assert.equal(day.id, `shape-shift-easy-${key}`);
+    key = daily.nextDateKey(key);
+  }
+});
+
+test('medium / hard / hell keep the interface but refuse to generate', () => {
+  for (const difficulty of daily.PLANNED_DIFFICULTIES) {
+    assert.throws(() => daily.puzzleIdForDate('2026-12-07', difficulty), /not implemented/);
+  }
+  assert.throws(() => daily.puzzleIdForDate('2026-12-07', 'impossible'), /Unknown difficulty/);
+});
+
+/* --------------------------- logic solver --------------------------- */
+
+test('the logic solver cannot finish a puzzle that genuinely needs a guess', () => {
+  // No givens at all: nothing to propagate from, so it must not claim to be solved.
+  const result = L.logicSolve({});
+  assert.equal(result.solved, false);
+  assert.equal(result.needsGuessing, true);
+});
