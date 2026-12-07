@@ -3,6 +3,7 @@
   "startDate": "2026-12-07",
   "endDate": "2027-03-16",
   "timezone": "Asia/Tokyo",
+  "ruleVersion": "shape-shift-easy-rules-v2",
   "success": 100,
   "failures": 0,
   "failureRate": 0,
@@ -14,9 +15,9 @@
   "maxAttempts": 11,
   "avgAttempts": 2.39,
   "fallbackDays": 0,
-  "elapsedTotalMs": 660,
-  "elapsedAvgMs": 3.05,
-  "elapsedMaxMs": 13,
+  "elapsedTotalMs": 848,
+  "elapsedAvgMs": 4.29,
+  "elapsedMaxMs": 68,
   "avgSteps": 26.7,
   "givenCountMin": 4,
   "givenCountMax": 6,
@@ -24,6 +25,31 @@
   "duplicatePayloadDays": 0,
   "distinctUpToMirror": 99,
   "mirrorEquivalentDays": 1,
+  "distinctStrictCanonicals": 98,
+  "strictEquivalentDays": 2,
+  "equivalenceKinds": {
+    "mirror+identity": 1,
+    "mirror+complement": 1
+  },
+  "equivalenceCollisions": [
+    {
+      "date": "2026-12-27",
+      "earlier": "2026-12-19",
+      "kind": "mirror+identity"
+    },
+    {
+      "date": "2027-01-16",
+      "earlier": "2026-12-28",
+      "kind": "mirror+complement"
+    }
+  ],
+  "strictRun": {
+    "entryCount": 100,
+    "uniqueCanonicals": 100,
+    "failures": 0,
+    "failureList": [],
+    "equivalence": {}
+  },
   "failureReasons": [],
   "rows": [
     {
@@ -45,9 +71,16 @@
       "attempts": 1,
       "rejections": 0,
       "usedFallback": false,
-      "elapsedMs": 9,
-      "signature": "{\"L2\":4,\"R1\":1,\"R2\":3,\"R4\":2}",
+      "elapsedMs": 68,
+      "signature": "L2=4,R1=1,R2=3,R4=2",
       "canonical": "L1=6,L2=4,L4=5,R2=3",
+      "canonicalStrict": "L1=1,L2=3,L4=2,R2=4",
+      "givens": {
+        "L2": 4,
+        "R1": 1,
+        "R2": 3,
+        "R4": 2
+      },
       "reason": null
     },
     {
@@ -69,9 +102,16 @@
       "attempts": 4,
       "rejections": 3,
       "usedFallback": false,
-      "elapsedMs": 10,
-      "signature": "{\"L2\":4,\"R5\":2,\"R6\":5,\"R1\":6}",
+      "elapsedMs": 14,
+      "signature": "L2=4,R1=6,R5=2,R6=5",
       "canonical": "L1=1,L5=5,L6=2,R2=3",
+      "canonicalStrict": "L1=1,L4=2,L5=5,R2=3",
+      "givens": {
+        "L2": 4,
+        "R5": 2,
+        "R6": 5,
+        "R1": 6
+      },
       "reason": null
     },
     {
@@ -94,8 +134,16 @@
       "rejections": 1,
       "usedFallback": false,
       "elapsedMs": 4,
-      "signature": "{\"R4\":6,\"R5\":5,\"R1\":3,\"L6\":6,\"L5\":2}",
+      "signature": "L5=2,L6=6,R1=3,R4=6,R5=5",
       "canonical": "L1=4,L4=1,L5=2,R5=5,R6=1",
+      "canonicalStrict": "L1=3,L4=6,L5=5,R5=2,R6=6",
+      "givens": {
+        "R4": 6,
+        "R5": 5,
+        "R1": 3,
+        "L6": 6,
+        "L5": 2
+      },
       "reason": null
     },
     {
@@ -117,9 +165,18 @@
       "attempts": 6,
       "rejections": 5,
       "usedFallback": false,
-      "elapsedMs": 8,
-      "signature": "{\"R4\":3,\"L1\":1,\"R6\":1,\"R1\":6,\"L6\":6,\"R3\":5}",
+      "elapsedMs": 10,
+      "signature": "L1=1,L6=6,R1=6,R3=5,R4=3,R6=1",
       "canonical": "L1=1,L3=2,L4=4,L6=6,R1=6,R6=1",
+      "canonicalStrict": "L1=1,L3=2,L4=4,L6=6,R1=6,R6=1",
+      "givens": {
+        "R4": 3,
+        "L1": 1,
+        "R6": 1,
+        "R1": 6,
+        "L6": 6,
+        "R3": 5
+      },
       "reason": null
     },
     {
@@ -141,9 +198,18 @@
       "attempts": 3,
       "rejections": 2,
       "usedFallback": false,
-      "elapsedMs": 5,
-      "signature": "{\"R6\":1,\"R4\":6,\"R5\":2,\"L6\":6,\"R2\":3,\"L5\":5}",
+      "elapsedMs": 10,
+      "signature": "L5=5,L6=6,R2=3,R4=6,R5=2,R6=1",
       "canonical": "L2=4,L4=1,L5=5,L6=6,R5=2,R6=1",
+      "canonicalStrict": "L2=3,L4=1,L5=2,L6=6,R4=6,R5=5",
+      "givens": {
+        "R6": 1,
+        "R4": 6,
+        "R5": 2,
+        "L6": 6,
+        "R2": 3,
+        "L5": 5
+      },
       "reason": null
     },
     {
@@ -165,9 +231,16 @@
       "attempts": 1,
       "rejections": 0,
       "usedFallback": false,
-      "elapsedMs": 1,
-      "signature": "{\"R5\":4,\"L4\":4,\"L6\":2,\"L1\":6}",
+      "elapsedMs": 2,
+      "signature": "L1=6,L4=4,L6=2,R5=4",
       "canonical": "L1=6,L4=4,L6=2,R5=4",
+      "canonicalStrict": "L1=1,L4=3,L6=5,R5=3",
+      "givens": {
+        "R5": 4,
+        "L4": 4,
+        "L6": 2,
+        "L1": 6
+      },
       "reason": null
     },
     {
@@ -189,9 +262,17 @@
       "attempts": 2,
       "rejections": 1,
       "usedFallback": false,
-      "elapsedMs": 4,
-      "signature": "{\"L6\":1,\"L4\":6,\"R6\":6,\"L5\":2,\"L2\":3}",
+      "elapsedMs": 3,
+      "signature": "L2=3,L4=6,L5=2,L6=1,R6=6",
       "canonical": "L2=3,L4=6,L5=2,L6=1,R6=6",
+      "canonicalStrict": "L2=3,L4=1,L5=2,L6=6,R4=6",
+      "givens": {
+        "L6": 1,
+        "L4": 6,
+        "R6": 6,
+        "L5": 2,
+        "L2": 3
+      },
       "reason": null
     },
     {
@@ -213,9 +294,17 @@
       "attempts": 5,
       "rejections": 4,
       "usedFallback": false,
-      "elapsedMs": 6,
-      "signature": "{\"L1\":6,\"R2\":4,\"L6\":1,\"R4\":2,\"R1\":1}",
+      "elapsedMs": 9,
+      "signature": "L1=6,L6=1,R1=1,R2=4,R4=2",
       "canonical": "L1=6,L2=3,L4=5,R1=1,R6=6",
+      "canonicalStrict": "L1=1,L2=4,L4=2,R1=6,R6=1",
+      "givens": {
+        "L1": 6,
+        "R2": 4,
+        "L6": 1,
+        "R4": 2,
+        "R1": 1
+      },
       "reason": null
     },
     {
@@ -237,9 +326,16 @@
       "attempts": 1,
       "rejections": 0,
       "usedFallback": false,
-      "elapsedMs": 1,
-      "signature": "{\"R3\":5,\"L2\":5,\"L5\":4,\"R6\":4}",
+      "elapsedMs": 2,
+      "signature": "L2=5,L5=4,R3=5,R6=4",
       "canonical": "L2=5,L5=4,R3=5,R6=4",
+      "canonicalStrict": "L2=2,L5=3,R3=2,R4=3",
+      "givens": {
+        "R3": 5,
+        "L2": 5,
+        "L5": 4,
+        "R6": 4
+      },
       "reason": null
     },
     {
@@ -262,8 +358,16 @@
       "rejections": 1,
       "usedFallback": false,
       "elapsedMs": 3,
-      "signature": "{\"R5\":3,\"R4\":4,\"R2\":2,\"R6\":1,\"L5\":4}",
+      "signature": "L5=4,R2=2,R4=4,R5=3,R6=1",
       "canonical": "L2=5,L4=3,L5=4,L6=6,R5=3",
+      "canonicalStrict": "L2=2,L4=1,L5=3,L6=4,R5=4",
+      "givens": {
+        "R5": 3,
+        "R4": 4,
+        "R2": 2,
+        "R6": 1,
+        "L5": 4
+      },
       "reason": null
     },
     {
@@ -286,8 +390,15 @@
       "rejections": 0,
       "usedFallback": false,
       "elapsedMs": 2,
-      "signature": "{\"L4\":1,\"R1\":5,\"R3\":3,\"R2\":4}",
+      "signature": "L4=1,R1=5,R2=4,R3=3",
       "canonical": "L1=2,L2=3,L3=4,R4=6",
+      "canonicalStrict": "L1=2,L2=3,L3=4,R4=6",
+      "givens": {
+        "L4": 1,
+        "R1": 5,
+        "R3": 3,
+        "R2": 4
+      },
       "reason": null
     },
     {
@@ -309,9 +420,17 @@
       "attempts": 2,
       "rejections": 1,
       "usedFallback": false,
-      "elapsedMs": 3,
-      "signature": "{\"R5\":4,\"R2\":5,\"R4\":1,\"R6\":6,\"L6\":1}",
+      "elapsedMs": 4,
+      "signature": "L6=1,R2=5,R4=1,R5=4,R6=6",
       "canonical": "L2=2,L4=6,L5=3,L6=1,R6=6",
+      "canonicalStrict": "L2=2,L4=1,L5=3,L6=6,R4=6",
+      "givens": {
+        "R5": 4,
+        "R2": 5,
+        "R4": 1,
+        "R6": 6,
+        "L6": 1
+      },
       "reason": null
     },
     {
@@ -333,9 +452,16 @@
       "attempts": 1,
       "rejections": 0,
       "usedFallback": false,
-      "elapsedMs": 3,
-      "signature": "{\"R1\":3,\"R5\":5,\"L4\":5,\"R2\":1}",
+      "elapsedMs": 1,
+      "signature": "L4=5,R1=3,R2=1,R5=5",
       "canonical": "L1=4,L2=6,L5=2,R4=2",
+      "canonicalStrict": "L1=3,L2=1,L5=5,R4=5",
+      "givens": {
+        "R1": 3,
+        "R5": 5,
+        "L4": 5,
+        "R2": 1
+      },
       "reason": null
     },
     {
@@ -357,9 +483,16 @@
       "attempts": 1,
       "rejections": 0,
       "usedFallback": false,
-      "elapsedMs": 1,
-      "signature": "{\"L2\":5,\"R4\":1,\"L3\":3,\"L1\":1}",
+      "elapsedMs": 2,
+      "signature": "L1=1,L2=5,L3=3,R4=1",
       "canonical": "L1=1,L2=5,L3=3,R4=1",
+      "canonicalStrict": "L1=1,L2=5,L3=3,R4=1",
+      "givens": {
+        "L2": 5,
+        "R4": 1,
+        "L3": 3,
+        "L1": 1
+      },
       "reason": null
     },
     {
@@ -381,9 +514,16 @@
       "attempts": 1,
       "rejections": 0,
       "usedFallback": false,
-      "elapsedMs": 1,
-      "signature": "{\"L4\":2,\"L5\":3,\"R6\":1,\"L2\":1}",
+      "elapsedMs": 2,
+      "signature": "L2=1,L4=2,L5=3,R6=1",
       "canonical": "L2=1,L4=2,L5=3,R6=1",
+      "canonicalStrict": "L2=1,L4=2,L5=3,R6=1",
+      "givens": {
+        "L4": 2,
+        "L5": 3,
+        "R6": 1,
+        "L2": 1
+      },
       "reason": null
     },
     {
@@ -406,8 +546,15 @@
       "rejections": 0,
       "usedFallback": false,
       "elapsedMs": 1,
-      "signature": "{\"R1\":1,\"R3\":2,\"R2\":5,\"L4\":1}",
+      "signature": "L4=1,R1=1,R2=5,R3=2",
       "canonical": "L1=6,L2=2,L3=5,R4=6",
+      "canonicalStrict": "L1=1,L2=5,L3=2,R4=1",
+      "givens": {
+        "R1": 1,
+        "R3": 2,
+        "R2": 5,
+        "L4": 1
+      },
       "reason": null
     },
     {
@@ -430,8 +577,15 @@
       "rejections": 0,
       "usedFallback": false,
       "elapsedMs": 2,
-      "signature": "{\"R4\":1,\"L6\":1,\"R6\":6,\"R5\":4}",
+      "signature": "L6=1,R4=1,R5=4,R6=6",
       "canonical": "L4=6,L5=3,L6=1,R6=6",
+      "canonicalStrict": "L4=1,L5=3,L6=6,R4=6",
+      "givens": {
+        "R4": 1,
+        "L6": 1,
+        "R6": 6,
+        "R5": 4
+      },
       "reason": null
     },
     {
@@ -453,9 +607,16 @@
       "attempts": 1,
       "rejections": 0,
       "usedFallback": false,
-      "elapsedMs": 1,
-      "signature": "{\"L3\":4,\"R4\":4,\"L4\":3,\"L1\":6}",
+      "elapsedMs": 2,
+      "signature": "L1=6,L3=4,L4=3,R4=4",
       "canonical": "L1=6,L3=4,L4=3,R4=4",
+      "canonicalStrict": "L1=1,L3=3,L4=4,R4=3",
+      "givens": {
+        "L3": 4,
+        "R4": 4,
+        "L4": 3,
+        "L1": 6
+      },
       "reason": null
     },
     {
@@ -477,9 +638,17 @@
       "attempts": 2,
       "rejections": 1,
       "usedFallback": false,
-      "elapsedMs": 2,
-      "signature": "{\"R4\":6,\"L3\":3,\"L5\":5,\"L1\":2,\"R3\":4}",
+      "elapsedMs": 3,
+      "signature": "L1=2,L3=3,L5=5,R3=4,R4=6",
       "canonical": "L1=2,L3=3,L5=5,R3=4,R4=6",
+      "canonicalStrict": "L1=2,L3=3,L5=5,R3=4,R4=6",
+      "givens": {
+        "R4": 6,
+        "L3": 3,
+        "L5": 5,
+        "L1": 2,
+        "R3": 4
+      },
       "reason": null
     },
     {
@@ -501,9 +670,16 @@
       "attempts": 1,
       "rejections": 0,
       "usedFallback": false,
-      "elapsedMs": 1,
-      "signature": "{\"L3\":3,\"L1\":2,\"L5\":4,\"R4\":1}",
+      "elapsedMs": 2,
+      "signature": "L1=2,L3=3,L5=4,R4=1",
       "canonical": "L1=2,L3=3,L5=4,R4=1",
+      "canonicalStrict": "L1=2,L3=3,L5=4,R4=1",
+      "givens": {
+        "L3": 3,
+        "L1": 2,
+        "L5": 4,
+        "R4": 1
+      },
       "reason": null
     },
     {
@@ -526,8 +702,15 @@
       "rejections": 0,
       "usedFallback": false,
       "elapsedMs": 1,
-      "signature": "{\"L1\":3,\"R4\":5,\"L2\":1,\"L5\":5}",
+      "signature": "L1=3,L2=1,L5=5,R4=5",
       "canonical": "L1=3,L2=1,L5=5,R4=5",
+      "canonicalStrict": "L1=3,L2=1,L5=5,R4=5",
+      "givens": {
+        "L1": 3,
+        "R4": 5,
+        "L2": 1,
+        "L5": 5
+      },
       "reason": null
     },
     {
@@ -550,8 +733,15 @@
       "rejections": 0,
       "usedFallback": false,
       "elapsedMs": 1,
-      "signature": "{\"R3\":3,\"L6\":3,\"R1\":1,\"L3\":4}",
+      "signature": "L3=4,L6=3,R1=1,R3=3",
       "canonical": "L1=6,L3=4,R3=3,R6=4",
+      "canonicalStrict": "L1=1,L3=3,R3=4,R4=3",
+      "givens": {
+        "R3": 3,
+        "L6": 3,
+        "R1": 1,
+        "L3": 4
+      },
       "reason": null
     },
     {
@@ -573,9 +763,18 @@
       "attempts": 3,
       "rejections": 2,
       "usedFallback": false,
-      "elapsedMs": 5,
-      "signature": "{\"L1\":2,\"L2\":1,\"L4\":4,\"R4\":3,\"L3\":3,\"R3\":4}",
+      "elapsedMs": 3,
+      "signature": "L1=2,L2=1,L3=3,L4=4,R3=4,R4=3",
       "canonical": "L1=2,L2=1,L3=3,L4=4,R3=4,R4=3",
+      "canonicalStrict": "L1=2,L2=1,L3=3,L4=4,R3=4,R4=3",
+      "givens": {
+        "L1": 2,
+        "L2": 1,
+        "L4": 4,
+        "R4": 3,
+        "L3": 3,
+        "R3": 4
+      },
       "reason": null
     },
     {
@@ -597,9 +796,17 @@
       "attempts": 2,
       "rejections": 1,
       "usedFallback": false,
-      "elapsedMs": 5,
-      "signature": "{\"L6\":6,\"R6\":1,\"L4\":1,\"R5\":3,\"R3\":4}",
+      "elapsedMs": 4,
+      "signature": "L4=1,L6=6,R3=4,R5=3,R6=1",
       "canonical": "L3=3,L5=4,L6=6,R4=6,R6=1",
+      "canonicalStrict": "L3=3,L4=6,L5=4,R4=1,R6=6",
+      "givens": {
+        "L6": 6,
+        "R6": 1,
+        "L4": 1,
+        "R5": 3,
+        "R3": 4
+      },
       "reason": null
     },
     {
@@ -622,8 +829,15 @@
       "rejections": 0,
       "usedFallback": false,
       "elapsedMs": 1,
-      "signature": "{\"R1\":2,\"L2\":4,\"L3\":3,\"L6\":1}",
+      "signature": "L2=4,L3=3,L6=1,R1=2",
       "canonical": "L1=5,R2=3,R3=4,R6=6",
+      "canonicalStrict": "L1=2,R2=4,R3=3,R4=1",
+      "givens": {
+        "R1": 2,
+        "L2": 4,
+        "L3": 3,
+        "L6": 1
+      },
       "reason": null
     },
     {
@@ -646,8 +860,15 @@
       "rejections": 0,
       "usedFallback": false,
       "elapsedMs": 1,
-      "signature": "{\"L3\":3,\"L1\":2,\"R2\":2,\"L6\":1}",
+      "signature": "L1=2,L3=3,L6=1,R2=2",
       "canonical": "L1=2,L3=3,L6=1,R2=2",
+      "canonicalStrict": "L1=2,L3=3,L4=1,R2=2",
+      "givens": {
+        "L3": 3,
+        "L1": 2,
+        "R2": 2,
+        "L6": 1
+      },
       "reason": null
     },
     {
@@ -670,8 +891,15 @@
       "rejections": 0,
       "usedFallback": false,
       "elapsedMs": 1,
-      "signature": "{\"L2\":5,\"L5\":4,\"L1\":1,\"R4\":5}",
+      "signature": "L1=1,L2=5,L5=4,R4=5",
       "canonical": "L1=1,L2=5,L5=4,R4=5",
+      "canonicalStrict": "L1=1,L2=5,L5=4,R4=5",
+      "givens": {
+        "L2": 5,
+        "L5": 4,
+        "L1": 1,
+        "R4": 5
+      },
       "reason": null
     },
     {
@@ -693,9 +921,18 @@
       "attempts": 3,
       "rejections": 2,
       "usedFallback": false,
-      "elapsedMs": 5,
-      "signature": "{\"R2\":1,\"L4\":1,\"L1\":5,\"R1\":2,\"R6\":3,\"L2\":6}",
+      "elapsedMs": 4,
+      "signature": "L1=5,L2=6,L4=1,R1=2,R2=1,R6=3",
       "canonical": "L1=5,L2=6,L4=1,R1=2,R2=1,R6=3",
+      "canonicalStrict": "L1=2,L2=1,L4=3,R1=5,R2=6,R6=1",
+      "givens": {
+        "R2": 1,
+        "L4": 1,
+        "L1": 5,
+        "R1": 2,
+        "R6": 3,
+        "L2": 6
+      },
       "reason": null
     },
     {
@@ -717,9 +954,17 @@
       "attempts": 2,
       "rejections": 1,
       "usedFallback": false,
-      "elapsedMs": 2,
-      "signature": "{\"R6\":6,\"R2\":2,\"L6\":1,\"R1\":1,\"R3\":4}",
+      "elapsedMs": 3,
+      "signature": "L6=1,R1=1,R2=2,R3=4,R6=6",
       "canonical": "L1=6,L2=5,L3=3,L6=1,R6=6",
+      "canonicalStrict": "L1=1,L2=2,L3=4,L4=6,R4=1",
+      "givens": {
+        "R6": 6,
+        "R2": 2,
+        "L6": 1,
+        "R1": 1,
+        "R3": 4
+      },
       "reason": null
     },
     {
@@ -741,9 +986,16 @@
       "attempts": 1,
       "rejections": 0,
       "usedFallback": false,
-      "elapsedMs": 2,
-      "signature": "{\"L4\":3,\"R2\":2,\"L2\":5,\"L3\":2}",
+      "elapsedMs": 1,
+      "signature": "L2=5,L3=2,L4=3,R2=2",
       "canonical": "L2=5,L3=2,L4=3,R2=2",
+      "canonicalStrict": "L2=2,L3=5,L4=4,R2=5",
+      "givens": {
+        "L4": 3,
+        "R2": 2,
+        "L2": 5,
+        "L3": 2
+      },
       "reason": null
     },
     {
@@ -765,9 +1017,16 @@
       "attempts": 1,
       "rejections": 0,
       "usedFallback": false,
-      "elapsedMs": 2,
-      "signature": "{\"L6\":6,\"L1\":5,\"R5\":5,\"R2\":3}",
+      "elapsedMs": 1,
+      "signature": "L1=5,L6=6,R2=3,R5=5",
       "canonical": "L1=5,L6=6,R2=3,R5=5",
+      "canonicalStrict": "L1=2,L4=1,R2=4,R5=2",
+      "givens": {
+        "L6": 6,
+        "L1": 5,
+        "R5": 5,
+        "R2": 3
+      },
       "reason": null
     },
     {
@@ -790,8 +1049,16 @@
       "rejections": 1,
       "usedFallback": false,
       "elapsedMs": 3,
-      "signature": "{\"L3\":3,\"R6\":5,\"L2\":4,\"R1\":6,\"R2\":3}",
+      "signature": "L2=4,L3=3,R1=6,R2=3,R6=5",
       "canonical": "L1=1,L2=4,L6=2,R2=3,R3=4",
+      "canonicalStrict": "L1=1,L2=4,L4=2,R2=3,R3=4",
+      "givens": {
+        "L3": 3,
+        "R6": 5,
+        "L2": 4,
+        "R1": 6,
+        "R2": 3
+      },
       "reason": null
     },
     {
@@ -813,9 +1080,18 @@
       "attempts": 3,
       "rejections": 2,
       "usedFallback": false,
-      "elapsedMs": 4,
-      "signature": "{\"L2\":2,\"R2\":5,\"L4\":1,\"R6\":3,\"R4\":6,\"R1\":1}",
+      "elapsedMs": 3,
+      "signature": "L2=2,L4=1,R1=1,R2=5,R4=6,R6=3",
       "canonical": "L1=6,L2=2,L4=1,L6=4,R2=5,R4=6",
+      "canonicalStrict": "L1=1,L2=5,L4=3,L6=6,R2=2,R6=1",
+      "givens": {
+        "L2": 2,
+        "R2": 5,
+        "L4": 1,
+        "R6": 3,
+        "R4": 6,
+        "R1": 1
+      },
       "reason": null
     },
     {
@@ -837,9 +1113,16 @@
       "attempts": 1,
       "rejections": 0,
       "usedFallback": false,
-      "elapsedMs": 2,
-      "signature": "{\"R5\":2,\"R1\":5,\"R3\":4,\"L6\":4}",
+      "elapsedMs": 1,
+      "signature": "L6=4,R1=5,R3=4,R5=2",
       "canonical": "L1=2,L3=3,L5=5,R6=3",
+      "canonicalStrict": "L1=2,L3=3,L5=5,R4=3",
+      "givens": {
+        "R5": 2,
+        "R1": 5,
+        "R3": 4,
+        "L6": 4
+      },
       "reason": null
     },
     {
@@ -862,8 +1145,15 @@
       "rejections": 0,
       "usedFallback": false,
       "elapsedMs": 1,
-      "signature": "{\"R2\":1,\"R6\":6,\"R1\":2,\"L3\":3}",
+      "signature": "L3=3,R1=2,R2=1,R6=6",
       "canonical": "L1=5,L2=6,L6=1,R3=4",
+      "canonicalStrict": "L1=2,L2=1,L4=6,R3=3",
+      "givens": {
+        "R2": 1,
+        "R6": 6,
+        "R1": 2,
+        "L3": 3
+      },
       "reason": null
     },
     {
@@ -886,8 +1176,16 @@
       "rejections": 10,
       "usedFallback": false,
       "elapsedMs": 13,
-      "signature": "{\"L6\":6,\"R6\":1,\"R2\":4,\"L2\":3,\"R1\":5}",
+      "signature": "L2=3,L6=6,R1=5,R2=4,R6=1",
       "canonical": "L1=2,L2=3,L6=6,R2=4,R6=1",
+      "canonicalStrict": "L1=2,L2=3,L4=6,R2=4,R4=1",
+      "givens": {
+        "L6": 6,
+        "R6": 1,
+        "R2": 4,
+        "L2": 3,
+        "R1": 5
+      },
       "reason": null
     },
     {
@@ -910,8 +1208,15 @@
       "rejections": 0,
       "usedFallback": false,
       "elapsedMs": 1,
-      "signature": "{\"L5\":3,\"R2\":6,\"L6\":4,\"R6\":3}",
+      "signature": "L5=3,L6=4,R2=6,R6=3",
       "canonical": "L2=1,L6=4,R5=4,R6=3",
+      "canonicalStrict": "L2=1,L4=4,R4=3,R5=4",
+      "givens": {
+        "L5": 3,
+        "R2": 6,
+        "L6": 4,
+        "R6": 3
+      },
       "reason": null
     },
     {
@@ -934,8 +1239,15 @@
       "rejections": 0,
       "usedFallback": false,
       "elapsedMs": 1,
-      "signature": "{\"L6\":6,\"L2\":5,\"L1\":4,\"R2\":2}",
+      "signature": "L1=4,L2=5,L6=6,R2=2",
       "canonical": "L1=4,L2=5,L6=6,R2=2",
+      "canonicalStrict": "L1=3,L2=2,L4=1,R2=5",
+      "givens": {
+        "L6": 6,
+        "L2": 5,
+        "L1": 4,
+        "R2": 2
+      },
       "reason": null
     },
     {
@@ -957,9 +1269,16 @@
       "attempts": 7,
       "rejections": 6,
       "usedFallback": false,
-      "elapsedMs": 7,
-      "signature": "{\"R1\":2,\"L3\":4,\"R2\":4,\"L6\":1}",
+      "elapsedMs": 9,
+      "signature": "L3=4,L6=1,R1=2,R2=4",
       "canonical": "L1=5,L2=3,R3=3,R6=6",
+      "canonicalStrict": "L1=2,L2=4,R3=4,R4=1",
+      "givens": {
+        "R1": 2,
+        "L3": 4,
+        "R2": 4,
+        "L6": 1
+      },
       "reason": null
     },
     {
@@ -982,8 +1301,16 @@
       "rejections": 1,
       "usedFallback": false,
       "elapsedMs": 2,
-      "signature": "{\"R2\":3,\"R6\":6,\"L3\":3,\"L5\":5,\"R5\":2}",
+      "signature": "L3=3,L5=5,R2=3,R5=2,R6=6",
       "canonical": "L2=4,L5=5,L6=1,R3=4,R5=2",
+      "canonicalStrict": "L2=3,L4=6,L5=2,R3=3,R5=5",
+      "givens": {
+        "R2": 3,
+        "R6": 6,
+        "L3": 3,
+        "L5": 5,
+        "R5": 2
+      },
       "reason": null
     },
     {
@@ -1006,8 +1333,15 @@
       "rejections": 0,
       "usedFallback": false,
       "elapsedMs": 1,
-      "signature": "{\"L1\":6,\"L3\":4,\"R3\":3,\"R6\":4}",
+      "signature": "L1=6,L3=4,R3=3,R6=4",
       "canonical": "L1=6,L3=4,R3=3,R6=4",
+      "canonicalStrict": "L1=1,L3=3,R3=4,R4=3",
+      "givens": {
+        "L1": 6,
+        "L3": 4,
+        "R3": 3,
+        "R6": 4
+      },
       "reason": null
     },
     {
@@ -1029,9 +1363,16 @@
       "attempts": 1,
       "rejections": 0,
       "usedFallback": false,
-      "elapsedMs": 1,
-      "signature": "{\"L1\":6,\"L6\":5,\"R2\":4,\"R3\":3}",
+      "elapsedMs": 2,
+      "signature": "L1=6,L6=5,R2=4,R3=3",
       "canonical": "L1=6,L6=5,R2=4,R3=3",
+      "canonicalStrict": "L1=1,L4=2,R2=3,R3=4",
+      "givens": {
+        "L1": 6,
+        "L6": 5,
+        "R2": 4,
+        "R3": 3
+      },
       "reason": null
     },
     {
@@ -1053,9 +1394,17 @@
       "attempts": 5,
       "rejections": 4,
       "usedFallback": false,
-      "elapsedMs": 5,
-      "signature": "{\"L5\":2,\"R6\":6,\"R2\":1,\"L4\":5,\"R5\":5}",
+      "elapsedMs": 6,
+      "signature": "L4=5,L5=2,R2=1,R5=5,R6=6",
       "canonical": "L2=6,L5=2,L6=1,R4=2,R5=5",
+      "canonicalStrict": "L2=1,L4=6,L5=5,R5=2,R6=5",
+      "givens": {
+        "L5": 2,
+        "R6": 6,
+        "R2": 1,
+        "L4": 5,
+        "R5": 5
+      },
       "reason": null
     },
     {
@@ -1078,8 +1427,16 @@
       "rejections": 1,
       "usedFallback": false,
       "elapsedMs": 2,
-      "signature": "{\"R1\":5,\"R4\":1,\"L5\":4,\"R6\":6,\"L6\":1}",
+      "signature": "L5=4,L6=1,R1=5,R4=1,R6=6",
       "canonical": "L1=2,L4=6,L6=1,R5=3,R6=6",
+      "canonicalStrict": "L1=2,L4=1,L6=6,R4=6,R5=3",
+      "givens": {
+        "R1": 5,
+        "R4": 1,
+        "L5": 4,
+        "R6": 6,
+        "L6": 1
+      },
       "reason": null
     },
     {
@@ -1101,9 +1458,18 @@
       "attempts": 3,
       "rejections": 2,
       "usedFallback": false,
-      "elapsedMs": 3,
-      "signature": "{\"R3\":3,\"L3\":4,\"L4\":6,\"L1\":2,\"L2\":3,\"R2\":4}",
+      "elapsedMs": 4,
+      "signature": "L1=2,L2=3,L3=4,L4=6,R2=4,R3=3",
       "canonical": "L1=2,L2=3,L3=4,L4=6,R2=4,R3=3",
+      "canonicalStrict": "L1=2,L2=3,L3=4,L4=6,R2=4,R3=3",
+      "givens": {
+        "R3": 3,
+        "L3": 4,
+        "L4": 6,
+        "L1": 2,
+        "L2": 3,
+        "R2": 4
+      },
       "reason": null
     },
     {
@@ -1125,9 +1491,16 @@
       "attempts": 1,
       "rejections": 0,
       "usedFallback": false,
-      "elapsedMs": 1,
-      "signature": "{\"R2\":2,\"L4\":4,\"L2\":5,\"R6\":6}",
+      "elapsedMs": 2,
+      "signature": "L2=5,L4=4,R2=2,R6=6",
       "canonical": "L2=5,L4=4,R2=2,R6=6",
+      "canonicalStrict": "L2=2,L4=3,R2=5,R6=1",
+      "givens": {
+        "R2": 2,
+        "L4": 4,
+        "L2": 5,
+        "R6": 6
+      },
       "reason": null
     },
     {
@@ -1149,9 +1522,17 @@
       "attempts": 5,
       "rejections": 4,
       "usedFallback": false,
-      "elapsedMs": 5,
-      "signature": "{\"R2\":3,\"R5\":2,\"R6\":1,\"R3\":5,\"L2\":4}",
+      "elapsedMs": 9,
+      "signature": "L2=4,R2=3,R3=5,R5=2,R6=1",
       "canonical": "L2=4,L3=2,L5=5,L6=6,R2=3",
+      "canonicalStrict": "L2=3,L3=5,L4=1,L5=2,R2=4",
+      "givens": {
+        "R2": 3,
+        "R5": 2,
+        "R6": 1,
+        "R3": 5,
+        "L2": 4
+      },
       "reason": null
     },
     {
@@ -1173,9 +1554,17 @@
       "attempts": 2,
       "rejections": 1,
       "usedFallback": false,
-      "elapsedMs": 2,
-      "signature": "{\"L2\":2,\"R6\":1,\"L3\":4,\"R2\":5,\"L1\":3}",
+      "elapsedMs": 4,
+      "signature": "L1=3,L2=2,L3=4,R2=5,R6=1",
       "canonical": "L1=3,L2=2,L3=4,R2=5,R6=1",
+      "canonicalStrict": "L1=3,L2=2,L3=4,R2=5,R4=1",
+      "givens": {
+        "L2": 2,
+        "R6": 1,
+        "L3": 4,
+        "R2": 5,
+        "L1": 3
+      },
       "reason": null
     },
     {
@@ -1197,9 +1586,16 @@
       "attempts": 4,
       "rejections": 3,
       "usedFallback": false,
-      "elapsedMs": 4,
-      "signature": "{\"L1\":6,\"L4\":1,\"L3\":5,\"R2\":3}",
+      "elapsedMs": 7,
+      "signature": "L1=6,L3=5,L4=1,R2=3",
       "canonical": "L1=6,L3=5,L4=1,R2=3",
+      "canonicalStrict": "L1=1,L3=2,L4=6,R2=4",
+      "givens": {
+        "L1": 6,
+        "L4": 1,
+        "L3": 5,
+        "R2": 3
+      },
       "reason": null
     },
     {
@@ -1221,9 +1617,18 @@
       "attempts": 3,
       "rejections": 2,
       "usedFallback": false,
-      "elapsedMs": 3,
-      "signature": "{\"R2\":2,\"L3\":4,\"L2\":5,\"R1\":1,\"L4\":1,\"R4\":6}",
+      "elapsedMs": 5,
+      "signature": "L2=5,L3=4,L4=1,R1=1,R2=2,R4=6",
       "canonical": "L1=6,L2=5,L4=1,R2=2,R3=3,R4=6",
+      "canonicalStrict": "L1=1,L2=2,L4=6,R2=5,R3=4,R4=1",
+      "givens": {
+        "R2": 2,
+        "L3": 4,
+        "L2": 5,
+        "R1": 1,
+        "L4": 1,
+        "R4": 6
+      },
       "reason": null
     },
     {
@@ -1245,9 +1650,17 @@
       "attempts": 2,
       "rejections": 1,
       "usedFallback": false,
-      "elapsedMs": 3,
-      "signature": "{\"L1\":6,\"R4\":2,\"L5\":2,\"R5\":5,\"L2\":4}",
+      "elapsedMs": 4,
+      "signature": "L1=6,L2=4,L5=2,R4=2,R5=5",
       "canonical": "L1=6,L2=4,L5=2,R4=2,R5=5",
+      "canonicalStrict": "L1=1,L2=3,L5=5,R4=5,R5=2",
+      "givens": {
+        "L1": 6,
+        "R4": 2,
+        "L5": 2,
+        "R5": 5,
+        "L2": 4
+      },
       "reason": null
     },
     {
@@ -1270,8 +1683,16 @@
       "rejections": 1,
       "usedFallback": false,
       "elapsedMs": 3,
-      "signature": "{\"L4\":6,\"R3\":4,\"R5\":2,\"R6\":5,\"L3\":3}",
+      "signature": "L3=3,L4=6,R3=4,R5=2,R6=5",
       "canonical": "L3=3,L4=6,R3=4,R5=2,R6=5",
+      "canonicalStrict": "L3=3,L4=2,L5=5,R3=4,R6=1",
+      "givens": {
+        "L4": 6,
+        "R3": 4,
+        "R5": 2,
+        "R6": 5,
+        "L3": 3
+      },
       "reason": null
     },
     {
@@ -1293,9 +1714,16 @@
       "attempts": 7,
       "rejections": 6,
       "usedFallback": false,
-      "elapsedMs": 7,
-      "signature": "{\"R2\":5,\"R1\":2,\"R6\":6,\"L6\":1}",
+      "elapsedMs": 11,
+      "signature": "L6=1,R1=2,R2=5,R6=6",
       "canonical": "L1=5,L2=2,L6=1,R6=6",
+      "canonicalStrict": "L1=2,L2=5,L4=6,R4=1",
+      "givens": {
+        "R2": 5,
+        "R1": 2,
+        "R6": 6,
+        "L6": 1
+      },
       "reason": null
     },
     {
@@ -1317,9 +1745,16 @@
       "attempts": 1,
       "rejections": 0,
       "usedFallback": false,
-      "elapsedMs": 1,
-      "signature": "{\"R1\":4,\"R6\":5,\"R5\":2,\"L2\":1}",
+      "elapsedMs": 2,
+      "signature": "L2=1,R1=4,R5=2,R6=5",
       "canonical": "L1=3,L5=5,L6=2,R2=6",
+      "canonicalStrict": "L1=3,L4=2,L5=5,R2=6",
+      "givens": {
+        "R1": 4,
+        "R6": 5,
+        "R5": 2,
+        "L2": 1
+      },
       "reason": null
     },
     {
@@ -1341,9 +1776,16 @@
       "attempts": 1,
       "rejections": 0,
       "usedFallback": false,
-      "elapsedMs": 1,
-      "signature": "{\"R4\":1,\"L5\":4,\"L6\":1,\"R6\":6}",
+      "elapsedMs": 3,
+      "signature": "L5=4,L6=1,R4=1,R6=6",
       "canonical": "L4=6,L6=1,R5=3,R6=6",
+      "canonicalStrict": "L4=1,L5=4,R4=6,R6=1",
+      "givens": {
+        "R4": 1,
+        "L5": 4,
+        "L6": 1,
+        "R6": 6
+      },
       "reason": null
     },
     {
@@ -1365,9 +1807,16 @@
       "attempts": 1,
       "rejections": 0,
       "usedFallback": false,
-      "elapsedMs": 1,
-      "signature": "{\"L4\":2,\"L2\":4,\"L5\":5,\"R1\":6}",
+      "elapsedMs": 2,
+      "signature": "L2=4,L4=2,L5=5,R1=6",
       "canonical": "L1=1,R2=3,R4=5,R5=2",
+      "canonicalStrict": "L1=1,R2=3,R4=5,R5=2",
+      "givens": {
+        "L4": 2,
+        "L2": 4,
+        "L5": 5,
+        "R1": 6
+      },
       "reason": null
     },
     {
@@ -1389,9 +1838,16 @@
       "attempts": 1,
       "rejections": 0,
       "usedFallback": false,
-      "elapsedMs": 1,
-      "signature": "{\"L4\":1,\"R1\":3,\"R5\":5,\"R6\":1}",
+      "elapsedMs": 2,
+      "signature": "L4=1,R1=3,R5=5,R6=1",
       "canonical": "L1=4,L5=2,L6=6,R4=6",
+      "canonicalStrict": "L1=3,L4=1,L5=5,R6=1",
+      "givens": {
+        "L4": 1,
+        "R1": 3,
+        "R5": 5,
+        "R6": 1
+      },
       "reason": null
     },
     {
@@ -1413,9 +1869,16 @@
       "attempts": 1,
       "rejections": 0,
       "usedFallback": false,
-      "elapsedMs": 1,
-      "signature": "{\"R1\":2,\"L2\":6,\"R6\":3,\"L5\":2}",
+      "elapsedMs": 2,
+      "signature": "L2=6,L5=2,R1=2,R6=3",
       "canonical": "L1=5,L6=4,R2=1,R5=5",
+      "canonicalStrict": "L1=2,L4=3,R2=6,R5=2",
+      "givens": {
+        "R1": 2,
+        "L2": 6,
+        "R6": 3,
+        "L5": 2
+      },
       "reason": null
     },
     {
@@ -1437,9 +1900,16 @@
       "attempts": 4,
       "rejections": 3,
       "usedFallback": false,
-      "elapsedMs": 4,
-      "signature": "{\"L1\":6,\"L6\":4,\"R4\":5,\"R1\":1}",
+      "elapsedMs": 5,
+      "signature": "L1=6,L6=4,R1=1,R4=5",
       "canonical": "L1=6,L4=2,R1=1,R6=3",
+      "canonicalStrict": "L1=1,L4=3,R1=6,R6=2",
+      "givens": {
+        "L1": 6,
+        "L6": 4,
+        "R4": 5,
+        "R1": 1
+      },
       "reason": null
     },
     {
@@ -1461,9 +1931,16 @@
       "attempts": 1,
       "rejections": 0,
       "usedFallback": false,
-      "elapsedMs": 1,
-      "signature": "{\"R2\":2,\"L6\":2,\"R5\":3,\"L2\":5}",
+      "elapsedMs": 3,
+      "signature": "L2=5,L6=2,R2=2,R5=3",
       "canonical": "L2=5,L5=4,R2=2,R6=5",
+      "canonicalStrict": "L2=2,L4=5,R2=5,R5=4",
+      "givens": {
+        "R2": 2,
+        "L6": 2,
+        "R5": 3,
+        "L2": 5
+      },
       "reason": null
     },
     {
@@ -1486,8 +1963,15 @@
       "rejections": 0,
       "usedFallback": false,
       "elapsedMs": 1,
-      "signature": "{\"R2\":5,\"R1\":4,\"R5\":2,\"R6\":6}",
+      "signature": "R1=4,R2=5,R5=2,R6=6",
       "canonical": "L1=3,L2=2,L5=5,L6=1",
+      "canonicalStrict": "L1=3,L2=2,L4=1,L5=5",
+      "givens": {
+        "R2": 5,
+        "R1": 4,
+        "R5": 2,
+        "R6": 6
+      },
       "reason": null
     },
     {
@@ -1509,9 +1993,18 @@
       "attempts": 9,
       "rejections": 8,
       "usedFallback": false,
-      "elapsedMs": 10,
-      "signature": "{\"R6\":6,\"R2\":5,\"L3\":5,\"R3\":2,\"L6\":1,\"R4\":3}",
+      "elapsedMs": 14,
+      "signature": "L3=5,L6=1,R2=5,R3=2,R4=3,R6=6",
       "canonical": "L2=2,L3=5,L4=4,L6=1,R3=2,R6=6",
+      "canonicalStrict": "L2=2,L3=5,L4=1,L6=4,R3=2,R4=6",
+      "givens": {
+        "R6": 6,
+        "R2": 5,
+        "L3": 5,
+        "R3": 2,
+        "L6": 1,
+        "R4": 3
+      },
       "reason": null
     },
     {
@@ -1533,9 +2026,16 @@
       "attempts": 1,
       "rejections": 0,
       "usedFallback": false,
-      "elapsedMs": 1,
-      "signature": "{\"L5\":4,\"R3\":5,\"R4\":2,\"R1\":6}",
+      "elapsedMs": 2,
+      "signature": "L5=4,R1=6,R3=5,R4=2",
       "canonical": "L1=1,L3=2,L4=5,R5=3",
+      "canonicalStrict": "L1=1,L3=2,L4=5,R5=3",
+      "givens": {
+        "L5": 4,
+        "R3": 5,
+        "R4": 2,
+        "R1": 6
+      },
       "reason": null
     },
     {
@@ -1558,8 +2058,15 @@
       "rejections": 0,
       "usedFallback": false,
       "elapsedMs": 1,
-      "signature": "{\"R3\":3,\"L5\":2,\"R4\":4,\"L1\":5}",
+      "signature": "L1=5,L5=2,R3=3,R4=4",
       "canonical": "L1=5,L5=2,R3=3,R4=4",
+      "canonicalStrict": "L1=2,L5=5,R3=4,R4=3",
+      "givens": {
+        "R3": 3,
+        "L5": 2,
+        "R4": 4,
+        "L1": 5
+      },
       "reason": null
     },
     {
@@ -1582,8 +2089,16 @@
       "rejections": 1,
       "usedFallback": false,
       "elapsedMs": 3,
-      "signature": "{\"L1\":1,\"L5\":5,\"L3\":4,\"L4\":2,\"R1\":6}",
+      "signature": "L1=1,L3=4,L4=2,L5=5,R1=6",
       "canonical": "L1=1,L3=4,L4=2,L5=5,R1=6",
+      "canonicalStrict": "L1=1,L3=4,L4=2,L5=5,R1=6",
+      "givens": {
+        "L1": 1,
+        "L5": 5,
+        "L3": 4,
+        "L4": 2,
+        "R1": 6
+      },
       "reason": null
     },
     {
@@ -1606,8 +2121,15 @@
       "rejections": 0,
       "usedFallback": false,
       "elapsedMs": 1,
-      "signature": "{\"R1\":6,\"R6\":2,\"R5\":3,\"L3\":3}",
+      "signature": "L3=3,R1=6,R5=3,R6=2",
       "canonical": "L1=1,L5=4,L6=5,R3=4",
+      "canonicalStrict": "L1=1,L4=5,L5=4,R3=4",
+      "givens": {
+        "R1": 6,
+        "R6": 2,
+        "R5": 3,
+        "L3": 3
+      },
       "reason": null
     },
     {
@@ -1630,8 +2152,16 @@
       "rejections": 1,
       "usedFallback": false,
       "elapsedMs": 3,
-      "signature": "{\"L2\":5,\"L4\":2,\"L6\":6,\"R5\":3,\"R2\":2}",
+      "signature": "L2=5,L4=2,L6=6,R2=2,R5=3",
       "canonical": "L2=5,L4=2,L6=6,R2=2,R5=3",
+      "canonicalStrict": "L2=2,L4=1,L6=5,R2=5,R5=4",
+      "givens": {
+        "L2": 5,
+        "L4": 2,
+        "L6": 6,
+        "R5": 3,
+        "R2": 2
+      },
       "reason": null
     },
     {
@@ -1653,9 +2183,16 @@
       "attempts": 4,
       "rejections": 3,
       "usedFallback": false,
-      "elapsedMs": 5,
-      "signature": "{\"R5\":4,\"L3\":4,\"R6\":1,\"L2\":2}",
+      "elapsedMs": 8,
+      "signature": "L2=2,L3=4,R5=4,R6=1",
       "canonical": "L2=2,L3=4,R5=4,R6=1",
+      "canonicalStrict": "L2=2,L3=4,R4=1,R5=4",
+      "givens": {
+        "R5": 4,
+        "L3": 4,
+        "R6": 1,
+        "L2": 2
+      },
       "reason": null
     },
     {
@@ -1677,9 +2214,17 @@
       "attempts": 8,
       "rejections": 7,
       "usedFallback": false,
-      "elapsedMs": 9,
-      "signature": "{\"L4\":6,\"R6\":4,\"L5\":5,\"L2\":4,\"R5\":2}",
+      "elapsedMs": 14,
+      "signature": "L2=4,L4=6,L5=5,R5=2,R6=4",
       "canonical": "L2=4,L4=6,L5=5,R5=2,R6=4",
+      "canonicalStrict": "L2=3,L4=1,L5=2,R5=5,R6=3",
+      "givens": {
+        "L4": 6,
+        "R6": 4,
+        "L5": 5,
+        "L2": 4,
+        "R5": 2
+      },
       "reason": null
     },
     {
@@ -1701,9 +2246,17 @@
       "attempts": 2,
       "rejections": 1,
       "usedFallback": false,
-      "elapsedMs": 2,
-      "signature": "{\"L6\":2,\"R2\":4,\"R5\":2,\"L2\":3,\"L4\":6}",
+      "elapsedMs": 4,
+      "signature": "L2=3,L4=6,L6=2,R2=4,R5=2",
       "canonical": "L2=3,L4=6,L6=2,R2=4,R5=2",
+      "canonicalStrict": "L2=3,L4=2,L6=6,R2=4,R5=2",
+      "givens": {
+        "L6": 2,
+        "R2": 4,
+        "R5": 2,
+        "L2": 3,
+        "L4": 6
+      },
       "reason": null
     },
     {
@@ -1725,9 +2278,16 @@
       "attempts": 1,
       "rejections": 0,
       "usedFallback": false,
-      "elapsedMs": 1,
-      "signature": "{\"R2\":1,\"R5\":5,\"L4\":1,\"L3\":4}",
+      "elapsedMs": 2,
+      "signature": "L3=4,L4=1,R2=1,R5=5",
       "canonical": "L2=6,L5=2,R3=3,R4=6",
+      "canonicalStrict": "L2=1,L5=5,R3=4,R4=1",
+      "givens": {
+        "R2": 1,
+        "R5": 5,
+        "L4": 1,
+        "L3": 4
+      },
       "reason": null
     },
     {
@@ -1749,9 +2309,16 @@
       "attempts": 7,
       "rejections": 6,
       "usedFallback": false,
-      "elapsedMs": 9,
-      "signature": "{\"R4\":2,\"R2\":3,\"L1\":6,\"R1\":1}",
+      "elapsedMs": 11,
+      "signature": "L1=6,R1=1,R2=3,R4=2",
       "canonical": "L1=6,L2=4,L4=5,R1=1",
+      "canonicalStrict": "L1=1,L2=3,L4=2,R1=6",
+      "givens": {
+        "R4": 2,
+        "R2": 3,
+        "L1": 6,
+        "R1": 1
+      },
       "reason": null
     },
     {
@@ -1773,9 +2340,17 @@
       "attempts": 2,
       "rejections": 1,
       "usedFallback": false,
-      "elapsedMs": 2,
-      "signature": "{\"R3\":5,\"R4\":1,\"R2\":3,\"R1\":6,\"L1\":1}",
+      "elapsedMs": 3,
+      "signature": "L1=1,R1=6,R2=3,R3=5,R4=1",
       "canonical": "L1=1,L2=4,L3=2,L4=6,R1=6",
+      "canonicalStrict": "L1=1,L2=4,L3=2,L4=6,R1=6",
+      "givens": {
+        "R3": 5,
+        "R4": 1,
+        "R2": 3,
+        "R1": 6,
+        "L1": 1
+      },
       "reason": null
     },
     {
@@ -1797,9 +2372,16 @@
       "attempts": 1,
       "rejections": 0,
       "usedFallback": false,
-      "elapsedMs": 1,
-      "signature": "{\"L6\":3,\"R3\":5,\"L5\":4,\"R2\":1}",
+      "elapsedMs": 2,
+      "signature": "L5=4,L6=3,R2=1,R3=5",
       "canonical": "L2=6,L3=2,R5=3,R6=4",
+      "canonicalStrict": "L2=1,L3=5,R4=3,R5=4",
+      "givens": {
+        "L6": 3,
+        "R3": 5,
+        "L5": 4,
+        "R2": 1
+      },
       "reason": null
     },
     {
@@ -1821,9 +2403,16 @@
       "attempts": 1,
       "rejections": 0,
       "usedFallback": false,
-      "elapsedMs": 1,
-      "signature": "{\"R3\":5,\"L6\":3,\"R4\":2,\"R1\":6}",
+      "elapsedMs": 2,
+      "signature": "L6=3,R1=6,R3=5,R4=2",
       "canonical": "L1=1,L3=2,L4=5,R6=4",
+      "canonicalStrict": "L1=1,L3=2,L4=5,R6=4",
+      "givens": {
+        "R3": 5,
+        "L6": 3,
+        "R4": 2,
+        "R1": 6
+      },
       "reason": null
     },
     {
@@ -1845,9 +2434,17 @@
       "attempts": 2,
       "rejections": 1,
       "usedFallback": false,
-      "elapsedMs": 2,
-      "signature": "{\"L2\":1,\"L4\":2,\"R5\":2,\"L5\":5,\"R4\":5}",
+      "elapsedMs": 3,
+      "signature": "L2=1,L4=2,L5=5,R4=5,R5=2",
       "canonical": "L2=1,L4=2,L5=5,R4=5,R5=2",
+      "canonicalStrict": "L2=1,L4=2,L5=5,R4=5,R5=2",
+      "givens": {
+        "L2": 1,
+        "L4": 2,
+        "R5": 2,
+        "L5": 5,
+        "R4": 5
+      },
       "reason": null
     },
     {
@@ -1870,8 +2467,15 @@
       "rejections": 3,
       "usedFallback": false,
       "elapsedMs": 5,
-      "signature": "{\"L6\":1,\"R6\":6,\"L1\":5,\"R2\":3}",
+      "signature": "L1=5,L6=1,R2=3,R6=6",
       "canonical": "L1=5,L6=1,R2=3,R6=6",
+      "canonicalStrict": "L1=2,L4=6,R2=4,R4=1",
+      "givens": {
+        "L6": 1,
+        "R6": 6,
+        "L1": 5,
+        "R2": 3
+      },
       "reason": null
     },
     {
@@ -1894,8 +2498,15 @@
       "rejections": 0,
       "usedFallback": false,
       "elapsedMs": 1,
-      "signature": "{\"R1\":2,\"L2\":3,\"L3\":4,\"L4\":6}",
+      "signature": "L2=3,L3=4,L4=6,R1=2",
       "canonical": "L1=5,R2=4,R3=3,R4=1",
+      "canonicalStrict": "L1=2,R2=3,R3=4,R4=6",
+      "givens": {
+        "R1": 2,
+        "L2": 3,
+        "L3": 4,
+        "L4": 6
+      },
       "reason": null
     },
     {
@@ -1918,8 +2529,15 @@
       "rejections": 9,
       "usedFallback": false,
       "elapsedMs": 12,
-      "signature": "{\"L5\":3,\"R6\":2,\"R4\":6,\"L1\":6}",
+      "signature": "L1=6,L5=3,R4=6,R6=2",
       "canonical": "L1=6,L5=3,R4=6,R6=2",
+      "canonicalStrict": "L1=1,L5=4,R4=1,R6=5",
+      "givens": {
+        "L5": 3,
+        "R6": 2,
+        "R4": 6,
+        "L1": 6
+      },
       "reason": null
     },
     {
@@ -1942,8 +2560,17 @@
       "rejections": 2,
       "usedFallback": false,
       "elapsedMs": 4,
-      "signature": "{\"R3\":3,\"L3\":4,\"L2\":3,\"R2\":4,\"R4\":2,\"R1\":1}",
+      "signature": "L2=3,L3=4,R1=1,R2=4,R3=3,R4=2",
       "canonical": "L1=6,L2=3,L3=4,L4=5,R2=4,R3=3",
+      "canonicalStrict": "L1=1,L2=4,L3=3,L4=2,R2=3,R3=4",
+      "givens": {
+        "R3": 3,
+        "L3": 4,
+        "L2": 3,
+        "R2": 4,
+        "R4": 2,
+        "R1": 1
+      },
       "reason": null
     },
     {
@@ -1966,8 +2593,15 @@
       "rejections": 0,
       "usedFallback": false,
       "elapsedMs": 1,
-      "signature": "{\"R4\":1,\"R2\":2,\"R6\":6,\"R5\":3}",
+      "signature": "R2=2,R4=1,R5=3,R6=6",
       "canonical": "L2=5,L4=6,L5=4,L6=1",
+      "canonicalStrict": "L2=2,L4=1,L5=3,L6=6",
+      "givens": {
+        "R4": 1,
+        "R2": 2,
+        "R6": 6,
+        "R5": 3
+      },
       "reason": null
     },
     {
@@ -1989,9 +2623,17 @@
       "attempts": 2,
       "rejections": 1,
       "usedFallback": false,
-      "elapsedMs": 3,
-      "signature": "{\"R5\":5,\"L5\":2,\"R2\":1,\"R6\":3,\"L3\":3}",
+      "elapsedMs": 2,
+      "signature": "L3=3,L5=2,R2=1,R5=5,R6=3",
       "canonical": "L2=6,L5=2,L6=4,R3=4,R5=5",
+      "canonicalStrict": "L2=1,L4=3,L5=5,R3=3,R5=2",
+      "givens": {
+        "R5": 5,
+        "L5": 2,
+        "R2": 1,
+        "R6": 3,
+        "L3": 3
+      },
       "reason": null
     },
     {
@@ -2014,8 +2656,15 @@
       "rejections": 0,
       "usedFallback": false,
       "elapsedMs": 1,
-      "signature": "{\"L1\":5,\"L4\":3,\"R3\":3,\"R2\":1}",
+      "signature": "L1=5,L4=3,R2=1,R3=3",
       "canonical": "L1=5,L4=3,R2=1,R3=3",
+      "canonicalStrict": "L1=2,L4=4,R2=6,R3=4",
+      "givens": {
+        "L1": 5,
+        "L4": 3,
+        "R3": 3,
+        "R2": 1
+      },
       "reason": null
     },
     {
@@ -2037,9 +2686,17 @@
       "attempts": 2,
       "rejections": 1,
       "usedFallback": false,
-      "elapsedMs": 2,
-      "signature": "{\"R5\":3,\"R6\":1,\"L4\":3,\"R4\":4,\"L2\":5}",
+      "elapsedMs": 3,
+      "signature": "L2=5,L4=3,R4=4,R5=3,R6=1",
       "canonical": "L2=5,L4=3,R4=4,R5=3,R6=1",
+      "canonicalStrict": "L2=2,L4=4,R4=3,R5=4,R6=6",
+      "givens": {
+        "R5": 3,
+        "R6": 1,
+        "L4": 3,
+        "R4": 4,
+        "L2": 5
+      },
       "reason": null
     },
     {
@@ -2061,9 +2718,16 @@
       "attempts": 1,
       "rejections": 0,
       "usedFallback": false,
-      "elapsedMs": 1,
-      "signature": "{\"R4\":3,\"R3\":2,\"L2\":1,\"R2\":6}",
+      "elapsedMs": 2,
+      "signature": "L2=1,R2=6,R3=2,R4=3",
       "canonical": "L2=1,L3=5,L4=4,R2=6",
+      "canonicalStrict": "L2=1,L3=5,L4=4,R2=6",
+      "givens": {
+        "R4": 3,
+        "R3": 2,
+        "L2": 1,
+        "R2": 6
+      },
       "reason": null
     },
     {
@@ -2086,8 +2750,16 @@
       "rejections": 7,
       "usedFallback": false,
       "elapsedMs": 8,
-      "signature": "{\"L5\":5,\"L4\":6,\"L2\":4,\"R4\":1,\"L1\":2}",
+      "signature": "L1=2,L2=4,L4=6,L5=5,R4=1",
       "canonical": "L1=2,L2=4,L4=6,L5=5,R4=1",
+      "canonicalStrict": "L1=2,L2=4,L4=6,L5=5,R4=1",
+      "givens": {
+        "L5": 5,
+        "L4": 6,
+        "L2": 4,
+        "R4": 1,
+        "L1": 2
+      },
       "reason": null
     },
     {
@@ -2110,8 +2782,16 @@
       "rejections": 1,
       "usedFallback": false,
       "elapsedMs": 2,
-      "signature": "{\"R5\":3,\"L4\":6,\"L5\":4,\"L3\":2,\"L6\":3}",
+      "signature": "L3=2,L4=6,L5=4,L6=3,R5=3",
       "canonical": "L3=2,L4=6,L5=4,L6=3,R5=3",
+      "canonicalStrict": "L3=2,L4=3,L5=4,L6=6,R5=3",
+      "givens": {
+        "R5": 3,
+        "L4": 6,
+        "L5": 4,
+        "L3": 2,
+        "L6": 3
+      },
       "reason": null
     },
     {
@@ -2134,8 +2814,16 @@
       "rejections": 1,
       "usedFallback": false,
       "elapsedMs": 2,
-      "signature": "{\"R2\":5,\"R4\":1,\"L1\":3,\"L4\":6,\"L3\":4}",
+      "signature": "L1=3,L3=4,L4=6,R2=5,R4=1",
       "canonical": "L1=3,L3=4,L4=6,R2=5,R4=1",
+      "canonicalStrict": "L1=3,L3=4,L4=6,R2=5,R4=1",
+      "givens": {
+        "R2": 5,
+        "R4": 1,
+        "L1": 3,
+        "L4": 6,
+        "L3": 4
+      },
       "reason": null
     },
     {
@@ -2157,9 +2845,18 @@
       "attempts": 3,
       "rejections": 2,
       "usedFallback": false,
-      "elapsedMs": 5,
-      "signature": "{\"L4\":1,\"L6\":5,\"L2\":6,\"R4\":6,\"R6\":2,\"L5\":4}",
+      "elapsedMs": 4,
+      "signature": "L2=6,L4=1,L5=4,L6=5,R4=6,R6=2",
       "canonical": "L2=6,L4=1,L5=4,L6=5,R4=6,R6=2",
+      "canonicalStrict": "L2=1,L4=2,L5=3,L6=6,R4=5,R6=1",
+      "givens": {
+        "L4": 1,
+        "L6": 5,
+        "L2": 6,
+        "R4": 6,
+        "R6": 2,
+        "L5": 4
+      },
       "reason": null
     },
     {
@@ -2182,8 +2879,16 @@
       "rejections": 1,
       "usedFallback": false,
       "elapsedMs": 3,
-      "signature": "{\"R2\":5,\"R1\":6,\"R4\":1,\"L3\":4,\"L2\":2}",
+      "signature": "L2=2,L3=4,R1=6,R2=5,R4=1",
       "canonical": "L1=1,L2=2,L4=6,R2=5,R3=3",
+      "canonicalStrict": "L1=1,L2=2,L4=6,R2=5,R3=3",
+      "givens": {
+        "R2": 5,
+        "R1": 6,
+        "R4": 1,
+        "L3": 4,
+        "L2": 2
+      },
       "reason": null
     },
     {
@@ -2205,9 +2910,17 @@
       "attempts": 2,
       "rejections": 1,
       "usedFallback": false,
-      "elapsedMs": 4,
-      "signature": "{\"R4\":2,\"R6\":6,\"R2\":4,\"R1\":1,\"L6\":1}",
+      "elapsedMs": 3,
+      "signature": "L6=1,R1=1,R2=4,R4=2,R6=6",
       "canonical": "L1=6,L2=3,L4=5,L6=1,R6=6",
+      "canonicalStrict": "L1=1,L2=4,L4=2,L6=6,R6=1",
+      "givens": {
+        "R4": 2,
+        "R6": 6,
+        "R2": 4,
+        "R1": 1,
+        "L6": 1
+      },
       "reason": null
     },
     {
@@ -2230,8 +2943,15 @@
       "rejections": 0,
       "usedFallback": false,
       "elapsedMs": 2,
-      "signature": "{\"L1\":3,\"L3\":4,\"R4\":5,\"R5\":2}",
+      "signature": "L1=3,L3=4,R4=5,R5=2",
       "canonical": "L1=3,L3=4,R4=5,R5=2",
+      "canonicalStrict": "L1=3,L3=4,R4=5,R5=2",
+      "givens": {
+        "L1": 3,
+        "L3": 4,
+        "R4": 5,
+        "R5": 2
+      },
       "reason": null
     },
     {
@@ -2254,8 +2974,15 @@
       "rejections": 0,
       "usedFallback": false,
       "elapsedMs": 2,
-      "signature": "{\"R6\":5,\"R4\":2,\"R3\":3,\"R5\":4}",
+      "signature": "R3=3,R4=2,R5=4,R6=5",
       "canonical": "L3=4,L4=5,L5=3,L6=2",
+      "canonicalStrict": "L3=3,L4=2,L5=4,L6=5",
+      "givens": {
+        "R6": 5,
+        "R4": 2,
+        "R3": 3,
+        "R5": 4
+      },
       "reason": null
     },
     {
@@ -2277,9 +3004,16 @@
       "attempts": 4,
       "rejections": 3,
       "usedFallback": false,
-      "elapsedMs": 6,
-      "signature": "{\"R2\":3,\"R5\":2,\"L3\":3,\"L4\":1}",
+      "elapsedMs": 4,
+      "signature": "L3=3,L4=1,R2=3,R5=2",
       "canonical": "L2=4,L5=5,R3=4,R4=6",
+      "canonicalStrict": "L2=3,L5=2,R3=3,R4=1",
+      "givens": {
+        "R2": 3,
+        "R5": 2,
+        "L3": 3,
+        "L4": 1
+      },
       "reason": null
     },
     {
@@ -2302,8 +3036,16 @@
       "rejections": 1,
       "usedFallback": false,
       "elapsedMs": 2,
-      "signature": "{\"L1\":6,\"R3\":3,\"L5\":3,\"R5\":4,\"R4\":6}",
+      "signature": "L1=6,L5=3,R3=3,R4=6,R5=4",
       "canonical": "L1=6,L5=3,R3=3,R4=6,R5=4",
+      "canonicalStrict": "L1=1,L5=4,R3=4,R4=1,R5=3",
+      "givens": {
+        "L1": 6,
+        "R3": 3,
+        "L5": 3,
+        "R5": 4,
+        "R4": 6
+      },
       "reason": null
     },
     {
@@ -2326,8 +3068,15 @@
       "rejections": 0,
       "usedFallback": false,
       "elapsedMs": 1,
-      "signature": "{\"R2\":1,\"L3\":3,\"L5\":2,\"L6\":5}",
+      "signature": "L3=3,L5=2,L6=5,R2=1",
       "canonical": "L2=6,R3=4,R5=5,R6=2",
+      "canonicalStrict": "L2=1,R3=3,R4=5,R5=2",
+      "givens": {
+        "R2": 1,
+        "L3": 3,
+        "L5": 2,
+        "L6": 5
+      },
       "reason": null
     },
     {
@@ -2350,8 +3099,15 @@
       "rejections": 0,
       "usedFallback": false,
       "elapsedMs": 1,
-      "signature": "{\"R4\":1,\"R6\":6,\"L3\":3,\"L5\":5}",
+      "signature": "L3=3,L5=5,R4=1,R6=6",
       "canonical": "L3=3,L5=5,R4=1,R6=6",
+      "canonicalStrict": "L3=3,L5=5,R4=1,R6=6",
+      "givens": {
+        "R4": 1,
+        "R6": 6,
+        "L3": 3,
+        "L5": 5
+      },
       "reason": null
     },
     {
@@ -2373,9 +3129,17 @@
       "attempts": 5,
       "rejections": 4,
       "usedFallback": false,
-      "elapsedMs": 5,
-      "signature": "{\"L3\":4,\"R4\":6,\"L1\":2,\"L2\":3,\"L4\":1}",
+      "elapsedMs": 8,
+      "signature": "L1=2,L2=3,L3=4,L4=1,R4=6",
       "canonical": "L1=2,L2=3,L3=4,L4=1,R4=6",
+      "canonicalStrict": "L1=2,L2=3,L3=4,L4=1,R4=6",
+      "givens": {
+        "L3": 4,
+        "R4": 6,
+        "L1": 2,
+        "L2": 3,
+        "L4": 1
+      },
       "reason": null
     },
     {
@@ -2398,8 +3162,15 @@
       "rejections": 0,
       "usedFallback": false,
       "elapsedMs": 1,
-      "signature": "{\"R3\":4,\"L6\":4,\"L2\":6,\"R4\":6}",
+      "signature": "L2=6,L6=4,R3=4,R4=6",
       "canonical": "L2=6,L6=4,R3=4,R4=6",
+      "canonicalStrict": "L2=1,L4=3,R3=3,R6=1",
+      "givens": {
+        "R3": 4,
+        "L6": 4,
+        "L2": 6,
+        "R4": 6
+      },
       "reason": null
     },
     {
@@ -2422,8 +3193,15 @@
       "rejections": 0,
       "usedFallback": false,
       "elapsedMs": 1,
-      "signature": "{\"R6\":1,\"L5\":3,\"L4\":2,\"R4\":5}",
+      "signature": "L4=2,L5=3,R4=5,R6=1",
       "canonical": "L4=2,L5=3,R4=5,R6=1",
+      "canonicalStrict": "L4=1,L6=5,R5=3,R6=2",
+      "givens": {
+        "R6": 1,
+        "L5": 3,
+        "L4": 2,
+        "R4": 5
+      },
       "reason": null
     }
   ]

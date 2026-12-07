@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Shape Shift - Easy : daily challenge sample verification (round 2).
+ * Shape Shift - Easy : daily challenge sample verification.
  *
  * Runs the gated generator across a continuous span of Asia/Tokyo calendar days and reports:
  *   - per-day success, legality, uniqueness,
@@ -9,8 +9,10 @@
  *   - human-logic difficulty (solvable without guessing) and the rule families used,
  *   - how many candidate clue sets were rejected, and the per-day attempt count,
  *   - generation time,
- *   - duplication: identical puzzles and puzzles that are mirror-equivalent to another day's,
- *   - how many days are actually publishable.
+ *   - duplication: identical puzzles, mirror-equivalent puzzles, and equivalence under the FULL
+ *     rule-preserving symmetry group (mirror, digit relabelling, vein reversal and combinations),
+ *     with a breakdown of which transform caused each collision,
+ *   - a strict release run: the canonical-deduped manifest, reporting failures explicitly.
  *
  * Usage:
  *   node shape-sudoku/shape-shift-easy/reports/run-daily-sample.js [days] [startDate]
@@ -23,17 +25,17 @@ const path = require('node:path');
 
 const S = require('../solver/shape-shift.js');
 const daily = require('../generator/daily.js');
+const manifest = require('../generator/manifest.js');
 
 const DAYS = Number(process.argv[2] || 30);
 const START = process.argv[3] || '2026-12-07';
 const REPORT_DIR = __dirname;
 
 /**
- * Canonical signature of a clue set, reduced under the board's mirror symmetry.
- * The map L_i <-> R_i with v -> 7 - v preserves rules A, B and C, so a puzzle and its mirror are
- * the same puzzle to a player; collapsing them is how duplicate content is measured.
+ * Round-2 metric, kept for continuity: collapse only the mirror + complement transform, which is
+ * the equivalence the original study measured.
  */
-function canonicalSignature(givens) {
+function mirrorComplementSignature(givens) {
   const entries = Object.entries(givens).sort();
   const original = entries.map(([id, v]) => `${id}=${v}`).join(',');
   const mirrored = entries
@@ -41,6 +43,23 @@ function canonicalSignature(givens) {
     .sort()
     .join(',');
   return original < mirrored ? original : mirrored;
+}
+
+/** Sequential scan: which earlier day (if any) each day is equivalent to, and via which transform. */
+function equivalenceScan(rows) {
+  const kinds = {};
+  const collisions = [];
+  for (let i = 0; i < rows.length; i += 1) {
+    for (let j = 0; j < i; j += 1) {
+      const kind = S.equivalenceKind(rows[i].givens, rows[j].givens);
+      if (kind !== null) {
+        kinds[kind] = (kinds[kind] || 0) + 1;
+        collisions.push({ date: rows[i].date, earlier: rows[j].date, kind });
+        break;
+      }
+    }
+  }
+  return { kinds, collisions };
 }
 
 function runSpan(days, startDate) {
@@ -85,8 +104,10 @@ function runSpan(days, startDate) {
       rejections: p ? p.rejections : 0,
       usedFallback: p ? p.usedFallback : false,
       elapsedMs: first.elapsedMs || 0,
-      signature: p ? JSON.stringify(p.givens) : null,
-      canonical: p ? canonicalSignature(p.givens) : null,
+      signature: p ? S.serializeGivens(p.givens) : null,
+      canonical: p ? mirrorComplementSignature(p.givens) : null,
+      canonicalStrict: p ? S.canonicalSignature(p.givens) : null,
+      givens: p ? p.givens : null,
       reason,
     });
 
@@ -97,17 +118,23 @@ function runSpan(days, startDate) {
   const failures = rows.filter((r) => !r.ok);
   const signatures = rows.map((r) => r.signature);
   const canonicals = rows.map((r) => r.canonical);
+  const strictCanonicals = rows.map((r) => r.canonicalStrict);
   const distinctSignatures = new Set(signatures);
   const distinctCanonicals = new Set(canonicals);
+  const distinctStrictCanonicals = new Set(strictCanonicals);
 
   const sum = (fn) => rows.reduce((a, r) => a + fn(r), 0);
   const max = (fn) => rows.reduce((a, r) => Math.max(a, fn(r)), 0);
+
+  const scan = equivalenceScan(rows.filter((r) => r.givens));
+  const strictRun = manifest.buildManifest({ startDate, days });
 
   return {
     days,
     startDate,
     endDate: rows[rows.length - 1].date,
     timezone: daily.TIME_ZONE,
+    ruleVersion: manifest.RULE_VERSION,
     success: rows.length - failures.length,
     failures: failures.length,
     failureRate: rows.length ? failures.length / rows.length : 0,
@@ -130,6 +157,19 @@ function runSpan(days, startDate) {
     duplicatePayloadDays: rows.length - distinctSignatures.size,
     distinctUpToMirror: distinctCanonicals.size,
     mirrorEquivalentDays: rows.length - distinctCanonicals.size,
+    // strict (full rule-preserving symmetry group) diagnostics
+    distinctStrictCanonicals: distinctStrictCanonicals.size,
+    strictEquivalentDays: rows.length - distinctStrictCanonicals.size,
+    equivalenceKinds: scan.kinds,
+    equivalenceCollisions: scan.collisions.slice(0, 20),
+    // strict release run: canonical dedup with an explicit failure report
+    strictRun: {
+      entryCount: strictRun.entryCount,
+      uniqueCanonicals: strictRun.uniqueCanonicals,
+      failures: strictRun.failures.length,
+      failureList: strictRun.failures.slice(0, 10),
+      equivalence: strictRun.equivalence,
+    },
     failureReasons: failures.map((r) => ({ date: r.date, reason: r.reason })),
     rows,
   };
@@ -138,10 +178,11 @@ function runSpan(days, startDate) {
 function toMarkdown(report) {
   const pct = (x) => `${(x * 100).toFixed(2)}%`;
   const lines = [];
-  lines.push(`# Shape Shift \u2013 Easy : daily challenge sample verification (round 2)`);
+  lines.push(`# Shape Shift \u2013 Easy : daily challenge sample verification`);
   lines.push('');
   lines.push(`- Time zone: \`${report.timezone}\``);
   lines.push(`- ID template: \`shape-shift-easy-YYYY-MM-DD\``);
+  lines.push(`- Rule version: \`${report.ruleVersion}\``);
   lines.push(`- Span: ${report.startDate} \u2192 ${report.endDate} (${report.days} days)`);
   lines.push('');
   lines.push('## Summary');
@@ -162,11 +203,39 @@ function toMarkdown(report) {
   lines.push(`| generation time (total / avg / max) | ${report.elapsedTotalMs} ms / ${report.elapsedAvgMs} ms / ${report.elapsedMaxMs} ms |`);
   lines.push(`| average logic steps | ${report.avgSteps} |`);
   lines.push(`| givens range | ${report.givenCountMin}\u2013${report.givenCountMax} |`);
+  lines.push('');
+  lines.push('## Duplication');
+  lines.push('');
+  lines.push('| metric | value |');
+  lines.push('| --- | --- |');
   lines.push(`| distinct payloads | ${report.distinctPayloads} / ${report.days} |`);
   lines.push(`| duplicate payload days | ${report.duplicatePayloadDays} |`);
-  lines.push(`| distinct up to mirror symmetry | ${report.distinctUpToMirror} / ${report.days} |`);
-  lines.push(`| mirror-equivalent days | ${report.mirrorEquivalentDays} |`);
+  lines.push(`| distinct up to mirror symmetry (round-2 metric) | ${report.distinctUpToMirror} / ${report.days} |`);
+  lines.push(`| mirror-equivalent days (round-2 metric) | ${report.mirrorEquivalentDays} |`);
+  lines.push(`| distinct up to the FULL symmetry group | ${report.distinctStrictCanonicals} / ${report.days} |`);
+  lines.push(`| days equivalent to an earlier day (full group) | ${report.strictEquivalentDays} |`);
   lines.push('');
+  lines.push('Equivalence kinds (a day equivalent to an earlier day, by transform):');
+  lines.push('');
+  const kinds = Object.entries(report.equivalenceKinds);
+  if (kinds.length === 0) lines.push('- none');
+  else for (const [kind, count] of kinds) lines.push(`- \`${kind}\`: ${count}`);
+  lines.push('');
+  lines.push('## Strict release run (canonical dedup, rule version in identity)');
+  lines.push('');
+  lines.push('| metric | value |');
+  lines.push('| --- | --- |');
+  lines.push(`| published entries | ${report.strictRun.entryCount} / ${report.days} |`);
+  lines.push(`| distinct canonical signatures | ${report.strictRun.uniqueCanonicals} |`);
+  lines.push(`| unfillable days (reported, never repeated) | ${report.strictRun.failures} |`);
+  lines.push('');
+  const replaced = Object.entries(report.strictRun.equivalence);
+  if (replaced.length > 0) {
+    lines.push('Naive stream collisions the strict dedup replaced:');
+    lines.push('');
+    for (const [kind, count] of replaced) lines.push(`- \`${kind}\`: ${count}`);
+    lines.push('');
+  }
   if (report.failures > 0) {
     lines.push('## Failures');
     lines.push('');
@@ -207,9 +276,10 @@ if (require.main === module) {
     `days=${report.days} publishable=${report.publishable} failures=${report.failures} ` +
       `dualNecessity=${(report.dualNecessityPassRate * 100).toFixed(1)}% logic=${(report.logicDifficultyPassRate * 100).toFixed(1)}% ` +
       `rejections=${report.rejectionsTotal} maxAttempts=${report.maxAttempts} fallbackDays=${report.fallbackDays} ` +
-      `distinct=${report.distinctPayloads} distinctMirror=${report.distinctUpToMirror} elapsed=${report.elapsedTotalMs}ms`,
+      `distinct=${report.distinctPayloads} distinctMirror=${report.distinctUpToMirror} distinctStrict=${report.distinctStrictCanonicals} ` +
+      `strictFailures=${report.strictRun.failures} elapsed=${report.elapsedTotalMs}ms`,
   );
   console.log(`written: ${path.relative(process.cwd(), mdPath)} and ${path.relative(process.cwd(), jsonPath)}`);
 }
 
-module.exports = { canonicalSignature, runSpan, toMarkdown, write };
+module.exports = { mirrorComplementSignature, equivalenceScan, runSpan, toMarkdown, write };

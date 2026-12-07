@@ -97,17 +97,30 @@ const pickClues = (solution, subset) => Object.fromEntries(subset.map((id) => [i
  * Steps 2-5 with the bounded search. Returns a full result record, or null only if even the
  * deterministic fallback could not satisfy the gate (which the round-2 study shows cannot happen
  * for the Easy band, but is handled so the caller never spins).
+ *
+ * `options.avoid` is a collection of canonical signatures already published. A candidate whose
+ * canonical form is in that set is rejected as a duplicate, exactly like a gate failure: the
+ * search simply moves on. Dedup never relaxes uniqueness or dual necessity, and when the pool is
+ * exhausted the function returns null rather than re-issuing an equivalent puzzle.
  */
 function generatePuzzle(seed, options = {}) {
   const numericSeed = typeof seed === 'number' ? seed : hashSeed(String(seed));
   const rng = makeRng(numericSeed);
   const sizes = options.sizes || EASY_SIZES;
   const maxAttempts = options.maxAttempts || DEFAULT_MAX_ATTEMPTS;
+  const avoid = options.avoid instanceof Set ? options.avoid : new Set(options.avoid || []);
   const solution = generateSolution(rng);
 
   let attempts = 0;
   let rejections = 0;
-  const rejectionReasons = { gate: 0, 'needs-guessing': 0 };
+  const rejectionReasons = { gate: 0, 'needs-guessing': 0, duplicate: 0 };
+
+  const consider = (givens) => {
+    const result = evaluateClues(givens);
+    if (!result.ok) return { status: 'reject', reason: result.reason };
+    if (avoid.has(S.canonicalSignature(givens))) return { status: 'reject', reason: 'duplicate' };
+    return { status: 'accept', result };
+  };
 
   // Stage 1: bounded random search, deterministic for the seed.
   for (let i = 0; i < maxAttempts; i += 1) {
@@ -115,12 +128,12 @@ function generatePuzzle(seed, options = {}) {
     const size = sizes[i % sizes.length];
     const order = shuffle(S.CELL_IDS, rng).slice(0, size);
     const givens = pickClues(solution, order);
-    const result = evaluateClues(givens);
-    if (result.ok) {
-      return finish(solution, givens, result, { seed: numericSeed, attempts, rejections, rejectionReasons, usedFallback: false });
+    const outcome = consider(givens);
+    if (outcome.status === 'accept') {
+      return finish(solution, givens, outcome.result, { seed: numericSeed, attempts, rejections, rejectionReasons, usedFallback: false });
     }
     rejections += 1;
-    rejectionReasons[result.reason] += 1;
+    rejectionReasons[outcome.reason] += 1;
   }
 
   // Stage 2: deterministic exhaustive sweep over the Easy sizes. Finite, so this always terminates.
@@ -128,12 +141,12 @@ function generatePuzzle(seed, options = {}) {
     for (const subset of subsetsOfSize(size)) {
       attempts += 1;
       const givens = pickClues(solution, subset);
-      const result = evaluateClues(givens);
-      if (result.ok) {
-        return finish(solution, givens, result, { seed: numericSeed, attempts, rejections, rejectionReasons, usedFallback: true });
+      const outcome = consider(givens);
+      if (outcome.status === 'accept') {
+        return finish(solution, givens, outcome.result, { seed: numericSeed, attempts, rejections, rejectionReasons, usedFallback: true });
       }
       rejections += 1;
-      rejectionReasons[result.reason] += 1;
+      rejectionReasons[outcome.reason] += 1;
     }
   }
 
@@ -157,6 +170,7 @@ function finish(solution, givens, result, meta) {
       usedRuleC: result.logic.usedRuleC,
     },
     seed: meta.seed,
+    canonical: S.canonicalSignature(givens),
     attempts: meta.attempts,
     rejections: meta.rejections,
     rejectionReasons: meta.rejectionReasons,

@@ -1,0 +1,798 @@
+{
+  "generatedAt": "2026-12-07T14:16:09.806Z",
+  "engine": "webkit",
+  "base": "http://127.0.0.1:49637/index.html",
+  "viewports": [
+    "1440x900",
+    "1226x560",
+    "1000x520",
+    "390x844",
+    "360x800"
+  ],
+  "total": 130,
+  "passed": 130,
+  "failed": 0,
+  "ok": true,
+  "results": [
+    {
+      "area": "layout/desktop-1440x900",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=1440 body=1440 window=1440"
+    },
+    {
+      "area": "layout/desktop-1440x900",
+      "name": "content reachable (fits or scrolls)",
+      "ok": true,
+      "detail": "fits=false scrolledTo=200 scrollHeight=1100 clientHeight=900"
+    },
+    {
+      "area": "layout/desktop-1440x900",
+      "name": "hittable #openBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/desktop-1440x900",
+      "name": "hittable #foldBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/desktop-1440x900",
+      "name": "hittable #notesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/desktop-1440x900",
+      "name": "hittable #eraseBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/desktop-1440x900",
+      "name": "hittable #undoBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/desktop-1440x900",
+      "name": "hittable #hintBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/desktop-1440x900",
+      "name": "hittable #restartBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/desktop-1440x900",
+      "name": "hittable #rulesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/desktop-1440x900",
+      "name": "hittable #numpad button[data-digit=\"1\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/desktop-1440x900",
+      "name": "hittable #numpad button[data-digit=\"6\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/desktop-1440x900",
+      "name": "hittable #padErase",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "viewport/1440x900",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "layout/discord-1226x560",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=1226 body=1226 window=1226"
+    },
+    {
+      "area": "layout/discord-1226x560",
+      "name": "content reachable (fits or scrolls)",
+      "ok": true,
+      "detail": "fits=false scrolledTo=313 scrollHeight=873 clientHeight=560"
+    },
+    {
+      "area": "layout/discord-1226x560",
+      "name": "hittable #openBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/discord-1226x560",
+      "name": "hittable #foldBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/discord-1226x560",
+      "name": "hittable #notesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/discord-1226x560",
+      "name": "hittable #eraseBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/discord-1226x560",
+      "name": "hittable #undoBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/discord-1226x560",
+      "name": "hittable #hintBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/discord-1226x560",
+      "name": "hittable #restartBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/discord-1226x560",
+      "name": "hittable #rulesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/discord-1226x560",
+      "name": "hittable #numpad button[data-digit=\"1\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/discord-1226x560",
+      "name": "hittable #numpad button[data-digit=\"6\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/discord-1226x560",
+      "name": "hittable #padErase",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "viewport/1226x560",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "fold/discord-1226x560",
+      "name": "left wing folds toward the body",
+      "ok": true,
+      "detail": "shift=25.3 cell=48.4"
+    },
+    {
+      "area": "fold/discord-1226x560",
+      "name": "right wing folds toward the body",
+      "ok": true,
+      "detail": "shift=25.3 cell=48.4"
+    },
+    {
+      "area": "fold/discord-1226x560",
+      "name": "fold brings L1 and R1 closer",
+      "ok": true,
+      "detail": "open gap=220.2 fold gap=169.6"
+    },
+    {
+      "area": "fold/discord-1226x560",
+      "name": "fold keeps the cells readable (no full overlap)",
+      "ok": true,
+      "detail": "L1 right=412.4 R1 left=533.6"
+    },
+    {
+      "area": "fold/discord-1226x560",
+      "name": "fold view flag set",
+      "ok": true,
+      "detail": "fold"
+    },
+    {
+      "area": "fold/discord-1226x560",
+      "name": "switching view keeps every entry",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "fold/discord-1226x560",
+      "name": "switching view keeps every clue",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "fold/discord-1226x560",
+      "name": "switching view keeps the puzzle id",
+      "ok": true,
+      "detail": "shape-shift-easy-2026-12-07"
+    },
+    {
+      "area": "fold/discord-1226x560",
+      "name": "clicking folded L1 selects L1",
+      "ok": true,
+      "detail": "L1"
+    },
+    {
+      "area": "fold/discord-1226x560",
+      "name": "clicking folded R1 selects R1",
+      "ok": true,
+      "detail": "R1"
+    },
+    {
+      "area": "fold/discord-1226x560",
+      "name": "clicking opened L1 selects L1",
+      "ok": true,
+      "detail": "L1"
+    },
+    {
+      "area": "fold/discord-1226x560",
+      "name": "open position differs from folded position",
+      "ok": true,
+      "detail": "open=362.9 fold=388.2"
+    },
+    {
+      "area": "fold/discord-1226x560",
+      "name": "a wrong entry stays wrong through the view switch",
+      "ok": true,
+      "detail": "conflicts=3/3"
+    },
+    {
+      "area": "fold/discord-1226x560",
+      "name": "view switch never completes a wrong board",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "viewport/1226x560",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "layout/mini-1000x520",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=1000 body=1000 window=1000"
+    },
+    {
+      "area": "layout/mini-1000x520",
+      "name": "content reachable (fits or scrolls)",
+      "ok": true,
+      "detail": "fits=false scrolledTo=353 scrollHeight=873 clientHeight=520"
+    },
+    {
+      "area": "layout/mini-1000x520",
+      "name": "hittable #openBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/mini-1000x520",
+      "name": "hittable #foldBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/mini-1000x520",
+      "name": "hittable #notesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/mini-1000x520",
+      "name": "hittable #eraseBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/mini-1000x520",
+      "name": "hittable #undoBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/mini-1000x520",
+      "name": "hittable #hintBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/mini-1000x520",
+      "name": "hittable #restartBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/mini-1000x520",
+      "name": "hittable #rulesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/mini-1000x520",
+      "name": "hittable #numpad button[data-digit=\"1\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/mini-1000x520",
+      "name": "hittable #numpad button[data-digit=\"6\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/mini-1000x520",
+      "name": "hittable #padErase",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "viewport/1000x520",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "layout/phone-390x844",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=390 body=390 window=390"
+    },
+    {
+      "area": "layout/phone-390x844",
+      "name": "content reachable (fits or scrolls)",
+      "ok": true,
+      "detail": "fits=false scrolledTo=570 scrollHeight=1414 clientHeight=844"
+    },
+    {
+      "area": "layout/phone-390x844",
+      "name": "hittable #openBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/phone-390x844",
+      "name": "hittable #foldBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/phone-390x844",
+      "name": "hittable #notesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/phone-390x844",
+      "name": "hittable #eraseBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/phone-390x844",
+      "name": "hittable #undoBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/phone-390x844",
+      "name": "hittable #hintBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/phone-390x844",
+      "name": "hittable #restartBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/phone-390x844",
+      "name": "hittable #rulesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/phone-390x844",
+      "name": "hittable #numpad button[data-digit=\"1\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/phone-390x844",
+      "name": "hittable #numpad button[data-digit=\"6\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/phone-390x844",
+      "name": "hittable #padErase",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "viewport/390x844",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "layout/phone-360x800",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=360 body=360 window=360"
+    },
+    {
+      "area": "layout/phone-360x800",
+      "name": "content reachable (fits or scrolls)",
+      "ok": true,
+      "detail": "fits=false scrolledTo=597 scrollHeight=1397 clientHeight=800"
+    },
+    {
+      "area": "layout/phone-360x800",
+      "name": "hittable #openBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/phone-360x800",
+      "name": "hittable #foldBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/phone-360x800",
+      "name": "hittable #notesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/phone-360x800",
+      "name": "hittable #eraseBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/phone-360x800",
+      "name": "hittable #undoBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/phone-360x800",
+      "name": "hittable #hintBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/phone-360x800",
+      "name": "hittable #restartBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/phone-360x800",
+      "name": "hittable #rulesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/phone-360x800",
+      "name": "hittable #numpad button[data-digit=\"1\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/phone-360x800",
+      "name": "hittable #numpad button[data-digit=\"6\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/phone-360x800",
+      "name": "hittable #padErase",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "viewport/360x800",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "fold/desktop-1440x900",
+      "name": "left wing folds toward the body",
+      "ok": true,
+      "detail": "shift=39.7 cell=75.9"
+    },
+    {
+      "area": "fold/desktop-1440x900",
+      "name": "right wing folds toward the body",
+      "ok": true,
+      "detail": "shift=39.7 cell=75.9"
+    },
+    {
+      "area": "fold/desktop-1440x900",
+      "name": "fold brings L1 and R1 closer",
+      "ok": true,
+      "detail": "open gap=345.2 fold gap=265.8"
+    },
+    {
+      "area": "fold/desktop-1440x900",
+      "name": "fold keeps the cells readable (no full overlap)",
+      "ok": true,
+      "detail": "L1 right=457.1 R1 left=646.9"
+    },
+    {
+      "area": "fold/desktop-1440x900",
+      "name": "fold view flag set",
+      "ok": true,
+      "detail": "fold"
+    },
+    {
+      "area": "fold/desktop-1440x900",
+      "name": "switching view keeps every entry",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "fold/desktop-1440x900",
+      "name": "switching view keeps every clue",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "fold/desktop-1440x900",
+      "name": "switching view keeps the puzzle id",
+      "ok": true,
+      "detail": "shape-shift-easy-2026-12-07"
+    },
+    {
+      "area": "fold/desktop-1440x900",
+      "name": "clicking folded L1 selects L1",
+      "ok": true,
+      "detail": "L1"
+    },
+    {
+      "area": "fold/desktop-1440x900",
+      "name": "clicking folded R1 selects R1",
+      "ok": true,
+      "detail": "R1"
+    },
+    {
+      "area": "fold/desktop-1440x900",
+      "name": "clicking opened L1 selects L1",
+      "ok": true,
+      "detail": "L1"
+    },
+    {
+      "area": "fold/desktop-1440x900",
+      "name": "open position differs from folded position",
+      "ok": true,
+      "detail": "open=379.4 fold=419.1"
+    },
+    {
+      "area": "fold/desktop-1440x900",
+      "name": "a wrong entry stays wrong through the view switch",
+      "ok": true,
+      "detail": "conflicts=3/3"
+    },
+    {
+      "area": "fold/desktop-1440x900",
+      "name": "view switch never completes a wrong board",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "viewport/1440x900",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "interaction",
+      "name": "given cell rejects input",
+      "ok": true,
+      "detail": "L3 stays 4"
+    },
+    {
+      "area": "interaction",
+      "name": "entry then undo restores the cell",
+      "ok": true,
+      "detail": "L1: 5 -> null"
+    },
+    {
+      "area": "interaction",
+      "name": "notes toggle and appear",
+      "ok": true,
+      "detail": "notes add / remove"
+    },
+    {
+      "area": "interaction",
+      "name": "erase clears value and notes",
+      "ok": true,
+      "detail": "cleared"
+    },
+    {
+      "area": "interaction",
+      "name": "restart returns to the clues and drops history",
+      "ok": true,
+      "detail": "clues only"
+    },
+    {
+      "area": "interaction",
+      "name": "number pad button enters a digit",
+      "ok": true,
+      "detail": "entered 4"
+    },
+    {
+      "area": "interaction",
+      "name": "hint only ever offers a correct digit",
+      "ok": true,
+      "detail": "hints matched the solution"
+    },
+    {
+      "area": "interaction",
+      "name": "reload restores the saved position",
+      "ok": true,
+      "detail": "L1=5 survived"
+    },
+    {
+      "area": "interaction",
+      "name": "correct completion is detected",
+      "ok": true,
+      "detail": "recorded 2026-12-07|easy"
+    },
+    {
+      "area": "interaction",
+      "name": "a wrong full board is not reported complete",
+      "ok": true,
+      "detail": "filled=12 conflicts=5"
+    },
+    {
+      "area": "interaction",
+      "name": "history is per date and is not overwritten",
+      "ok": true,
+      "detail": "2026-12-07|easy, 2026-12-08|easy"
+    },
+    {
+      "area": "interaction",
+      "name": "same date always loads the same puzzle",
+      "ok": true,
+      "detail": "shape-shift-easy-2026-12-07, and 2026-12-09 -> shape-shift-easy-2026-12-09"
+    },
+    {
+      "area": "viewport/1440x900",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "fold/phone-390x844",
+      "name": "left wing folds toward the body",
+      "ok": true,
+      "detail": "shift=14.7 cell=28.2"
+    },
+    {
+      "area": "fold/phone-390x844",
+      "name": "right wing folds toward the body",
+      "ok": true,
+      "detail": "shift=14.7 cell=28.2"
+    },
+    {
+      "area": "fold/phone-390x844",
+      "name": "fold brings L1 and R1 closer",
+      "ok": true,
+      "detail": "open gap=128.1 fold gap=98.7"
+    },
+    {
+      "area": "fold/phone-390x844",
+      "name": "fold keeps the cells readable (no full overlap)",
+      "ok": true,
+      "detail": "L1 right=159.8 R1 left=230.2"
+    },
+    {
+      "area": "fold/phone-390x844",
+      "name": "fold view flag set",
+      "ok": true,
+      "detail": "fold"
+    },
+    {
+      "area": "fold/phone-390x844",
+      "name": "switching view keeps every entry",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "fold/phone-390x844",
+      "name": "switching view keeps every clue",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "fold/phone-390x844",
+      "name": "switching view keeps the puzzle id",
+      "ok": true,
+      "detail": "shape-shift-easy-2026-12-07"
+    },
+    {
+      "area": "fold/phone-390x844",
+      "name": "clicking folded L1 selects L1",
+      "ok": true,
+      "detail": "L1"
+    },
+    {
+      "area": "fold/phone-390x844",
+      "name": "clicking folded R1 selects R1",
+      "ok": true,
+      "detail": "R1"
+    },
+    {
+      "area": "fold/phone-390x844",
+      "name": "clicking opened L1 selects L1",
+      "ok": true,
+      "detail": "L1"
+    },
+    {
+      "area": "fold/phone-390x844",
+      "name": "open position differs from folded position",
+      "ok": true,
+      "detail": "open=130.9 fold=145.7"
+    },
+    {
+      "area": "fold/phone-390x844",
+      "name": "a wrong entry stays wrong through the view switch",
+      "ok": true,
+      "detail": "conflicts=3/3"
+    },
+    {
+      "area": "fold/phone-390x844",
+      "name": "view switch never completes a wrong board",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "viewport/390x844",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "reduced-motion",
+      "name": "fold still applies without animation",
+      "ok": true,
+      "detail": "open=362.9 fold=388.2"
+    },
+    {
+      "area": "reduced-motion",
+      "name": "transitions are suppressed",
+      "ok": true,
+      "detail": "transition-duration=0.000001s"
+    }
+  ]
+}

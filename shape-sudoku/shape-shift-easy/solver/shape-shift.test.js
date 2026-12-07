@@ -310,3 +310,61 @@ test('a clue set that leaves several full-rule solutions fails the gate on uniqu
   assert.ok(gate.full > 1);
   assert.equal(gate.pass, false);
 });
+
+/* ------------------- rule-preserving symmetries & canonical form ------------------- */
+
+test('the geometric symmetry group is enumerated as exactly four cell permutations', () => {
+  const ids = S.geometricSymmetries().map((g) => g.id).sort();
+  assert.deepEqual(ids, ['identity', 'mirror', 'mirror+swap46', 'swap46']);
+});
+
+test('every enumerated geometric symmetry maps the whole solution set onto itself', () => {
+  const solutionKeys = new Set(S.allSolutions().map((b) => S.serializeGivens(b)));
+  for (const g of S.geometricSymmetries()) {
+    for (const key of solutionKeys) {
+      const board = Object.fromEntries(key.split(',').map((p) => p.split('=').map((x, i) => (i ? Number(x) : x))));
+      const moved = {};
+      for (const id of S.CELL_IDS) moved[g.imageOf[id]] = board[id];
+      assert.ok(solutionKeys.has(S.serializeGivens(moved)), `${g.id} preserves ${key}`);
+    }
+  }
+});
+
+test('the full rule-preserving symmetry group has order eight and preserves legality', () => {
+  const transforms = S.symmetryTransforms();
+  assert.equal(transforms.length, 8);
+  const givens = { L1: 1, L2: 2, L4: 4 };
+  assert.equal(S.isLegalClues(givens), true);
+  for (const t of transforms) {
+    const moved = S.applySymmetry(givens, t);
+    assert.equal(S.isLegalClues(moved), true, `${t.id} keeps clues legal`);
+    assert.equal(S.serializeGivens(moved).split(',').length, 3, `${t.id} keeps the clue count`);
+  }
+});
+
+test('canonicalSignature is invariant under every symmetry and idempotent', () => {
+  const givens = { L1: 1, L2: 2, L4: 4 };
+  const canon = S.canonicalSignature(givens);
+  for (const t of S.symmetryTransforms()) {
+    assert.equal(S.canonicalSignature(S.applySymmetry(givens, t)), canon, `${t.id} has the same canonical form`);
+  }
+  const rebuilt = Object.fromEntries(canon.split(',').map((p) => p.split('=').map((x, i) => (i ? Number(x) : x))));
+  assert.equal(S.canonicalSignature(rebuilt), canon, 'canonical form is a fixed point');
+});
+
+test('equivalenceKind names mirror, complement and the vein reversal, and rejects strangers', () => {
+  const givens = { L1: 1, L2: 2, L4: 4 };
+  const byId = Object.fromEntries(S.symmetryTransforms().map((t) => [t.id, S.applySymmetry(givens, t)]));
+  assert.equal(S.equivalenceKind(givens, byId['mirror+identity']), 'mirror+identity');
+  assert.equal(S.equivalenceKind(givens, byId['complement']), 'complement');
+  assert.equal(S.equivalenceKind(givens, byId['swap46+identity']), 'swap46+identity');
+  assert.equal(S.equivalenceKind(givens, byId['identity']), 'identity');
+  assert.equal(S.equivalenceKind({ L1: 1, L2: 2, L4: 4 }, { L1: 1, L2: 2, L4: 5 }), null);
+});
+
+test('a mirror image is not counted as a new puzzle: equal canonical signatures collapse it', () => {
+  const givens = { L2: 4, L5: 1, R3: 6 };
+  const mirrored = S.applySymmetry(givens, S.symmetryTransforms().find((t) => t.id === 'mirror+identity'));
+  assert.notEqual(S.serializeGivens(givens), S.serializeGivens(mirrored), 'the two clue sets differ as text');
+  assert.equal(S.canonicalSignature(givens), S.canonicalSignature(mirrored), 'yet they are one puzzle');
+});

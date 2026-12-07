@@ -1,23 +1,34 @@
-# Shape Shift &ndash; Easy : math rule validation &amp; daily challenge verification (round 2)
+# Shape Shift &ndash; Easy : math rule validation &amp; daily challenge verification (rounds 2&ndash;3)
 
-Scope: the first original Kali's Shape Sudoku variant, **Shape Shift &ndash; Easy** (Series `shape`, Variant `shape-shift`, Difficulty `easy`). This document reports whether the locked rule system is solvable, whether the fold rule and the vein rule are *each individually necessary*, whether an Easy puzzle can be solved by short recorded logic steps without guessing, and whether a daily challenge can be generated reliably. Nothing here touches the production Classic / Ranked / Co-op / Versus / Theme Rooms runtime.
+Scope: the first original Kali's Shape Sudoku variant, **Shape Shift &ndash; Easy** (Series `shape`, Variant `shape-shift`, Difficulty `easy`). This document reports whether the locked rule system is solvable, whether the fold rule and the vein rule are *each individually necessary*, whether an Easy puzzle can be solved by short recorded logic steps without guessing, and whether a daily challenge can be generated reliably and without repeating an equivalent puzzle. Nothing here touches the production Classic / Ranked / Co-op / Versus / Theme Rooms runtime.
 
 Round 2 changes the definition of "verified": a puzzle is no longer accepted merely because it has a unique solution. It must pass a **dual-necessity gate** and a **human-logic gate** (see &sect;4 and &sect;5).
+
+Round 3 adds the **rule-preserving symmetry group** and canonical dedup (&sect;10), an **immutable daily release manifest**, and the **playable butterfly prototype** with its browser acceptance run (&sect;11).
 
 Everything below is reproducible from the code in `shape-sudoku/shape-shift-easy/`:
 
 | Deliverable | Path |
 | --- | --- |
-| Solver / validator + dual-necessity spaces | `solver/shape-shift.js` |
+| Solver / validator + dual-necessity spaces + symmetry group | `solver/shape-shift.js` |
 | Solver assertions | `solver/shape-shift.test.js` |
 | Human-logic solver (records steps) | `solver/logic-solver.js` |
 | Logic-solver assertions | `solver/logic-solver.test.js` |
 | Structured data definition | `spec/shape-shift-easy.spec.json` |
-| Gated generator | `generator/shape-shift-generator.js` |
+| Gated generator (canonical-aware) | `generator/shape-shift-generator.js` |
 | Daily challenge | `generator/daily.js` |
 | Generator assertions | `generator/shape-shift-generator.test.js` |
+| Immutable daily release manifest | `generator/manifest.js` |
+| Manifest assertions | `generator/manifest.test.js` |
 | Sample verification runner | `reports/run-daily-sample.js` |
-| Visual demo | `demo/butterfly.html` |
+| Manifest snapshot builder | `reports/build-manifest-snapshot.js` |
+| Browser bundle of the one engine | `build-engine.js` &rarr; `ui/engine.js` |
+| Playable game state (pure logic) | `ui/game-state.js` |
+| Game-state assertions | `ui/game-state.test.js` |
+| Playable butterfly UI | `ui/index.html`, `ui/styles.css`, `ui/app.js` |
+| Browser acceptance runner | `ui/browser-acceptance.cjs` |
+| Browser acceptance report | `reports/browser-acceptance.{md,json}` |
+| Visual demo (round 2, static) | `demo/butterfly.html` |
 
 ---
 
@@ -215,7 +226,9 @@ Every day in every span: generated, **legal**, **unique under full rules**, **un
 
 - **No generation failures** in any span, and the deterministic fallback was never needed: the bounded random search always found a gated puzzle within 16 attempts.
 - **No exact duplicates:** all 365 payloads are distinct.
-- **Mirror symmetry is the only near-duplicate:** 6 of 365 days (1 of 100, 0 of 30) are *mirror-equivalent* to another day. The map `L_i &harr; R_i` with `v → 7 − v` preserves A, B and C, so a puzzle and its mirror are the same puzzle to a player. That is a **1.6%** overlap over a year, all of it cosmetic (a different clue layout), never a repeated clue set. 365 days therefore yield **365 distinct, publishable** puzzles, of which **359 are distinct even up to mirror symmetry**.
+- **Mirror symmetry is the only near-duplicate under the round-2 metric:** 6 of 365 days (1 of 100, 0 of 30) are *mirror-equivalent* to another day. The map `L_i &harr; R_i` with `v → 7 − v` preserves A, B and C, so a puzzle and its mirror are the same puzzle to a player. That is a **1.6%** overlap over a year, all of it cosmetic (a different clue layout), never a repeated clue set.
+
+Round 3 found that mirror+complement is **not** the whole symmetry group, and that the round-2 metric therefore under-counted the collisions. The corrected figures &mdash; **19 of 365 days equivalent to an earlier day under the full group**, and a strict release run that publishes **365 distinct canonical puzzles with 0 failures** &mdash; are in &sect;10. The numbers in the table above are kept as the round-2 measurement for continuity; the current reports (`daily-sample-*.md`) print both.
 
 Everything above is produced by the runner, not asserted by hand; a stricter gate was kept, never relaxed, to reach these rates.
 
@@ -227,7 +240,110 @@ See `spec/shape-shift-easy.spec.json` (v2) for the machine-readable form: `canva
 
 ---
 
-## 10. Reproduce
+## 10. Round 3 &mdash; the rule-preserving symmetry group and release-grade dedup
+
+### 10.1 The group is order 8, not order 2
+
+Round 2 collapsed only `mirror + complement` (`L_i &harr; R_i`, `v → 7 − v`). That is a subgroup, not the whole story. `solver/shape-shift.js :: geometricSymmetries()` **enumerates** every cell permutation that (a) maps the cell set onto itself preserving each cell's vein-incidence profile, (b) maps the vein set onto itself, and (c) maps the 72-board solution set onto itself.
+
+The enumeration finds exactly **four** geometric symmetries:
+
+| id | action | why it preserves the rules |
+| --- | --- | --- |
+| `identity` | nothing | &mdash; |
+| `mirror` | `L_i &harr; R_i` (reflection about the body) | Rule A is per-wing, Rule B is the pair map itself, Rule C's veins mirror onto veins |
+| `swap46` | `L4 &harr; L6`, `R4 &harr; R6` | `V-LC = L4→L5→L6` maps to `L6→L5→L4`, i.e. **the same rib read backwards**. A strictly monotonic sequence reversed is still strictly monotonic, so Rule C survives; every cell stays in its own wing and keeps its vein membership |
+| `mirror+swap46` | the composition | &mdash; |
+
+`swap46` was **not** an anticipated symmetry; it was found by the enumeration, then independently confirmed (500 random solutions &times; every enumerated transform &rArr; 2000 valid images). Each of the four permutations also maps the 72-board solution set onto itself, asserted in `shape-shift.test.js`.
+
+Value relabelling is a second, independent axis. Only two maps preserve the rule set: `identity` and `complement` (`v → 7 − v`), because the fold sum is 7 and Rule C is order-based. The **full group is therefore the direct product of 4 geometric &times; 2 value = order 8**, exposed as `puzzleSymmetryGroup()` and `symmetryTransforms()`.
+
+| transforms (8) | `identity`, `complement`, `mirror+identity`, `mirror+complement`, `swap46+identity`, `swap46+complement`, `mirror+swap46+identity`, `mirror+swap46+complement` |
+| --- | --- |
+
+### 10.2 Canonical form
+
+`solver/shape-shift.js :: canonicalSignature(givens)` applies all 8 transforms to a clue set, serialises each image with `serializeGivens` (sorted `id=value` pairs, so key order can never change the result), and returns the **lexicographically smallest** string. It is idempotent and invariant under the group, which makes it a usable dedup key.
+
+Two puzzles with the same canonical signature are **the same puzzle to the player** &mdash; a different clue layout, a renamed digit set, or a reversed rib, but no new deduction. `equivalenceKind(a, b)` names which transform relates them (`identity`, `mirror`, `complement`, `swap46+complement`, …) and returns `null` for genuinely different puzzles.
+
+### 10.3 Corrected duplication figures (365 days)
+
+Re-measuring the same 365-day stream with the honest metric (`reports/daily-sample-365d.md`):
+
+| metric | value |
+| --- | --- |
+| publishable days | 365 / 365 (0 failures) |
+| distinct payloads | 362 / 365 |
+| distinct up to **mirror+complement** (round-2 metric) | 359 / 365 |
+| distinct up to the **full group** (8 transforms) | **346 / 365** |
+| days equivalent to an earlier day (full group) | **19** |
+
+Equivalence kinds among those 19: `mirror+swap46+identity` &times;4, `mirror+identity` &times;3, `mirror+complement` &times;3, `identity` &times;3, `complement` &times;2, `swap46+complement` &times;2, `swap46+identity` &times;1, `mirror+swap46+complement` &times;1. The round-2 report had claimed mirror was the only class; `swap46` and `complement`-only collisions were invisible to it. That is a reporting correction, **not** a rule change.
+
+### 10.4 Strict release manifest
+
+`generator/manifest.js` turns the stream into an **immutable daily list**:
+
+- `RULE_VERSION = 'shape-shift-easy-rules-v2'` is part of the puzzle identity: `puzzleIdentity(dateKey, difficulty)` mixes date + difficulty + rule version into the seed, so changing the rules can never silently re-serve an old day's board.
+- `resolveEntry(dateKey, difficulty, avoid)` generates, and **rejects any candidate whose canonical signature is already taken** (reason `duplicate`), retrying with deterministic salted seeds up to `MAX_SALTS = 64`. If no non-equivalent candidate can be found it returns **`null`**, which the manifest reports as a failure &mdash; it never repeats a puzzle and never relaxes the uniqueness or dual-necessity gates.
+- `buildManifest({ startDate, days, difficulty })` returns `{ ruleVersion, difficulty, startDate, days, entryCount, uniqueCanonicals, failures, equivalence, entries }`, plus `isCollisionFree`, `verifyManifest`, `serializeManifest` / `parseManifest` for snapshotting.
+
+Measured over 365 days: **365 published, 365 distinct canonical signatures, 0 failures**. The naive per-day stream needed 9 replacements to get there &mdash; e.g. 3 days whose naive candidate was `mirror+swap46+complement` of an earlier day.
+
+> **Supply verdict:** a full year of daily Shape Shift &ndash; Easy puzzles is available under strict canonical dedup with **zero** failures and **zero** relaxed conditions. The pool is not exhausted; no repeat was forced.
+
+### 10.5 Stable release
+
+`reports/build-manifest-snapshot.js` freezes the manifest to `ui/daily-manifest.js` (`window.ShapeShiftDailyManifest`), currently 400 days from `2026-12-01` to `2028-01-04`, 400 entries, 0 failures. The UI reads this snapshot first and only falls back to on-the-fly generation for dates outside it. Because the list is a checked-in, immutable artifact keyed by date + difficulty + rule version, the same calendar day resolves to the same puzzle for every player, a redeploy cannot swap the current day's puzzle, and a date rollover cannot delete yesterday's record. The prototype does **not** touch any production server; a real deployment would serve this same snapshot (or an equivalent server-side snapshot) as the source of truth.
+
+---
+
+## 11. Round 3 &mdash; the playable prototype
+
+### 11.1 One engine, two front doors
+
+`build-engine.js` bundles the *same* six modules the node tests use &mdash; `solver/shape-shift.js`, `solver/logic-solver.js`, `generator/shape-shift-generator.js`, `generator/daily.js`, `generator/manifest.js`, `ui/game-state.js` &mdash; into `ui/engine.js`, exposing them as `window.ShapeShiftEngine`. The browser demo therefore cannot drift from the validated rules: **there is no second rules engine**. `ui/game-state.js` holds every player action (select, enter, note, undo, erase, restart, hint) plus autosave and the per-day completion history as pure logic with no DOM, so the same code is unit-tested in node (`ui/game-state.test.js`, 19 assertions).
+
+### 11.2 OPEN / FOLD is presentation only
+
+`setFoldView(state, view)` writes one field, `state.foldView`. It never touches `givens`, `values`, `notes`, `history` or `completed`. The UI test asserts, and `ui/game-state.test.js` + the browser run independently confirm:
+
+- entries and clues are byte-identical across a switch;
+- a **wrong** entry stays wrong (and still conflicted) through a switch;
+- a **full wrong board is never reported complete** by switching views.
+
+`prefers-reduced-motion: reduce` removes the transition and the fold still applies instantly.
+
+### 11.3 Wing ribs in the UI
+
+The rules modal and the legend state that the **four 3-cell veins** are the load-bearing ones and that the **two 2-cell ribs are dashed decoration with no extra rule** &mdash; matching &sect;3 exactly, so the player-facing text never over-promises.
+
+### 11.4 Hints
+
+`hint(state)` prefers `logic-solver`'s own recorded deductions: it looks for a cell whose propagated domain is a singleton and returns it with the `rule` (`A`/`B`/`C`) and `detail` that pinned it. Only if propagation cannot fix any cell does it fall back to the guaranteed-unique solution. It returns `null` (no hint) when the entries are contradictory, so the UI can never show a wrong number. Covered by unit tests and re-checked in the browser run (6 consecutive hints, each compared against the true solution).
+
+### 11.5 Browser acceptance (`reports/browser-acceptance.md`)
+
+`ui/browser-acceptance.cjs` serves `ui/` over a throwaway HTTP server and drives **WebKit** through Playwright (Chromium is unavailable in this sandbox). **130 / 130 checks pass.**
+
+| area | what is checked |
+| --- | --- |
+| layout &times;5 viewports (1440&times;900, 1226&times;560, 1000&times;520, 390&times;844, 360&times;800) | no horizontal overflow, content fits or scrolls, and all 11 controls (OPEN, FOLD, Notes, Erase, Undo, Hint, Restart, Rules, digit 1, digit 6, pad-erase) are **hit-tested with `elementFromPoint`** &mdash; i.e. actually clickable, not covered |
+| fold &times;3 sizes | the wings measurably move toward the body, the L1/R1 gap shrinks, the folded cells do **not** fully overlap (still readable), real pointer clicks land on folded `L1` / `R1`, clicks still land after switching back to OPEN, values and clues are unchanged, and a wrong entry stays wrong through the switch |
+| interaction | given cells reject input, entry / notes / undo / erase / restart behave, the number pad works, 6 consecutive hints all match the solution, a reload restores the autosaved position, a correct completion is detected and recorded, a **full but wrong** board is not, history is per date and is not overwritten, and the same date re-resolves to the same puzzle |
+| reduced motion | the fold still applies and transitions are suppressed |
+
+Screenshots for the five viewports (plus fold and in-progress states) are written to `screenshots/shape-shift-easy-ui/` as test artifacts.
+
+### 11.6 Regression
+
+`node --test` from the repository root: **321 tests, 321 pass, 0 fail** (of which 83 are the Shape Shift suite). The Classic / Ranked / Co-op / Versus / Discord-auth / VVIP-theme / Playground sources are **untouched** &mdash; the change set is confined to `shape-sudoku/shape-shift-easy/`.
+
+---
+
+## 12. Reproduce
 
 ```bash
 # from the repository root
@@ -244,7 +360,7 @@ All assertions above pass. This variant is an independent prototype; it is not w
 
 ---
 
-## 11. Verdict
+## 13. Verdict
 
 | Question | Answer |
 | --- | --- |
@@ -254,7 +370,7 @@ All assertions above pass. This variant is an independent prototype; it is not w
 | Are all six ribs load-bearing? | **no** &mdash; `V-LB`/`V-RB` are decorative; documented, not silently implied |
 | Is Easy guess-free? | yes &mdash; 100% of 495 sampled days solve with recorded logic, no trial and error |
 | Are both mechanics visible to the player? | yes &mdash; every shipped puzzle needs Rules B and C in its solution steps |
-| Is a year of daily challenges supplyable? | yes &mdash; 365/365 publishable, 359/365 distinct up to mirror symmetry |
+| Is a year of daily challenges supplyable? | yes &mdash; 365/365 publishable; strict canonical dedup publishes 365/365 distinct puzzles with 0 failures (naive stream: 346/365 distinct under the full order-8 group, 19 equivalent days; see &sect;10.3) |
 | Rule C changed this round? | no &mdash; diagnosis and a minimal suggestion only |
 
 **Go / no-go for official UI work: GO.** The rule system is sound, the fold and vein rules are each provably necessary, the Easy tier is backed by a recorded-logic solver rather than a clue count, and a full year of dailies generates with zero failures and no infinite-loop risk. Two conditions for the UI build:

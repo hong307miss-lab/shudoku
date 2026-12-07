@@ -268,6 +268,160 @@ function validatePuzzle(givens) {
   };
 }
 
+/* --------------- rule-preserving symmetries & canonical puzzle form --------------- */
+
+/**
+ * A daily puzzle is only genuinely "new" if no earlier puzzle is equivalent to it under a
+ * transformation that preserves rules A, B and C. Two families of transformations qualify:
+ *
+ *   - geometric: a cell permutation that maps the vein system onto itself and the 72-solution set
+ *     onto itself. `geometricSymmetries()` finds them by enumeration (no assumptions): there are
+ *     four. Besides identity and the left<->right mirror there is a vein reversal that swaps
+ *     L4<->L6 and R4<->R6 (the two 3-cell veins V-LC / V-RC tolerate reversal), and the mirror of
+ *     that. Both non-mirror generators are real equivalences: a reversed strictly-monotone vein is
+ *     still strictly monotone, and the swap keeps every cell inside its own wing and inside the
+ *     same vein set, so rules A, B and C all survive.
+ *   - value: a relabelling of 1..6 that keeps strict monotonicity on every vein. The strictly
+ *     monotone bijections of 1..6 are exactly the identity and the complement v -> 7 - v, so two.
+ *
+ * The combined rule-preserving group therefore has order 8 (4 geometric x 2 value). Canonical
+ * dedup below collapses all of it, which is deliberately stricter than mirror-only.
+ */
+
+const VALUE_RELABELINGS = [
+  { id: 'identity', value: (v) => v },
+  { id: 'complement', value: (v) => FOLD_SUM - v },
+];
+
+let cachedTransforms = null;
+
+/** All 8 rule-preserving transforms as { id, cell(id)->id, value(v)->v }, lazily built. */
+function symmetryTransforms() {
+  if (cachedTransforms) return cachedTransforms;
+  const list = [];
+  for (const g of geometricSymmetries()) {
+    for (const rel of VALUE_RELABELINGS) {
+      list.push({
+        id: g.id === 'identity' ? rel.id : `${g.id}+${rel.id}`,
+        cell: (id) => g.imageOf[id],
+        value: rel.value,
+      });
+    }
+  }
+  cachedTransforms = list;
+  return list;
+}
+
+const filledEntries = (givens) => Object.entries(givens).filter(([, v]) => v !== null && v !== undefined);
+
+/** Stable text form of a clue set (or board): `ID=v` pairs, sorted. */
+function serializeGivens(givens) {
+  return filledEntries(givens).map(([id, v]) => `${id}=${v}`).sort().join(',');
+}
+
+/** Apply one symmetry transform to a clue set. */
+function applySymmetry(givens, transform) {
+  const out = {};
+  for (const [id, v] of filledEntries(givens)) out[transform.cell(id)] = transform.value(v);
+  return out;
+}
+
+/** The rule-equivalent forms of a clue set (one per transform in the symmetry group). */
+function symmetryForms(givens) {
+  return symmetryTransforms().map((transform) => ({ transform: transform.id, givens: applySymmetry(givens, transform) }));
+}
+
+/** The lexicographically smallest form of a clue set across the symmetry group. */
+function canonicalSignature(givens) {
+  let best = null;
+  for (const { givens: form } of symmetryForms(givens)) {
+    const serialized = serializeGivens(form);
+    if (best === null || serialized < best) best = serialized;
+  }
+  return best;
+}
+
+/** How clue set `a` relates to clue set `b`: null when unrelated, otherwise the transform id. */
+function equivalenceKind(a, b) {
+  const target = serializeGivens(b);
+  if (serializeGivens(a) === target) return 'identity';
+  for (const transform of symmetryTransforms()) {
+    if (transform.id === 'identity') continue;
+    if (serializeGivens(applySymmetry(a, transform)) === target) return transform.id;
+  }
+  return null;
+}
+
+let cachedGeometric = null;
+
+/**
+ * Every cell permutation that maps the vein system onto itself and the solution set onto itself.
+ * Found by backtracking over vein-incidence classes, then verified against all 72 solutions. This
+ * enumerates the geometric symmetry group rather than assuming it: the result is exactly four
+ * permutations - identity, the left<->right mirror, the vein reversal L4<->L6 / R4<->R6, and the
+ * mirror of that reversal.
+ */
+function geometricSymmetries() {
+  if (cachedGeometric) return cachedGeometric;
+  const solutionKeys = new Set(solutionLefts().map((left) => serializeGivens(boardFromLeftWing(left))));
+  const incidenceOf = (id) => VEINS.filter((v) => v.cells.includes(id)).map((v) => v.cells.length).sort().join(',');
+  const veinKey = (cells) => cells.slice().sort().join('|');
+  const veinSet = new Set(VEINS.map((v) => veinKey(v.cells)));
+  const pool = new Map();
+  for (const id of CELL_IDS) {
+    const sig = incidenceOf(id);
+    if (!pool.has(sig)) pool.set(sig, []);
+    pool.get(sig).push(id);
+  }
+
+  const SWAP46 = { L4: 'L6', L6: 'L4', R4: 'R6', R6: 'R4' };
+  const nameOf = (perm) => {
+    if (CELL_IDS.every((id) => perm[id] === id)) return 'identity';
+    if (CELL_IDS.every((id) => perm[id] === mirrorOf(id))) return 'mirror';
+    if (CELL_IDS.every((id) => perm[id] === (SWAP46[id] || id))) return 'swap46';
+    if (CELL_IDS.every((id) => perm[id] === mirrorOf(SWAP46[id] || id))) return 'mirror+swap46';
+    return `perm:${CELL_IDS.map((id) => perm[id]).join('')}`;
+  };
+
+  const found = [];
+  const imageOf = {};
+  const used = new Set();
+  const walk = (index) => {
+    if (index === CELL_IDS.length) {
+      if (!VEINS.every((vein) => veinSet.has(veinKey(vein.cells.map((id) => imageOf[id]))))) return;
+      const movedOk = [...solutionKeys].every((key) => {
+        const board = {};
+        for (const pair of key.split(',')) { const [id, v] = pair.split('='); board[id] = Number(v); }
+        const moved = {};
+        for (const id of CELL_IDS) moved[imageOf[id]] = board[id];
+        return solutionKeys.has(serializeGivens(moved));
+      });
+      if (!movedOk) return;
+      const perm = { ...imageOf };
+      found.push({ id: nameOf(perm), imageOf: perm });
+      return;
+    }
+    const cell = CELL_IDS[index];
+    for (const candidate of pool.get(incidenceOf(cell))) {
+      if (used.has(candidate)) continue;
+      used.add(candidate);
+      imageOf[cell] = candidate;
+      walk(index + 1);
+      used.delete(candidate);
+      delete imageOf[cell];
+    }
+  };
+  walk(0);
+  cachedGeometric = found;
+  return found;
+}
+
+/** The full rule-preserving symmetry group as transform pairs (geometric x value relabelling). */
+function puzzleSymmetryGroup() {
+  return geometricSymmetries().map((g) => ({ geometric: g.id, value: 'identity' }))
+    .concat(geometricSymmetries().map((g) => ({ geometric: g.id, value: 'complement' })));
+}
+
 module.exports = {
   CANVAS, FOLD_SUM, WING_VALUES,
   CELLS, CELL_IDS, LEFT_IDS, RIGHT_IDS, BODY_IDS, MIRROR_PAIRS, VEINS,
@@ -278,4 +432,6 @@ module.exports = {
   solutionLefts, allSolutions, allLeftPermutations,
   countSolutions, countSolutionsNoVeins, countSolutionsNoFolds, dualNecessity,
   solve, isLegalClues, validatePuzzle,
+  VALUE_RELABELINGS, symmetryTransforms, serializeGivens, applySymmetry, symmetryForms,
+  canonicalSignature, equivalenceKind, geometricSymmetries, puzzleSymmetryGroup,
 };

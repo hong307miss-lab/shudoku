@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark" />
+  <title>Kali's Sudoku &mdash; Shape Shift &middot; Easy</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M12 4c-2.4 0-4.4 1-5.8 2.6C4.6 8.4 3.4 9.4 2.2 12c1.2 2.6 2.4 3.6 4 5.4C7.6 19 9.6 20 12 20s4.4-1 5.8-2.6c1.6-1.8 2.8-2.8 4-5.4-1.2-2.6-2.4-3.6-4-5.4C16.4 5 14.4 4 12 4Z" stroke="#08101f" stroke-width="1.6"/>
+            <path d="M12 4v16" stroke="#08101f" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-title">Kali's Sudoku</span>
+          <span class="brand-sub">Shape Shift <span class="dot">·</span> <span id="difficultyLabel">Easy</span> <span class="dot">·</span> Daily</span>
+        </span>
+      </div>
+
+      <div class="topbar-right">
+        <span class="chip date"><span class="k">Daily</span><span class="v" id="dateLabel">&mdash;</span></span>
+        <span class="chip"><span class="k">Puzzle</span><span class="v" id="puzzleIdLabel">&mdash;</span></span>
+        <span class="chip timer"><span class="k">Time</span><span class="v" id="timerLabel">00:00</span></span>
+        <button class="btn" id="rulesBtn" type="button">Rules</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <section class="panel board-panel" aria-label="Butterfly board">
+        <div class="board-toolbar">
+          <div class="seg" role="group" aria-label="Board form">
+            <button type="button" id="openBtn" aria-pressed="true">OPEN</button>
+            <button type="button" id="foldBtn" aria-pressed="false">FOLD</button>
+          </div>
+          <div class="board-hintline" id="foldHint">Wings open: each wing uses 1&ndash;6 exactly once, and every vein is strictly monotonic.</div>
+        </div>
+
+        <div class="board-wrap">
+          <svg class="board" id="board" viewBox="-70 -70 1080 590" role="group" aria-label="Shape Shift board" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+      </section>
+
+      <aside class="side">
+        <div class="panel card full">
+          <h2 class="card-title">Progress</h2>
+          <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+          <div class="progress-meta">
+            <span>Filled <b id="filledLabel">0/12</b></span>
+            <span>Conflicts <b id="conflictLabel">0</b></span>
+          </div>
+        </div>
+
+        <div class="banner" id="doneBanner" role="status" aria-live="polite">
+          <span aria-hidden="true">🦋</span>
+          <span>
+            <span class="big">Puzzle complete</span><br />
+            <span class="sub" id="doneSub"></span>
+          </span>
+        </div>
+
+        <div class="panel card">
+          <h2 class="card-title">Number pad</h2>
+          <div class="numpad" id="numpad"></div>
+          <div class="pad-actions">
+            <button class="btn" id="notesBtn" type="button" aria-pressed="false">Notes</button>
+            <button class="btn" id="eraseBtn" type="button">Erase</button>
+            <button class="btn" id="undoBtn" type="button">Undo</button>
+            <button class="btn" id="hintBtn" type="button">Hint</button>
+            <button class="btn wide" id="restartBtn" type="button">Restart</button>
+          </div>
+        </div>
+
+        <div class="panel card full">
+          <h2 class="card-title">Fold pairs (L + R = 7)</h2>
+          <div class="pairs" id="pairs"></div>
+        </div>
+
+        <div class="panel card full">
+          <h2 class="card-title">Veins</h2>
+          <div class="legend">
+            <span class="k"><i class="solid"></i>4 solid veins &mdash; strictly monotonic (rule C)</span>
+            <span class="k"><i class="dash"></i>2 dashed ribs &mdash; decoration only, no extra rule</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <div class="modal" id="rulesModal" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+    <div class="modal-card">
+      <h2 id="rulesTitle">How Shape Shift works</h2>
+      <p class="note">A butterfly of 12 cells: two wings of six, meeting at a non-numbered body. Every cell is unique to one wing, and the left and right wings mirror each other across the body.</p>
+
+      <h3>Rule A &mdash; wing permutation</h3>
+      <p>Each wing uses the digits 1&ndash;6 exactly once. A digit already used in a wing cannot appear again in that same wing.</p>
+
+      <h3>Rule B &mdash; fold</h3>
+      <p>Mirrored cells fold onto each other and their digits sum to 7. L1 pairs with R1, L2 with R2, and so on.</p>
+
+      <h3>Rule C &mdash; veins</h3>
+      <p>The four 3-cell veins (two per wing) are strictly monotonic: reading along a vein the digits either always increase or always decrease. Direction is not fixed in advance.</p>
+      <p class="note">The two remaining 2-cell ribs are drawn as dashed decoration. With only two cells, rule A already forces them to differ, so they add <em>no</em> extra constraint.</p>
+
+      <h3>OPEN and FOLD</h3>
+      <p>These change how you <em>look</em> at the board, never the puzzle. OPEN spreads the wings so you can read each wing's 1&ndash;6 and its veins. FOLD draws the wings together and highlights the six mirror pairs and their sum. Clues, your entries, the answer and the rules are identical in both views.</p>
+
+      <div class="modal-close">
+        <button class="btn" id="rulesClose" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="engine.js"></script>
+  <script src="daily-manifest.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
