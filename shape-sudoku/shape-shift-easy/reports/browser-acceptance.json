@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-07T14:16:09.806Z",
+  "generatedAt": "2026-12-07T16:42:24.902Z",
   "engine": "webkit",
-  "base": "http://127.0.0.1:49637/index.html",
+  "base": "http://127.0.0.1:51540/index.html",
   "viewports": [
     "1440x900",
     "1226x560",
@@ -9,8 +9,8 @@
     "390x844",
     "360x800"
   ],
-  "total": 130,
-  "passed": 130,
+  "total": 167,
+  "passed": 167,
   "failed": 0,
   "ok": true,
   "results": [
@@ -24,7 +24,7 @@
       "area": "layout/desktop-1440x900",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=false scrolledTo=200 scrollHeight=1100 clientHeight=900"
+      "detail": "fits=true scrolledTo=0 scrollHeight=900 clientHeight=900"
     },
     {
       "area": "layout/desktop-1440x900",
@@ -108,7 +108,7 @@
       "area": "layout/discord-1226x560",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=false scrolledTo=313 scrollHeight=873 clientHeight=560"
+      "detail": "fits=true scrolledTo=0 scrollHeight=560 clientHeight=560"
     },
     {
       "area": "layout/discord-1226x560",
@@ -186,25 +186,43 @@
       "area": "fold/discord-1226x560",
       "name": "left wing folds toward the body",
       "ok": true,
-      "detail": "shift=25.3 cell=48.4"
+      "detail": "shift=62.2 cell=44.1"
     },
     {
       "area": "fold/discord-1226x560",
       "name": "right wing folds toward the body",
       "ok": true,
-      "detail": "shift=25.3 cell=48.4"
+      "detail": "shift=62.2 cell=44.1"
     },
     {
       "area": "fold/discord-1226x560",
       "name": "fold brings L1 and R1 closer",
       "ok": true,
-      "detail": "open gap=220.2 fold gap=169.6"
+      "detail": "open gap=200.5 fold gap=76.0"
     },
     {
       "area": "fold/discord-1226x560",
       "name": "fold keeps the cells readable (no full overlap)",
       "ok": true,
-      "detail": "L1 right=412.4 R1 left=533.6"
+      "detail": "L1 right=454.0 R1 left=492.0"
+    },
+    {
+      "area": "fold/discord-1226x560",
+      "name": "fold strip appears with six mirror pairs",
+      "ok": true,
+      "detail": "hidden=false display=block pairs=6"
+    },
+    {
+      "area": "fold/discord-1226x560",
+      "name": "every folded pair states its sum",
+      "ok": true,
+      "detail": "= ? | = ? | = ? | = ? | = 7 ✓ | = ?"
+    },
+    {
+      "area": "fold/discord-1226x560",
+      "name": "the pair readout sits below the butterfly, never over its body",
+      "ok": true,
+      "detail": "stripTop=408.0 boardBottom=398.0"
     },
     {
       "area": "fold/discord-1226x560",
@@ -228,7 +246,7 @@
       "area": "fold/discord-1226x560",
       "name": "switching view keeps the puzzle id",
       "ok": true,
-      "detail": "shape-shift-easy-2026-12-07"
+      "detail": "shape-shift-easy-2026-12-08"
     },
     {
       "area": "fold/discord-1226x560",
@@ -252,7 +270,13 @@
       "area": "fold/discord-1226x560",
       "name": "open position differs from folded position",
       "ok": true,
-      "detail": "open=362.9 fold=388.2"
+      "detail": "open=372.8 fold=435.0"
+    },
+    {
+      "area": "fold/discord-1226x560",
+      "name": "fold strip is hidden while open",
+      "ok": true,
+      "detail": "hidden=true display=none"
     },
     {
       "area": "fold/discord-1226x560",
@@ -282,7 +306,7 @@
       "area": "layout/mini-1000x520",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=false scrolledTo=353 scrollHeight=873 clientHeight=520"
+      "detail": "fits=true scrolledTo=0 scrollHeight=520 clientHeight=520"
     },
     {
       "area": "layout/mini-1000x520",
@@ -366,7 +390,7 @@
       "area": "layout/phone-390x844",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=false scrolledTo=570 scrollHeight=1414 clientHeight=844"
+      "detail": "fits=false scrolledTo=42 scrollHeight=886 clientHeight=844"
     },
     {
       "area": "layout/phone-390x844",
@@ -450,7 +474,7 @@
       "area": "layout/phone-360x800",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=false scrolledTo=597 scrollHeight=1397 clientHeight=800"
+      "detail": "fits=false scrolledTo=69 scrollHeight=869 clientHeight=800"
     },
     {
       "area": "layout/phone-360x800",
@@ -528,25 +552,43 @@
       "area": "fold/desktop-1440x900",
       "name": "left wing folds toward the body",
       "ok": true,
-      "detail": "shift=39.7 cell=75.9"
+      "detail": "shift=91.6 cell=71.9"
     },
     {
       "area": "fold/desktop-1440x900",
       "name": "right wing folds toward the body",
       "ok": true,
-      "detail": "shift=39.7 cell=75.9"
+      "detail": "shift=91.6 cell=71.9"
     },
     {
       "area": "fold/desktop-1440x900",
       "name": "fold brings L1 and R1 closer",
       "ok": true,
-      "detail": "open gap=345.2 fold gap=265.8"
+      "detail": "open gap=327.0 fold gap=143.9"
     },
     {
       "area": "fold/desktop-1440x900",
       "name": "fold keeps the cells readable (no full overlap)",
       "ok": true,
-      "detail": "L1 right=457.1 R1 left=646.9"
+      "detail": "L1 right=516.0 R1 left=588.0"
+    },
+    {
+      "area": "fold/desktop-1440x900",
+      "name": "fold strip appears with six mirror pairs",
+      "ok": true,
+      "detail": "hidden=false display=block pairs=6"
+    },
+    {
+      "area": "fold/desktop-1440x900",
+      "name": "every folded pair states its sum",
+      "ok": true,
+      "detail": "= ? | = ? | = ? | = ? | = 7 ✓ | = ?"
+    },
+    {
+      "area": "fold/desktop-1440x900",
+      "name": "the pair readout sits below the butterfly, never over its body",
+      "ok": true,
+      "detail": "stripTop=673.8 boardBottom=663.8"
     },
     {
       "area": "fold/desktop-1440x900",
@@ -570,7 +612,7 @@
       "area": "fold/desktop-1440x900",
       "name": "switching view keeps the puzzle id",
       "ok": true,
-      "detail": "shape-shift-easy-2026-12-07"
+      "detail": "shape-shift-easy-2026-12-08"
     },
     {
       "area": "fold/desktop-1440x900",
@@ -594,7 +636,13 @@
       "area": "fold/desktop-1440x900",
       "name": "open position differs from folded position",
       "ok": true,
-      "detail": "open=379.4 fold=419.1"
+      "detail": "open=388.5 fold=480.1"
+    },
+    {
+      "area": "fold/desktop-1440x900",
+      "name": "fold strip is hidden while open",
+      "ok": true,
+      "detail": "hidden=true display=none"
     },
     {
       "area": "fold/desktop-1440x900",
@@ -618,13 +666,13 @@
       "area": "interaction",
       "name": "given cell rejects input",
       "ok": true,
-      "detail": "L3 stays 4"
+      "detail": "L5 stays 5"
     },
     {
       "area": "interaction",
       "name": "entry then undo restores the cell",
       "ok": true,
-      "detail": "L1: 5 -> null"
+      "detail": "L1: 3 -> null"
     },
     {
       "area": "interaction",
@@ -660,31 +708,37 @@
       "area": "interaction",
       "name": "reload restores the saved position",
       "ok": true,
-      "detail": "L1=5 survived"
+      "detail": "L1=3 survived"
     },
     {
       "area": "interaction",
       "name": "correct completion is detected",
       "ok": true,
-      "detail": "recorded 2026-12-07|easy"
+      "detail": "recorded 2026-12-08|easy"
+    },
+    {
+      "area": "interaction",
+      "name": "folded pairs all read 7 once solved",
+      "ok": true,
+      "detail": "all six pairs = 7"
     },
     {
       "area": "interaction",
       "name": "a wrong full board is not reported complete",
       "ok": true,
-      "detail": "filled=12 conflicts=5"
+      "detail": "filled=12 conflicts=3"
     },
     {
       "area": "interaction",
       "name": "history is per date and is not overwritten",
       "ok": true,
-      "detail": "2026-12-07|easy, 2026-12-08|easy"
+      "detail": "2026-12-08|easy"
     },
     {
       "area": "interaction",
       "name": "same date always loads the same puzzle",
       "ok": true,
-      "detail": "shape-shift-easy-2026-12-07, and 2026-12-09 -> shape-shift-easy-2026-12-09"
+      "detail": "shape-shift-easy-2026-12-08, and 2026-12-09 -> shape-shift-easy-2026-12-09"
     },
     {
       "area": "viewport/1440x900",
@@ -696,25 +750,43 @@
       "area": "fold/phone-390x844",
       "name": "left wing folds toward the body",
       "ok": true,
-      "detail": "shift=14.7 cell=28.2"
+      "detail": "shift=34.0 cell=26.7"
     },
     {
       "area": "fold/phone-390x844",
       "name": "right wing folds toward the body",
       "ok": true,
-      "detail": "shift=14.7 cell=28.2"
+      "detail": "shift=34.0 cell=26.7"
     },
     {
       "area": "fold/phone-390x844",
       "name": "fold brings L1 and R1 closer",
       "ok": true,
-      "detail": "open gap=128.1 fold gap=98.7"
+      "detail": "open gap=121.4 fold gap=53.4"
     },
     {
       "area": "fold/phone-390x844",
       "name": "fold keeps the cells readable (no full overlap)",
       "ok": true,
-      "detail": "L1 right=159.8 R1 left=230.2"
+      "detail": "L1 right=181.6 R1 left=208.4"
+    },
+    {
+      "area": "fold/phone-390x844",
+      "name": "fold strip appears with six mirror pairs",
+      "ok": true,
+      "detail": "hidden=false display=block pairs=6"
+    },
+    {
+      "area": "fold/phone-390x844",
+      "name": "every folded pair states its sum",
+      "ok": true,
+      "detail": "= ? | = ? | = ? | = ? | = 7 ✓ | = ?"
+    },
+    {
+      "area": "fold/phone-390x844",
+      "name": "the pair readout sits below the butterfly, never over its body",
+      "ok": true,
+      "detail": "stripTop=460.5 boardBottom=450.5"
     },
     {
       "area": "fold/phone-390x844",
@@ -738,7 +810,7 @@
       "area": "fold/phone-390x844",
       "name": "switching view keeps the puzzle id",
       "ok": true,
-      "detail": "shape-shift-easy-2026-12-07"
+      "detail": "shape-shift-easy-2026-12-08"
     },
     {
       "area": "fold/phone-390x844",
@@ -762,7 +834,13 @@
       "area": "fold/phone-390x844",
       "name": "open position differs from folded position",
       "ok": true,
-      "detail": "open=130.9 fold=145.7"
+      "detail": "open=134.3 fold=168.3"
+    },
+    {
+      "area": "fold/phone-390x844",
+      "name": "fold strip is hidden while open",
+      "ok": true,
+      "detail": "hidden=true display=none"
     },
     {
       "area": "fold/phone-390x844",
@@ -783,10 +861,154 @@
       "detail": ""
     },
     {
+      "area": "player",
+      "name": "heading is Shape Shift / Butterfly / Easy",
+      "ok": true,
+      "detail": "Shape Shift Butterfly · Easy"
+    },
+    {
+      "area": "player",
+      "name": "normal play shows today on the Asia/Tokyo calendar",
+      "ok": true,
+      "detail": "shown=2026-12-08 tokyo=2026-12-08"
+    },
+    {
+      "area": "player",
+      "name": "no test-date badge in normal play",
+      "ok": true,
+      "detail": "true"
+    },
+    {
+      "area": "player",
+      "name": "debug bar stays hidden in normal play",
+      "ok": true,
+      "detail": "hidden=true class=\"\""
+    },
+    {
+      "area": "player",
+      "name": "cell ids are hidden in normal play",
+      "ok": true,
+      "detail": "count=12 visible=0"
+    },
+    {
+      "area": "player",
+      "name": "rules dialog starts closed",
+      "ok": true,
+      "detail": "true"
+    },
+    {
+      "area": "player",
+      "name": "no internal identifiers or rule jargon on screen",
+      "ok": true,
+      "detail": "clean"
+    },
+    {
+      "area": "player",
+      "name": "rules open from the header and stay jargon-free",
+      "ok": true,
+      "detail": "rules readable"
+    },
+    {
+      "area": "viewport/1440x900",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "geometry",
+      "name": "all 12 number cells sit inside their wing silhouette",
+      "ok": true,
+      "detail": "all inside"
+    },
+    {
+      "area": "geometry",
+      "name": "no number cell covers the butterfly body",
+      "ok": true,
+      "detail": "clear of the body"
+    },
+    {
+      "area": "geometry",
+      "name": "folding really moves the wing cells",
+      "ok": true,
+      "detail": "moved"
+    },
+    {
+      "area": "geometry",
+      "name": "folded cells never overlap each other",
+      "ok": true,
+      "detail": "no overlap"
+    },
+    {
+      "area": "geometry",
+      "name": "folded cells never sit on the body",
+      "ok": true,
+      "detail": "clear"
+    },
+    {
+      "area": "viewport/1440x900",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "debug-mode",
+      "name": "debug bar appears only with ?debug=1",
+      "ok": true,
+      "detail": "class=true bar=true"
+    },
+    {
+      "area": "debug-mode",
+      "name": "debug info carries the puzzle id and rule version",
+      "ok": true,
+      "detail": "shape-shift-easy-2026-12-08 · rule shape-shift-easy-rules-v2 · 5 clues"
+    },
+    {
+      "area": "debug-mode",
+      "name": "cell ids are visible in debug mode",
+      "ok": true,
+      "detail": "12"
+    },
+    {
+      "area": "debug-mode",
+      "name": "reveal fills the unique solution and completes the game",
+      "ok": true,
+      "detail": "revealed"
+    },
+    {
+      "area": "test-mode",
+      "name": "?date= shows the requested day",
+      "ok": true,
+      "detail": "2026-12-07"
+    },
+    {
+      "area": "test-mode",
+      "name": "?date= flags itself as a test date",
+      "ok": true,
+      "detail": "true"
+    },
+    {
+      "area": "test-mode",
+      "name": "?date= does not switch on debug",
+      "ok": true,
+      "detail": "true"
+    },
+    {
+      "area": "test-mode",
+      "name": "?date= resolves the published puzzle id",
+      "ok": true,
+      "detail": "shape-shift-easy-2026-12-07"
+    },
+    {
+      "area": "test-mode",
+      "name": "?date= uses the immutable published givens",
+      "ok": true,
+      "detail": "matches the manifest snapshot"
+    },
+    {
       "area": "reduced-motion",
       "name": "fold still applies without animation",
       "ok": true,
-      "detail": "open=362.9 fold=388.2"
+      "detail": "open=372.8 fold=435.0"
     },
     {
       "area": "reduced-motion",

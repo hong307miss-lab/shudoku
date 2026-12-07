@@ -215,7 +215,7 @@ async function runFoldSuite(page, label, shotName) {
   const foldR1 = await faceRect(page, 'R1');
 
   // Thresholds are relative to the rendered cell width so they hold on a 390px phone as well as a
-  // 1440px desktop: the fold shift is 46 SVG units against an 88-unit cell face.
+  // 1440px desktop: the fold shift is 112 SVG units against an 88-unit cell face.
   const unit = openL1.w;
   const shiftL = foldL1.cx - openL1.cx;
   const shiftR = openR1.cx - foldR1.cx;
@@ -228,6 +228,30 @@ async function runFoldSuite(page, label, shotName) {
     `open gap=${gapOpen.toFixed(1)} fold gap=${gapFold.toFixed(1)}`);
   check(area, 'fold keeps the cells readable (no full overlap)', foldR1.x > foldL1.x + foldL1.w - 4,
     `L1 right=${(foldL1.x + foldL1.w).toFixed(1)} R1 left=${foldR1.x.toFixed(1)}`);
+
+  // the fold strip is the on-screen statement of the six mirror pairs
+  const strip = await page.evaluate(() => {
+    const node = document.getElementById('foldStrip');
+    const pairs = Array.from(document.querySelectorAll('#foldPairs .fold-pair'));
+    const s = node.getBoundingClientRect();
+    const w = document.querySelector('.board-wrap').getBoundingClientRect();
+    return {
+      hidden: node.hidden,
+      display: getComputedStyle(node).display,
+      pairs: pairs.length,
+      eqs: pairs.map((p) => (p.querySelector('.eq') ? p.querySelector('.eq').textContent.trim() : '')),
+      stripTop: s.top,
+      boardBottom: w.bottom,
+    };
+  });
+  check(area, 'fold strip appears with six mirror pairs',
+    !strip.hidden && strip.display !== 'none' && strip.pairs === 6,
+    `hidden=${strip.hidden} display=${strip.display} pairs=${strip.pairs}`);
+  check(area, 'every folded pair states its sum', strip.eqs.length === 6 && strip.eqs.every((t) => t.includes('=')),
+    strip.eqs.join(' | '));
+  check(area, 'the pair readout sits below the butterfly, never over its body',
+    strip.stripTop >= strip.boardBottom - 1,
+    `stripTop=${strip.stripTop.toFixed(1)} boardBottom=${strip.boardBottom.toFixed(1)}`);
 
   check(area, 'fold view flag set', foldState.foldView === 'fold', foldState.foldView);
   check(area, 'switching view keeps every entry', JSON.stringify(foldState.values) === JSON.stringify(openState.values));
@@ -252,6 +276,13 @@ async function runFoldSuite(page, label, shotName) {
   check(area, 'clicking opened L1 selects L1', backState.selected === 'L1', backState.selected);
   check(area, 'open position differs from folded position', Math.abs(backL1.cx - foldL1.cx) > 0.25 * unit,
     `open=${backL1.cx.toFixed(1)} fold=${foldL1.cx.toFixed(1)}`);
+
+  const stripOpen = await page.evaluate(() => {
+    const node = document.getElementById('foldStrip');
+    return { hidden: node.hidden, display: getComputedStyle(node).display };
+  });
+  check(area, 'fold strip is hidden while open', stripOpen.hidden && stripOpen.display === 'none',
+    `hidden=${stripOpen.hidden} display=${stripOpen.display}`);
 
   // a wrong entry must stay wrong after folding: the switch is presentation only
   await page.evaluate(() => {
@@ -432,6 +463,19 @@ async function runInteractionSuite(page) {
     return `recorded ${keys.join(',')}`;
   });
 
+  // 9b. a completed board satisfies all six folded pairs (each mirror pair sums to 7)
+  await guarded(area, 'folded pairs all read 7 once solved', async () => {
+    await page.evaluate(() => window.__shapeShift.actions.setFold('fold'));
+    await page.waitForTimeout(250);
+    const pairs = await page.evaluate(() => Array.from(document.querySelectorAll('#foldPairs .fold-pair'))
+      .map((p) => ({ cls: p.className, text: p.textContent.replace(/\s+/g, ' ').trim() })));
+    await page.evaluate(() => window.__shapeShift.actions.setFold('open'));
+    assert.strictEqual(pairs.length, 6, `pairs=${pairs.length}`);
+    assert.ok(pairs.every((p) => p.cls.includes('ok')), JSON.stringify(pairs));
+    assert.ok(pairs.every((p) => p.text.includes('= 7')), JSON.stringify(pairs));
+    return 'all six pairs = 7';
+  });
+
   await guarded(area, 'a wrong full board is not reported complete', async () => {
     await page.evaluate((sol) => {
       const api = window.__shapeShift;
@@ -485,6 +529,207 @@ async function runInteractionSuite(page) {
     assert.notStrictEqual(other, first.id, 'a different date resolved to the same puzzle id');
     return `${first.id}, and 2026-12-09 -> ${other}`;
   });
+}
+
+/* --------------------- player / debug / test-mode suites --------------------- */
+
+/** Substrings the player-facing surface must never show: internal ids and rule jargon. */
+const FORBIDDEN_IN_PLAY = [
+  'Series', 'Variant', 'Reveal solution', 'Cell ids',
+  'effective rib', 'decorative rib', 'shape-shift-easy-',
+];
+
+const todayInTokyo = () => new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit',
+}).format(new Date());
+
+/** What a normal player actually sees: no dev markers, the right date, everything reachable. */
+async function runPlayerSuite(page) {
+  const area = 'player';
+  const ui = await page.evaluate(() => {
+    const cellIds = Array.from(document.querySelectorAll('.board .cell-id'));
+    const debugBar = document.getElementById('debugBar');
+    const testBadge = document.getElementById('testBadge');
+    const rules = document.getElementById('rulesModal');
+    return {
+      bodyText: document.body.innerText,
+      bodyClass: document.body.className,
+      debugHidden: debugBar.hidden || getComputedStyle(debugBar).display === 'none',
+      testBadgeHidden: testBadge.hidden,
+      cellIdCount: cellIds.length,
+      cellIdVisible: cellIds.filter((n) => getComputedStyle(n).display !== 'none').length,
+      dateLabel: document.getElementById('dateLabel').textContent.trim(),
+      heading: document.querySelector('.brand').innerText.replace(/\s+/g, ' ').trim(),
+      rulesHidden: getComputedStyle(rules).display === 'none',
+    };
+  });
+
+  check(area, 'heading is Shape Shift / Butterfly / Easy',
+    /Shape Shift/.test(ui.heading) && /Butterfly/.test(ui.heading) && /Easy/.test(ui.heading), ui.heading);
+  check(area, 'normal play shows today on the Asia/Tokyo calendar', ui.dateLabel === todayInTokyo(),
+    `shown=${ui.dateLabel} tokyo=${todayInTokyo()}`);
+  check(area, 'no test-date badge in normal play', ui.testBadgeHidden, String(ui.testBadgeHidden));
+  check(area, 'debug bar stays hidden in normal play', ui.debugHidden && !/\bdebug\b/i.test(ui.bodyClass),
+    `hidden=${ui.debugHidden} class="${ui.bodyClass}"`);
+  check(area, 'cell ids are hidden in normal play', ui.cellIdCount === 12 && ui.cellIdVisible === 0,
+    `count=${ui.cellIdCount} visible=${ui.cellIdVisible}`);
+  check(area, 'rules dialog starts closed', ui.rulesHidden, String(ui.rulesHidden));
+
+  const leaked = FORBIDDEN_IN_PLAY.filter((needle) => ui.bodyText.includes(needle));
+  check(area, 'no internal identifiers or rule jargon on screen', leaked.length === 0,
+    leaked.length ? `leaked: ${leaked.join(', ')}` : 'clean');
+
+  await guarded(area, 'rules open from the header and stay jargon-free', async () => {
+    await page.click('#rulesBtn');
+    await page.waitForFunction(() => document.getElementById('rulesModal').classList.contains('show'));
+    const text = await page.evaluate(() => document.getElementById('rulesModal').innerText);
+    const bad = FORBIDDEN_IN_PLAY.filter((needle) => text.includes(needle));
+    await page.click('#rulesClose');
+    assert.strictEqual(bad.length, 0, `rules leaked: ${bad.join(', ')}`);
+    assert.ok(/1\s*(to|\u2013|-)\s*6/.test(text) || text.includes('1\u20136'), 'rules must state the 1-6 wing rule');
+    assert.ok(/7/.test(text), 'rules must state the fold sum of 7');
+    return 'rules readable';
+  });
+}
+
+/** The silhouette must actually hold the board: every cell inside its wing, nothing on the body. */
+async function runGeometrySuite(page) {
+  const area = 'geometry';
+  const geo = await page.evaluate(() => {
+    const S = window.__shapeShift.engine.ShapeShift;
+    const board = document.getElementById('board');
+    const faces = Array.from(board.querySelectorAll('.wing-face'));
+    const body = Array.from(board.querySelectorAll('.body-abdomen, .body-thorax, .body-head'));
+    const inFill = (node, pt) => node.isPointInFill(new DOMPoint(pt.x, pt.y).matrixTransform(node.getCTM().inverse()));
+    const centreOf = (id) => { const c = S.CELLS.find((x) => x.id === id); return { x: 70 + (c.col - 1) * 100, y: 70 + (c.row - 1) * 100 }; };
+    const lobesOf = (wing) => faces.filter((f) => f.classList.contains(wing === 'left' ? 'grad-l' : 'grad-r'));
+
+    const outside = [];
+    const onBody = [];
+    for (const id of S.CELL_IDS) {
+      const pt = centreOf(id);
+      if (!lobesOf(S.wingOf(id)).some((f) => inFill(f, pt))) outside.push(id);
+      if (body.some((b) => inFill(b, pt))) onBody.push(id);
+    }
+
+    const boxes = () => S.CELL_IDS.map((id) => {
+      const r = board.querySelector(`.cell[data-cell="${id}"] .cell-face`).getBoundingClientRect();
+      return { id, x: r.left, y: r.top, w: r.width, h: r.height };
+    });
+    const openBoxes = boxes();
+
+    // settle the folded geometry without animating, so the boxes are the final ones
+    const kill = document.createElement('style');
+    kill.textContent = '.board .wing{transition:none !important}';
+    document.head.appendChild(kill);
+    board.classList.add('is-fold');
+    void board.getBoundingClientRect();
+    const foldBoxes = boxes();
+    const bodyRects = Array.from(board.querySelectorAll('.body-abdomen, .body-thorax')).map((b) => b.getBoundingClientRect());
+    board.classList.remove('is-fold');
+    kill.remove();
+
+    const overlap = [];
+    for (let i = 0; i < foldBoxes.length; i += 1) {
+      for (let j = i + 1; j < foldBoxes.length; j += 1) {
+        const a = foldBoxes[i];
+        const d = foldBoxes[j];
+        if (a.x < d.x + d.w - 1 && d.x < a.x + a.w - 1 && a.y < d.y + d.h - 1 && d.y < a.y + a.h - 1) overlap.push(`${a.id}/${d.id}`);
+      }
+    }
+    const onBodyFolded = foldBoxes.filter((c) => {
+      const cx = c.x + c.w / 2;
+      const cy = c.y + c.h / 2;
+      return bodyRects.some((r) => cx > r.left && cx < r.right && cy > r.top && cy < r.bottom);
+    }).map((c) => c.id);
+    const notMoved = ["L1", "R1"].filter((id) => {
+      const o = openBoxes.find((x) => x.id === id);
+      const f = foldBoxes.find((x) => x.id === id);
+      return Math.abs(o.x - f.x) < 1;
+    });
+    return { outside, onBody, overlap, onBodyFolded, notMoved };
+  });
+
+  check(area, 'all 12 number cells sit inside their wing silhouette', geo.outside.length === 0,
+    geo.outside.join(',') || 'all inside');
+  check(area, 'no number cell covers the butterfly body', geo.onBody.length === 0,
+    geo.onBody.join(',') || 'clear of the body');
+  check(area, 'folding really moves the wing cells', geo.notMoved.length === 0, geo.notMoved.join(',') || 'moved');
+  check(area, 'folded cells never overlap each other', geo.overlap.length === 0, geo.overlap.join(',') || 'no overlap');
+  check(area, 'folded cells never sit on the body', geo.onBodyFolded.length === 0, geo.onBodyFolded.join(',') || 'clear');
+}
+
+/** The separate debug mode: it may show ids and reveal the answer, but only behind `?debug=1`. */
+async function runDebugSuite(browser, base) {
+  const area = 'debug-mode';
+  const { context, page } = await openGame(browser, `${base}?debug=1`, { width: 1440, height: 900 });
+  try {
+    const debug = await page.evaluate(() => {
+      const bar = document.getElementById('debugBar');
+      const cellIds = Array.from(document.querySelectorAll('.board .cell-id'));
+      return {
+        bodyDebug: document.body.classList.contains('debug'),
+        barVisible: !bar.hidden && getComputedStyle(bar).display !== 'none',
+        info: document.getElementById('debugInfo').textContent,
+        cellIdVisible: cellIds.filter((n) => getComputedStyle(n).display !== 'none').length,
+      };
+    });
+    check(area, 'debug bar appears only with ?debug=1', debug.bodyDebug && debug.barVisible,
+      `class=${debug.bodyDebug} bar=${debug.barVisible}`);
+    check(area, 'debug info carries the puzzle id and rule version',
+      /shape-shift-easy-\d{4}-\d{2}-\d{2}/.test(debug.info), debug.info);
+    check(area, 'cell ids are visible in debug mode', debug.cellIdVisible === 12, String(debug.cellIdVisible));
+
+    await guarded(area, 'reveal fills the unique solution and completes the game', async () => {
+      await page.click('#debugReveal');
+      await page.waitForTimeout(200);
+      const result = await page.evaluate(() => {
+        const api = window.__shapeShift;
+        const S = api.engine.ShapeShift;
+        const g = api.game();
+        const sol = S.solve(g.givens)[0];
+        const mismatched = S.CELL_IDS.filter((id) => g.values[id] !== sol[id]);
+        return { completed: g.completed, mismatched };
+      });
+      assert.strictEqual(result.completed, true, 'reveal did not complete the board');
+      assert.deepStrictEqual(result.mismatched, [], `cells off the solution: ${result.mismatched.join(',')}`);
+      return 'revealed';
+    });
+  } finally {
+    await context.close().catch(() => {});
+  }
+}
+
+/** `?date=` is an explicit test mode: it must flag itself and keep the published puzzle untouched. */
+async function runTestModeSuite(browser, base) {
+  const area = 'test-mode';
+  const { context, page } = await openGame(browser, `${base}?date=2026-12-07`, { width: 1440, height: 900 });
+  try {
+    const t = await page.evaluate(() => {
+      const badge = document.getElementById('testBadge');
+      const bar = document.getElementById('debugBar');
+      const g = window.__shapeShift.game();
+      const snap = window.ShapeShiftDailyManifest.entries.find((e) => e.dateKey === '2026-12-07');
+      return {
+        dateLabel: document.getElementById('dateLabel').textContent.trim(),
+        badgeVisible: !badge.hidden && getComputedStyle(badge).display !== 'none',
+        debugHidden: bar.hidden || getComputedStyle(bar).display === 'none',
+        id: g.id,
+        givens: JSON.stringify(g.givens),
+        snapshotGivens: snap ? JSON.stringify(snap.givens) : null,
+      };
+    });
+    check(area, '?date= shows the requested day', t.dateLabel === '2026-12-07', t.dateLabel);
+    check(area, '?date= flags itself as a test date', t.badgeVisible, String(t.badgeVisible));
+    check(area, '?date= does not switch on debug', t.debugHidden, String(t.debugHidden));
+    check(area, '?date= resolves the published puzzle id', t.id === 'shape-shift-easy-2026-12-07', t.id);
+    check(area, '?date= uses the immutable published givens',
+      t.snapshotGivens != null && t.givens === t.snapshotGivens,
+      t.snapshotGivens == null ? 'no manifest entry for that day'
+        : t.givens === t.snapshotGivens ? 'matches the manifest snapshot' : 'differs from the manifest');
+  } finally {
+    await context.close().catch(() => {});
+  }
 }
 
 async function runReducedMotionSuite(browser, base) {
@@ -580,6 +825,11 @@ async function main() {
     }));
 
     await suite('fold/phone-390x844', () => openAndRun({ width: 390, height: 844, name: 'phone-390x844' }, (page) => runFoldSuite(page, 'phone-390x844', 'phone-390x844-fold.png')));
+
+    await suite('player', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runPlayerSuite(page)));
+    await suite('geometry', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runGeometrySuite(page)));
+    await suite('debug-mode', () => runDebugSuite(browser, base));
+    await suite('test-mode', () => runTestModeSuite(browser, base));
 
     await suite('reduced-motion', () => runReducedMotionSuite(browser, base));
   } finally {

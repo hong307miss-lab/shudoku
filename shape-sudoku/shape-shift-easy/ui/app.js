@@ -6,6 +6,10 @@
  * Thin view layer. Every rule, every puzzle and every state transition comes from
  * `window.ShapeShiftEngine` (the same solver / generator / manifest / game-state modules the node
  * tests use). This file only draws the butterfly and forwards clicks and keys.
+ *
+ * The player-facing UI never shows internal identifiers (series / variant / cell ids / rule jargon)
+ * and never reveals the answer. A `?debug=1` query flag turns on a separate debug bar with cell ids
+ * and a reveal button, so that test tooling exists without leaking into normal play.
  */
 
 (function () {
@@ -16,11 +20,14 @@
 
   const STEP = 100;
   const PAD = 70;
-  const CELL_HALF = 44;
-  const FOLD_SHIFT = 46;
+  const CELL_HALF = 44;      // every digit box is the same 88x88 square
+  const HIT_HALF = 50;       // a slightly larger, forgiving click/touch target
+  const FOLD_SHIFT = 112;    // how far each wing slides toward the body when folded
+  const VALUE_FONT = 46;
 
   const cx = (col) => PAD + (col - 1) * STEP;
   const cy = (row) => PAD + (row - 1) * STEP;
+  const BODY_X = cx(5);
   const svgNS = 'http://www.w3.org/2000/svg';
 
   const $ = (id) => document.getElementById(id);
@@ -54,6 +61,9 @@
     return m ? decodeURIComponent(m[1]) : null;
   }
 
+  const TEST_DATE = queryParam('date');
+  const DEBUG = queryParam('debug') === '1';
+
   /** Snapshot first (the immutable daily list), engine as the fallback for dates outside it. */
   function puzzleFor(dateKey) {
     const snap = window.ShapeShiftDailyManifest;
@@ -66,7 +76,8 @@
     return { id: entry.id, dateKey: entry.dateKey, difficulty: entry.difficulty, ruleVersion: entry.ruleVersion, givens: entry.givens, source: 'engine' };
   }
 
-  const dateKey = queryParam('date') || GS.todayKey('Asia/Tokyo');
+  // Normal play always uses today's Asia/Tokyo challenge day. `?date=` is an explicit test mode.
+  const dateKey = TEST_DATE || GS.todayKey('Asia/Tokyo');
   const puzzle = puzzleFor(dateKey);
 
   let game = puzzle ? GS.createGame(puzzle) : null;
@@ -82,7 +93,7 @@
     return node;
   }
 
-  /** Smooth closed Catmull-Rom outline through `points`, so the wing hugs its cells by design. */
+  /** Smooth closed Catmull-Rom outline through `points`, so the wings are curves, not blobs. */
   function smoothClosedPath(points) {
     const n = points.length;
     const at = (i) => points[((i % n) + n) % n];
@@ -99,11 +110,17 @@
     return d + ' Z';
   }
 
-  // Outline chosen so all six left-wing cells sit comfortably inside; the upper lobe spreads
-  // outward and up while the lower lobe stays tucked toward the body.
-  const LEFT_OUTLINE = [
-    [398, 205], [352, 56], [232, -24], [66, 12], [-30, 162], [24, 316], [166, 452], [332, 420], [372, 298],
+  // Two lobes per wing. The forewing sweeps up and outward; the hindwing is smaller and tucks
+  // downward. Every cell of the left wing (L1..L6) sits inside one of the two lobes; the right
+  // wing is the same geometry mirrored about the body, so the silhouette is symmetric by design.
+  const LEFT_FOREWING = [
+    [400, 96], [318, -44], [128, -104], [-44, -18], [-70, 150], [48, 266], [236, 252], [372, 196],
   ];
+  const LEFT_HINDWING = [
+    [304, 252], [150, 244], [-46, 270], [-70, 372], [40, 480], [196, 456], [268, 372], [304, 320],
+  ];
+  const LEFT_PATH_FORE = smoothClosedPath(LEFT_FOREWING);
+  const LEFT_PATH_HIND = smoothClosedPath(LEFT_HINDWING);
 
   const cellById = Object.fromEntries(S.CELLS.map((c) => [c.id, c]));
   const cellCenter = (id) => [cx(cellById[id].col), cy(cellById[id].row)];
@@ -111,111 +128,121 @@
   /* ------------------------------ build board ------------------------------ */
 
   const board = $('board');
-  const refs = { cells: {}, notes: {}, pairLines: {}, pairLabels: {} };
+  const refs = { cells: {}, notes: {}, veins: [], wingFaces: [] };
 
   function buildDefs() {
     const defs = el('defs');
-    const addGradient = (id, from, to, x1, y1, x2, y2) => {
+    const addGradient = (id, stops, x1, y1, x2, y2) => {
       const g = el('linearGradient', { id, x1, y1, x2, y2 });
-      g.appendChild(el('stop', { offset: '0%', 'stop-color': from }));
-      g.appendChild(el('stop', { offset: '100%', 'stop-color': to }));
+      for (const [offset, color] of stops) g.appendChild(el('stop', { offset, 'stop-color': color }));
       defs.appendChild(g);
     };
-    addGradient('gradWingL', 'rgba(56,225,255,0.30)', 'rgba(120,110,255,0.16)', '0%', '0%', '100%', '100%');
-    addGradient('gradWingR', 'rgba(168,121,255,0.30)', 'rgba(56,225,255,0.16)', '0%', '0%', '100%', '100%');
-    addGradient('gradBody', 'rgba(190,150,255,0.55)', 'rgba(120,200,255,0.35)', '0%', '0%', '0%', '100%');
-    addGradient('gradGiven', 'rgba(58,96,168,0.95)', 'rgba(40,68,132,0.95)', '0%', '0%', '0%', '100%');
+    addGradient('gradWingL', [['0%', 'rgba(56,225,255,0.60)'], ['70%', 'rgba(96,140,255,0.42)'], ['100%', 'rgba(150,110,255,0.30)']], '0%', '0%', '100%', '100%');
+    addGradient('gradWingR', [['0%', 'rgba(168,121,255,0.58)'], ['70%', 'rgba(96,160,255,0.42)'], ['100%', 'rgba(56,225,255,0.30)']], '0%', '0%', '100%', '100%');
+    addGradient('gradBody', [['0%', 'rgba(206,176,255,0.96)'], ['100%', 'rgba(126,150,255,0.86)']], '0%', '0%', '0%', '100%');
+    addGradient('gradThorax', [['0%', 'rgba(224,204,255,0.98)'], ['100%', 'rgba(150,170,255,0.9)']], '0%', '0%', '0%', '100%');
+    addGradient('gradGiven', [['0%', 'rgba(74,120,196,0.98)'], ['100%', 'rgba(46,76,142,0.98)']], '0%', '0%', '0%', '100%');
     board.appendChild(defs);
   }
 
-  function buildBoard() {
-    buildDefs();
+  function wingFaces(wing) {
+    const grad = wing === 'left' ? 'grad-l' : 'grad-r';
+    return [
+      el('path', { class: `wing-face wing-fore ${grad}`, d: LEFT_PATH_FORE }),
+      el('path', { class: `wing-face wing-hind ${grad}`, d: LEFT_PATH_HIND }),
+    ];
+  }
 
-    const leftPath = smoothClosedPath(LEFT_OUTLINE);
+  function buildWingFill(wing) {
+    const faces = wingFaces(wing);
+    refs.wingFaces.push(...faces);
+    if (wing === 'left') return el('g', { class: 'wing wing-left' }, faces);
+    const mirrored = el('g', { transform: `translate(${2 * BODY_X},0) scale(-1,1)` }, faces);
+    return el('g', { class: 'wing wing-right' }, [mirrored]);
+  }
 
-    // 1. wing fills (the mirrored right wing needs its own frozen transform on an inner node so the
-    //    CSS fold animation can still apply to the outer group).
-    const fills = el('g', { id: 'fillsLayer' });
-    fills.appendChild(el('g', { class: 'wing wing-left' }, [el('path', { class: 'wing-fill-left', d: leftPath })]));
-    const rightFillInner = el('g', { transform: `translate(${2 * cx(5)},0) scale(-1,1)` }, [el('path', { class: 'wing-fill-right', d: leftPath })]);
-    fills.appendChild(el('g', { class: 'wing wing-right' }, [rightFillInner]));
-    board.appendChild(fills);
-
-    // 2. body, antennae, fold seam
-    const body = el('g', { id: 'bodyLayer', class: 'deco' });
-    const bc = cx(5);
-    body.appendChild(el('line', { class: 'fold-seam', x1: bc, y1: -60, x2: bc, y2: 470, stroke: 'rgba(168,121,255,0.75)', 'stroke-width': 2.5, 'stroke-dasharray': '10 10' }));
-    body.appendChild(el('path', {
-      class: 'body-fill',
-      d: `M ${bc} 24 C ${bc + 30} 24, ${bc + 42} 62, ${bc + 42} 112 C ${bc + 42} 172, ${bc + 30} 222, ${bc + 30} 252 C ${bc + 30} 302, ${bc + 42} 352, ${bc + 42} 402 C ${bc + 42} 442, ${bc + 25} 460, ${bc} 460 C ${bc - 25} 460, ${bc - 42} 442, ${bc - 42} 402 C ${bc - 42} 352, ${bc - 30} 302, ${bc - 30} 252 C ${bc - 30} 222, ${bc - 42} 172, ${bc - 42} 112 C ${bc - 42} 62, ${bc - 30} 24, ${bc} 24 Z`,
+  function buildBody() {
+    const g = el('g', { id: 'bodyLayer', class: 'deco' });
+    const bx = BODY_X;
+    // abdomen: one tapered shape, no row lines, so it never reads as four fillable boxes
+    g.appendChild(el('path', {
+      class: 'body-abdomen',
+      d: `M ${bx} 148 C ${bx + 28} 148, ${bx + 32} 198, ${bx + 27} 248 C ${bx + 21} 300, ${bx + 28} 356, ${bx + 20} 406 C ${bx + 14} 444, ${bx + 7} 468, ${bx} 468 C ${bx - 7} 468, ${bx - 14} 444, ${bx - 20} 406 C ${bx - 28} 356, ${bx - 21} 300, ${bx - 27} 248 C ${bx - 32} 198, ${bx - 28} 148, ${bx} 148 Z`,
     }));
-    body.appendChild(el('path', { class: 'antenna', d: `M ${bc - 12} 36 C ${bc - 30} -4, ${bc - 46} -22, ${bc - 68} -50` }));
-    body.appendChild(el('path', { class: 'antenna', d: `M ${bc + 12} 36 C ${bc + 30} -4, ${bc + 46} -22, ${bc + 68} -50` }));
-    for (const row of [2, 3, 4]) {
-      body.appendChild(el('line', { class: 'body-line', x1: bc - 38, y1: cy(row), x2: bc + 38, y2: cy(row) }));
+    for (const y of [236, 312, 388]) {
+      g.appendChild(el('path', { class: 'body-seg', d: `M ${bx - 17} ${y} Q ${bx} ${y + 10} ${bx + 17} ${y}` }));
     }
-    body.appendChild(el('circle', { class: 'body-line', cx: bc, cy: 24, r: 5, fill: 'rgba(190,160,255,0.75)', stroke: 'none' }));
-    board.appendChild(body);
+    // thorax: a rounded shield between the wings
+    g.appendChild(el('path', {
+      class: 'body-thorax',
+      d: `M ${bx} 60 C ${bx + 28} 60, ${bx + 37} 92, ${bx + 35} 124 C ${bx + 33} 150, ${bx + 20} 160, ${bx} 160 C ${bx - 20} 160, ${bx - 33} 150, ${bx - 35} 124 C ${bx - 37} 92, ${bx - 28} 60, ${bx} 60 Z`,
+    }));
+    g.appendChild(el('circle', { class: 'body-head', cx: bx, cy: 38, r: 15 }));
+    g.appendChild(el('path', { class: 'antenna', d: `M ${bx - 8} 28 C ${bx - 38} -6, ${bx - 62} -40, ${bx - 94} -74` }));
+    g.appendChild(el('path', { class: 'antenna', d: `M ${bx + 8} 28 C ${bx + 38} -6, ${bx + 62} -40, ${bx + 94} -74` }));
+    g.appendChild(el('circle', { class: 'antenna-tip', cx: bx - 94, cy: -74, r: 5 }));
+    g.appendChild(el('circle', { class: 'antenna-tip', cx: bx + 94, cy: -74, r: 5 }));
+    g.appendChild(el('line', { class: 'fold-seam', x1: bx, y1: -92, x2: bx, y2: 486 }));
+    return g;
+  }
 
-    // 3. veins + cells, one group per wing so the fold animation moves them together
-    const cellsLayer = el('g', { id: 'cellsLayer' });
-    const wingVeins = { left: el('g', { class: 'deco' }), right: el('g', { class: 'deco' }) };
-    for (const vein of S.VEINS) {
+  function wingVeins(wing) {
+    const group = el('g', { class: 'vein-layer deco' });
+    for (const vein of S.VEINS.filter((v) => v.wing === wing)) {
       const effective = vein.cells.length >= 3;
       const parts = vein.cells.map((id) => cellCenter(id));
       const d = parts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p[0]} ${p[1]}`).join(' ');
-      wingVeins[vein.wing].appendChild(el('path', { class: `vein${effective ? '' : ' decor'}`, d }));
+      const path = el('path', { class: `vein${effective ? '' : ' decor'}`, d });
+      group.appendChild(path);
+      refs.veins.push(path);
     }
-
-    for (const wing of ['left', 'right']) {
-      const group = el('g', { class: `wing wing-${wing}` });
-      group.appendChild(wingVeins[wing]);
-      for (const cell of S.CELLS.filter((c) => c.role === 'cell' && c.wing === wing)) {
-        group.appendChild(buildCell(cell));
-      }
-      cellsLayer.appendChild(group);
-    }
-    board.appendChild(cellsLayer);
-
-    // 4. fold overlay: pair lines + sum labels, drawn between the *folded* cell positions
-    const overlay = el('g', { id: 'overlayLayer', class: 'deco' });
-    for (const [left, right] of S.MIRROR_PAIRS) {
-      const y = cy(cellById[left].row);
-      const x1 = cx(cellById[left].col) + FOLD_SHIFT;
-      const x2 = cx(cellById[right].col) - FOLD_SHIFT;
-      const path = el('path', { class: 'pairline', d: `M ${x1} ${y} C ${x1 + 70} ${y - 30}, ${x2 - 70} ${y - 30}, ${x2} ${y}` });
-      overlay.appendChild(path);
-      refs.pairLines[left] = path;
-      const label = el('text', { class: 'pairlabel', x: cx(5), y: y - 26 });
-      overlay.appendChild(label);
-      refs.pairLabels[left] = label;
-    }
-    board.appendChild(overlay);
+    return group;
   }
 
   function buildCell(cell) {
     const x = cx(cell.col);
     const y = cy(cell.row);
     const g = el('g', { class: 'cell', 'data-cell': cell.id, tabindex: '0', role: 'button', 'aria-label': `${cell.id}, empty` });
-    g.appendChild(el('rect', { class: 'cell-hit', x: x - 46, y: y - 46, width: 92, height: 92, rx: 24 }));
-    g.appendChild(el('rect', { class: 'cell-face', x: x - CELL_HALF, y: y - CELL_HALF, width: CELL_HALF * 2, height: CELL_HALF * 2, rx: 20 }));
+    g.appendChild(el('rect', { class: 'cell-hit', x: x - HIT_HALF, y: y - HIT_HALF, width: HIT_HALF * 2, height: HIT_HALF * 2, rx: 24 }));
+    g.appendChild(el('rect', { class: 'cell-face', x: x - CELL_HALF, y: y - CELL_HALF, width: CELL_HALF * 2, height: CELL_HALF * 2, rx: 18 }));
     g.appendChild(el('text', { class: 'cell-value', x, y, 'data-role': 'value' }));
     const notes = {};
     for (let d = 1; d <= 6; d += 1) {
       const col = (d - 1) % 3;
       const row = Math.floor((d - 1) / 3);
-      const t = el('text', { class: 'note', x: x + (col - 1) * 26, y: y + (row - 1) * 22, 'data-note': d });
+      const t = el('text', { class: 'note', x: x + (col - 1) * 25, y: y + (row - 1) * 21, 'data-note': d });
       g.appendChild(t);
       notes[d] = t;
     }
+    const cid = el('text', { class: 'cell-id', x: x - CELL_HALF + 9, y: y - CELL_HALF + 19, 'data-role': 'cid' });
+    cid.textContent = cell.id;
+    g.appendChild(cid);
     refs.cells[cell.id] = g;
     refs.notes[cell.id] = notes;
     return g;
   }
 
-  /* ------------------------------ render ------------------------------ */
+  function buildWingLayer(wing) {
+    const group = el('g', { class: `wing wing-${wing}` });
+    group.appendChild(wingVeins(wing));
+    for (const cell of S.CELLS.filter((c) => c.role === 'cell' && c.wing === wing)) group.appendChild(buildCell(cell));
+    return group;
+  }
 
-  let historyCache = null;
+  function buildBoard() {
+    buildDefs();
+    const fills = el('g', { id: 'fillsLayer' });
+    fills.appendChild(buildWingFill('left'));
+    fills.appendChild(buildWingFill('right'));
+    board.appendChild(fills);
+    board.appendChild(buildBody());
+    const cellsLayer = el('g', { id: 'cellsLayer' });
+    cellsLayer.appendChild(buildWingLayer('left'));
+    cellsLayer.appendChild(buildWingLayer('right'));
+    board.appendChild(cellsLayer);
+  }
+
+  /* ------------------------------ render ------------------------------ */
 
   function fmtTime(ms) {
     const total = Math.max(0, Math.floor(ms / 1000));
@@ -225,10 +252,15 @@
   }
 
   function renderHeader() {
-    $('difficultyLabel').textContent = game.difficulty.charAt(0).toUpperCase() + game.difficulty.slice(1);
     $('dateLabel').textContent = game.dateKey;
-    $('puzzleIdLabel').textContent = game.id.replace('shape-shift-easy-', '');
     $('timerLabel').textContent = fmtTime(game.elapsedMs);
+    $('difficultyLabel').textContent = game.difficulty === 'easy' ? 'Easy' : game.difficulty;
+    const badge = $('testBadge');
+    if (badge) badge.hidden = !TEST_DATE;
+    if (DEBUG) {
+      $('debugBar').hidden = false;
+      $('debugInfo').textContent = `${game.id} \u00b7 rule ${game.ruleVersion || 'v0'} \u00b7 ${Object.keys(game.givens).length} clues`;
+    }
   }
 
   function renderCells() {
@@ -243,52 +275,45 @@
       g.classList.toggle('partner', partner === id && game.selected !== id);
       g.classList.toggle('conflict', bad.has(id));
       g.classList.toggle('solved', game.completed);
-      const valueNode = g.querySelector('[data-role="value"]');
-      valueNode.textContent = value == null ? '' : String(value);
+      g.querySelector('[data-role="value"]').textContent = value == null ? '' : String(value);
       for (let d = 1; d <= 6; d += 1) {
         const noteNode = refs.notes[id][d];
-        const show = value == null && (game.notes[id] || []).includes(d);
-        noteNode.textContent = show ? String(d) : '';
+        noteNode.textContent = value == null && (game.notes[id] || []).includes(d) ? String(d) : '';
       }
       const label = value == null ? 'empty' : String(value);
       g.setAttribute('aria-label', `${id}, ${given ? 'given ' : ''}${label}`);
     }
-    // Dim digits already committed elsewhere in the selected cell's wing.
     const wing = game.selected ? S.wingOf(game.selected) : null;
     const wingIds = wing === 'left' ? S.LEFT_IDS : wing === 'right' ? S.RIGHT_IDS : [];
     document.querySelectorAll('.numpad button[data-digit]').forEach((btn) => {
-      const d = Number(btn.dataset.digit);
-      const used = wingIds.some((id) => game.values[id] === d);
-      btn.classList.toggle('used', used);
+      btn.classList.toggle('used', wingIds.some((id) => game.values[id] === Number(btn.dataset.digit)));
     });
   }
 
   function renderFold() {
     const folded = game.foldView === 'fold';
     board.classList.toggle('is-fold', folded);
+    document.body.classList.toggle('fold-view', folded);
+    const strip = $('foldStrip');
+    if (strip) {
+      strip.hidden = !folded;
+      strip.setAttribute('aria-hidden', String(!folded));
+    }
     $('openBtn').setAttribute('aria-pressed', String(!folded));
     $('foldBtn').setAttribute('aria-pressed', String(folded));
     $('foldHint').textContent = folded
-      ? 'Wings folded: each pair Lx + Rx must sum to 7. Clues and your entries are unchanged.'
+      ? 'Wings folded: each mirrored pair must sum to 7. Clues and your entries are unchanged.'
       : 'Wings open: each wing uses 1\u20136 exactly once, and every vein is strictly monotonic.';
 
-    for (const pair of GS.foldPairs(game)) {
-      const line = refs.pairLines[pair.left];
-      const label = refs.pairLabels[pair.left];
-      const pending = pair.sum == null;
-      const ok = pair.satisfied;
-      line.classList.toggle('bad', !pending && !ok);
-      label.classList.toggle('bad', !pending && !ok);
-      label.textContent = pending ? `${pair.left[1]}\u2194${pair.right[1]}` : (ok ? '7 \u2713' : `${pair.sum} \u2717`);
+    const pairs = GS.foldPairs(game);
+    if (strip) {
+      $('foldPairs').innerHTML = pairs.map((pair) => {
+        const state = pair.sum == null ? 'pending' : pair.satisfied ? 'ok' : 'bad';
+        const side = (v) => (v == null ? '<span class="side empty">\u00b7</span>' : `<span class="side">${v}</span>`);
+        const eq = pair.sum == null ? '= ?' : `= ${pair.sum} ${pair.satisfied ? '\u2713' : '\u2717'}`;
+        return `<div class="fold-pair ${state}">${side(pair.a)}<span class="op">+</span>${side(pair.b)}<span class="eq">${eq}</span></div>`;
+      }).join('');
     }
-
-    const rows = GS.foldPairs(game).map((pair) => {
-      const state = pair.sum == null ? 'pending' : pair.satisfied ? 'ok' : 'bad';
-      const sum = pair.sum == null ? '\u2013' : `${pair.sum}${pair.satisfied ? ' \u2713' : ' \u2717'}`;
-      const cls = (v) => (v == null ? 'val empty' : 'val');
-      return `<div class="pair-row ${state}"><span class="c">${pair.left}</span><span class="${cls(pair.a)}">${pair.a == null ? '\u00b7' : pair.a}</span><span class="c">+</span><span class="${cls(pair.b)}">${pair.b == null ? '\u00b7' : pair.b}</span><span class="c">${pair.right}</span><span class="sum">${sum}</span></div>`;
-    });
-    $('pairs').innerHTML = rows.join('');
   }
 
   function renderStatus() {
@@ -374,18 +399,12 @@
       b.dataset.digit = String(d);
       b.textContent = String(d);
       b.setAttribute('aria-label', `Enter ${d}`);
-      b.addEventListener('click', () => act(() => {
-        const before = game.completed;
-        GS.input(game, d);
-        if (game.mode === 'notes' && !before) {
-          // notes are a preview, keep the read-out quiet
-        }
-      }));
+      b.addEventListener('click', () => act(() => GS.input(game, d)));
       pad.appendChild(b);
     }
     const erase = document.createElement('button');
     erase.type = 'button';
-    erase.className = 'pad-erase wide';
+    erase.className = 'pad-erase';
     erase.id = 'padErase';
     erase.textContent = 'Erase cell';
     erase.style.gridColumn = 'span 3';
@@ -400,12 +419,11 @@
   }
 
   function wire() {
-    const cellLayer = board;
-    cellLayer.addEventListener('click', (event) => {
+    board.addEventListener('click', (event) => {
       const g = event.target.closest('.cell');
       if (g) selectCell(g.dataset.cell);
     });
-    cellLayer.addEventListener('keydown', (event) => {
+    board.addEventListener('keydown', (event) => {
       const g = event.target.closest('.cell');
       if (!g) return;
       if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectCell(g.dataset.cell); }
@@ -432,13 +450,27 @@
       if (!h) { toast('No hint available: there is no unique deduction from here.'); return; }
       GS.selectCell(game, h.cell);
       act(() => GS.input(game, h.value));
-      const names = { A: 'Rule A (unique digits in the wing)', B: 'Rule B (fold sum 7)', C: 'Rule C (strictly monotonic vein)', unique: 'the unique solution' };
+      const names = { A: 'A wing already uses 1\u20136', B: 'the fold sums to 7', C: 'the vein must keep rising or falling', unique: 'only one answer fits' };
       toast(`<span class="rule">${names[h.rule] || h.rule}</span> \u2014 ${h.detail}.`, true);
     });
 
     $('rulesBtn').addEventListener('click', () => $('rulesModal').classList.add('show'));
     $('rulesClose').addEventListener('click', () => $('rulesModal').classList.remove('show'));
     $('rulesModal').addEventListener('click', (event) => { if (event.target === $('rulesModal')) $('rulesModal').classList.remove('show'); });
+
+    if (DEBUG && $('debugReveal')) {
+      $('debugReveal').addEventListener('click', () => {
+        const sol = GS.solutionOf(game);
+        if (!sol) { toast('Debug: no unique solution to reveal.'); return; }
+        act(() => {
+          for (const id of S.CELL_IDS) {
+            if (GS.isGiven(game, id)) continue;
+            GS.selectCell(game, id);
+            GS.input(game, sol[id]);
+          }
+        });
+      });
+    }
 
     document.addEventListener('keydown', (event) => {
       if (event.metaKey || event.ctrlKey) {
@@ -469,6 +501,7 @@
   }
 
   function boot() {
+    if (DEBUG) document.body.classList.add('debug');
     buildBoard();
     buildNumpad();
     wire();
@@ -478,13 +511,11 @@
       return;
     }
 
-    const saved = (() => { try { return JSON.parse(read(SAVE_KEY) || 'null'); } catch (err) { return null; } })();
-    if (saved && saved.id === game.id && saved.ruleVersion === game.ruleVersion) {
-      GS.applySave(game, saved);
-      GS.selectCell(game, S.CELL_IDS.find((id) => !GS.isGiven(game, id)) || S.CELL_IDS[0]);
-    } else {
-      GS.selectCell(game, S.CELL_IDS.find((id) => !GS.isGiven(game, id)) || S.CELL_IDS[0]);
-    }
+    let saved = null;
+    try { saved = JSON.parse(read(SAVE_KEY) || 'null'); } catch (err) { saved = null; }
+    if (saved && saved.id === game.id && saved.ruleVersion === game.ruleVersion) GS.applySave(game, saved);
+    const first = S.CELL_IDS.find((id) => !GS.isGiven(game, id)) || S.CELL_IDS[0];
+    GS.selectCell(game, S.CELL_IDS.find((id) => !GS.isGiven(game, id)) || first);
     if (queryParam('fold') === '1') game.foldView = 'fold';
 
     renderAll();
@@ -500,6 +531,7 @@
       cellRect: (id) => refs.cells[id].querySelector('.cell-face').getBoundingClientRect(),
       boardRect: () => board.getBoundingClientRect(),
       foldView: () => game.foldView,
+      wingPath: (wing, lobe) => refs.wingFaces.find((p) => p.classList.contains(wing) && p.classList.contains(lobe)) || null,
     },
     actions: {
       select: (id) => selectCell(id),
