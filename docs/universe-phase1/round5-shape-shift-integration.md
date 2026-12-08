@@ -38,7 +38,7 @@ Modified (tracked):
 | --- | --- |
 | `app.js` | Shape Shift integration block: `#shape-shift-view` overlay, lazy asset load (`engine.js` / `daily-manifest.js` / `app.js` + `ui/styles.css`), `fetchShapeShiftDailyDate()`, `openShapeShiftDifficulty()`, `closeShapeShiftView()`, difficulty-card rendering in `renderUniverseVariantDetail` |
 | `styles.css` | `.shape-shift-view` fixed overlay (z-index 25) + `body.shape-shift-open` |
-| `variant-registry.js` | `butterfly` → `implementationStatus: "available"`, `availableModes: ["single"]`, difficulty `easy` available, `ruleVersion: "shape-shift-easy-rules-v2"` |
+| `variant-registry.js` | `butterfly` → `implementationStatus: "available"`, `availableModes: ["single"]`, difficulty `easy` available, `ruleVersion: "shape-shift-easy-rules-v3"` |
 | `server.js` | read-only `GET /api/daily-date` route |
 | `app.phase-e.universe.test.js` | assertions updated for the newly playable butterfly |
 | `room-service.phase-b.test.js` | kept the room protocol test aligned with the current server surface |

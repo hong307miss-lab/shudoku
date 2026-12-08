@@ -671,9 +671,11 @@ function shuffle(list, rng) {
 
 /* ---------------------------- defaults ---------------------------- */
 
-// Clue-count band for Easy. Sizes 4-6 were measured to be 100% solvable by pure logic while still
-// needing both rule families; sizes 2-3 are kept in a separate difficulty band for later.
-const EASY_SIZES = [4, 5, 6];
+// Clue-count band for Easy. Round-5 play-testing found 4-6 clues too easy: a 12-cell board whose
+// wing cells all pair to 7 has only six independent values, so four clues already pin most of it.
+// Easy now prefers the leanest puzzles the gate allows - 3 clues wherever the pure-logic gate still
+// passes, with 4 as the fallback. Uniqueness, dual necessity and no-guessing are unchanged.
+const EASY_SIZES = [3, 4];
 const DEFAULT_MAX_ATTEMPTS = 120;
 
 /* ---------------------------- generation ---------------------------- */
@@ -954,7 +956,7 @@ const S = require('../solver/shape-shift.js');
 const daily = require('./daily.js');
 
 /** Bump when the geometry, the rules or the gate change. Part of the puzzle identity. */
-const RULE_VERSION = 'shape-shift-easy-rules-v2';
+const RULE_VERSION = 'shape-shift-easy-rules-v3';
 
 /** How many salted retries a single day may use before it is reported as unfillable. */
 const MAX_SALTS = 64;
@@ -1318,6 +1320,11 @@ function progress(state) {
  * so the UI shows "no hint" instead of guessing.
  */
 function hint(state) {
+  // A contradictory board has no well-defined "next" value, so never invent one for it. conflicts()
+  // covers the wing permutation, the fold sum and the veins, so this keeps the promise in the
+  // comment above. Lean 3-clue Easy puzzles make this reachable: two clashing entries in one wing
+  // can still leave a cell with a single propagated candidate, which is not a safe hint.
+  if (conflicts(state).size > 0) return null;
   const givens = filledOf(state.values);
   const slots = S.CELL_IDS.filter((id) => state.values[id] == null);
   if (slots.length === 0) return null;
@@ -1326,9 +1333,10 @@ function hint(state) {
   const byCell = new Map(logic.steps.map((step) => [step.cell, step]));
   for (const id of slots) {
     const domain = logic.domains[id];
-    if (domain && domain.length === 1) {
+    if (domain && domain.size === 1) {
+      const only = [...domain][0];
       const step = byCell.get(id);
-      return { cell: id, value: domain[0], rule: step ? step.rule : 'A', detail: step ? step.detail : 'the remaining candidates force this value', source: 'logic' };
+      return { cell: id, value: only, rule: step ? step.rule : 'A', detail: step ? step.detail : 'the remaining candidates force this value', source: 'logic' };
     }
   }
 

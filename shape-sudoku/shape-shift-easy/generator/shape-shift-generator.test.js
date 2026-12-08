@@ -66,7 +66,7 @@ test('generated clues agree with the generated solution and land in the Easy ban
     const { givens, solution } = G.generatePuzzle(seed);
     for (const [id, v] of Object.entries(givens)) assert.equal(solution[id], v);
     const count = Object.keys(givens).length;
-    assert.ok(count >= 4 && count <= 6, `seed ${seed} clue count ${count} in [4,6]`);
+    assert.ok(G.EASY_SIZES.includes(count), `seed ${seed} clue count ${count} in the Easy band [${G.EASY_SIZES.join(',')}]`);
   }
 });
 

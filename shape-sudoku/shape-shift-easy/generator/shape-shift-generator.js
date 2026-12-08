@@ -57,9 +57,11 @@ function shuffle(list, rng) {
 
 /* ---------------------------- defaults ---------------------------- */
 
-// Clue-count band for Easy. Sizes 4-6 were measured to be 100% solvable by pure logic while still
-// needing both rule families; sizes 2-3 are kept in a separate difficulty band for later.
-const EASY_SIZES = [4, 5, 6];
+// Clue-count band for Easy. Round-5 play-testing found 4-6 clues too easy: a 12-cell board whose
+// wing cells all pair to 7 has only six independent values, so four clues already pin most of it.
+// Easy now prefers the leanest puzzles the gate allows - 3 clues wherever the pure-logic gate still
+// passes, with 4 as the fallback. Uniqueness, dual necessity and no-guessing are unchanged.
+const EASY_SIZES = [3, 4];
 const DEFAULT_MAX_ATTEMPTS = 120;
 
 /* ---------------------------- generation ---------------------------- */

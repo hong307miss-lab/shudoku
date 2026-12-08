@@ -58,8 +58,8 @@
     {
       seriesId: "shape",
       displayName: "Shape Sudoku",
-      tagline: "Regions that break the 3×3 box",
-      description: "Two-dimensional boards whose regions are no longer perfect squares.",
+      tagline: "Shapes that change the rules.",
+      description: "Original board shapes — butterflies and more — where the geometry, not a 3×3 box, decides every clue.",
       iconKey: "series-shape",
       accent: "amethyst",
     },
@@ -121,7 +121,7 @@
       description:
         "A twelve-cell butterfly. Fill each wing with 1–6, then fold the wings so every mirrored pair sums to 7.",
       iconKey: "var-butterfly",
-      ruleVersion: "shape-shift-easy-rules-v2",
+      ruleVersion: "shape-shift-easy-rules-v3",
       implementationStatus: "available",
       supportedModes: ["single"],
       availableModes: ["single"],

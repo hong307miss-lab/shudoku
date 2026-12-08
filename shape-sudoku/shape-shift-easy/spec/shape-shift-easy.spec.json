@@ -112,8 +112,8 @@
   },
   "difficultyProfile": {
     "easy": {
-      "givens": [4, 6],
-      "givensNote": "Easy reveals 4-6 of the 12 cells. Three or fewer givens is not reliably solvable without guessing, and eight or more cannot satisfy the dual-necessity gate at all.",
+      "givens": [3, 4],
+      "givensNote": "Easy reveals 3-4 of the 12 cells. The raw 3-given stream is solvable by pure logic ~97.5% of the time; the human-logic gate then discards the rest, so every shipped Easy puzzle is still no-guess. Eight or more givens cannot satisfy the dual-necessity gate, and play-testing showed 4-6 clues too easy, so Easy now prefers the leanest gated puzzles (3, falling back to 4).",
       "logicSolver": "solver/logic-solver.js :: logicSolve(givens)",
       "noGuessing": "Every Easy puzzle must be solved to a fixpoint by Rules A, B and C alone, with no trial and error.",
       "mustUseBothRules": "Every Easy puzzle must require BOTH the fold rule (B) and the vein rule (C) in its recorded solution steps.",
@@ -128,7 +128,7 @@
   },
   "task": {
     "generateSolution": "Pick an admissible left-wing permutation and extend it through Rule B.",
-    "generatePuzzle": "Choose a 4-6 clue subset of the solution that passes BOTH gates: (1) the dual-necessity gate (unique only under A+B+C, and not unique under A+B or under A+C), and (2) the human-logic gate (logicSolve finishes with no guessing and uses both Rules B and C).",
+    "generatePuzzle": "Choose a 3-4 clue subset of the solution that passes BOTH gates: (1) the dual-necessity gate (unique only under A+B+C, and not unique under A+B or under A+C), and (2) the human-logic gate (logicSolve finishes with no guessing and uses both Rules B and C).",
     "verify": "dualNecessity + logicSolve from solver modules; isLegalClues, countSolutions and validatePuzzle from solver/shape-shift.js.",
     "bounded": "Search is bounded (DEFAULT_MAX_ATTEMPTS) and falls back to a deterministic finite enumeration; generation always terminates with either a gated puzzle or an explicit failure."
   },

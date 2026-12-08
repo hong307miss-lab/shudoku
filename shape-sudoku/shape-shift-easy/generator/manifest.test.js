@@ -62,7 +62,7 @@ test('avoiding every clue set of a solution makes the generator report failure, 
   const first = G.generatePuzzle(seed, {});
   // Avoiding all subsets of this solution's clue space: nothing acceptable can remain.
   const everything = new Set();
-  for (let size = 4; size <= 6; size += 1) {
+  for (let size = 3; size <= 4; size += 1) {
     for (const subset of G.subsetsOfSize(size)) {
       everything.add(S.canonicalSignature(Object.fromEntries(subset.map((id) => [id, first.solution[id]]))));
     }
@@ -88,7 +88,7 @@ test('every published puzzle in the year passes the full gate and needs no guess
     assert.ok(entry.gate.noVeins >= 2, `${entry.dateKey} veins matter`);
     assert.equal(entry.unique, true, `${entry.dateKey} unique`);
     assert.equal(entry.logic.solved, true, `${entry.dateKey} guess-free`);
-    assert.ok(entry.givenCount >= 4 && entry.givenCount <= 6, `${entry.dateKey} clue band`);
+    assert.ok(entry.givenCount >= 3 && entry.givenCount <= 4, `${entry.dateKey} clue band`);
   }
 });
 

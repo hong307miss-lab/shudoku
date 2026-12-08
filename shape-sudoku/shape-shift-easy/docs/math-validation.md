@@ -236,7 +236,7 @@ Everything above is produced by the runner, not asserted by hand; a stricter gat
 
 ## 9. Structured data
 
-See `spec/shape-shift-easy.spec.json` (v2) for the machine-readable form: `canvas`, `shape`, `cells`, `domains`, `mirrorPairs`, `wingRibs` (now tagged `effective` / `decorative`) with `wingRibNotes`, `constraints` (Rule A/B/C with `locked` flags and the Rule C `diagnosis`), `solutionSpaces` (720 / 72 / 5184), `puzzleGate` (dual necessity), `difficultyProfile` (Easy = 4&ndash;6 givens), `task`, and `dailyChallenge`.
+See `spec/shape-shift-easy.spec.json` (v2) for the machine-readable form: `canvas`, `shape`, `cells`, `domains`, `mirrorPairs`, `wingRibs` (now tagged `effective` / `decorative`) with `wingRibNotes`, `constraints` (Rule A/B/C with `locked` flags and the Rule C `diagnosis`), `solutionSpaces` (720 / 72 / 5184), `puzzleGate` (dual necessity), `difficultyProfile` (Easy = 3&ndash;4 givens), `task`, and `dailyChallenge`.
 
 ---
 
@@ -286,7 +286,7 @@ Equivalence kinds among those 19: `mirror+swap46+identity` &times;4, `mirror+ide
 
 `generator/manifest.js` turns the stream into an **immutable daily list**:
 
-- `RULE_VERSION = 'shape-shift-easy-rules-v2'` is part of the puzzle identity: `puzzleIdentity(dateKey, difficulty)` mixes date + difficulty + rule version into the seed, so changing the rules can never silently re-serve an old day's board.
+- `RULE_VERSION = 'shape-shift-easy-rules-v3'` is part of the puzzle identity: `puzzleIdentity(dateKey, difficulty)` mixes date + difficulty + rule version into the seed, so changing the rules can never silently re-serve an old day's board.
 - `resolveEntry(dateKey, difficulty, avoid)` generates, and **rejects any candidate whose canonical signature is already taken** (reason `duplicate`), retrying with deterministic salted seeds up to `MAX_SALTS = 64`. If no non-equivalent candidate can be found it returns **`null`**, which the manifest reports as a failure &mdash; it never repeats a puzzle and never relaxes the uniqueness or dual-necessity gates.
 - `buildManifest({ startDate, days, difficulty })` returns `{ ruleVersion, difficulty, startDate, days, entryCount, uniqueCanonicals, failures, equivalence, entries }`, plus `isCollisionFree`, `verifyManifest`, `serializeManifest` / `parseManifest` for snapshotting.
 

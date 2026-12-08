@@ -207,8 +207,13 @@
 .shiftshift-app .board .wing-hind.grad-l { fill: url(#gradWingL); opacity: 0.72; }
 .shiftshift-app .board .wing-hind.grad-r { fill: url(#gradWingR); opacity: 0.72; }
 
-.shiftshift-app .board.is-fold .wing-left { transform: translateX(112px); }
-.shiftshift-app .board.is-fold .wing-right { transform: translateX(-112px); }
+/* --- fold: each wing folds about the central seam instead of sliding sideways ---
+   `matrix(s,0,0,1,470*(1-s),0)` is a horizontal foreshortening whose only fixed point is
+   x = 470 (the seam at the butterfly's centre), so both wings sweep inward and meet the same
+   axis rather than translating as rigid blocks. s = 0.72 keeps every cell clear of the body
+   and of its neighbours while changing the silhouette enough to read as a folded wing. */
+.shiftshift-app .board.is-fold .wing-left,
+.shiftshift-app .board.is-fold .wing-right { transform: matrix(0.72, 0, 0, 1, 131.6, 0); }
 
 /* --- veins: drawn under the cells, only the runs between cells stay visible --- */
 
@@ -284,14 +289,23 @@
   color: var(--muted); margin-bottom: 8px;
 }
 .shiftshift-app .fold-strip[hidden] { display: none; }
+.shiftshift-app .fold-strip-note { margin: 0 0 8px; font-size: 11px; color: var(--muted); }
+.shiftshift-app .fold-strip-note[hidden] { display: none; }
 
 .shiftshift-app .fold-pairs { display: grid; grid-template-columns: repeat(auto-fit, minmax(108px, 1fr)); gap: 8px; }
+/* each pair is a button: it highlights its two cells on the board when clicked */
 .shiftshift-app .fold-pair {
   display: flex; align-items: center; justify-content: center; gap: 4px;
+  width: 100%;
   padding: 8px 8px; border-radius: 10px;
   background: rgba(14, 24, 46, 0.9); border: 1px solid var(--stroke);
-  font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums;
+  font-family: inherit; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums;
+  color: var(--text); cursor: pointer; appearance: none; -webkit-appearance: none;
+  transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
 }
+.shiftshift-app .fold-pair:hover { background: rgba(21, 35, 63, 0.94); }
+.shiftshift-app .fold-pair:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.shiftshift-app .fold-pair.active { border-color: var(--cyan); box-shadow: inset 0 0 0 1px rgba(90, 220, 255, 0.45); }
 .shiftshift-app .fold-pair .side { min-width: 16px; text-align: center; color: var(--text); }
 .shiftshift-app .fold-pair .side.empty { color: #46587a; }
 .shiftshift-app .fold-pair .op { color: var(--muted); font-weight: 600; }

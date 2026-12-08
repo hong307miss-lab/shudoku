@@ -3036,17 +3036,30 @@ body.universe-home-open {
 }
 
 /* The nav pills keep a 44px touch target while staying narrow horizontally, so the bar's own
-   height shrinks without shrinking what the finger has to hit. */
+   height shrinks without shrinking what the finger has to hit. The Home pill is a real button that
+   walks back to the series root; it is hidden at the root, where it would do nothing. */
 .universe-arena-nav-current {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
   padding: 0 clamp(12px, 1.8vw, 16px);
+  font-family: inherit;
   font-size: clamp(13px, 1.6vw, 14px);
   font-weight: 600;
   color: var(--arena-bg);
+  border: none;
   border-radius: 999px;
   background: linear-gradient(180deg, rgba(101, 215, 232, 0.95), rgba(101, 215, 232, 0.78));
+  cursor: pointer;
+}
+
+.universe-arena-nav-current[hidden] {
+  display: none;
+}
+
+.universe-arena-nav-current:focus-visible {
+  outline: 2px solid var(--arena-accent-2);
+  outline-offset: 2px;
 }
 
 .universe-arena-bar .chip-button {

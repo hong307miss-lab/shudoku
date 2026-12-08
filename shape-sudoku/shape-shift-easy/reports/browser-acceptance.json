@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-08T12:14:39.256Z",
+  "generatedAt": "2026-12-08T13:40:14.391Z",
   "engine": "webkit",
-  "base": "http://127.0.0.1:61095/index.html",
+  "base": "http://127.0.0.1:50072/index.html",
   "viewports": [
     "1440x900",
     "1226x560",
@@ -186,25 +186,25 @@
       "area": "fold/discord-1226x560",
       "name": "left wing folds toward the body",
       "ok": true,
-      "detail": "shift=62.2 cell=44.1"
+      "detail": "shift=38.0 cell=44.1"
     },
     {
       "area": "fold/discord-1226x560",
       "name": "right wing folds toward the body",
       "ok": true,
-      "detail": "shift=62.2 cell=44.1"
+      "detail": "shift=38.0 cell=44.1"
     },
     {
       "area": "fold/discord-1226x560",
       "name": "fold brings L1 and R1 closer",
       "ok": true,
-      "detail": "open gap=200.5 fold gap=76.0"
+      "detail": "open gap=200.5 fold gap=124.4"
     },
     {
       "area": "fold/discord-1226x560",
       "name": "fold keeps the cells readable (no full overlap)",
       "ok": true,
-      "detail": "L1 right=454.0 R1 left=492.0"
+      "detail": "L1 right=424.5 R1 left=521.5"
     },
     {
       "area": "fold/discord-1226x560",
@@ -216,7 +216,7 @@
       "area": "fold/discord-1226x560",
       "name": "every folded pair states its sum",
       "ok": true,
-      "detail": "= ? | = ? | = ? | = ? | = 7 ✓ | = ?"
+      "detail": "= ? | = ? | = ? | = ? | = ? | = ?"
     },
     {
       "area": "fold/discord-1226x560",
@@ -270,7 +270,7 @@
       "area": "fold/discord-1226x560",
       "name": "open position differs from folded position",
       "ok": true,
-      "detail": "open=372.8 fold=435.0"
+      "detail": "open=372.8 fold=410.8"
     },
     {
       "area": "fold/discord-1226x560",
@@ -282,7 +282,7 @@
       "area": "fold/discord-1226x560",
       "name": "a wrong entry stays wrong through the view switch",
       "ok": true,
-      "detail": "conflicts=3/3"
+      "detail": "conflicts=5/5"
     },
     {
       "area": "fold/discord-1226x560",
@@ -552,25 +552,25 @@
       "area": "fold/desktop-1440x900",
       "name": "left wing folds toward the body",
       "ok": true,
-      "detail": "shift=91.6 cell=71.9"
+      "detail": "shift=45.8 cell=71.9"
     },
     {
       "area": "fold/desktop-1440x900",
       "name": "right wing folds toward the body",
       "ok": true,
-      "detail": "shift=91.6 cell=71.9"
+      "detail": "shift=45.8 cell=71.9"
     },
     {
       "area": "fold/desktop-1440x900",
       "name": "fold brings L1 and R1 closer",
       "ok": true,
-      "detail": "open gap=327.0 fold gap=143.9"
+      "detail": "open gap=327.0 fold gap=235.5"
     },
     {
       "area": "fold/desktop-1440x900",
       "name": "fold keeps the cells readable (no full overlap)",
       "ok": true,
-      "detail": "L1 right=516.0 R1 left=588.0"
+      "detail": "L1 right=460.2 R1 left=643.8"
     },
     {
       "area": "fold/desktop-1440x900",
@@ -582,7 +582,7 @@
       "area": "fold/desktop-1440x900",
       "name": "every folded pair states its sum",
       "ok": true,
-      "detail": "= ? | = ? | = ? | = ? | = 7 ✓ | = ?"
+      "detail": "= ? | = ? | = ? | = ? | = ? | = ?"
     },
     {
       "area": "fold/desktop-1440x900",
@@ -636,7 +636,7 @@
       "area": "fold/desktop-1440x900",
       "name": "open position differs from folded position",
       "ok": true,
-      "detail": "open=388.5 fold=480.1"
+      "detail": "open=388.5 fold=434.3"
     },
     {
       "area": "fold/desktop-1440x900",
@@ -648,7 +648,7 @@
       "area": "fold/desktop-1440x900",
       "name": "a wrong entry stays wrong through the view switch",
       "ok": true,
-      "detail": "conflicts=3/3"
+      "detail": "conflicts=5/5"
     },
     {
       "area": "fold/desktop-1440x900",
@@ -666,13 +666,13 @@
       "area": "interaction",
       "name": "given cell rejects input",
       "ok": true,
-      "detail": "L5 stays 5"
+      "detail": "L6 stays 5"
     },
     {
       "area": "interaction",
       "name": "entry then undo restores the cell",
       "ok": true,
-      "detail": "L1: 3 -> null"
+      "detail": "L1: 6 -> null"
     },
     {
       "area": "interaction",
@@ -708,7 +708,7 @@
       "area": "interaction",
       "name": "reload restores the saved position",
       "ok": true,
-      "detail": "L1=3 survived"
+      "detail": "L1=6 survived"
     },
     {
       "area": "interaction",
@@ -726,7 +726,7 @@
       "area": "interaction",
       "name": "a wrong full board is not reported complete",
       "ok": true,
-      "detail": "filled=12 conflicts=3"
+      "detail": "filled=12 conflicts=5"
     },
     {
       "area": "interaction",
@@ -750,25 +750,25 @@
       "area": "fold/phone-390x844",
       "name": "left wing folds toward the body",
       "ok": true,
-      "detail": "shift=34.0 cell=26.7"
+      "detail": "shift=17.0 cell=26.7"
     },
     {
       "area": "fold/phone-390x844",
       "name": "right wing folds toward the body",
       "ok": true,
-      "detail": "shift=34.0 cell=26.7"
+      "detail": "shift=17.0 cell=26.7"
     },
     {
       "area": "fold/phone-390x844",
       "name": "fold brings L1 and R1 closer",
       "ok": true,
-      "detail": "open gap=121.4 fold gap=53.4"
+      "detail": "open gap=121.4 fold gap=87.4"
     },
     {
       "area": "fold/phone-390x844",
       "name": "fold keeps the cells readable (no full overlap)",
       "ok": true,
-      "detail": "L1 right=181.6 R1 left=208.4"
+      "detail": "L1 right=160.9 R1 left=229.1"
     },
     {
       "area": "fold/phone-390x844",
@@ -780,7 +780,7 @@
       "area": "fold/phone-390x844",
       "name": "every folded pair states its sum",
       "ok": true,
-      "detail": "= ? | = ? | = ? | = ? | = 7 ✓ | = ?"
+      "detail": "= ? | = ? | = ? | = ? | = ? | = ?"
     },
     {
       "area": "fold/phone-390x844",
@@ -834,7 +834,7 @@
       "area": "fold/phone-390x844",
       "name": "open position differs from folded position",
       "ok": true,
-      "detail": "open=134.3 fold=168.3"
+      "detail": "open=134.3 fold=151.3"
     },
     {
       "area": "fold/phone-390x844",
@@ -846,7 +846,7 @@
       "area": "fold/phone-390x844",
       "name": "a wrong entry stays wrong through the view switch",
       "ok": true,
-      "detail": "conflicts=3/3"
+      "detail": "conflicts=5/5"
     },
     {
       "area": "fold/phone-390x844",
@@ -960,7 +960,7 @@
       "area": "debug-mode",
       "name": "debug info carries the puzzle id and rule version",
       "ok": true,
-      "detail": "shape-shift-easy-2026-12-08 · rule shape-shift-easy-rules-v2 · 5 clues"
+      "detail": "shape-shift-easy-2026-12-08 · rule shape-shift-easy-rules-v3 · 3 clues"
     },
     {
       "area": "debug-mode",
@@ -1008,7 +1008,7 @@
       "area": "reduced-motion",
       "name": "fold still applies without animation",
       "ok": true,
-      "detail": "open=372.8 fold=435.0"
+      "detail": "open=372.8 fold=410.8"
     },
     {
       "area": "reduced-motion",

@@ -284,13 +284,22 @@ async function runFoldSuite(page, label, shotName) {
   check(area, 'fold strip is hidden while open', stripOpen.hidden && stripOpen.display === 'none',
     `hidden=${stripOpen.hidden} display=${stripOpen.display}`);
 
-  // a wrong entry must stay wrong after folding: the switch is presentation only
+  // a wrong entry must stay wrong after folding: the switch is presentation only.
+  // Easy now ships lean 3-4 clue puzzles, and a lone stray entry into a nearly empty board often
+  // breaks no rule yet (no wing mate, no filled mirror partner), so it would not register as a
+  // conflict. Fill the board from the solution first and then break one cell: its wing then holds a
+  // duplicate, so the entry is guaranteed to conflict, which is what the settle check below needs.
   await page.evaluate(() => {
     const api = window.__shapeShift;
     const S = api.engine.ShapeShift;
     const g = api.game();
     const id = S.CELL_IDS.find((c) => g.givens[c] == null);
     const solution = api.engine.ShapeShift.solve(g.givens)[0];
+    S.CELL_IDS.forEach((c) => {
+      if (c === id || g.givens[c] != null) return;
+      api.actions.select(c);
+      api.actions.input(solution[c]);
+    });
     const wrong = [1, 2, 3, 4, 5, 6].find((v) => v !== solution[id]);
     api.actions.select(id);
     api.actions.input(wrong);
@@ -311,6 +320,8 @@ async function runFoldSuite(page, label, shotName) {
   check(area, 'view switch never completes a wrong board', !(await page.evaluate(() => window.__shapeShift.game().completed)));
 
   if (shotName) {
+    // clear the filled board so the doc screenshot shows the fold on a clean puzzle
+    await page.evaluate(() => window.__shapeShift.actions.restart());
     await page.evaluate(() => window.__shapeShift.actions.setFold('fold'));
     await page.waitForTimeout(900);
     fs.mkdirSync(SHOT_DIR, { recursive: true });

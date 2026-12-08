@@ -210,6 +210,11 @@ function progress(state) {
  * so the UI shows "no hint" instead of guessing.
  */
 function hint(state) {
+  // A contradictory board has no well-defined "next" value, so never invent one for it. conflicts()
+  // covers the wing permutation, the fold sum and the veins, so this keeps the promise in the
+  // comment above. Lean 3-clue Easy puzzles make this reachable: two clashing entries in one wing
+  // can still leave a cell with a single propagated candidate, which is not a safe hint.
+  if (conflicts(state).size > 0) return null;
   const givens = filledOf(state.values);
   const slots = S.CELL_IDS.filter((id) => state.values[id] == null);
   if (slots.length === 0) return null;

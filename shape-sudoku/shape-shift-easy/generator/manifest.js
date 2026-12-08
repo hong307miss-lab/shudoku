@@ -28,7 +28,7 @@ const S = require('../solver/shape-shift.js');
 const daily = require('./daily.js');
 
 /** Bump when the geometry, the rules or the gate change. Part of the puzzle identity. */
-const RULE_VERSION = 'shape-shift-easy-rules-v2';
+const RULE_VERSION = 'shape-shift-easy-rules-v3';
 
 /** How many salted retries a single day may use before it is reported as unfillable. */
 const MAX_SALTS = 64;

@@ -1717,6 +1717,7 @@ const universeRoomPane = document.querySelector("#universe-room-pane");
 const roomHubModeLabel = document.querySelector("#room-hub-mode-label");
 const universeHomeBackButton = document.querySelector("#universe-home-back-button");
 const universeHomeBoardButton = document.querySelector("#universe-home-board-button");
+const universeArenaHomeButton = document.querySelector(".universe-arena-nav-current");
 const openUniverseHomeButton = document.querySelector("#open-universe-home-button");
 const roomHubTitle = document.querySelector("#room-hub-title");
 const roomHubCopy = document.querySelector("#room-hub-copy");
@@ -2146,6 +2147,12 @@ function renderUniverseHome() {
         : "Back to series";
   }
 
+  // The Home pill is a way back to the series root, so at the root itself it would be a no-op:
+  // it is hidden there and shown only when there is a level to climb back from.
+  if (universeArenaHomeButton) {
+    universeArenaHomeButton.hidden = view === "series";
+  }
+
   // The lobby is only a layer when a mode is already active underneath, so "Back to board" is
   // offered exactly then.
   if (universeHomeBoardButton) {
@@ -2296,6 +2303,16 @@ function handleUniverseHomeClick(event) {
     return;
   }
 
+  if (action === "home") {
+    // The Home pill is only ever shown below the root, so this is always a real jump back to the
+    // three-series view rather than a no-op on the page the player is already standing on.
+    universeNav.view = "series";
+    universeNav.seriesId = null;
+    universeNav.variantId = null;
+    renderUniverseHome();
+    return;
+  }
+
   if (action === "open-series") {
     universeNav.seriesId = trigger.dataset.seriesId || null;
     universeNav.variantId = null;
@@ -2347,7 +2364,7 @@ function handleUniverseHomeClick(event) {
 // Hell are catalogue entries only, so no path may ever enter them.
 const SHAPE_SHIFT_PLAYABLE_DIFFICULTY = "easy";
 const SHAPE_SHIFT_ASSET_BASE = "./shape-sudoku/shape-shift-easy/ui/";
-const SHAPE_SHIFT_ASSET_VERSION = "20261208-shape-shift-integration";
+const SHAPE_SHIFT_ASSET_VERSION = "20261208-shape-shift-round51-fold";
 const SHAPE_SHIFT_STYLESHEET = `${SHAPE_SHIFT_ASSET_BASE}styles.css?v=${SHAPE_SHIFT_ASSET_VERSION}`;
 // Order matters: the engine defines `window.ShapeShiftEngine`, the manifest is read by the UI at its
 // own load time, and `app.js` defines `window.ShapeShiftUI`.

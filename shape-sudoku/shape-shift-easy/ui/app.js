@@ -89,6 +89,7 @@
 
         <div class="fold-strip shift-fold-strip" id="foldStrip" hidden>
           <div class="fold-strip-title">Mirror pairs &mdash; folded wings, each pair sums to 7</div>
+          <p class="fold-strip-note" id="foldStripNote">Tap a pair to highlight both of its cells on the board.</p>
           <div class="fold-pairs shift-fold-pairs" id="foldPairs"></div>
         </div>
       </section>
@@ -496,15 +497,24 @@
 
       const pairs = GS.foldPairs(game);
       if (nodes.foldStrip) {
-        nodes.foldPairs.innerHTML = pairs.map((pair) => {
+        // Each pair is a button: clicking it selects one side, which highlights both mirrored
+        // cells (selected + partner) on the board. Unfilled cells stay "unknown" (a dot and
+        // "= ?"): the readout never reveals the answer, only what the player has entered.
+        nodes.foldPairs.innerHTML = pairs.map((pair, index) => {
           const state = pair.sum == null ? 'pending' : pair.satisfied ? 'ok' : 'bad';
+          const active = game.selected === pair.left || game.selected === pair.right;
           const side = (v) => (v == null
             ? '<span class="side empty">\u00b7</span>'
             : `<span class="side">${v}</span>`);
           const eq = pair.sum == null
             ? '= ?'
             : `= ${pair.sum} ${pair.satisfied ? '\u2713' : '\u2717'}`;
-          return `<div class="fold-pair ${state}">${side(pair.a)}<span class="op">+</span>${side(pair.b)}<span class="eq">${eq}</span></div>`;
+          const label = pair.sum == null
+            ? `Mirror pair ${index + 1}: not both filled yet`
+            : `Mirror pair ${index + 1}: sums to ${pair.sum}`;
+          return `<button type="button" class="fold-pair ${state}${active ? ' active' : ''}"`
+            + ` data-left="${pair.left}" data-right="${pair.right}" aria-label="${label}">`
+            + `${side(pair.a)}<span class="op">+</span>${side(pair.b)}<span class="eq">${eq}</span></button>`;
         }).join('');
       }
     }
@@ -658,6 +668,15 @@
 
       nodes.openBtn.addEventListener('click', () => setFoldView('open'));
       nodes.foldBtn.addEventListener('click', () => setFoldView('fold'));
+
+      // A folded pair is a shortcut to its two cells: selecting one side highlights both the
+      // selected cell and its mirror partner.
+      if (nodes.foldPairs) {
+        nodes.foldPairs.addEventListener('click', (event) => {
+          const pair = event.target.closest('.fold-pair');
+          if (pair && pair.dataset.left) selectCell(pair.dataset.left);
+        });
+      }
 
       if (backButton) {
         backButton.addEventListener('click', () => opts.onBack());
