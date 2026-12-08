@@ -1868,6 +1868,13 @@ function createUniverseCard(config) {
     card.setAttribute("aria-pressed", config.pressed ? "true" : "false");
   }
 
+  // A locked difficulty is a leaf: unlike a catalogue card, it opens no pane, so it is disabled
+  // outright and can never be clicked into a game that has not been generated.
+  if (config.disabled) {
+    card.disabled = true;
+    card.setAttribute("aria-disabled", "true");
+  }
+
   const icon = document.createElement("span");
   // The series cards open with a large decorative play graphic; the catalogue and mode tiles keep
   // the smaller icon. Both are authored markup from the registry, never player input.
@@ -1996,6 +2003,10 @@ function renderUniverseCardsGrid(registry, series) {
   }
 
   registry.getVariantsForSeries(series.seriesId).forEach((variant) => {
+    // A shipped variant invites play and opens its own detail pane — which, for Shape Shift, is
+    // where its Easy level is chosen. Every other entry is a catalogue card that states its status.
+    const isPlayable = variant.implementationStatus === "available";
+
     universeVariantGrid.appendChild(createUniverseCard({
       className: "universe-card universe-variant-card",
       dataset: {
@@ -2007,7 +2018,8 @@ function renderUniverseCardsGrid(registry, series) {
       iconKey: variant.iconKey,
       title: variant.displayName,
       copy: variant.description,
-      statusLabel: getImplementationStatusLabel(variant.implementationStatus),
+      statusLabel: isPlayable ? null : getImplementationStatusLabel(variant.implementationStatus),
+      actionLabel: isPlayable ? "PLAY" : null,
     }));
   });
 }
@@ -2059,9 +2071,45 @@ function renderUniverseVariantDetail(registry) {
     });
   }
 
-  // Every catalogue entry the lobby can reach here is still unplayable, so the action stays a
-  // disabled notice rather than a button that would enter the Classic board under a false name.
+  // A variant whose playability is split by level (Shape Shift) paints one card per level: the
+  // shipped level plays, the rest stay catalogue entries. A variant with no levels clears the grid
+  // so this shared pane can never show the previous variant's levels behind a different title.
+  const difficultyGrid = getVariantDifficultyGrid();
+  const difficulties = Array.isArray(variant.difficulties) ? variant.difficulties : [];
+
+  if (difficultyGrid) {
+    difficultyGrid.innerHTML = "";
+    difficultyGrid.classList.toggle("hidden", difficulties.length === 0);
+
+    difficulties.forEach((level) => {
+      const isPlayable = level.status === "available"
+        && level.difficultyId === SHAPE_SHIFT_PLAYABLE_DIFFICULTY;
+
+      difficultyGrid.appendChild(createUniverseCard({
+        className: "universe-card universe-difficulty-card",
+        dataset: {
+          // Only the shipped level reaches the game; a locked level carries an action no branch
+          // answers, so a click is inert even before the card is disabled.
+          universeAction: isPlayable ? "play-shape-shift" : "locked-difficulty",
+          universeDifficulty: level.difficultyId,
+          accent: series ? series.accent || "cyan" : "cyan",
+        },
+        tone: isPlayable ? "available" : "locked",
+        iconKey: variant.iconKey,
+        title: level.displayName,
+        copy: isPlayable ? variant.description : "Not available yet.",
+        statusLabel: isPlayable ? null : "Coming Soon",
+        actionLabel: isPlayable ? "PLAY" : null,
+        disabled: !isPlayable,
+      }));
+    });
+  }
+
+  // The shared Enter button is the notice for a wholly-unplayable catalogue entry. A variant that
+  // enters through its own level cards steps aside, so it never reads "Coming Soon" beside a
+  // playable Easy.
   if (universeVariantEnterButton) {
+    universeVariantEnterButton.hidden = difficulties.length > 0;
     universeVariantEnterButton.disabled = true;
     universeVariantEnterButton.textContent = getImplementationStatusLabel(variant.implementationStatus);
   }
@@ -2263,6 +2311,13 @@ function handleUniverseHomeClick(event) {
     return;
   }
 
+  if (action === "play-shape-shift") {
+    // The Shape series' one shipped game. It opens a layer over the live Classic board rather than
+    // choosing a mode, so it never reaches the mode-selection entry and never touches the round.
+    openShapeShiftDifficulty(trigger.dataset.universeDifficulty);
+    return;
+  }
+
   if (action === "choose-mode") {
     const mode = trigger.dataset.universeMode;
 
@@ -2272,6 +2327,234 @@ function handleUniverseHomeClick(event) {
       applyGameModeSelection(mode);
     }
   }
+}
+
+/* ----------------------------------------------------------------- *
+ * Shape Shift - the first Shape-series game
+ *
+ * The butterfly is a *view* of this one document, exactly like the Universe lobby and the Theme
+ * Rooms overlay: it is mounted into a layer above the live Classic board rather than loaded as a
+ * page of its own. That is what keeps one Discord SDK context, one socket and one running round
+ * alive underneath, so browsing to Shape can never release a multiplayer seat or disturb
+ * `state.gameMode`.
+ *
+ * The butterfly's assets are pulled in on first entry, not on every launch, because it is a whole
+ * second game: loading its engine and its 400-day manifest eagerly would slow down the Classic
+ * first paint that "Playability First" puts ahead of everything else.
+ * ----------------------------------------------------------------- */
+
+// The one butterfly difficulty that has been generated, verified and wired to play. Medium, Hard and
+// Hell are catalogue entries only, so no path may ever enter them.
+const SHAPE_SHIFT_PLAYABLE_DIFFICULTY = "easy";
+const SHAPE_SHIFT_ASSET_BASE = "./shape-sudoku/shape-shift-easy/ui/";
+const SHAPE_SHIFT_ASSET_VERSION = "20261208-shape-shift-integration";
+const SHAPE_SHIFT_STYLESHEET = `${SHAPE_SHIFT_ASSET_BASE}styles.css?v=${SHAPE_SHIFT_ASSET_VERSION}`;
+// Order matters: the engine defines `window.ShapeShiftEngine`, the manifest is read by the UI at its
+// own load time, and `app.js` defines `window.ShapeShiftUI`.
+const SHAPE_SHIFT_SCRIPTS = [
+  `${SHAPE_SHIFT_ASSET_BASE}engine.js?v=${SHAPE_SHIFT_ASSET_VERSION}`,
+  `${SHAPE_SHIFT_ASSET_BASE}daily-manifest.js?v=${SHAPE_SHIFT_ASSET_VERSION}`,
+  `${SHAPE_SHIFT_ASSET_BASE}app.js?v=${SHAPE_SHIFT_ASSET_VERSION}`,
+];
+
+let universeVariantDifficulties = null;
+let shapeShiftView = null;
+let shapeShiftMount = null;
+let shapeShiftHandle = null;
+let shapeShiftAssetsPromise = null;
+// The Asia/Tokyo challenge day the server confirmed, or null while there is none. A null is not an
+// error: the butterfly then falls back to its own local Asia/Tokyo clock.
+let shapeShiftServerDate = null;
+
+/** The grid a shipped variant paints its levels into, created the first time one has levels. */
+function getVariantDifficultyGrid() {
+  if (universeVariantDifficulties || !universeVariantPane) {
+    return universeVariantDifficulties;
+  }
+
+  universeVariantDifficulties = document.createElement("div");
+  universeVariantDifficulties.className = "universe-variant-grid universe-difficulty-grid";
+  universeVariantDifficulties.id = "universe-variant-difficulties";
+  // Four levels read as the same 2x2 block the four Classic modes use.
+  universeVariantDifficulties.dataset.grid = "modes";
+
+  const actions = universeVariantPane.querySelector(".universe-variant-actions");
+
+  if (actions) {
+    universeVariantPane.insertBefore(universeVariantDifficulties, actions);
+  } else {
+    universeVariantPane.appendChild(universeVariantDifficulties);
+  }
+
+  return universeVariantDifficulties;
+}
+
+/** The full-screen layer the butterfly is mounted into. Built here so the three entry documents stay
+ *  one surface, and so the Shape game adds no id the three of them would have to agree on. */
+function ensureShapeShiftView() {
+  if (shapeShiftView) {
+    return shapeShiftView;
+  }
+
+  shapeShiftView = document.createElement("section");
+  shapeShiftView.id = "shape-shift-view";
+  shapeShiftView.className = "shape-shift-view hidden";
+  shapeShiftView.setAttribute("aria-hidden", "true");
+  shapeShiftMount = document.createElement("div");
+  shapeShiftMount.className = "shape-shift-mount";
+  shapeShiftView.appendChild(shapeShiftMount);
+  document.body.appendChild(shapeShiftView);
+  return shapeShiftView;
+}
+
+function isShapeShiftViewOpen() {
+  return Boolean(shapeShiftView) && !shapeShiftView.classList.contains("hidden");
+}
+
+function loadShapeShiftScript(src) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    // Sequential on purpose: the UI reads the engine and the manifest as it runs.
+    script.async = false;
+    script.src = src;
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error(`Shape Shift asset failed to load: ${src}`));
+    document.head.appendChild(script);
+  });
+}
+
+/** Load the butterfly's stylesheet, engine, manifest and UI exactly once. */
+function loadShapeShiftAssets() {
+  if (window.ShapeShiftUI && window.ShapeShiftEngine) {
+    return Promise.resolve();
+  }
+
+  if (!shapeShiftAssetsPromise) {
+    if (!document.querySelector("link[data-shape-shift-asset]")) {
+      const link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = SHAPE_SHIFT_STYLESHEET;
+      link.dataset.shapeShiftAsset = "styles";
+      document.head.appendChild(link);
+    }
+
+    shapeShiftAssetsPromise = SHAPE_SHIFT_SCRIPTS
+      .reduce((chain, src) => chain.then(() => loadShapeShiftScript(src)), Promise.resolve())
+      .catch((error) => {
+        // A failed load must stay retryable instead of latching the game off for the whole session.
+        shapeShiftAssetsPromise = null;
+        throw error;
+      });
+  }
+
+  return shapeShiftAssetsPromise;
+}
+
+/**
+ * The challenge day the way the server sees it.
+ *
+ * "Today" for the butterfly is the Asia/Tokyo calendar day, and the server owns the one clock every
+ * player shares, so its answer wins over the device clock. A player who is offline simply keeps the
+ * local clock: a failure resolves to null and never blocks the game.
+ */
+function fetchShapeShiftDailyDate() {
+  if (shapeShiftServerDate) {
+    return Promise.resolve(shapeShiftServerDate);
+  }
+
+  const url = new URL("/api/daily-date", getRoomServerUrl());
+
+  return window.fetch(url.toString(), { cache: "no-store", headers: { Accept: "application/json" } })
+    .then((response) => (response.ok ? response.json() : null))
+    .then((payload) => {
+      if (payload && typeof payload.dateKey === "string") {
+        shapeShiftServerDate = payload.dateKey;
+      }
+
+      return shapeShiftServerDate;
+    })
+    .catch(() => shapeShiftServerDate);
+}
+
+/** Enter one butterfly difficulty. Only the shipped Easy is reachable; every other level returns
+ *  unchanged, so a catalogue entry can never smuggle a player into an ungenerated board. */
+function openShapeShiftDifficulty(difficulty) {
+  if (difficulty !== SHAPE_SHIFT_PLAYABLE_DIFFICULTY) {
+    return;
+  }
+
+  notePlayerNavigation();
+  const view = ensureShapeShiftView();
+  view.classList.remove("hidden");
+  view.setAttribute("aria-hidden", "false");
+  document.body.classList.add("shape-shift-open");
+  // The lobby steps aside so the butterfly is the surface that owns the keyboard. It is a layer
+  // swap, never a document load: the Classic board, the room and the SDK all stay as they were.
+  closeUniverseHome();
+  // Nothing in the hidden Classic shell may keep focus and answer the next Enter or Space.
+  if (document.activeElement instanceof HTMLElement) {
+    document.activeElement.blur();
+  }
+
+  Promise.all([loadShapeShiftAssets(), fetchShapeShiftDailyDate()])
+    .then(([, dailyDate]) => {
+      if (!isShapeShiftViewOpen()) {
+        // The player left again while the assets were in flight.
+        return;
+      }
+
+      if (shapeShiftHandle) {
+        shapeShiftHandle.destroy();
+        shapeShiftHandle = null;
+      }
+
+      // Only `dailyDate` and `onBack` are handed over. The production caller never passes `date` or
+      // `debug`, so no answer-revealing tooling and no test-day badge can be switched on from here.
+      shapeShiftHandle = window.ShapeShiftUI.mount(shapeShiftMount, {
+        dailyDate,
+        onBack: () => closeShapeShiftView(),
+      });
+    })
+    .catch((error) => {
+      console.warn("Shape Shift could not be opened.", error);
+      closeShapeShiftView();
+      updateFeedback("Shape Shift could not be loaded. Please try again.");
+    });
+}
+
+/** Leave the butterfly and land back on the Shape catalogue it was entered from. */
+function closeShapeShiftView() {
+  if (shapeShiftHandle) {
+    shapeShiftHandle.destroy();
+    shapeShiftHandle = null;
+  }
+
+  if (shapeShiftMount) {
+    shapeShiftMount.innerHTML = "";
+  }
+
+  if (shapeShiftView) {
+    shapeShiftView.classList.add("hidden");
+    shapeShiftView.setAttribute("aria-hidden", "true");
+  }
+
+  document.body.classList.remove("shape-shift-open");
+  openUniverseHomeToShapeCatalogue();
+}
+
+/** The lobby reopened on the Shape catalogue, so Back from the butterfly lands where it came from. */
+function openUniverseHomeToShapeCatalogue() {
+  if (!universeHome || !getVariantRegistry()) {
+    return;
+  }
+
+  universeNav.view = "cards";
+  universeNav.seriesId = "shape";
+  universeNav.variantId = null;
+  renderUniverseHome();
+  universeHome.classList.remove("hidden");
+  universeHome.setAttribute("aria-hidden", "false");
+  document.body.classList.add("universe-home-open");
 }
 
 function openVvipRoomsView() {
@@ -7659,6 +7942,13 @@ function handleKeypadClick(event) {
 }
 
 function handleKeyboardInput(event) {
+  // The butterfly is a layer over the live Classic board and owns the keyboard while it is up. Its
+  // own listener already handles the digits; bailing here is what keeps a 1-9 or a Space from being
+  // applied to the Classic cell hidden underneath.
+  if (isShapeShiftViewOpen()) {
+    return;
+  }
+
   if (event.code === "Space" && !event.repeat) {
     event.preventDefault();
     toggleTimerPause();

@@ -6,6 +6,7 @@ const { Server } = require("socket.io");
 const { SOCKET_IO_PATH, attachRoomSocketHandlers, getRoomServiceHealth } = require("./room-service");
 const { exchangeDiscordAuthorizationCode, getDiscordAuthConfiguration } = require("./discord-auth");
 const { getLeaderboardHealth, getRankedLeaderboard, submitRankedTime } = require("./leaderboard-service");
+const dailyDate = require("./api/daily-date");
 
 const HOST = process.env.HOST || "0.0.0.0";
 const PORT = Number(process.env.PORT) || 3000;
@@ -133,6 +134,17 @@ const server = http.createServer((req, res) => {
         ...getRoomServiceHealth(),
         leaderboard: getLeaderboardHealth(),
         discordAuth: getDiscordAuthConfiguration(),
+      }, corsHeaders);
+      return;
+    }
+
+    if (req.method === "GET" && pathname === "/api/daily-date") {
+      // A read-only date, nothing more: the Shape Shift daily challenge uses it so every player
+      // shares one Asia/Tokyo day. It never touches the multiplayer protocol or a puzzle.
+      sendJson(res, 200, {
+        ok: true,
+        timeZone: dailyDate.DAILY_TIME_ZONE,
+        dateKey: dailyDate.todayKey(dailyDate.DAILY_TIME_ZONE),
       }, corsHeaders);
       return;
     }

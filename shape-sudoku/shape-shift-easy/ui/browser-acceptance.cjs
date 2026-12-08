@@ -668,7 +668,7 @@ async function runDebugSuite(browser, base) {
       const bar = document.getElementById('debugBar');
       const cellIds = Array.from(document.querySelectorAll('.board .cell-id'));
       return {
-        bodyDebug: document.body.classList.contains('debug'),
+        bodyDebug: document.querySelector('.shiftshift-app').classList.contains('debug'),
         barVisible: !bar.hidden && getComputedStyle(bar).display !== 'none',
         info: document.getElementById('debugInfo').textContent,
         cellIdVisible: cellIds.filter((n) => getComputedStyle(n).display !== 'none').length,

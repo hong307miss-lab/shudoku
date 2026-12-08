@@ -370,7 +370,10 @@ test("Phase B applies correct plus wrong scoring and deduplicates request ids", 
   const [indexA, indexB] = getEditableIndexes(startSnapshot, 2);
   const solution = getAuthoritativeSolution(createSelection(), "versus");
   const correctDigit = solution[indexA];
-  const wrongDigit = correctDigit === "9" ? "1" : "9";
+  // The wrong digit has to be wrong at the cell B actually submits, not at A's cell: the served
+  // puzzle rotates with the calendar day, so a digit picked off A's solution can coincide with B's
+  // and be scored as correct. Deriving it from B's own answer keeps the assertion date-independent.
+  const wrongDigit = solution[indexB] === "9" ? "1" : "9";
 
   const first = await emitAck(clientA, "room:cell_submit", {
     clientId: "score-aa",

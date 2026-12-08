@@ -6,119 +6,37 @@
   <meta name="color-scheme" content="dark" />
   <title>Kali's Sudoku &mdash; Shape Shift &middot; Butterfly Easy</title>
   <link rel="stylesheet" href="styles.css" />
+  <!-- Page reset only. The module stylesheet is scoped to `.shiftshift-app`, so the standalone page
+       owns its own `html` / `body`; the Sudoku Universe, which shares this stylesheet, never sees it. -->
+  <style>html, body { margin: 0; min-height: 100%; background: #070b18; }</style>
 </head>
 <body>
-  <div class="app">
-    <header class="topbar">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none">
-            <path d="M12 5.4v13.2" stroke="#08101f" stroke-width="1.8" stroke-linecap="round" />
-            <path d="M11.2 11c-1-3.9-3.4-6.4-5.9-6.4C2.3 4.6 2.2 9.2 5.1 11.3c-2 1-2.2 3.9.4 4.5 2.3.6 4.5-1.1 5.7-2.7Z" fill="#08101f" opacity=".88" />
-            <path d="M12.8 11c1-3.9 3.4-6.4 5.9-6.4 3 .0 3.1 4.6.2 6.7 2 1 2.2 3.9-.4 4.5-2.3.6-4.5-1.1-5.7-2.7Z" fill="#08101f" opacity=".88" />
-            <path d="M11.4 4.4 9 2.1m3.6 2.3L15 2.1" stroke="#08101f" stroke-width="1.4" stroke-linecap="round" />
-          </svg>
-        </span>
-        <span class="brand-text">
-          <span class="brand-title">Shape Shift</span>
-          <span class="brand-sub">Butterfly <span class="dot">&middot;</span> <span id="difficultyLabel">Easy</span></span>
-        </span>
-      </div>
+  <!--
+    The standalone butterfly page. It is a thin shell: it holds one empty element and hands that
+    element to `window.ShapeShiftUI.mount()`, the same module the Sudoku Universe lobby mounts into
+    its overlay. Everything the player sees is built by the module, so this page and the in-Universe
+    view are always the same game.
 
-      <div class="topbar-right">
-        <span class="chip date"><span class="k">Today</span><span class="v" id="dateLabel">&mdash;</span></span>
-        <span class="chip timer"><span class="k">Time</span><span class="v" id="timerLabel">00:00</span></span>
-        <span class="chip test" id="testBadge" hidden><span class="k">Test date</span></span>
-        <button class="btn" id="rulesBtn" type="button">Rules</button>
-      </div>
-    </header>
-
-    <div class="debug-bar" id="debugBar" hidden>
-      <span class="debug-tag">DEBUG</span>
-      <span class="debug-info" id="debugInfo"></span>
-      <button class="btn" id="debugReveal" type="button">Reveal solution</button>
-    </div>
-
-    <div class="layout">
-      <section class="panel board-panel" aria-label="Butterfly board">
-        <div class="board-toolbar">
-          <div class="seg" role="group" aria-label="Board form">
-            <button type="button" id="openBtn" aria-pressed="true">OPEN</button>
-            <button type="button" id="foldBtn" aria-pressed="false">FOLD</button>
-          </div>
-          <div class="board-hintline" id="foldHint">Wings open: each wing uses 1&ndash;6 exactly once, and every vein is strictly monotonic.</div>
-        </div>
-
-        <div class="board-wrap">
-          <svg class="board" id="board" viewBox="-100 -120 1140 648" role="group" aria-label="Shape Shift butterfly board" preserveAspectRatio="xMidYMid meet"></svg>
-        </div>
-
-        <div class="fold-strip" id="foldStrip" hidden>
-          <div class="fold-strip-title">Mirror pairs &mdash; folded wings, each pair sums to 7</div>
-          <div class="fold-pairs" id="foldPairs"></div>
-        </div>
-      </section>
-
-      <aside class="side">
-        <div class="panel card">
-          <h2 class="card-title">Progress</h2>
-          <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
-          <div class="progress-meta">
-            <span>Filled <b id="filledLabel">0/12</b></span>
-            <span>Conflicts <b id="conflictLabel">0</b></span>
-          </div>
-          <div class="banner" id="doneBanner" role="status" aria-live="polite">
-            <span aria-hidden="true">🦋</span>
-            <span>
-              <span class="big">Puzzle complete</span><br />
-              <span class="sub" id="doneSub"></span>
-            </span>
-          </div>
-        </div>
-
-        <div class="panel card">
-          <h2 class="card-title">Number pad</h2>
-          <div class="numpad" id="numpad"></div>
-          <div class="pad-actions">
-            <button class="btn" id="notesBtn" type="button" aria-pressed="false">Notes</button>
-            <button class="btn" id="eraseBtn" type="button">Erase</button>
-            <button class="btn" id="undoBtn" type="button">Undo</button>
-            <button class="btn" id="hintBtn" type="button">Hint</button>
-            <button class="btn wide" id="restartBtn" type="button">Restart</button>
-          </div>
-        </div>
-      </aside>
-    </div>
-  </div>
-
-  <div class="modal" id="rulesModal" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
-    <div class="modal-card">
-      <h2 id="rulesTitle">How the butterfly works</h2>
-      <p class="note">A butterfly of 12 cells: two wings of six, meeting at a non-numbered body. A clue is already printed; the rest is yours to fill.</p>
-
-      <h3>1 &mdash; Each wing is 1 to 6</h3>
-      <p>Every wing uses the digits 1&ndash;6 exactly once. A digit already used in a wing cannot appear again in that same wing.</p>
-
-      <h3>2 &mdash; The fold</h3>
-      <p>Let the two wings fold together: mirrored cells meet and their digits sum to 7. The first cell on the left pairs with the first on the right, and so on.</p>
-
-      <h3>3 &mdash; The veins</h3>
-      <p>The four long veins (two per wing) are strictly monotonic: reading along a vein the digits either always go up or always go down. The direction is not fixed in advance.</p>
-      <p class="note">The two short strokes in each wing are decoration only &mdash; they add no rule.</p>
-
-      <h3>OPEN and FOLD</h3>
-      <p>These change how you <em>look</em> at the board, never the puzzle. OPEN spreads the wings so you can read each wing and its veins. FOLD draws the wings together and shows the six mirror pairs and their sum. Clues, your entries, the answer and the rules are identical in both views.</p>
-
-      <div class="modal-close">
-        <button class="btn" id="rulesClose" type="button">Close</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    The query parameters below exist only for this demo shell and the browser acceptance run:
+      ?date=YYYY-MM-DD  play a specific challenge day and flag it as a test date
+      ?debug=1          switch on the answer-revealing tooling
+      ?fold=1           open the board folded (presentation only)
+    The production (Universe) caller passes none of them.
+  -->
+  <div id="shape-shift-root"></div>
 
   <script src="engine.js"></script>
   <script src="daily-manifest.js"></script>
   <script src="app.js"></script>
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      window.ShapeShiftUI.mount(document.getElementById('shape-shift-root'), {
+        date: params.get('date') || null,
+        debug: params.get('debug') === '1',
+        fold: params.get('fold') === '1',
+      });
+    })();
+  </script>
 </body>
 </html>

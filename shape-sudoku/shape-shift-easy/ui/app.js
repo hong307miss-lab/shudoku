@@ -1,28 +1,33 @@
 'use strict';
 
 /**
- * Kali's Sudoku - Shape Shift Easy : browser demo.
+ * Kali's Sudoku - Shape Shift Easy : the playable butterfly view.
  *
  * Thin view layer. Every rule, every puzzle and every state transition comes from
  * `window.ShapeShiftEngine` (the same solver / generator / manifest / game-state modules the node
  * tests use). This file only draws the butterfly and forwards clicks and keys.
  *
+ * It is a *mountable module*: `window.ShapeShiftUI.mount(root, options)` builds the whole surface
+ * inside the element it is handed and returns a handle that tears it back down. Two callers share
+ * that one entry:
+ *   - the standalone demo page (`ui/index.html`) mounts it into the whole document;
+ *   - the Sudoku Universe lobby mounts it into an overlay pane, so the butterfly is a view of the
+ *     one document the Discord Activity already runs in rather than a separate page load.
+ *
+ * Everything it looks up is scoped to `root`, and every class it toggles lands on `root` rather than
+ * `document.body`, so mounting it beside the Classic board can never restyle or re-key Classic.
+ *
  * The player-facing UI never shows internal identifiers (series / variant / cell ids / rule jargon)
- * and never reveals the answer. A `?debug=1` query flag turns on a separate debug bar with cell ids
- * and a reveal button, so that test tooling exists without leaking into normal play.
+ * and never reveals the answer. Answer-revealing tooling exists only behind an explicit `debug`
+ * option, which the production (Universe) caller never passes - see `ui/index.html` for the one
+ * place the test tooling is switched on.
  */
 
 (function () {
-  const E = window.ShapeShiftEngine;
-  const S = E.ShapeShift;
-  const GS = E.GameState;
-  const M = E.Manifest;
-
   const STEP = 100;
   const PAD = 70;
   const CELL_HALF = 44;      // every digit box is the same 88x88 square
   const HIT_HALF = 50;       // a slightly larger, forgiving click/touch target
-  const FOLD_SHIFT = 112;    // how far each wing slides toward the body when folded
   const VALUE_FONT = 46;
 
   const cx = (col) => PAD + (col - 1) * STEP;
@@ -30,59 +35,121 @@
   const BODY_X = cx(5);
   const svgNS = 'http://www.w3.org/2000/svg';
 
-  const $ = (id) => document.getElementById(id);
-
-  /* ------------------------------ storage ------------------------------ */
-
-  const memory = {};
-  function store(key, value) {
-    try { window.localStorage.setItem(key, value); } catch (err) { memory[key] = value; }
-  }
-  function read(key) {
-    try {
-      const v = window.localStorage.getItem(key);
-      if (v != null) return v;
-    } catch (err) { /* fall through to memory */ }
-    return Object.prototype.hasOwnProperty.call(memory, key) ? memory[key] : null;
-  }
-
   const SAVE_KEY = 'shapeshift-easy:save';
   const HISTORY_KEY = 'shapeshift-easy:history';
 
-  function loadHistory() {
-    try { return JSON.parse(read(HISTORY_KEY) || '{}') || {}; } catch (err) { return {}; }
-  }
-  const saveHistory = (h) => store(HISTORY_KEY, JSON.stringify(h));
+  /* ------------------------------ markup ------------------------------ */
 
-  /* ------------------------------ puzzle ------------------------------ */
+  // The whole surface, built inside `root`. Kept as one string so a mount is a single DOM write and
+  // every id below is local to the mount's own subtree.
+  const TEMPLATE = `
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M12 5.4v13.2" stroke="#08101f" stroke-width="1.8" stroke-linecap="round" />
+            <path d="M11.2 11c-1-3.9-3.4-6.4-5.9-6.4C2.3 4.6 2.2 9.2 5.1 11.3c-2 1-2.2 3.9.4 4.5 2.3.6 4.5-1.1 5.7-2.7Z" fill="#08101f" opacity=".88" />
+            <path d="M12.8 11c1-3.9 3.4-6.4 5.9-6.4 3 .0 3.1 4.6.2 6.7 2 1 2.2 3.9-.4 4.5-2.3.6-4.5-1.1-5.7-2.7Z" fill="#08101f" opacity=".88" />
+            <path d="M11.4 4.4 9 2.1m3.6 2.3L15 2.1" stroke="#08101f" stroke-width="1.4" stroke-linecap="round" />
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-title">Shape Shift</span>
+          <span class="brand-sub">Butterfly <span class="dot">&middot;</span> <span class="shift-difficulty-label" id="difficultyLabel"></span></span>
+        </span>
+      </div>
 
-  function queryParam(name) {
-    const m = new RegExp('[?&]' + name + '=([^&]+)').exec(window.location.search);
-    return m ? decodeURIComponent(m[1]) : null;
-  }
+      <div class="topbar-right">
+        <span class="chip date"><span class="k">Today</span><span class="v" data-role="date-label" id="dateLabel">&mdash;</span></span>
+        <span class="chip timer"><span class="k">Time</span><span class="v" data-role="timer-label" id="timerLabel">00:00</span></span>
+        <span class="chip test shift-test-badge" id="testBadge" hidden><span class="k">Test date</span></span>
+        <button class="btn shift-rules-button" id="rulesBtn" type="button">Rules</button>
+      </div>
+    </header>
 
-  const TEST_DATE = queryParam('date');
-  const DEBUG = queryParam('debug') === '1';
+    <div class="debug-bar shift-debug-bar" id="debugBar" hidden>
+      <span class="debug-tag">DEBUG</span>
+      <span class="debug-info shift-debug-info" id="debugInfo"></span>
+      <button class="btn shift-debug-reveal" id="debugReveal" type="button">Reveal solution</button>
+    </div>
 
-  /** Snapshot first (the immutable daily list), engine as the fallback for dates outside it. */
-  function puzzleFor(dateKey) {
-    const snap = window.ShapeShiftDailyManifest;
-    if (snap && snap.ruleVersion === M.RULE_VERSION) {
-      const hit = snap.entries.find((e) => e.dateKey === dateKey);
-      if (hit) return { ...hit, difficulty: 'easy', source: 'snapshot' };
-    }
-    const entry = M.resolveEntry(dateKey, 'easy', new Set());
-    if (!entry) return null;
-    return { id: entry.id, dateKey: entry.dateKey, difficulty: entry.difficulty, ruleVersion: entry.ruleVersion, givens: entry.givens, source: 'engine' };
-  }
+    <div class="layout">
+      <section class="panel board-panel" aria-label="Butterfly board">
+        <div class="board-toolbar">
+          <div class="seg" role="group" aria-label="Board form">
+            <button type="button" class="shift-open-button" id="openBtn" aria-pressed="true">OPEN</button>
+            <button type="button" class="shift-fold-button" id="foldBtn" aria-pressed="false">FOLD</button>
+          </div>
+          <div class="board-hintline shift-fold-hint" id="foldHint">Wings open: each wing uses 1&ndash;6 exactly once, and every vein is strictly monotonic.</div>
+        </div>
 
-  // Normal play always uses today's Asia/Tokyo challenge day. `?date=` is an explicit test mode.
-  const dateKey = TEST_DATE || GS.todayKey('Asia/Tokyo');
-  const puzzle = puzzleFor(dateKey);
+        <div class="board-wrap">
+          <svg class="board shift-board" id="board" viewBox="-100 -120 1140 648" role="group" aria-label="Shape Shift butterfly board" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
 
-  let game = puzzle ? GS.createGame(puzzle) : null;
-  let history = loadHistory();
-  let toastTimer = null;
+        <div class="fold-strip shift-fold-strip" id="foldStrip" hidden>
+          <div class="fold-strip-title">Mirror pairs &mdash; folded wings, each pair sums to 7</div>
+          <div class="fold-pairs shift-fold-pairs" id="foldPairs"></div>
+        </div>
+      </section>
+
+      <aside class="side">
+        <div class="panel card">
+          <h2 class="card-title">Progress</h2>
+          <div class="progress-bar"><div class="progress-fill shift-progress-fill" id="progressFill"></div></div>
+          <div class="progress-meta">
+            <span>Filled <b class="shift-filled-label" id="filledLabel">0/12</b></span>
+            <span>Conflicts <b class="shift-conflict-label" id="conflictLabel">0</b></span>
+          </div>
+          <div class="banner shift-done-banner" id="doneBanner" role="status" aria-live="polite">
+            <span aria-hidden="true">&#129419;</span>
+            <span>
+              <span class="big">Puzzle complete</span><br />
+              <span class="sub shift-done-sub" id="doneSub"></span>
+            </span>
+          </div>
+        </div>
+
+        <div class="panel card">
+          <h2 class="card-title">Number pad</h2>
+          <div class="numpad shift-numpad" id="numpad"></div>
+          <div class="pad-actions">
+            <button class="btn shift-notes-button" id="notesBtn" type="button" aria-pressed="false">Notes</button>
+            <button class="btn shift-erase-button" id="eraseBtn" type="button">Erase</button>
+            <button class="btn shift-undo-button" id="undoBtn" type="button">Undo</button>
+            <button class="btn shift-hint-button" id="hintBtn" type="button">Hint</button>
+            <button class="btn wide shift-restart-button" id="restartBtn" type="button">Restart</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="modal shift-rules-modal" id="rulesModal" role="dialog" aria-modal="true" aria-labelledby="shape-shift-rules-title">
+      <div class="modal-card">
+        <h2 id="shape-shift-rules-title">How the butterfly works</h2>
+        <p class="note">A butterfly of 12 cells: two wings of six, meeting at a non-numbered body. A clue is already printed; the rest is yours to fill.</p>
+
+        <h3>1 &mdash; Each wing is 1 to 6</h3>
+        <p>Every wing uses the digits 1&ndash;6 exactly once. A digit already used in a wing cannot appear again in that same wing.</p>
+
+        <h3>2 &mdash; The fold</h3>
+        <p>Let the two wings fold together: mirrored cells meet and their digits sum to 7. The first cell on the left pairs with the first on the right, and so on.</p>
+
+        <h3>3 &mdash; The veins</h3>
+        <p>Each wing has two long veins of three cells. Reading along a vein the digits must strictly increase or strictly decrease &mdash; they may not repeat and may not turn back. The direction is not fixed in advance.</p>
+        <p class="note">The two short strokes in each wing are decoration only &mdash; they add no rule.</p>
+
+        <h3>OPEN and FOLD</h3>
+        <p>These change how you <em>look</em> at the board, never the puzzle. OPEN spreads the wings so you can read each wing and its veins. FOLD draws the wings together and shows the six mirror pairs and their sum. Clues, your entries, the answer and the rules are identical in both views.</p>
+
+        <div class="modal-close">
+          <button class="btn shift-rules-close-button" id="rulesClose" type="button">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast shift-toast" id="toast" role="status" aria-live="polite"></div>
+  `;
 
   /* ------------------------------ svg helpers ------------------------------ */
 
@@ -122,431 +189,601 @@
   const LEFT_PATH_FORE = smoothClosedPath(LEFT_FOREWING);
   const LEFT_PATH_HIND = smoothClosedPath(LEFT_HINDWING);
 
-  const cellById = Object.fromEntries(S.CELLS.map((c) => [c.id, c]));
-  const cellCenter = (id) => [cx(cellById[id].col), cy(cellById[id].row)];
+  /* ------------------------------ storage ------------------------------ */
 
-  /* ------------------------------ build board ------------------------------ */
-
-  const board = $('board');
-  const refs = { cells: {}, notes: {}, veins: [], wingFaces: [] };
-
-  function buildDefs() {
-    const defs = el('defs');
-    const addGradient = (id, stops, x1, y1, x2, y2) => {
-      const g = el('linearGradient', { id, x1, y1, x2, y2 });
-      for (const [offset, color] of stops) g.appendChild(el('stop', { offset, 'stop-color': color }));
-      defs.appendChild(g);
+  function makeStore() {
+    const memory = {};
+    return {
+      write(key, value) {
+        try { window.localStorage.setItem(key, value); } catch (err) { memory[key] = value; }
+      },
+      read(key) {
+        try {
+          const v = window.localStorage.getItem(key);
+          if (v != null) return v;
+        } catch (err) { /* fall through to memory */ }
+        return Object.prototype.hasOwnProperty.call(memory, key) ? memory[key] : null;
+      },
     };
-    addGradient('gradWingL', [['0%', 'rgba(56,225,255,0.60)'], ['70%', 'rgba(96,140,255,0.42)'], ['100%', 'rgba(150,110,255,0.30)']], '0%', '0%', '100%', '100%');
-    addGradient('gradWingR', [['0%', 'rgba(168,121,255,0.58)'], ['70%', 'rgba(96,160,255,0.42)'], ['100%', 'rgba(56,225,255,0.30)']], '0%', '0%', '100%', '100%');
-    addGradient('gradBody', [['0%', 'rgba(206,176,255,0.96)'], ['100%', 'rgba(126,150,255,0.86)']], '0%', '0%', '0%', '100%');
-    addGradient('gradThorax', [['0%', 'rgba(224,204,255,0.98)'], ['100%', 'rgba(150,170,255,0.9)']], '0%', '0%', '0%', '100%');
-    addGradient('gradGiven', [['0%', 'rgba(74,120,196,0.98)'], ['100%', 'rgba(46,76,142,0.98)']], '0%', '0%', '0%', '100%');
-    board.appendChild(defs);
   }
 
-  function wingFaces(wing) {
-    const grad = wing === 'left' ? 'grad-l' : 'grad-r';
-    return [
-      el('path', { class: `wing-face wing-fore ${grad}`, d: LEFT_PATH_FORE }),
-      el('path', { class: `wing-face wing-hind ${grad}`, d: LEFT_PATH_HIND }),
-    ];
-  }
+  /* ------------------------------ mount ------------------------------ */
 
-  function buildWingFill(wing) {
-    const faces = wingFaces(wing);
-    refs.wingFaces.push(...faces);
-    if (wing === 'left') return el('g', { class: 'wing wing-left' }, faces);
-    const mirrored = el('g', { transform: `translate(${2 * BODY_X},0) scale(-1,1)` }, faces);
-    return el('g', { class: 'wing wing-right' }, [mirrored]);
-  }
+  /**
+   * Build the butterfly inside `root` and start playing.
+   *
+   * `options`:
+   *   - `date`      explicit test date (YYYY-MM-DD) that also flags itself as a test date. Only the
+   *                 standalone demo shell passes it; the Universe never does.
+   *   - `dailyDate` authoritative date confirmed elsewhere (e.g. the server). Pins the day without
+   *                 flagging a test.
+   *   - `debug`     switch on the answer-revealing tooling. Production never passes it.
+   *   - `fold`      open the board folded (presentation only).
+   *   - `onBack`    when given, a Back control is added to the header and calls this. The Universe
+   *                 layer passes it so the player can always leave the butterfly; the standalone
+   *                 demo does not, so the demo keeps exactly the markup it was verified with.
+   */
+  function mount(root, options) {
+    if (!root) throw new Error('Shape Shift: mount() needs a root element');
+    const opts = options || {};
+    const E = window.ShapeShiftEngine;
+    if (!E) throw new Error('Shape Shift: the engine is not loaded');
+    const S = E.ShapeShift;
+    const GS = E.GameState;
+    const M = E.Manifest;
 
-  function buildBody() {
-    const g = el('g', { id: 'bodyLayer', class: 'deco' });
-    const bx = BODY_X;
-    // abdomen: one tapered shape, no row lines, so it never reads as four fillable boxes
-    g.appendChild(el('path', {
-      class: 'body-abdomen',
-      d: `M ${bx} 148 C ${bx + 28} 148, ${bx + 32} 198, ${bx + 27} 248 C ${bx + 21} 300, ${bx + 28} 356, ${bx + 20} 406 C ${bx + 14} 444, ${bx + 7} 468, ${bx} 468 C ${bx - 7} 468, ${bx - 14} 444, ${bx - 20} 406 C ${bx - 28} 356, ${bx - 21} 300, ${bx - 27} 248 C ${bx - 32} 198, ${bx - 28} 148, ${bx} 148 Z`,
-    }));
-    for (const y of [236, 312, 388]) {
-      g.appendChild(el('path', { class: 'body-seg', d: `M ${bx - 17} ${y} Q ${bx} ${y + 10} ${bx + 17} ${y}` }));
+    const store = makeStore();
+    const DEBUG = opts.debug === true;
+    const TEST_DATE = typeof opts.date === 'string' && opts.date ? opts.date : null;
+    const DAILY_DATE = typeof opts.dailyDate === 'string' && opts.dailyDate ? opts.dailyDate : null;
+
+    root.classList.add('shiftshift-app');
+    root.innerHTML = TEMPLATE;
+    root.classList.toggle('debug', DEBUG);
+
+    const pick = (selector) => root.querySelector(selector);
+
+    // The Universe mounts the butterfly into a layer of a document that also holds the Classic
+    // board, so it needs a way out that is always on screen. It is built here rather than baked into
+    // TEMPLATE so the standalone demo — the surface the prototype tests were written against —
+    // keeps the exact markup it was verified with.
+    let backButton = null;
+    if (typeof opts.onBack === 'function') {
+      const header = pick('.topbar');
+      backButton = document.createElement('button');
+      backButton.type = 'button';
+      backButton.className = 'btn shift-back-button';
+      backButton.textContent = 'Back';
+      backButton.setAttribute('aria-label', 'Back to Shape Sudoku');
+      header.classList.add('has-back');
+      header.insertBefore(backButton, header.firstChild);
     }
-    // thorax: a rounded shield between the wings
-    g.appendChild(el('path', {
-      class: 'body-thorax',
-      d: `M ${bx} 60 C ${bx + 28} 60, ${bx + 37} 92, ${bx + 35} 124 C ${bx + 33} 150, ${bx + 20} 160, ${bx} 160 C ${bx - 20} 160, ${bx - 33} 150, ${bx - 35} 124 C ${bx - 37} 92, ${bx - 28} 60, ${bx} 60 Z`,
-    }));
-    g.appendChild(el('circle', { class: 'body-head', cx: bx, cy: 38, r: 15 }));
-    g.appendChild(el('path', { class: 'antenna', d: `M ${bx - 8} 28 C ${bx - 38} -6, ${bx - 62} -40, ${bx - 94} -74` }));
-    g.appendChild(el('path', { class: 'antenna', d: `M ${bx + 8} 28 C ${bx + 38} -6, ${bx + 62} -40, ${bx + 94} -74` }));
-    g.appendChild(el('circle', { class: 'antenna-tip', cx: bx - 94, cy: -74, r: 5 }));
-    g.appendChild(el('circle', { class: 'antenna-tip', cx: bx + 94, cy: -74, r: 5 }));
-    g.appendChild(el('line', { class: 'fold-seam', x1: bx, y1: -92, x2: bx, y2: 486 }));
-    return g;
-  }
 
-  function wingVeins(wing) {
-    const group = el('g', { class: 'vein-layer deco' });
-    for (const vein of S.VEINS.filter((v) => v.wing === wing)) {
-      const effective = vein.cells.length >= 3;
-      const parts = vein.cells.map((id) => cellCenter(id));
-      const d = parts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p[0]} ${p[1]}`).join(' ');
-      const path = el('path', { class: `vein${effective ? '' : ' decor'}`, d });
-      group.appendChild(path);
-      refs.veins.push(path);
+    const nodes = {
+      board: pick('.shift-board'),
+      dateLabel: pick('[data-role="date-label"]'),
+      timerLabel: pick('[data-role="timer-label"]'),
+      testBadge: pick('.shift-test-badge'),
+      difficultyLabel: pick('.shift-difficulty-label'),
+      debugBar: pick('.shift-debug-bar'),
+      debugInfo: pick('.shift-debug-info'),
+      debugReveal: pick('.shift-debug-reveal'),
+      rulesBtn: pick('.shift-rules-button'),
+      rulesModal: pick('.shift-rules-modal'),
+      rulesClose: pick('.shift-rules-close-button'),
+      openBtn: pick('.shift-open-button'),
+      foldBtn: pick('.shift-fold-button'),
+      foldHint: pick('.shift-fold-hint'),
+      foldStrip: pick('.shift-fold-strip'),
+      foldPairs: pick('.shift-fold-pairs'),
+      progressFill: pick('.shift-progress-fill'),
+      filledLabel: pick('.shift-filled-label'),
+      conflictLabel: pick('.shift-conflict-label'),
+      doneBanner: pick('.shift-done-banner'),
+      doneSub: pick('.shift-done-sub'),
+      numpad: pick('.shift-numpad'),
+      notesBtn: pick('.shift-notes-button'),
+      eraseBtn: pick('.shift-erase-button'),
+      undoBtn: pick('.shift-undo-button'),
+      hintBtn: pick('.shift-hint-button'),
+      restartBtn: pick('.shift-restart-button'),
+      toast: pick('.shift-toast'),
+    };
+
+    /* ------------------------------ puzzle ------------------------------ */
+
+    /** Snapshot first (the immutable daily list), engine as the fallback for dates outside it. */
+    function puzzleFor(dateKey) {
+      const snap = window.ShapeShiftDailyManifest;
+      if (snap && snap.ruleVersion === M.RULE_VERSION) {
+        const hit = snap.entries.find((e) => e.dateKey === dateKey);
+        if (hit) return { ...hit, difficulty: 'easy', source: 'snapshot' };
+      }
+      const entry = M.resolveEntry(dateKey, 'easy', new Set());
+      if (!entry) return null;
+      return { id: entry.id, dateKey: entry.dateKey, difficulty: entry.difficulty, ruleVersion: entry.ruleVersion, givens: entry.givens, source: 'engine' };
     }
-    return group;
-  }
 
-  function buildCell(cell) {
-    const x = cx(cell.col);
-    const y = cy(cell.row);
-    const g = el('g', { class: 'cell', 'data-cell': cell.id, tabindex: '0', role: 'button', 'aria-label': `${cell.id}, empty` });
-    g.appendChild(el('rect', { class: 'cell-hit', x: x - HIT_HALF, y: y - HIT_HALF, width: HIT_HALF * 2, height: HIT_HALF * 2, rx: 24 }));
-    g.appendChild(el('rect', { class: 'cell-face', x: x - CELL_HALF, y: y - CELL_HALF, width: CELL_HALF * 2, height: CELL_HALF * 2, rx: 18 }));
-    g.appendChild(el('text', { class: 'cell-value', x, y, 'data-role': 'value' }));
-    const notes = {};
-    for (let d = 1; d <= 6; d += 1) {
-      const col = (d - 1) % 3;
-      const row = Math.floor((d - 1) / 3);
-      const t = el('text', { class: 'note', x: x + (col - 1) * 25, y: y + (row - 1) * 21, 'data-note': d });
-      g.appendChild(t);
-      notes[d] = t;
+    // Normal play always uses today's Asia/Tokyo challenge day; `dailyDate` is a date confirmed
+    // elsewhere, `date` is an explicit test override. Both pin the day; only `date` flags a test.
+    const dateKey = TEST_DATE || DAILY_DATE || GS.todayKey('Asia/Tokyo');
+    const puzzle = puzzleFor(dateKey);
+
+    let game = puzzle ? GS.createGame(puzzle) : null;
+    let history = (() => { try { return JSON.parse(store.read(HISTORY_KEY) || '{}') || {}; } catch (err) { return {}; } })();
+    let toastTimer = null;
+    let destroyed = false;
+
+    const cellById = Object.fromEntries(S.CELLS.map((c) => [c.id, c]));
+    const cellCenter = (id) => [cx(cellById[id].col), cy(cellById[id].row)];
+
+    const refs = { cells: {}, notes: {}, veins: [], wingFaces: [] };
+
+    /* ------------------------------ build board ------------------------------ */
+
+    function buildDefs() {
+      const defs = el('defs');
+      const addGradient = (id, stops, x1, y1, x2, y2) => {
+        const g = el('linearGradient', { id, x1, y1, x2, y2 });
+        for (const [offset, color] of stops) g.appendChild(el('stop', { offset, 'stop-color': color }));
+        defs.appendChild(g);
+      };
+      addGradient('gradWingL', [['0%', 'rgba(56,225,255,0.60)'], ['70%', 'rgba(96,140,255,0.42)'], ['100%', 'rgba(150,110,255,0.30)']], '0%', '0%', '100%', '100%');
+      addGradient('gradWingR', [['0%', 'rgba(168,121,255,0.58)'], ['70%', 'rgba(96,160,255,0.42)'], ['100%', 'rgba(56,225,255,0.30)']], '0%', '0%', '100%', '100%');
+      addGradient('gradBody', [['0%', 'rgba(206,176,255,0.96)'], ['100%', 'rgba(126,150,255,0.86)']], '0%', '0%', '0%', '100%');
+      addGradient('gradThorax', [['0%', 'rgba(224,204,255,0.98)'], ['100%', 'rgba(150,170,255,0.9)']], '0%', '0%', '0%', '100%');
+      addGradient('gradGiven', [['0%', 'rgba(74,120,196,0.98)'], ['100%', 'rgba(46,76,142,0.98)']], '0%', '0%', '0%', '100%');
+      nodes.board.appendChild(defs);
     }
-    const cid = el('text', { class: 'cell-id', x: x - CELL_HALF + 9, y: y - CELL_HALF + 19, 'data-role': 'cid' });
-    cid.textContent = cell.id;
-    g.appendChild(cid);
-    refs.cells[cell.id] = g;
-    refs.notes[cell.id] = notes;
-    return g;
-  }
 
-  function buildWingLayer(wing) {
-    const group = el('g', { class: `wing wing-${wing}` });
-    group.appendChild(wingVeins(wing));
-    for (const cell of S.CELLS.filter((c) => c.role === 'cell' && c.wing === wing)) group.appendChild(buildCell(cell));
-    return group;
-  }
-
-  function buildBoard() {
-    buildDefs();
-    const fills = el('g', { id: 'fillsLayer' });
-    fills.appendChild(buildWingFill('left'));
-    fills.appendChild(buildWingFill('right'));
-    board.appendChild(fills);
-    board.appendChild(buildBody());
-    const cellsLayer = el('g', { id: 'cellsLayer' });
-    cellsLayer.appendChild(buildWingLayer('left'));
-    cellsLayer.appendChild(buildWingLayer('right'));
-    board.appendChild(cellsLayer);
-  }
-
-  /* ------------------------------ render ------------------------------ */
-
-  function fmtTime(ms) {
-    const total = Math.max(0, Math.floor(ms / 1000));
-    const m = String(Math.floor(total / 60)).padStart(2, '0');
-    const s = String(total % 60).padStart(2, '0');
-    return `${m}:${s}`;
-  }
-
-  function renderHeader() {
-    $('dateLabel').textContent = game.dateKey;
-    $('timerLabel').textContent = fmtTime(game.elapsedMs);
-    $('difficultyLabel').textContent = game.difficulty === 'easy' ? 'Easy' : game.difficulty;
-    const badge = $('testBadge');
-    if (badge) badge.hidden = !TEST_DATE;
-    if (DEBUG) {
-      $('debugBar').hidden = false;
-      $('debugInfo').textContent = `${game.id} \u00b7 rule ${game.ruleVersion || 'v0'} \u00b7 ${Object.keys(game.givens).length} clues`;
+    function wingFaces(wing) {
+      const grad = wing === 'left' ? 'grad-l' : 'grad-r';
+      return [
+        el('path', { class: `wing-face wing-fore ${grad}`, d: LEFT_PATH_FORE }),
+        el('path', { class: `wing-face wing-hind ${grad}`, d: LEFT_PATH_HIND }),
+      ];
     }
-  }
 
-  function renderCells() {
-    const bad = GS.conflicts(game);
-    const partner = GS.partnerOf(game);
-    for (const id of S.CELL_IDS) {
-      const g = refs.cells[id];
-      const value = game.values[id];
-      const given = GS.isGiven(game, id);
-      g.classList.toggle('given', given);
-      g.classList.toggle('selected', game.selected === id);
-      g.classList.toggle('partner', partner === id && game.selected !== id);
-      g.classList.toggle('conflict', bad.has(id));
-      g.classList.toggle('solved', game.completed);
-      g.querySelector('[data-role="value"]').textContent = value == null ? '' : String(value);
+    function buildWingFill(wing) {
+      const faces = wingFaces(wing);
+      refs.wingFaces.push(...faces);
+      if (wing === 'left') return el('g', { class: 'wing wing-left' }, faces);
+      const mirrored = el('g', { transform: `translate(${2 * BODY_X},0) scale(-1,1)` }, faces);
+      return el('g', { class: 'wing wing-right' }, [mirrored]);
+    }
+
+    function buildBody() {
+      const g = el('g', { id: 'bodyLayer', class: 'deco' });
+      const bx = BODY_X;
+      // abdomen: one tapered shape, no row lines, so it never reads as four fillable boxes
+      g.appendChild(el('path', {
+        class: 'body-abdomen',
+        d: `M ${bx} 148 C ${bx + 28} 148, ${bx + 32} 198, ${bx + 27} 248 C ${bx + 21} 300, ${bx + 28} 356, ${bx + 20} 406 C ${bx + 14} 444, ${bx + 7} 468, ${bx} 468 C ${bx - 7} 468, ${bx - 14} 444, ${bx - 20} 406 C ${bx - 28} 356, ${bx - 21} 300, ${bx - 27} 248 C ${bx - 32} 198, ${bx - 28} 148, ${bx} 148 Z`,
+      }));
+      for (const y of [236, 312, 388]) {
+        g.appendChild(el('path', { class: 'body-seg', d: `M ${bx - 17} ${y} Q ${bx} ${y + 10} ${bx + 17} ${y}` }));
+      }
+      // thorax: a rounded shield between the wings
+      g.appendChild(el('path', {
+        class: 'body-thorax',
+        d: `M ${bx} 60 C ${bx + 28} 60, ${bx + 37} 92, ${bx + 35} 124 C ${bx + 33} 150, ${bx + 20} 160, ${bx} 160 C ${bx - 20} 160, ${bx - 33} 150, ${bx - 35} 124 C ${bx - 37} 92, ${bx - 28} 60, ${bx} 60 Z`,
+      }));
+      g.appendChild(el('circle', { class: 'body-head', cx: bx, cy: 38, r: 15 }));
+      g.appendChild(el('path', { class: 'antenna', d: `M ${bx - 8} 28 C ${bx - 38} -6, ${bx - 62} -40, ${bx - 94} -74` }));
+      g.appendChild(el('path', { class: 'antenna', d: `M ${bx + 8} 28 C ${bx + 38} -6, ${bx + 62} -40, ${bx + 94} -74` }));
+      g.appendChild(el('circle', { class: 'antenna-tip', cx: bx - 94, cy: -74, r: 5 }));
+      g.appendChild(el('circle', { class: 'antenna-tip', cx: bx + 94, cy: -74, r: 5 }));
+      g.appendChild(el('line', { class: 'fold-seam', x1: bx, y1: -92, x2: bx, y2: 486 }));
+      return g;
+    }
+
+    function wingVeins(wing) {
+      const group = el('g', { class: 'vein-layer deco' });
+      for (const vein of S.VEINS.filter((v) => v.wing === wing)) {
+        const effective = vein.cells.length >= 3;
+        const parts = vein.cells.map((id) => cellCenter(id));
+        const d = parts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p[0]} ${p[1]}`).join(' ');
+        const path = el('path', { class: `vein${effective ? '' : ' decor'}`, d });
+        group.appendChild(path);
+        refs.veins.push(path);
+      }
+      return group;
+    }
+
+    function buildCell(cell) {
+      const x = cx(cell.col);
+      const y = cy(cell.row);
+      const g = el('g', { class: 'cell', 'data-cell': cell.id, tabindex: '0', role: 'button', 'aria-label': `${cell.id}, empty` });
+      g.appendChild(el('rect', { class: 'cell-hit', x: x - HIT_HALF, y: y - HIT_HALF, width: HIT_HALF * 2, height: HIT_HALF * 2, rx: 24 }));
+      g.appendChild(el('rect', { class: 'cell-face', x: x - CELL_HALF, y: y - CELL_HALF, width: CELL_HALF * 2, height: CELL_HALF * 2, rx: 18 }));
+      g.appendChild(el('text', { class: 'cell-value', x, y, 'data-role': 'value', style: `font-size:${VALUE_FONT}px` }));
+      const notes = {};
       for (let d = 1; d <= 6; d += 1) {
-        const noteNode = refs.notes[id][d];
-        noteNode.textContent = value == null && (game.notes[id] || []).includes(d) ? String(d) : '';
+        const col = (d - 1) % 3;
+        const row = Math.floor((d - 1) / 3);
+        const t = el('text', { class: 'note', x: x + (col - 1) * 25, y: y + (row - 1) * 21, 'data-note': d });
+        g.appendChild(t);
+        notes[d] = t;
       }
-      const label = value == null ? 'empty' : String(value);
-      g.setAttribute('aria-label', `${id}, ${given ? 'given ' : ''}${label}`);
+      const cid = el('text', { class: 'cell-id', x: x - CELL_HALF + 9, y: y - CELL_HALF + 19, 'data-role': 'cid' });
+      cid.textContent = cell.id;
+      g.appendChild(cid);
+      refs.cells[cell.id] = g;
+      refs.notes[cell.id] = notes;
+      return g;
     }
-    const wing = game.selected ? S.wingOf(game.selected) : null;
-    const wingIds = wing === 'left' ? S.LEFT_IDS : wing === 'right' ? S.RIGHT_IDS : [];
-    document.querySelectorAll('.numpad button[data-digit]').forEach((btn) => {
-      btn.classList.toggle('used', wingIds.some((id) => game.values[id] === Number(btn.dataset.digit)));
-    });
-  }
 
-  function renderFold() {
-    const folded = game.foldView === 'fold';
-    board.classList.toggle('is-fold', folded);
-    document.body.classList.toggle('fold-view', folded);
-    const strip = $('foldStrip');
-    if (strip) {
-      strip.hidden = !folded;
-      strip.setAttribute('aria-hidden', String(!folded));
+    function buildWingLayer(wing) {
+      const group = el('g', { class: `wing wing-${wing}` });
+      group.appendChild(wingVeins(wing));
+      for (const cell of S.CELLS.filter((c) => c.role === 'cell' && c.wing === wing)) group.appendChild(buildCell(cell));
+      return group;
     }
-    $('openBtn').setAttribute('aria-pressed', String(!folded));
-    $('foldBtn').setAttribute('aria-pressed', String(folded));
-    $('foldHint').textContent = folded
-      ? 'Wings folded: each mirrored pair must sum to 7. Clues and your entries are unchanged.'
-      : 'Wings open: each wing uses 1\u20136 exactly once, and every vein is strictly monotonic.';
 
-    const pairs = GS.foldPairs(game);
-    if (strip) {
-      $('foldPairs').innerHTML = pairs.map((pair) => {
-        const state = pair.sum == null ? 'pending' : pair.satisfied ? 'ok' : 'bad';
-        const side = (v) => (v == null ? '<span class="side empty">\u00b7</span>' : `<span class="side">${v}</span>`);
-        const eq = pair.sum == null ? '= ?' : `= ${pair.sum} ${pair.satisfied ? '\u2713' : '\u2717'}`;
-        return `<div class="fold-pair ${state}">${side(pair.a)}<span class="op">+</span>${side(pair.b)}<span class="eq">${eq}</span></div>`;
-      }).join('');
+    function buildBoard() {
+      buildDefs();
+      const fills = el('g', { id: 'fillsLayer' });
+      fills.appendChild(buildWingFill('left'));
+      fills.appendChild(buildWingFill('right'));
+      nodes.board.appendChild(fills);
+      nodes.board.appendChild(buildBody());
+      const cellsLayer = el('g', { id: 'cellsLayer' });
+      cellsLayer.appendChild(buildWingLayer('left'));
+      cellsLayer.appendChild(buildWingLayer('right'));
+      nodes.board.appendChild(cellsLayer);
     }
-  }
 
-  function renderStatus() {
-    const p = GS.progress(game);
-    $('filledLabel').textContent = `${p.filled}/${p.total}`;
-    $('conflictLabel').textContent = String(p.conflicts);
-    $('progressFill').style.width = `${Math.round((p.filled / p.total) * 100)}%`;
-    $('undoBtn').disabled = game.history.length === 0;
-    $('notesBtn').classList.toggle('toggled', game.mode === 'notes');
-    $('notesBtn').setAttribute('aria-pressed', String(game.mode === 'notes'));
-    const banner = $('doneBanner');
-    banner.classList.toggle('show', game.completed);
-    if (game.completed) {
-      const record = GS.completionFor(history, game.dateKey, game.difficulty);
-      const best = record ? fmtTime(record.elapsedMs) : fmtTime(game.elapsedMs);
-      $('doneSub').textContent = `Solved in ${fmtTime(game.elapsedMs)}. Best today ${best}.`;
+    /* ------------------------------ render ------------------------------ */
+
+    function fmtTime(ms) {
+      const total = Math.max(0, Math.floor(ms / 1000));
+      const m = String(Math.floor(total / 60)).padStart(2, '0');
+      const s = String(total % 60).padStart(2, '0');
+      return `${m}:${s}`;
     }
-  }
 
-  function renderAll() {
-    renderHeader();
-    renderCells();
-    renderFold();
-    renderStatus();
-  }
-
-  /* ------------------------------ toast ------------------------------ */
-
-  function toast(message, html) {
-    const node = $('toast');
-    if (html) node.innerHTML = message;
-    else node.textContent = message;
-    node.classList.add('show');
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => node.classList.remove('show'), 3400);
-  }
-
-  /* ------------------------------ persist ------------------------------ */
-
-  let lastSave = 0;
-  function persist(force) {
-    const now = Date.now();
-    if (!force && now - lastSave < 800) return;
-    lastSave = now;
-    store(SAVE_KEY, JSON.stringify({ ...GS.toSave(game), savedAt: now }));
-  }
-
-  function maybeFinish() {
-    if (!game.completed) return;
-    history = GS.recordCompletion(history, {
-      dateKey: game.dateKey,
-      difficulty: game.difficulty,
-      ruleVersion: game.ruleVersion,
-      elapsedMs: game.elapsedMs,
-      completedAt: game.completedAt || Date.now(),
-    });
-    saveHistory(history);
-    toast('Solved. Your time is saved for today.');
-    renderStatus();
-  }
-
-  function act(fn) {
-    fn();
-    renderAll();
-    persist(true);
-    maybeFinish();
-  }
-
-  /* ------------------------------ interaction ------------------------------ */
-
-  function selectCell(id) {
-    GS.selectCell(game, id);
-    renderAll();
-    persist();
-  }
-
-  function buildNumpad() {
-    const pad = $('numpad');
-    pad.innerHTML = '';
-    for (let d = 1; d <= 6; d += 1) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.dataset.digit = String(d);
-      b.textContent = String(d);
-      b.setAttribute('aria-label', `Enter ${d}`);
-      b.addEventListener('click', () => act(() => GS.input(game, d)));
-      pad.appendChild(b);
-    }
-    const erase = document.createElement('button');
-    erase.type = 'button';
-    erase.className = 'pad-erase';
-    erase.id = 'padErase';
-    erase.textContent = 'Erase cell';
-    erase.style.gridColumn = 'span 3';
-    erase.addEventListener('click', () => act(() => GS.erase(game)));
-    pad.appendChild(erase);
-  }
-
-  function setFoldView(view) {
-    GS.setFoldView(game, view);
-    renderFold();
-    persist(true);
-  }
-
-  function wire() {
-    board.addEventListener('click', (event) => {
-      const g = event.target.closest('.cell');
-      if (g) selectCell(g.dataset.cell);
-    });
-    board.addEventListener('keydown', (event) => {
-      const g = event.target.closest('.cell');
-      if (!g) return;
-      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectCell(g.dataset.cell); }
-      const step = { ArrowLeft: -1, ArrowRight: 1 };
-      if (event.key in step) {
-        event.preventDefault();
-        const idx = S.CELL_IDS.indexOf(g.dataset.cell);
-        selectCell(S.CELL_IDS[(idx + step[event.key] + S.CELL_IDS.length) % S.CELL_IDS.length]);
+    function renderHeader() {
+      nodes.dateLabel.textContent = game.dateKey;
+      nodes.timerLabel.textContent = fmtTime(game.elapsedMs);
+      nodes.difficultyLabel.textContent = game.difficulty === 'easy' ? 'Easy' : game.difficulty;
+      if (nodes.testBadge) nodes.testBadge.hidden = !TEST_DATE;
+      if (DEBUG) {
+        nodes.debugBar.hidden = false;
+        nodes.debugInfo.textContent = `${game.id} \u00b7 rule ${game.ruleVersion || 'v0'} \u00b7 ${Object.keys(game.givens).length} clues`;
       }
-    });
+    }
 
-    $('openBtn').addEventListener('click', () => setFoldView('open'));
-    $('foldBtn').addEventListener('click', () => setFoldView('fold'));
-
-    $('notesBtn').addEventListener('click', () => act(() => GS.setMode(game, game.mode === 'notes' ? 'value' : 'notes')));
-    $('eraseBtn').addEventListener('click', () => act(() => GS.erase(game)));
-    $('undoBtn').addEventListener('click', () => act(() => GS.undo(game)));
-    $('restartBtn').addEventListener('click', () => {
-      act(() => GS.restart(game));
-      toast('Board reset to the starting clues.');
-    });
-    $('hintBtn').addEventListener('click', () => {
-      const h = GS.hint(game);
-      if (!h) { toast('No hint available: there is no unique deduction from here.'); return; }
-      GS.selectCell(game, h.cell);
-      act(() => GS.input(game, h.value));
-      const names = { A: 'A wing already uses 1\u20136', B: 'the fold sums to 7', C: 'the vein must keep rising or falling', unique: 'only one answer fits' };
-      toast(`<span class="rule">${names[h.rule] || h.rule}</span> \u2014 ${h.detail}.`, true);
-    });
-
-    $('rulesBtn').addEventListener('click', () => $('rulesModal').classList.add('show'));
-    $('rulesClose').addEventListener('click', () => $('rulesModal').classList.remove('show'));
-    $('rulesModal').addEventListener('click', (event) => { if (event.target === $('rulesModal')) $('rulesModal').classList.remove('show'); });
-
-    if (DEBUG && $('debugReveal')) {
-      $('debugReveal').addEventListener('click', () => {
-        const sol = GS.solutionOf(game);
-        if (!sol) { toast('Debug: no unique solution to reveal.'); return; }
-        act(() => {
-          for (const id of S.CELL_IDS) {
-            if (GS.isGiven(game, id)) continue;
-            GS.selectCell(game, id);
-            GS.input(game, sol[id]);
-          }
-        });
+    function renderCells() {
+      const bad = GS.conflicts(game);
+      const partner = GS.partnerOf(game);
+      for (const id of S.CELL_IDS) {
+        const g = refs.cells[id];
+        const value = game.values[id];
+        const given = GS.isGiven(game, id);
+        g.classList.toggle('given', given);
+        g.classList.toggle('selected', game.selected === id);
+        g.classList.toggle('partner', partner === id && game.selected !== id);
+        g.classList.toggle('conflict', bad.has(id));
+        g.classList.toggle('solved', game.completed);
+        g.querySelector('[data-role="value"]').textContent = value == null ? '' : String(value);
+        for (let d = 1; d <= 6; d += 1) {
+          const noteNode = refs.notes[id][d];
+          noteNode.textContent = value == null && (game.notes[id] || []).includes(d) ? String(d) : '';
+        }
+        const label = value == null ? 'empty' : String(value);
+        g.setAttribute('aria-label', `${id}, ${given ? 'given ' : ''}${label}`);
+      }
+      const wing = game.selected ? S.wingOf(game.selected) : null;
+      const wingIds = wing === 'left' ? S.LEFT_IDS : wing === 'right' ? S.RIGHT_IDS : [];
+      root.querySelectorAll('.numpad button[data-digit]').forEach((btn) => {
+        btn.classList.toggle('used', wingIds.some((id) => game.values[id] === Number(btn.dataset.digit)));
       });
     }
 
-    document.addEventListener('keydown', (event) => {
+    function renderFold() {
+      const folded = game.foldView === 'fold';
+      nodes.board.classList.toggle('is-fold', folded);
+      root.classList.toggle('fold-view', folded);
+      if (nodes.foldStrip) {
+        nodes.foldStrip.hidden = !folded;
+        nodes.foldStrip.setAttribute('aria-hidden', String(!folded));
+      }
+      nodes.openBtn.setAttribute('aria-pressed', String(!folded));
+      nodes.foldBtn.setAttribute('aria-pressed', String(folded));
+      nodes.foldHint.textContent = folded
+        ? 'Wings folded: each mirrored pair must sum to 7. Clues and your entries are unchanged.'
+        : 'Wings open: each wing uses 1\u20136 exactly once, and every vein is strictly monotonic.';
+
+      const pairs = GS.foldPairs(game);
+      if (nodes.foldStrip) {
+        nodes.foldPairs.innerHTML = pairs.map((pair) => {
+          const state = pair.sum == null ? 'pending' : pair.satisfied ? 'ok' : 'bad';
+          const side = (v) => (v == null
+            ? '<span class="side empty">\u00b7</span>'
+            : `<span class="side">${v}</span>`);
+          const eq = pair.sum == null
+            ? '= ?'
+            : `= ${pair.sum} ${pair.satisfied ? '\u2713' : '\u2717'}`;
+          return `<div class="fold-pair ${state}">${side(pair.a)}<span class="op">+</span>${side(pair.b)}<span class="eq">${eq}</span></div>`;
+        }).join('');
+      }
+    }
+
+    function renderStatus() {
+      const p = GS.progress(game);
+      nodes.filledLabel.textContent = `${p.filled}/${p.total}`;
+      nodes.conflictLabel.textContent = String(p.conflicts);
+      nodes.progressFill.style.width = `${Math.round((p.filled / p.total) * 100)}%`;
+      nodes.undoBtn.disabled = game.history.length === 0;
+      nodes.notesBtn.classList.toggle('toggled', game.mode === 'notes');
+      nodes.notesBtn.setAttribute('aria-pressed', String(game.mode === 'notes'));
+      nodes.doneBanner.classList.toggle('show', game.completed);
+      if (game.completed) {
+        const record = GS.completionFor(history, game.dateKey, game.difficulty);
+        const best = record ? fmtTime(record.elapsedMs) : fmtTime(game.elapsedMs);
+        nodes.doneSub.textContent = `Solved in ${fmtTime(game.elapsedMs)}. Best today ${best}.`;
+      }
+    }
+
+    function renderAll() {
+      renderHeader();
+      renderCells();
+      renderFold();
+      renderStatus();
+    }
+
+    /* ------------------------------ toast ------------------------------ */
+
+    function toast(message, html) {
+      const node = nodes.toast;
+      if (html) node.innerHTML = message;
+      else node.textContent = message;
+      node.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => node.classList.remove('show'), 3400);
+    }
+
+    /* ------------------------------ persist ------------------------------ */
+
+    let lastSave = 0;
+    function persist(force) {
+      if (!game) return;
+      const now = Date.now();
+      if (!force && now - lastSave < 800) return;
+      lastSave = now;
+      store.write(SAVE_KEY, JSON.stringify({ ...GS.toSave(game), savedAt: now }));
+    }
+
+    function maybeFinish() {
+      if (!game.completed) return;
+      history = GS.recordCompletion(history, {
+        dateKey: game.dateKey,
+        difficulty: game.difficulty,
+        ruleVersion: game.ruleVersion,
+        elapsedMs: game.elapsedMs,
+        completedAt: game.completedAt || Date.now(),
+      });
+      store.write(HISTORY_KEY, JSON.stringify(history));
+      toast('Solved. Your time is saved for today.');
+      renderStatus();
+    }
+
+    function act(fn) {
+      fn();
+      renderAll();
+      persist(true);
+      maybeFinish();
+    }
+
+    /* ------------------------------ interaction ------------------------------ */
+
+    function selectCell(id) {
+      GS.selectCell(game, id);
+      renderAll();
+      persist();
+    }
+
+    function buildNumpad() {
+      const pad = nodes.numpad;
+      pad.innerHTML = '';
+      for (let d = 1; d <= 6; d += 1) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.dataset.digit = String(d);
+        b.textContent = String(d);
+        b.setAttribute('aria-label', `Enter ${d}`);
+        b.addEventListener('click', () => act(() => GS.input(game, d)));
+        pad.appendChild(b);
+      }
+      const erase = document.createElement('button');
+      erase.type = 'button';
+      erase.className = 'pad-erase';
+      erase.id = 'padErase';
+      erase.textContent = 'Erase cell';
+      erase.style.gridColumn = 'span 3';
+      erase.addEventListener('click', () => act(() => GS.erase(game)));
+      pad.appendChild(erase);
+    }
+
+    function setFoldView(view) {
+      GS.setFoldView(game, view);
+      renderFold();
+      persist(true);
+    }
+
+    /** Is this surface on screen? Used to keep the keyboard handler from acting while hidden. */
+    function isVisible() {
+      return !destroyed && root.getClientRects().length > 0;
+    }
+
+    function onDocumentKeydown(event) {
+      // The butterfly only owns the keyboard while it is the visible surface: mounted-but-hidden
+      // (the Universe lobby behind) must forward nothing.
+      if (!isVisible()) return;
+      if (!event.target.closest || !root.contains(event.target)) {
+        // Focus may sit on the document body; still only act when nothing outside is focused.
+        if (event.target !== document.body && event.target !== document.documentElement) return;
+      }
       if (event.metaKey || event.ctrlKey) {
         if (event.key.toLowerCase() === 'z') { event.preventDefault(); act(() => GS.undo(game)); }
         return;
       }
-      if (event.target.closest && event.target.closest('.modal')) return;
+      if (event.target.closest && event.target.closest('.shift-rules-modal')) return;
       if (event.key >= '1' && event.key <= '6') { event.preventDefault(); act(() => GS.input(game, Number(event.key))); return; }
       if (event.key === 'Backspace' || event.key === 'Delete') { event.preventDefault(); act(() => GS.erase(game)); return; }
       if (event.key.toLowerCase() === 'n') { act(() => GS.setMode(game, game.mode === 'notes' ? 'value' : 'notes')); return; }
       if (event.key.toLowerCase() === 'f') { setFoldView(game.foldView === 'fold' ? 'open' : 'fold'); return; }
-      if (event.key === 'Escape') $('rulesModal').classList.remove('show');
-    });
+      if (event.key === 'Escape') nodes.rulesModal.classList.remove('show');
+    }
 
-    window.addEventListener('beforeunload', () => persist(true));
-    document.addEventListener('visibilitychange', () => { if (document.hidden) persist(true); });
-  }
+    function onHidePersist() { if (document.hidden) persist(true); }
+    function onUnload() { persist(true); }
 
-  /* ------------------------------ boot ------------------------------ */
+    function wire() {
+      nodes.board.addEventListener('click', (event) => {
+        const g = event.target.closest('.cell');
+        if (g) selectCell(g.dataset.cell);
+      });
+      nodes.board.addEventListener('keydown', (event) => {
+        const g = event.target.closest('.cell');
+        if (!g) return;
+        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectCell(g.dataset.cell); }
+        const step = { ArrowLeft: -1, ArrowRight: 1 };
+        if (event.key in step) {
+          event.preventDefault();
+          const idx = S.CELL_IDS.indexOf(g.dataset.cell);
+          selectCell(S.CELL_IDS[(idx + step[event.key] + S.CELL_IDS.length) % S.CELL_IDS.length]);
+        }
+      });
 
-  function startClock() {
-    setInterval(() => {
-      if (!game || game.completed || document.hidden) return;
-      game.elapsedMs += 1000;
-      $('timerLabel').textContent = fmtTime(game.elapsedMs);
-    }, 1000);
-    setInterval(() => persist(), 5000);
-  }
+      nodes.openBtn.addEventListener('click', () => setFoldView('open'));
+      nodes.foldBtn.addEventListener('click', () => setFoldView('fold'));
 
-  function boot() {
-    if (DEBUG) document.body.classList.add('debug');
+      if (backButton) {
+        backButton.addEventListener('click', () => opts.onBack());
+      }
+
+      nodes.notesBtn.addEventListener('click', () => act(() => GS.setMode(game, game.mode === 'notes' ? 'value' : 'notes')));
+      nodes.eraseBtn.addEventListener('click', () => act(() => GS.erase(game)));
+      nodes.undoBtn.addEventListener('click', () => act(() => GS.undo(game)));
+      nodes.restartBtn.addEventListener('click', () => {
+        act(() => GS.restart(game));
+        toast('Board reset to the starting clues.');
+      });
+      nodes.hintBtn.addEventListener('click', () => {
+        const h = GS.hint(game);
+        if (!h) { toast('No hint available: there is no unique deduction from here.'); return; }
+        GS.selectCell(game, h.cell);
+        act(() => GS.input(game, h.value));
+        const names = { A: 'A wing already uses 1\u20136', B: 'the fold sums to 7', C: 'the vein must keep rising or falling', unique: 'only one answer fits' };
+        toast(`<span class="rule">${names[h.rule] || h.rule}</span> \u2014 ${h.detail}.`, true);
+      });
+
+      nodes.rulesBtn.addEventListener('click', () => nodes.rulesModal.classList.add('show'));
+      nodes.rulesClose.addEventListener('click', () => nodes.rulesModal.classList.remove('show'));
+      nodes.rulesModal.addEventListener('click', (event) => { if (event.target === nodes.rulesModal) nodes.rulesModal.classList.remove('show'); });
+
+      if (DEBUG && nodes.debugReveal) {
+        nodes.debugReveal.addEventListener('click', () => {
+          const sol = GS.solutionOf(game);
+          if (!sol) { toast('Debug: no unique solution to reveal.'); return; }
+          act(() => {
+            for (const id of S.CELL_IDS) {
+              if (GS.isGiven(game, id)) continue;
+              GS.selectCell(game, id);
+              GS.input(game, sol[id]);
+            }
+          });
+        });
+      }
+
+      document.addEventListener('keydown', onDocumentKeydown);
+      window.addEventListener('beforeunload', onUnload);
+      document.addEventListener('visibilitychange', onHidePersist);
+    }
+
+    /* ------------------------------ clock ------------------------------ */
+
+    let clockId = null;
+    let saveId = null;
+
+    function startClock() {
+      clockId = setInterval(() => {
+        if (!game || game.completed || document.hidden || !isVisible()) return;
+        game.elapsedMs += 1000;
+        nodes.timerLabel.textContent = fmtTime(game.elapsedMs);
+      }, 1000);
+      saveId = setInterval(() => persist(), 5000);
+    }
+
+    /* ------------------------------ boot ------------------------------ */
+
     buildBoard();
     buildNumpad();
     wire();
 
     if (!game) {
       toast('No puzzle could be resolved for today.');
-      return;
+    } else {
+      let saved = null;
+      try { saved = JSON.parse(store.read(SAVE_KEY) || 'null'); } catch (err) { saved = null; }
+      if (saved && saved.id === game.id && saved.ruleVersion === game.ruleVersion) GS.applySave(game, saved);
+      const firstEditable = S.CELL_IDS.find((id) => !GS.isGiven(game, id)) || S.CELL_IDS[0];
+      GS.selectCell(game, firstEditable);
+      if (opts.fold === true) game.foldView = 'fold';
+
+      renderAll();
+      startClock();
     }
 
-    let saved = null;
-    try { saved = JSON.parse(read(SAVE_KEY) || 'null'); } catch (err) { saved = null; }
-    if (saved && saved.id === game.id && saved.ruleVersion === game.ruleVersion) GS.applySave(game, saved);
-    const first = S.CELL_IDS.find((id) => !GS.isGiven(game, id)) || S.CELL_IDS[0];
-    GS.selectCell(game, S.CELL_IDS.find((id) => !GS.isGiven(game, id)) || first);
-    if (queryParam('fold') === '1') game.foldView = 'fold';
+    // Exposed so the browser acceptance test can assert on the same state the UI renders.
+    window.__shapeShift = {
+      engine: E,
+      game: () => game,
+      history: () => history,
+      image: {
+        cellRect: (id) => refs.cells[id].querySelector('.cell-face').getBoundingClientRect(),
+        boardRect: () => nodes.board.getBoundingClientRect(),
+        foldView: () => (game ? game.foldView : 'open'),
+        wingPath: (wing, lobe) => refs.wingFaces.find((p) => p.classList.contains(wing) && p.classList.contains(lobe)) || null,
+      },
+      actions: {
+        select: (id) => selectCell(id),
+        input: (v) => act(() => GS.input(game, v)),
+        erase: () => act(() => GS.erase(game)),
+        undo: () => act(() => GS.undo(game)),
+        restart: () => act(() => GS.restart(game)),
+        hint: () => GS.hint(game),
+        toggleNotes: () => act(() => GS.setMode(game, game.mode === 'notes' ? 'value' : 'notes')),
+        setFold: (v) => setFoldView(v),
+      },
+      puzzle,
+      saveNow: () => persist(true),
+    };
 
-    renderAll();
-    startClock();
+    return {
+      root,
+      isVisible,
+      destroy() {
+        if (destroyed) return;
+        destroyed = true;
+        persist(true);
+        if (clockId) clearInterval(clockId);
+        if (saveId) clearInterval(saveId);
+        if (toastTimer) clearTimeout(toastTimer);
+        document.removeEventListener('keydown', onDocumentKeydown);
+        window.removeEventListener('beforeunload', onUnload);
+        document.removeEventListener('visibilitychange', onHidePersist);
+        if (window.__shapeShift && window.__shapeShift.engine === E) delete window.__shapeShift;
+        root.classList.remove('shiftshift-app', 'debug', 'fold-view');
+        root.innerHTML = '';
+      },
+    };
   }
 
-  // Exposed so the browser acceptance test can assert on the same state the UI renders.
-  window.__shapeShift = {
-    engine: E,
-    game: () => game,
-    history: () => history,
-    image: {
-      cellRect: (id) => refs.cells[id].querySelector('.cell-face').getBoundingClientRect(),
-      boardRect: () => board.getBoundingClientRect(),
-      foldView: () => game.foldView,
-      wingPath: (wing, lobe) => refs.wingFaces.find((p) => p.classList.contains(wing) && p.classList.contains(lobe)) || null,
-    },
-    actions: {
-      select: (id) => selectCell(id),
-      input: (v) => act(() => GS.input(game, v)),
-      erase: () => act(() => GS.erase(game)),
-      undo: () => act(() => GS.undo(game)),
-      restart: () => act(() => GS.restart(game)),
-      hint: () => GS.hint(game),
-      toggleNotes: () => act(() => GS.setMode(game, game.mode === 'notes' ? 'value' : 'notes')),
-      setFold: (v) => setFoldView(v),
-    },
-    puzzle,
-    saveNow: () => persist(true),
-  };
+  window.ShapeShiftUI = { mount };
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-  else boot();
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { mount };
+  }
 })();

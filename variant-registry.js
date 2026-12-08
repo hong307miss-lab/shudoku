@@ -109,16 +109,29 @@
       ],
     },
     {
+      // The one Shape variant that ships today. Its *difficulties* are a second axis below the
+      // variant: only Easy has been generated, verified and wired to the moment of play, so only
+      // Easy is `available`; the three above it stay catalogue entries a player can read but never
+      // enter. `availableModes` follows the rule the registry already enforces — an `available`
+      // variant exposes at least one implemented mode — and `difficulties` carries the status of
+      // each level so the lobby never has to guess what is playable.
       seriesId: "shape",
       variantId: "butterfly",
-      displayName: "Butterfly",
-      description: "A mirrored region layout that fans out from a central spine.",
+      displayName: "Shape Shift",
+      description:
+        "A twelve-cell butterfly. Fill each wing with 1–6, then fold the wings so every mirrored pair sums to 7.",
       iconKey: "var-butterfly",
-      ruleVersion: "0.0.0-draft",
-      implementationStatus: "planned",
+      ruleVersion: "shape-shift-easy-rules-v2",
+      implementationStatus: "available",
       supportedModes: ["single"],
-      availableModes: [],
-      requirements: ["rule-definition", "generator", "unique-solution", "interaction-tests"],
+      availableModes: ["single"],
+      difficulties: [
+        { difficultyId: "easy", displayName: "Easy", status: "available" },
+        { difficultyId: "medium", displayName: "Medium", status: "planned" },
+        { difficultyId: "hard", displayName: "Hard", status: "planned" },
+        { difficultyId: "hell", displayName: "Hell", status: "planned" },
+      ],
+      requirements: [],
     },
     {
       seriesId: "shape",

@@ -2872,6 +2872,38 @@ body.vvip-rooms-open {
   display: none;
 }
 
+/* ------------------------------------------------------------------ *
+ * Shape Shift — the first Shape-series game.
+ *
+ * The butterfly is a *view* of the document already running, exactly like the Universe lobby and
+ * the Theme Rooms: entering it mounts the game into this layer above the live Classic board rather
+ * than loading a page of its own. That is what keeps one Discord SDK context, one socket and one
+ * running round alive underneath. The layer is scoped to its own class and never styles `html`,
+ * `body`, `:root` or a bare element; the game's own stylesheet does the rest inside
+ * `.shiftshift-app`, so Classic is untouched.
+ * ------------------------------------------------------------------ */
+.shape-shift-view {
+  position: fixed;
+  inset: 0;
+  /* Above the Universe lobby (15) so returning from the butterfly never flashes the lobby beneath
+     it, and below the Theme Rooms (30) so a dream room still wins if both are somehow up. */
+  z-index: 25;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  background: #070b18;
+}
+
+/* Declared after the generic `.hidden` rule and stated explicitly so the intent survives any later
+   `display` added here, matching how the lobby and Theme Rooms layers restore their own hide. */
+.shape-shift-view.hidden {
+  display: none;
+}
+
+body.shape-shift-open {
+  overflow: hidden;
+}
+
 /* The recoverable Phase-1 artwork layer. It is non-interactive and, because the variable above
    resolves to `none`, paints nothing in Game UI V2 unless the artwork is switched back on. */
 .universe-home-backdrop {

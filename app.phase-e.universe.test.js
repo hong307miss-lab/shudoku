@@ -117,11 +117,27 @@ test("planned support and verified availability are never conflated", () => {
   });
 });
 
-test("only the shipped Classic grid is playable, with exactly the four live modes", () => {
+test("the shipped games are exactly Classic and Shape Shift, and only Classic runs the four modes", () => {
   const playable = registry.variants.filter((variant) => variant.implementationStatus === "available");
 
-  assert.deepEqual(playable.map((variant) => variant.variantId), ["classic-9x9"]);
-  assert.deepEqual(playable[0].availableModes, ["single", "ranked", "coop", "versus"]);
+  assert.deepEqual(playable.map((variant) => variant.variantId), ["classic-9x9", "butterfly"]);
+
+  const classic = registry.getVariant("classic", "classic-9x9");
+  assert.deepEqual(classic.availableModes, ["single", "ranked", "coop", "versus"]);
+
+  // Shape Shift ships one level only; the three above it stay catalogue entries a player can read
+  // but never enter.
+  const butterfly = registry.getVariant("shape", "butterfly");
+  assert.deepEqual(butterfly.availableModes, ["single"]);
+  assert.deepEqual(
+    butterfly.difficulties.map((level) => [level.difficultyId, level.status]),
+    [
+      ["easy", "available"],
+      ["medium", "planned"],
+      ["hard", "planned"],
+      ["hell", "planned"],
+    ],
+  );
 
   const voxel = registry.getVariant("dimension", "voxel");
   assert.equal(voxel.implementationStatus, "research", "Voxel stays a research track, not a playable game");
