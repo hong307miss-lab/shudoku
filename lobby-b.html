@@ -199,8 +199,9 @@
       <div class="universe-home-shell" role="dialog" aria-modal="true" aria-labelledby="universe-home-title">
         <header class="universe-arena-bar">
           <p class="universe-wordmark">Kali's Sudoku</p>
-          <nav class="universe-arena-nav" aria-label="Sections">
-            <button type="button" class="universe-arena-nav-current" data-universe-action="home" hidden>Home</button>
+          <!-- See index.html: the Classic rooms nav is shown by `renderUniverseHome()` on the Classic
+               series page alone, never on Shape or Dimension. -->
+          <nav class="universe-arena-nav" aria-label="Classic rooms" hidden>
             <a class="chip-button page-link-button" data-page-view="lobby" href="./lobby-b.html">Lobby / 大厅</a>
             <a class="chip-button page-link-button" data-page-view="vvip" href="./player-b.html?view=vip&amp;rooms=vvip">Theme Rooms / 主题房间</a>
           </nav>

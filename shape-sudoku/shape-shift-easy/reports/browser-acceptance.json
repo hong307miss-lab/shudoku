@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-08T13:40:14.391Z",
+  "generatedAt": "2026-12-09T11:24:10.576Z",
   "engine": "webkit",
-  "base": "http://127.0.0.1:50072/index.html",
+  "base": "http://127.0.0.1:61572/index.html",
   "viewports": [
     "1440x900",
     "1226x560",
@@ -9,8 +9,8 @@
     "390x844",
     "360x800"
   ],
-  "total": 167,
-  "passed": 167,
+  "total": 228,
+  "passed": 228,
   "failed": 0,
   "ok": true,
   "results": [
@@ -186,29 +186,29 @@
       "area": "fold/discord-1226x560",
       "name": "left wing folds toward the body",
       "ok": true,
-      "detail": "shift=38.0 cell=44.1"
+      "detail": "shift=45.5 cell=44.1"
     },
     {
       "area": "fold/discord-1226x560",
       "name": "right wing folds toward the body",
       "ok": true,
-      "detail": "shift=38.0 cell=44.1"
+      "detail": "shift=45.5 cell=44.1"
     },
     {
       "area": "fold/discord-1226x560",
       "name": "fold brings L1 and R1 closer",
       "ok": true,
-      "detail": "open gap=200.5 fold gap=124.4"
+      "detail": "open gap=200.5 fold gap=109.5"
     },
     {
       "area": "fold/discord-1226x560",
       "name": "fold keeps the cells readable (no full overlap)",
       "ok": true,
-      "detail": "L1 right=424.5 R1 left=521.5"
+      "detail": "L1 right=430.3 R1 left=515.7"
     },
     {
       "area": "fold/discord-1226x560",
-      "name": "fold strip appears with six mirror pairs",
+      "name": "fold workspace appears with six mirror pairs",
       "ok": true,
       "detail": "hidden=false display=block pairs=6"
     },
@@ -220,9 +220,117 @@
     },
     {
       "area": "fold/discord-1226x560",
-      "name": "the pair readout sits below the butterfly, never over its body",
+      "name": "every pair holds exactly two editable slots",
       "ok": true,
-      "detail": "stripTop=408.0 boardBottom=398.0"
+      "detail": "[[\"L1\",\"R1\"],[\"L2\",\"R2\"],[\"L3\",\"R3\"],[\"L4\",\"R4\"],[\"L5\",\"R5\"],[\"L6\",\"R6\"]]"
+    },
+    {
+      "area": "fold/discord-1226x560",
+      "name": "the twelve slots cover every cell exactly once",
+      "ok": true,
+      "detail": "L1,R1,L2,R2,L3,R3,L4,R4,L5,R5,L6,R6"
+    },
+    {
+      "area": "fold/discord-1226x560",
+      "name": "each pair links a left cell to its mirror",
+      "ok": true,
+      "detail": "[[\"L1\",\"R1\"],[\"L2\",\"R2\"],[\"L3\",\"R3\"],[\"L4\",\"R4\"],[\"L5\",\"R5\"],[\"L6\",\"R6\"]]"
+    },
+    {
+      "area": "fold/discord-1226x560",
+      "name": "the pair workspace sits below the butterfly, never over its body",
+      "ok": true,
+      "detail": "stripTop=374.4 boardBottom=364.4"
+    },
+    {
+      "area": "fold/discord-1226x560",
+      "name": "the first fold explains the pairing",
+      "ok": true,
+      "detail": "The butterfly folds along its body, so the two wings meet: left and right at the same spot"
+    },
+    {
+      "area": "fold/discord-1226x560",
+      "name": "dismissing the explanation remembers the choice",
+      "ok": true,
+      "detail": "{\"hidden\":true,\"stored\":\"1\"}"
+    },
+    {
+      "area": "fold/discord-1226x560",
+      "name": "the explanation does not return on later folds",
+      "ok": true,
+      "detail": "hidden=true"
+    },
+    {
+      "area": "fold/discord-1226x560",
+      "name": "the explanation can be recalled on demand",
+      "ok": true,
+      "detail": "hidden=false"
+    },
+    {
+      "area": "fold/discord-1226x560",
+      "name": "clicking a folded slot selects that cell",
+      "ok": true,
+      "detail": "L1"
+    },
+    {
+      "area": "fold/discord-1226x560",
+      "name": "the board marks the same cell as selected",
+      "ok": true,
+      "detail": "[\"L1\"]"
+    },
+    {
+      "area": "fold/discord-1226x560",
+      "name": "the board marks the mirror partner",
+      "ok": true,
+      "detail": "[\"R1\"]"
+    },
+    {
+      "area": "fold/discord-1226x560",
+      "name": "the folded slot shows as active",
+      "ok": true,
+      "detail": "fold-slot active"
+    },
+    {
+      "area": "fold/discord-1226x560",
+      "name": "a digit entered on a folded slot fills the cell",
+      "ok": true,
+      "detail": "value=5"
+    },
+    {
+      "area": "fold/discord-1226x560",
+      "name": "the folded slot shows the entered digit",
+      "ok": true,
+      "detail": "Left5"
+    },
+    {
+      "area": "fold/discord-1226x560",
+      "name": "undo works from the folded workspace",
+      "ok": true,
+      "detail": "value=null"
+    },
+    {
+      "area": "fold/discord-1226x560",
+      "name": "notes can be made from a folded slot",
+      "ok": true,
+      "detail": "[3]"
+    },
+    {
+      "area": "fold/discord-1226x560",
+      "name": "the folded slot mirrors the note",
+      "ok": true,
+      "detail": "Left3"
+    },
+    {
+      "area": "fold/discord-1226x560",
+      "name": "erase works from the folded workspace",
+      "ok": true,
+      "detail": "notes=0"
+    },
+    {
+      "area": "fold/discord-1226x560",
+      "name": "a clue slot cannot be overwritten",
+      "ok": true,
+      "detail": "value=3 clue=3"
     },
     {
       "area": "fold/discord-1226x560",
@@ -246,7 +354,7 @@
       "area": "fold/discord-1226x560",
       "name": "switching view keeps the puzzle id",
       "ok": true,
-      "detail": "shape-shift-easy-2026-12-08"
+      "detail": "shape-shift-easy-2026-12-09"
     },
     {
       "area": "fold/discord-1226x560",
@@ -270,7 +378,7 @@
       "area": "fold/discord-1226x560",
       "name": "open position differs from folded position",
       "ok": true,
-      "detail": "open=372.8 fold=410.8"
+      "detail": "open=372.8 fold=418.2"
     },
     {
       "area": "fold/discord-1226x560",
@@ -280,9 +388,21 @@
     },
     {
       "area": "fold/discord-1226x560",
+      "name": "the broken pair reads as bad while folded",
+      "ok": true,
+      "detail": "bad,ok,ok,ok,ok,ok"
+    },
+    {
+      "area": "fold/discord-1226x560",
+      "name": "the intact pairs read as good while folded",
+      "ok": true,
+      "detail": "bad,ok,ok,ok,ok,ok"
+    },
+    {
+      "area": "fold/discord-1226x560",
       "name": "a wrong entry stays wrong through the view switch",
       "ok": true,
-      "detail": "conflicts=5/5"
+      "detail": "conflicts=3/3"
     },
     {
       "area": "fold/discord-1226x560",
@@ -574,7 +694,7 @@
     },
     {
       "area": "fold/desktop-1440x900",
-      "name": "fold strip appears with six mirror pairs",
+      "name": "fold workspace appears with six mirror pairs",
       "ok": true,
       "detail": "hidden=false display=block pairs=6"
     },
@@ -586,9 +706,117 @@
     },
     {
       "area": "fold/desktop-1440x900",
-      "name": "the pair readout sits below the butterfly, never over its body",
+      "name": "every pair holds exactly two editable slots",
+      "ok": true,
+      "detail": "[[\"L1\",\"R1\"],[\"L2\",\"R2\"],[\"L3\",\"R3\"],[\"L4\",\"R4\"],[\"L5\",\"R5\"],[\"L6\",\"R6\"]]"
+    },
+    {
+      "area": "fold/desktop-1440x900",
+      "name": "the twelve slots cover every cell exactly once",
+      "ok": true,
+      "detail": "L1,R1,L2,R2,L3,R3,L4,R4,L5,R5,L6,R6"
+    },
+    {
+      "area": "fold/desktop-1440x900",
+      "name": "each pair links a left cell to its mirror",
+      "ok": true,
+      "detail": "[[\"L1\",\"R1\"],[\"L2\",\"R2\"],[\"L3\",\"R3\"],[\"L4\",\"R4\"],[\"L5\",\"R5\"],[\"L6\",\"R6\"]]"
+    },
+    {
+      "area": "fold/desktop-1440x900",
+      "name": "the pair workspace sits below the butterfly, never over its body",
       "ok": true,
       "detail": "stripTop=673.8 boardBottom=663.8"
+    },
+    {
+      "area": "fold/desktop-1440x900",
+      "name": "the first fold explains the pairing",
+      "ok": true,
+      "detail": "The butterfly folds along its body, so the two wings meet: left and right at the same spot"
+    },
+    {
+      "area": "fold/desktop-1440x900",
+      "name": "dismissing the explanation remembers the choice",
+      "ok": true,
+      "detail": "{\"hidden\":true,\"stored\":\"1\"}"
+    },
+    {
+      "area": "fold/desktop-1440x900",
+      "name": "the explanation does not return on later folds",
+      "ok": true,
+      "detail": "hidden=true"
+    },
+    {
+      "area": "fold/desktop-1440x900",
+      "name": "the explanation can be recalled on demand",
+      "ok": true,
+      "detail": "hidden=false"
+    },
+    {
+      "area": "fold/desktop-1440x900",
+      "name": "clicking a folded slot selects that cell",
+      "ok": true,
+      "detail": "L1"
+    },
+    {
+      "area": "fold/desktop-1440x900",
+      "name": "the board marks the same cell as selected",
+      "ok": true,
+      "detail": "[\"L1\"]"
+    },
+    {
+      "area": "fold/desktop-1440x900",
+      "name": "the board marks the mirror partner",
+      "ok": true,
+      "detail": "[\"R1\"]"
+    },
+    {
+      "area": "fold/desktop-1440x900",
+      "name": "the folded slot shows as active",
+      "ok": true,
+      "detail": "fold-slot active"
+    },
+    {
+      "area": "fold/desktop-1440x900",
+      "name": "a digit entered on a folded slot fills the cell",
+      "ok": true,
+      "detail": "value=5"
+    },
+    {
+      "area": "fold/desktop-1440x900",
+      "name": "the folded slot shows the entered digit",
+      "ok": true,
+      "detail": "Left5"
+    },
+    {
+      "area": "fold/desktop-1440x900",
+      "name": "undo works from the folded workspace",
+      "ok": true,
+      "detail": "value=null"
+    },
+    {
+      "area": "fold/desktop-1440x900",
+      "name": "notes can be made from a folded slot",
+      "ok": true,
+      "detail": "[3]"
+    },
+    {
+      "area": "fold/desktop-1440x900",
+      "name": "the folded slot mirrors the note",
+      "ok": true,
+      "detail": "Left3"
+    },
+    {
+      "area": "fold/desktop-1440x900",
+      "name": "erase works from the folded workspace",
+      "ok": true,
+      "detail": "notes=0"
+    },
+    {
+      "area": "fold/desktop-1440x900",
+      "name": "a clue slot cannot be overwritten",
+      "ok": true,
+      "detail": "value=3 clue=3"
     },
     {
       "area": "fold/desktop-1440x900",
@@ -612,7 +840,7 @@
       "area": "fold/desktop-1440x900",
       "name": "switching view keeps the puzzle id",
       "ok": true,
-      "detail": "shape-shift-easy-2026-12-08"
+      "detail": "shape-shift-easy-2026-12-09"
     },
     {
       "area": "fold/desktop-1440x900",
@@ -646,9 +874,21 @@
     },
     {
       "area": "fold/desktop-1440x900",
+      "name": "the broken pair reads as bad while folded",
+      "ok": true,
+      "detail": "bad,ok,ok,ok,ok,ok"
+    },
+    {
+      "area": "fold/desktop-1440x900",
+      "name": "the intact pairs read as good while folded",
+      "ok": true,
+      "detail": "bad,ok,ok,ok,ok,ok"
+    },
+    {
+      "area": "fold/desktop-1440x900",
       "name": "a wrong entry stays wrong through the view switch",
       "ok": true,
-      "detail": "conflicts=5/5"
+      "detail": "conflicts=3/3"
     },
     {
       "area": "fold/desktop-1440x900",
@@ -666,13 +906,13 @@
       "area": "interaction",
       "name": "given cell rejects input",
       "ok": true,
-      "detail": "L6 stays 5"
+      "detail": "L2 stays 3"
     },
     {
       "area": "interaction",
       "name": "entry then undo restores the cell",
       "ok": true,
-      "detail": "L1: 6 -> null"
+      "detail": "L1: 1 -> null"
     },
     {
       "area": "interaction",
@@ -708,13 +948,13 @@
       "area": "interaction",
       "name": "reload restores the saved position",
       "ok": true,
-      "detail": "L1=6 survived"
+      "detail": "L1=1 survived"
     },
     {
       "area": "interaction",
       "name": "correct completion is detected",
       "ok": true,
-      "detail": "recorded 2026-12-08|easy"
+      "detail": "recorded 2026-12-09|easy"
     },
     {
       "area": "interaction",
@@ -726,19 +966,19 @@
       "area": "interaction",
       "name": "a wrong full board is not reported complete",
       "ok": true,
-      "detail": "filled=12 conflicts=5"
+      "detail": "filled=12 conflicts=3"
     },
     {
       "area": "interaction",
       "name": "history is per date and is not overwritten",
       "ok": true,
-      "detail": "2026-12-08|easy"
+      "detail": "2026-12-09|easy, 2026-12-08|easy"
     },
     {
       "area": "interaction",
       "name": "same date always loads the same puzzle",
       "ok": true,
-      "detail": "shape-shift-easy-2026-12-08, and 2026-12-09 -> shape-shift-easy-2026-12-09"
+      "detail": "shape-shift-easy-2026-12-09, and 2026-12-08 -> shape-shift-easy-2026-12-08"
     },
     {
       "area": "viewport/1440x900",
@@ -772,7 +1012,7 @@
     },
     {
       "area": "fold/phone-390x844",
-      "name": "fold strip appears with six mirror pairs",
+      "name": "fold workspace appears with six mirror pairs",
       "ok": true,
       "detail": "hidden=false display=block pairs=6"
     },
@@ -784,9 +1024,117 @@
     },
     {
       "area": "fold/phone-390x844",
-      "name": "the pair readout sits below the butterfly, never over its body",
+      "name": "every pair holds exactly two editable slots",
+      "ok": true,
+      "detail": "[[\"L1\",\"R1\"],[\"L2\",\"R2\"],[\"L3\",\"R3\"],[\"L4\",\"R4\"],[\"L5\",\"R5\"],[\"L6\",\"R6\"]]"
+    },
+    {
+      "area": "fold/phone-390x844",
+      "name": "the twelve slots cover every cell exactly once",
+      "ok": true,
+      "detail": "L1,R1,L2,R2,L3,R3,L4,R4,L5,R5,L6,R6"
+    },
+    {
+      "area": "fold/phone-390x844",
+      "name": "each pair links a left cell to its mirror",
+      "ok": true,
+      "detail": "[[\"L1\",\"R1\"],[\"L2\",\"R2\"],[\"L3\",\"R3\"],[\"L4\",\"R4\"],[\"L5\",\"R5\"],[\"L6\",\"R6\"]]"
+    },
+    {
+      "area": "fold/phone-390x844",
+      "name": "the pair workspace sits below the butterfly, never over its body",
       "ok": true,
       "detail": "stripTop=460.5 boardBottom=450.5"
+    },
+    {
+      "area": "fold/phone-390x844",
+      "name": "the first fold explains the pairing",
+      "ok": true,
+      "detail": "The butterfly folds along its body, so the two wings meet: left and right at the same spot"
+    },
+    {
+      "area": "fold/phone-390x844",
+      "name": "dismissing the explanation remembers the choice",
+      "ok": true,
+      "detail": "{\"hidden\":true,\"stored\":\"1\"}"
+    },
+    {
+      "area": "fold/phone-390x844",
+      "name": "the explanation does not return on later folds",
+      "ok": true,
+      "detail": "hidden=true"
+    },
+    {
+      "area": "fold/phone-390x844",
+      "name": "the explanation can be recalled on demand",
+      "ok": true,
+      "detail": "hidden=false"
+    },
+    {
+      "area": "fold/phone-390x844",
+      "name": "clicking a folded slot selects that cell",
+      "ok": true,
+      "detail": "L1"
+    },
+    {
+      "area": "fold/phone-390x844",
+      "name": "the board marks the same cell as selected",
+      "ok": true,
+      "detail": "[\"L1\"]"
+    },
+    {
+      "area": "fold/phone-390x844",
+      "name": "the board marks the mirror partner",
+      "ok": true,
+      "detail": "[\"R1\"]"
+    },
+    {
+      "area": "fold/phone-390x844",
+      "name": "the folded slot shows as active",
+      "ok": true,
+      "detail": "fold-slot active"
+    },
+    {
+      "area": "fold/phone-390x844",
+      "name": "a digit entered on a folded slot fills the cell",
+      "ok": true,
+      "detail": "value=5"
+    },
+    {
+      "area": "fold/phone-390x844",
+      "name": "the folded slot shows the entered digit",
+      "ok": true,
+      "detail": "Left5"
+    },
+    {
+      "area": "fold/phone-390x844",
+      "name": "undo works from the folded workspace",
+      "ok": true,
+      "detail": "value=null"
+    },
+    {
+      "area": "fold/phone-390x844",
+      "name": "notes can be made from a folded slot",
+      "ok": true,
+      "detail": "[3]"
+    },
+    {
+      "area": "fold/phone-390x844",
+      "name": "the folded slot mirrors the note",
+      "ok": true,
+      "detail": "Left3"
+    },
+    {
+      "area": "fold/phone-390x844",
+      "name": "erase works from the folded workspace",
+      "ok": true,
+      "detail": "notes=0"
+    },
+    {
+      "area": "fold/phone-390x844",
+      "name": "a clue slot cannot be overwritten",
+      "ok": true,
+      "detail": "value=3 clue=3"
     },
     {
       "area": "fold/phone-390x844",
@@ -810,7 +1158,7 @@
       "area": "fold/phone-390x844",
       "name": "switching view keeps the puzzle id",
       "ok": true,
-      "detail": "shape-shift-easy-2026-12-08"
+      "detail": "shape-shift-easy-2026-12-09"
     },
     {
       "area": "fold/phone-390x844",
@@ -844,9 +1192,21 @@
     },
     {
       "area": "fold/phone-390x844",
+      "name": "the broken pair reads as bad while folded",
+      "ok": true,
+      "detail": "bad,ok,ok,ok,ok,ok"
+    },
+    {
+      "area": "fold/phone-390x844",
+      "name": "the intact pairs read as good while folded",
+      "ok": true,
+      "detail": "bad,ok,ok,ok,ok,ok"
+    },
+    {
+      "area": "fold/phone-390x844",
       "name": "a wrong entry stays wrong through the view switch",
       "ok": true,
-      "detail": "conflicts=5/5"
+      "detail": "conflicts=3/3"
     },
     {
       "area": "fold/phone-390x844",
@@ -870,7 +1230,7 @@
       "area": "player",
       "name": "normal play shows today on the Asia/Tokyo calendar",
       "ok": true,
-      "detail": "shown=2026-12-08 tokyo=2026-12-08"
+      "detail": "shown=2026-12-09 tokyo=2026-12-09"
     },
     {
       "area": "player",
@@ -960,7 +1320,7 @@
       "area": "debug-mode",
       "name": "debug info carries the puzzle id and rule version",
       "ok": true,
-      "detail": "shape-shift-easy-2026-12-08 · rule shape-shift-easy-rules-v3 · 3 clues"
+      "detail": "shape-shift-easy-2026-12-09 · rule shape-shift-easy-rules-v3 · 4 clues"
     },
     {
       "area": "debug-mode",
@@ -1008,13 +1368,19 @@
       "area": "reduced-motion",
       "name": "fold still applies without animation",
       "ok": true,
-      "detail": "open=372.8 fold=410.8"
+      "detail": "open=372.8 fold=418.2"
     },
     {
       "area": "reduced-motion",
       "name": "transitions are suppressed",
       "ok": true,
       "detail": "transition-duration=0.000001s"
+    },
+    {
+      "area": "reduced-motion",
+      "name": "the pair workspace does not animate",
+      "ok": true,
+      "detail": "animation-duration=0.000001s"
     }
   ]
 }

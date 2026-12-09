@@ -76,7 +76,7 @@ test("the registry offers exactly the three product series", () => {
 test("the registry covers the product's planned variants per series", () => {
   assert.deepEqual(
     registry.getVariantsForSeries("shape").map((variant) => variant.variantId),
-    ["irregular-regions", "butterfly", "snowflake", "diamond", "star", "maze", "honeycomb"],
+    ["butterfly", "shape-echo", "shape-path", "irregular-regions", "snowflake", "diamond", "star", "maze", "honeycomb"],
   );
   assert.deepEqual(
     registry.getVariantsForSeries("dimension").map((variant) => variant.variantId),
@@ -330,13 +330,13 @@ test("all three entry documents ship the arena bar and keep the lobby ids intact
     assert.match(page, /class="universe-arena-bar"/, `entry document #${pageIndex} is missing the arena bar`);
     assert.match(page, /class="universe-wordmark"/, `entry document #${pageIndex} is missing the wordmark`);
     assert.match(page, /class="universe-arena-hero"/, `entry document #${pageIndex} is missing the hero`);
-    // The home section nav reuses the shared page-link chips so the existing handlers apply.
-    assert.match(page, /class="universe-arena-nav"/, `entry document #${pageIndex} is missing the section nav`);
-    assert.match(
-      page,
-      /class="universe-arena-nav-current"[^>]*>Home</,
-      `entry document #${pageIndex} is missing the current Home marker`,
-    );
+    // The section nav holds the Classic rooms entries and nothing else, and it ships hidden so it can
+    // only be revealed on the Classic series page.
+    assert.match(page, /class="universe-arena-nav"[^>]*aria-label="Classic rooms"[^>]*hidden/, `entry document #${pageIndex} is missing the hidden Classic rooms nav`);
+    assert.match(page, /data-page-view="lobby"/, `entry document #${pageIndex} is missing the lobby entry`);
+    assert.match(page, /data-page-view="vvip"/, `entry document #${pageIndex} is missing the theme rooms entry`);
+    // There is no Home control anywhere in the shell: the root page cannot offer a dead button.
+    assert.doesNotMatch(page, /data-universe-action="home"/, `entry document #${pageIndex} still offers a Home control`);
   });
 });
 
@@ -356,4 +356,55 @@ test("an explicit view change dismisses the lobby layer", () => {
   const switchSource = extractFunctionSource("switchPageView");
 
   assert.match(switchSource, /closeUniverseHome\(\);/);
+});
+
+/* ----------------------------------------------------------------- *
+ * The Classic rooms doors belong to the Classic series page alone
+ * ----------------------------------------------------------------- */
+
+test("the Classic rooms nav is shown on the Classic page and nowhere else", () => {
+  const renderSource = extractFunctionSource("renderUniverseHome");
+
+  // The nav is revealed only where `view` is the Classic cards page. Everywhere else — the root, the
+  // Shape / Dimension catalogues, a variant detail, the room pane — it is `hidden`, which also takes
+  // its two anchors out of the tab order. It is never merely painted over.
+  assert.match(
+    renderSource,
+    /universeArenaNav\.hidden = !\(view === "cards" && universeNav\.seriesId === "classic"\)/,
+  );
+  // Classic's rooms entries are not exposed as an action the lobby handler can be handed elsewhere.
+  assert.match(renderSource, /renderUniverseCardsGrid\(registry, series\)/);
+});
+
+/* ----------------------------------------------------------------- *
+ * Cross-series switch guard: a live Classic seat is never dropped silently
+ * ----------------------------------------------------------------- */
+
+test("a cross-series click asks before it costs a live Classic seat", () => {
+  const clickSource = extractFunctionSource("handleUniverseHomeClick");
+
+  // Only a non-Classic series can cost a seat, and only a genuine live room counts as one.
+  assert.match(clickSource, /seriesId !== "classic" && hasActiveMultiplayerRoom\(\)/);
+  assert.match(clickSource, /openSeriesSwitchGuard\(/);
+
+  // A seat exists exactly when the player is in a multiplayer mode with a bound room.
+  assert.match(
+    extractFunctionSource("hasActiveMultiplayerRoom"),
+    /isRoomMultiplayerMode\(\) && Boolean\(state\.roomId\)/,
+  );
+});
+
+test("the guard releases the seat through the room server before it switches", () => {
+  const ensureSource = extractFunctionSource("ensureSeriesSwitchGuard");
+
+  // The dialog offers exactly two outcomes: continue (cancel) and leave.
+  assert.match(ensureSource, /dataset\.seriesSwitchGuard = "continue"/);
+  assert.match(ensureSource, /dataset\.seriesSwitchGuard = "leave"/);
+  assert.match(ensureSource, /choice\.dataset\.seriesSwitchGuard === "continue"/);
+  // Leave releases the seat first — `leaveCurrentRoom()` only resolves on the server's `room:leave`
+  // acknowledgement — and clears the binding before the pending switch runs.
+  assert.match(ensureSource, /leaveCurrentRoom\(\)\s*\.then\(\(\) => \{\s*clearMultiplayerRoomBinding\(\);/);
+  assert.match(ensureSource, /const proceed = pendingSeriesSwitch;/);
+  // The cancellation path returns before any of that can run.
+  assert.match(ensureSource, /closeSeriesSwitchGuard\(\);\s*return;/);
 });

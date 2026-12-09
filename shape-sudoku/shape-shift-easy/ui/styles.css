@@ -275,46 +275,110 @@
 .shiftshift-app .board .cell-id { display: none; font-size: 13px; font-weight: 700; text-anchor: start; fill: rgba(206, 224, 255, 0.5); }
 .shiftshift-app.debug .board .cell-id { display: block; }
 
-/* ------------------------------- fold strip ------------------------------- */
+/* ------------------------------- fold workspace -------------------------------
+   FOLD is a place to work, not a read-out. Each mirror pair is a card holding two real cells —
+   Left and Right — and the sum they must reach, so a player can pick a cell here and type its digit
+   without ever hunting for it on the folded butterfly. The cards are laid out in a compact
+   multi-column grid that never nests a scroll container: the whole surface keeps scrolling as one,
+   so no control can be trapped below an inner scroller. */
 
 .shiftshift-app .fold-strip {
   margin-top: 10px;
-  padding: 10px 12px;
+  padding: 12px;
   border-radius: 12px;
   background: rgba(9, 16, 32, 0.7);
   border: 1px solid var(--stroke);
 }
+.shiftshift-app .fold-strip[hidden] { display: none; }
+
+.shiftshift-app .fold-strip-head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap; margin-bottom: 10px;
+}
+.shiftshift-app .fold-strip-heading { flex: 1 1 320px; min-width: 0; }
 .shiftshift-app .fold-strip-title {
   font-size: 11px; font-weight: 700; letter-spacing: 1.1px; text-transform: uppercase;
-  color: var(--muted); margin-bottom: 8px;
+  color: var(--muted); margin-bottom: 4px;
 }
-.shiftshift-app .fold-strip[hidden] { display: none; }
-.shiftshift-app .fold-strip-note { margin: 0 0 8px; font-size: 11px; color: var(--muted); }
-.shiftshift-app .fold-strip-note[hidden] { display: none; }
+.shiftshift-app .fold-strip-note { margin: 0; font-size: 11.5px; line-height: 1.55; color: var(--muted); max-width: 62ch; }
+.shiftshift-app .shift-fold-guide-show { flex: 0 0 auto; padding: 8px 12px; font-size: 12px; white-space: nowrap; }
 
-.shiftshift-app .fold-pairs { display: grid; grid-template-columns: repeat(auto-fit, minmax(108px, 1fr)); gap: 8px; }
-/* each pair is a button: it highlights its two cells on the board when clicked */
+/* The once-only explanation: an inline note that can be dismissed, never a modal. A dialog would
+   sit on top of the very cells it describes and would have to be cleared before the pair cards
+   could be touched. */
+.shiftshift-app .fold-guide {
+  display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap;
+  margin: 0 0 10px; padding: 10px 12px; border-radius: 10px;
+  background: linear-gradient(135deg, rgba(56, 225, 255, 0.12), rgba(168, 121, 255, 0.10));
+  border: 1px solid rgba(140, 190, 255, 0.34);
+}
+.shiftshift-app .fold-guide[hidden] { display: none; }
+.shiftshift-app .fold-guide-text { flex: 1 1 280px; margin: 0; font-size: 12.5px; line-height: 1.6; color: #dbe6ff; }
+.shiftshift-app .fold-guide-text strong { color: var(--cyan); }
+.shiftshift-app .fold-guide-text em { color: var(--violet); font-style: normal; font-weight: 700; }
+.shiftshift-app .shift-fold-guide-close { flex: 0 0 auto; padding: 8px 14px; font-size: 12px; }
+
+.shiftshift-app .fold-pairs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+/* The pairs settle in as the wings meet; the wing fold itself is the 620ms transform above. */
+.shiftshift-app.fold-view .fold-pairs { animation: foldPairsIn 340ms ease both; }
+@keyframes foldPairsIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
 .shiftshift-app .fold-pair {
-  display: flex; align-items: center; justify-content: center; gap: 4px;
-  width: 100%;
-  padding: 8px 8px; border-radius: 10px;
-  background: rgba(14, 24, 46, 0.9); border: 1px solid var(--stroke);
-  font-family: inherit; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums;
-  color: var(--text); cursor: pointer; appearance: none; -webkit-appearance: none;
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(14, 24, 46, 0.86);
+  border: 1px solid var(--stroke);
+  transition: border-color 140ms ease, background 140ms ease;
+}
+.shiftshift-app .fold-pair[data-tone="ok"] { border-color: rgba(75, 227, 162, 0.5); }
+.shiftshift-app .fold-pair[data-tone="bad"] { border-color: rgba(255, 95, 122, 0.55); background: rgba(48, 16, 26, 0.7); }
+
+.shiftshift-app .fold-pair-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.shiftshift-app .fold-pair-index {
+  font-size: 10.5px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--muted);
+}
+.shiftshift-app .fold-pair-sum { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); }
+.shiftshift-app .fold-pair[data-tone="ok"] .fold-pair-sum { color: var(--good); }
+.shiftshift-app .fold-pair[data-tone="bad"] .fold-pair-sum { color: var(--bad); }
+
+.shiftshift-app .fold-pair-slots { display: flex; align-items: stretch; gap: 6px; }
+.shiftshift-app .fold-pair-op { align-self: center; font-size: 15px; font-weight: 700; color: var(--muted); }
+
+/* A slot is a full-size cell button, not a thumbnail: it meets the 44px touch target on its own. */
+.shiftshift-app .fold-slot {
+  position: relative;
+  flex: 1 1 0; min-width: 0; min-height: 58px;
+  display: flex; align-items: center; justify-content: center;
+  padding: 8px 6px;
+  border-radius: 10px;
+  background: rgba(8, 14, 28, 0.9);
+  border: 1.5px solid rgba(130, 180, 255, 0.30);
+  color: var(--player);
+  font: inherit; font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums;
+  cursor: pointer; appearance: none; -webkit-appearance: none;
   transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
 }
-.shiftshift-app .fold-pair:hover { background: rgba(21, 35, 63, 0.94); }
-.shiftshift-app .fold-pair:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
-.shiftshift-app .fold-pair.active { border-color: var(--cyan); box-shadow: inset 0 0 0 1px rgba(90, 220, 255, 0.45); }
-.shiftshift-app .fold-pair .side { min-width: 16px; text-align: center; color: var(--text); }
-.shiftshift-app .fold-pair .side.empty { color: #46587a; }
-.shiftshift-app .fold-pair .op { color: var(--muted); font-weight: 600; }
-.shiftshift-app .fold-pair .eq { margin-left: 5px; font-size: 12px; color: var(--muted); white-space: nowrap; }
-.shiftshift-app .fold-pair.ok { border-color: rgba(75, 227, 162, 0.5); }
-.shiftshift-app .fold-pair.ok .eq { color: var(--good); }
-.shiftshift-app .fold-pair.bad { border-color: rgba(255, 95, 122, 0.55); background: rgba(58, 18, 30, 0.72); }
-.shiftshift-app .fold-pair.bad .eq { color: var(--bad); }
-.shiftshift-app .fold-pair.pending .eq { color: var(--muted); }
+.shiftshift-app .fold-slot:hover { border-color: var(--stroke-strong); background: rgba(20, 33, 60, 0.94); }
+.shiftshift-app .fold-slot:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.shiftshift-app .fold-slot.given-clue {
+  color: var(--given); border-color: rgba(192, 222, 255, 0.55); background: rgba(30, 54, 96, 0.9);
+}
+.shiftshift-app .fold-slot.active { border-color: var(--cyan); box-shadow: inset 0 0 0 1px rgba(90, 220, 255, 0.5); }
+.shiftshift-app .fold-slot.partner { border-style: dashed; border-color: var(--violet); }
+.shiftshift-app .fold-slot.conflict { border-color: var(--bad); color: var(--bad); }
+.shiftshift-app .fold-slot-side {
+  position: absolute; top: 3px; left: 7px;
+  font-size: 9.5px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: var(--muted);
+}
+.shiftshift-app .fold-slot-notes {
+  position: absolute; bottom: 4px; left: 0; right: 0;
+  font-size: 10px; font-weight: 600; letter-spacing: 0.4px; color: #9fb4d8; text-align: center;
+}
+.shiftshift-app .fold-slot-value { line-height: 1; }
 
 /* ------------------------------- side panel ------------------------------- */
 
@@ -422,17 +486,22 @@
   .shiftshift-app .brand-title { font-size: 15px; }
   .shiftshift-app .layout { grid-template-columns: minmax(0, 1fr) 268px; gap: 12px; }
   .shiftshift-app .board { max-height: 58vh; }
-  .shiftshift-app.fold-view .board { max-height: 50vh; }
+  .shiftshift-app.fold-view .board { max-height: 44vh; }
   .shiftshift-app .board-panel { padding: 8px 10px; }
   .shiftshift-app .card { padding: 11px; }
   .shiftshift-app .numpad button { padding: 10px 0; font-size: 20px; }
-  .shiftshift-app .fold-pairs { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
-  .shiftshift-app .fold-pair { padding: 6px; font-size: 13px; }
+  /* Compact multi-column: all six pairs stay on one row so the workspace never pushes the board
+     out of the short landscape panel. Each card still carries two full-size slots. */
+  .shiftshift-app .fold-pairs { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+  .shiftshift-app .fold-pair { padding: 7px; gap: 6px; }
+  .shiftshift-app .fold-slot { min-height: 46px; font-size: 21px; padding: 6px 4px; }
+  .shiftshift-app .fold-slot-side { font-size: 8.5px; left: 5px; }
 }
 
 @media (max-width: 999px) {
   .shiftshift-app .layout { grid-template-columns: minmax(0, 1fr); }
   .shiftshift-app .board { max-height: 56vh; }
+  .shiftshift-app.fold-view .board { max-height: 48vh; }
   .shiftshift-app .side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 }
 
@@ -440,16 +509,19 @@
   .shiftshift-app { padding: 12px 12px 18px; }
   .shiftshift-app .side { grid-template-columns: minmax(0, 1fr); }
   .shiftshift-app .board { max-height: 48vh; }
+  .shiftshift-app.fold-view .board { max-height: 42vh; }
   .shiftshift-app .brand-title { font-size: 15px; }
   .shiftshift-app .chip { padding: 6px 10px; font-size: 11px; }
   .shiftshift-app .board .cell-value { font-size: 40px; }
   .shiftshift-app .board .note { font-size: 16px; }
   .shiftshift-app .numpad { grid-template-columns: repeat(6, 1fr); }
   .shiftshift-app .numpad button { padding: 12px 0; font-size: 19px; }
-  .shiftshift-app .fold-pairs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* Two pairs across, so each slot keeps a thumb-sized target on a phone. */
+  .shiftshift-app .fold-pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .shiftshift-app .fold-slot { min-height: 56px; font-size: 24px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .shiftshift-app * { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+  .shiftshift-app * { animation-duration: 0.001ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
   .shiftshift-app .board .wing { transition: none; }
 }

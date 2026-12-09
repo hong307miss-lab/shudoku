@@ -37,6 +37,8 @@
 
   const SAVE_KEY = 'shapeshift-easy:save';
   const HISTORY_KEY = 'shapeshift-easy:history';
+  // Remembers that the one-off FOLD explanation has been read, so it greets the player exactly once.
+  const FOLD_GUIDE_KEY = 'shapeshift-easy:fold-guide';
 
   /* ------------------------------ markup ------------------------------ */
 
@@ -88,8 +90,24 @@
         </div>
 
         <div class="fold-strip shift-fold-strip" id="foldStrip" hidden>
-          <div class="fold-strip-title">Mirror pairs &mdash; folded wings, each pair sums to 7</div>
-          <p class="fold-strip-note" id="foldStripNote">Tap a pair to highlight both of its cells on the board.</p>
+          <div class="fold-strip-head">
+            <div class="fold-strip-heading">
+              <div class="fold-strip-title">Mirror pairs</div>
+              <p class="fold-strip-note" id="foldStripNote">Left and right at the same spot form a pair, and each pair adds up to 7. Pick either cell and enter its digit.</p>
+            </div>
+            <button class="btn shift-fold-guide-show" id="foldGuideBtn" type="button">How FOLD works</button>
+          </div>
+
+          <div class="fold-guide shift-fold-guide" id="foldGuide" hidden>
+            <p class="fold-guide-text">
+              The butterfly folds along its body, so the two wings meet: left and right at the same
+              spot become a <em>pair</em>, and every pair adds up to <strong>7</strong>. For example,
+              a left cell showing <strong>3</strong> is paired with a right cell showing <strong>4</strong>
+              &mdash; 3 + 4 = 7.
+            </p>
+            <button class="btn shift-fold-guide-close" id="foldGuideClose" type="button">Got it</button>
+          </div>
+
           <div class="fold-pairs shift-fold-pairs" id="foldPairs"></div>
         </div>
       </section>
@@ -276,7 +294,11 @@
       foldBtn: pick('.shift-fold-button'),
       foldHint: pick('.shift-fold-hint'),
       foldStrip: pick('.shift-fold-strip'),
+      foldStripNote: pick('#foldStripNote'),
       foldPairs: pick('.shift-fold-pairs'),
+      foldGuide: pick('.shift-fold-guide'),
+      foldGuideBtn: pick('.shift-fold-guide-show'),
+      foldGuideClose: pick('.shift-fold-guide-close'),
       progressFill: pick('.shift-progress-fill'),
       filledLabel: pick('.shift-filled-label'),
       conflictLabel: pick('.shift-conflict-label'),
@@ -314,6 +336,9 @@
     let history = (() => { try { return JSON.parse(store.read(HISTORY_KEY) || '{}') || {}; } catch (err) { return {}; } })();
     let toastTimer = null;
     let destroyed = false;
+    // Read once at mount: the FOLD explanation is shown until the player dismisses it, then never
+    // again on this device.
+    let foldGuideSeen = store.read(FOLD_GUIDE_KEY) === '1';
 
     const cellById = Object.fromEntries(S.CELLS.map((c) => [c.id, c]));
     const cellCenter = (id) => [cx(cellById[id].col), cy(cellById[id].row)];
@@ -492,31 +517,88 @@
       nodes.openBtn.setAttribute('aria-pressed', String(!folded));
       nodes.foldBtn.setAttribute('aria-pressed', String(folded));
       nodes.foldHint.textContent = folded
-        ? 'Wings folded: each mirrored pair must sum to 7. Clues and your entries are unchanged.'
+        ? 'Wings folded: left and right at the same spot form a pair, and every pair sums to 7. Pick a cell below and enter its digit.'
         : 'Wings open: each wing uses 1\u20136 exactly once, and every vein is strictly monotonic.';
 
-      const pairs = GS.foldPairs(game);
-      if (nodes.foldStrip) {
-        // Each pair is a button: clicking it selects one side, which highlights both mirrored
-        // cells (selected + partner) on the board. Unfilled cells stay "unknown" (a dot and
-        // "= ?"): the readout never reveals the answer, only what the player has entered.
-        nodes.foldPairs.innerHTML = pairs.map((pair, index) => {
-          const state = pair.sum == null ? 'pending' : pair.satisfied ? 'ok' : 'bad';
-          const active = game.selected === pair.left || game.selected === pair.right;
-          const side = (v) => (v == null
-            ? '<span class="side empty">\u00b7</span>'
-            : `<span class="side">${v}</span>`);
-          const eq = pair.sum == null
-            ? '= ?'
-            : `= ${pair.sum} ${pair.satisfied ? '\u2713' : '\u2717'}`;
-          const label = pair.sum == null
-            ? `Mirror pair ${index + 1}: not both filled yet`
-            : `Mirror pair ${index + 1}: sums to ${pair.sum}`;
-          return `<button type="button" class="fold-pair ${state}${active ? ' active' : ''}"`
-            + ` data-left="${pair.left}" data-right="${pair.right}" aria-label="${label}">`
-            + `${side(pair.a)}<span class="op">+</span>${side(pair.b)}<span class="eq">${eq}</span></button>`;
-        }).join('');
+      // The one-off explanation is a note inside the workspace, never a dialog: it must not cover
+      // the very cells it is describing, and it must never sit between the player and the board.
+      if (nodes.foldGuide) {
+        nodes.foldGuide.hidden = !folded || foldGuideSeen;
       }
+
+      if (!nodes.foldPairs) {
+        return;
+      }
+
+      // A re-render rebuilds every slot, so the focused slot would lose focus mid-typing. Remember
+      // which one it was and hand focus straight back.
+      const focusedSlot = document.activeElement && document.activeElement.classList
+        && document.activeElement.classList.contains('fold-slot')
+        ? document.activeElement.dataset.cell
+        : null;
+
+      const bad = GS.conflicts(game);
+      const pairs = GS.foldPairs(game);
+
+      nodes.foldPairs.innerHTML = pairs.map((pair, index) => renderFoldPair(pair, index, bad)).join('');
+
+      if (focusedSlot) {
+        const restored = nodes.foldPairs.querySelector(`.fold-slot[data-cell="${focusedSlot}"]`);
+        if (restored) restored.focus();
+      }
+    }
+
+    /**
+     * One mirror pair as a working card: the left-wing cell, the right-wing cell and the sum they
+     * must reach. Both slots are real cells of the one game, so selecting one here selects it on the
+     * board too, and the number pad, the keyboard, Notes, Erase and Undo all act on it unchanged.
+     *
+     * Nothing here can reveal an answer: an unfilled cell reads as "not filled yet" in words (no
+     * digit, no dot that could be mistaken for one), and the sum only ever restates what the player
+     * has already entered.
+     */
+    function renderFoldPair(pair, index, bad) {
+      const complete = pair.sum != null;
+      const tone = !complete ? 'pending' : pair.satisfied ? 'ok' : 'bad';
+      const mark = !complete ? '' : pair.satisfied ? '\u2713' : '\u2717';
+      const readout = complete ? `${pair.sum} ${mark}` : '?';
+      const aria = complete
+        ? `Pair ${index + 1}: ${pair.a} plus ${pair.b} equals ${pair.sum}, ${pair.satisfied ? 'sums to 7' : 'does not sum to 7'}`
+        : `Pair ${index + 1}: not both filled yet, the pair must sum to 7`;
+
+      const slot = (id, side) => {
+        const value = game.values[id];
+        const given = GS.isGiven(game, id);
+        const active = game.selected === id;
+        const partner = !active && Boolean(game.selected) && S.mirrorOf(game.selected) === id;
+        const notes = value == null ? (game.notes[id] || []) : [];
+        const classes = ['fold-slot'];
+        if (given) classes.push('given-clue');
+        if (active) classes.push('active');
+        if (partner) classes.push('partner');
+        if (bad.has(id)) classes.push('conflict');
+        const label = `${side} cell${given ? ', clue' : ''}, ${value == null ? 'not filled yet' : `shows ${value}`}`;
+        const noteLine = notes.length
+          ? `<span class="fold-slot-notes" aria-hidden="true">${notes.join(' ')}</span>`
+          : '';
+        return `<button type="button" class="${classes.join(' ')}" data-cell="${id}" aria-label="${label}">`
+          + `<span class="fold-slot-side" aria-hidden="true">${side}</span>`
+          + `<span class="fold-slot-value">${value == null ? '' : String(value)}</span>`
+          + noteLine
+          + `</button>`;
+      };
+
+      return `<div class="fold-pair" data-tone="${tone}" role="group" aria-label="${aria}">`
+        + `<div class="fold-pair-head">`
+        + `<span class="fold-pair-index">Pair ${index + 1}</span>`
+        + `<span class="fold-pair-sum" aria-hidden="true">= ${readout}</span>`
+        + `</div>`
+        + `<div class="fold-pair-slots">`
+        + slot(pair.left, 'Left')
+        + `<span class="fold-pair-op" aria-hidden="true">+</span>`
+        + slot(pair.right, 'Right')
+        + `</div>`
+        + `</div>`;
     }
 
     function renderStatus() {
@@ -669,14 +751,32 @@
       nodes.openBtn.addEventListener('click', () => setFoldView('open'));
       nodes.foldBtn.addEventListener('click', () => setFoldView('fold'));
 
-      // A folded pair is a shortcut to its two cells: selecting one side highlights both the
-      // selected cell and its mirror partner.
+      // A folded slot *is* its cell: selecting it here selects it on the board, so the same number
+      // pad, keys, Notes, Erase and Undo apply, and the board lights up both this cell and its
+      // mirror partner. No second input path, no second state.
       if (nodes.foldPairs) {
         nodes.foldPairs.addEventListener('click', (event) => {
-          const pair = event.target.closest('.fold-pair');
-          if (pair && pair.dataset.left) selectCell(pair.dataset.left);
+          const slot = event.target.closest('.fold-slot');
+          if (slot && slot.dataset.cell) selectCell(slot.dataset.cell);
         });
       }
+
+      function dismissFoldGuide() {
+        foldGuideSeen = true;
+        store.write(FOLD_GUIDE_KEY, '1');
+        if (nodes.foldGuide) nodes.foldGuide.hidden = true;
+      }
+
+      // The explanation is offered once by itself, and can be asked for again at any time.
+      nodes.foldGuideClose?.addEventListener('click', dismissFoldGuide);
+      nodes.foldGuideBtn?.addEventListener('click', () => {
+        // `renderFold()` re-applies the seen-once rule, so the panel is forced back open after it.
+        renderFold();
+        if (nodes.foldGuide) {
+          nodes.foldGuide.hidden = false;
+          nodes.foldGuide.scrollIntoView({ block: 'nearest' });
+        }
+      });
 
       if (backButton) {
         backButton.addEventListener('click', () => opts.onBack());

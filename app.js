@@ -1717,7 +1717,9 @@ const universeRoomPane = document.querySelector("#universe-room-pane");
 const roomHubModeLabel = document.querySelector("#room-hub-mode-label");
 const universeHomeBackButton = document.querySelector("#universe-home-back-button");
 const universeHomeBoardButton = document.querySelector("#universe-home-board-button");
-const universeArenaHomeButton = document.querySelector(".universe-arena-nav-current");
+// The Classic rooms entries (Lobby / Theme Rooms) are the arena nav's only content now, so the
+// nav itself is the switch: shown on the Classic series page and nowhere else.
+const universeArenaNav = document.querySelector("#universe-home .universe-arena-nav");
 const openUniverseHomeButton = document.querySelector("#open-universe-home-button");
 const roomHubTitle = document.querySelector("#room-hub-title");
 const roomHubCopy = document.querySelector("#room-hub-copy");
@@ -1772,6 +1774,10 @@ const winCopy = document.querySelector("#win-copy");
 const winTime = document.querySelector("#win-time");
 const closeWinModalButton = document.querySelector("#close-win-modal");
 const pageLinkButtons = document.querySelectorAll(".page-link-button");
+// The Classic board shell. While a full-screen overlay (the Universe lobby, the butterfly, the
+// Theme Rooms) owns the screen, the shell behind it is made `inert` so its own nav chips — the top
+// bar's Lobby / Theme Rooms / Home — cannot keep keyboard focus and answer the next Enter or Space.
+const appShell = document.querySelector(".app-shell");
 const defaultTopbarEyebrowText = topbarEyebrow?.textContent || "";
 const defaultTopbarTitleText = topbarTitle?.textContent || "";
 const defaultTopbarSubtitleText = topbarSubtitle?.textContent || "";
@@ -1840,6 +1846,178 @@ function getImplementationStatusLabel(status) {
   }
 
   return "Coming Soon";
+}
+
+/** The short, player-facing name of a series, for controls that must fit on one line. */
+function getSeriesShortName(seriesId) {
+  if (seriesId === "shape") {
+    return "Shape";
+  }
+
+  if (seriesId === "dimension") {
+    return "Dimension";
+  }
+
+  if (seriesId === "classic") {
+    return "Classic";
+  }
+
+  return "Universe";
+}
+
+/* ----------------------------------------------------------------- *
+ * Cross-series switch guard
+ *
+ * A Classic multiplayer seat belongs to the room server: it is released through exactly one call,
+ * `room:leave`, and only once the server has acknowledged it. Walking from a live Classic room into
+ * Shape or Dimension must therefore never be silent — the seat stays the player's until they choose
+ * to give it up, and a plain series click never reads as an exit. The dialog is built here rather
+ * than put in the three entry documents so one surface stays identical everywhere and no document
+ * has to agree on a new id.
+ * ----------------------------------------------------------------- */
+
+const SERIES_SWITCH_GUARD_ID = "series-switch-guard";
+// The continuation to run once a seat has actually been released, or null while the guard is closed.
+let pendingSeriesSwitch = null;
+
+/** Whether this player is seated in a live Classic multiplayer room right now. */
+function hasActiveMultiplayerRoom() {
+  return isRoomMultiplayerMode() && Boolean(state.roomId);
+}
+
+function ensureSeriesSwitchGuard() {
+  let guard = document.getElementById(SERIES_SWITCH_GUARD_ID);
+
+  if (guard) {
+    return guard;
+  }
+
+  guard = document.createElement("div");
+  guard.id = SERIES_SWITCH_GUARD_ID;
+  guard.className = "modal-backdrop hidden";
+  guard.setAttribute("aria-hidden", "true");
+
+  const card = document.createElement("div");
+  card.className = "modal-card";
+  card.setAttribute("role", "dialog");
+  card.setAttribute("aria-modal", "true");
+  card.setAttribute("aria-labelledby", "series-switch-guard-title");
+
+  const eyebrow = document.createElement("p");
+  eyebrow.className = "modal-eyebrow";
+  eyebrow.textContent = "Still in a room";
+
+  const title = document.createElement("h2");
+  title.id = "series-switch-guard-title";
+  title.textContent = "Leave your room?";
+
+  const copy = document.createElement("p");
+  copy.className = "modal-copy";
+  copy.textContent = "You are still seated in a multiplayer room. Stay where you are, or release your seat and switch series.";
+
+  const actions = document.createElement("div");
+  actions.className = "room-hub-inline-actions";
+
+  const continueButton = document.createElement("button");
+  continueButton.type = "button";
+  continueButton.className = "chip-button secondary-chip-button";
+  continueButton.dataset.seriesSwitchGuard = "continue";
+  continueButton.textContent = "Continue current room";
+
+  const leaveButton = document.createElement("button");
+  leaveButton.type = "button";
+  leaveButton.className = "chip-button";
+  leaveButton.dataset.seriesSwitchGuard = "leave";
+  leaveButton.textContent = "Leave room and switch";
+
+  actions.append(continueButton, leaveButton);
+  card.append(eyebrow, title, copy, actions);
+  guard.appendChild(card);
+
+  guard.addEventListener("click", (event) => {
+    const choice = event.target instanceof Element
+      ? event.target.closest("[data-series-switch-guard]")
+      : null;
+
+    if (!choice) {
+      return;
+    }
+
+    if (choice.dataset.seriesSwitchGuard === "continue") {
+      // "Continue" is the cancel path: nothing changes, the seat is untouched and the round carries
+      // on exactly as it was. The dialog just closes.
+      closeSeriesSwitchGuard();
+      return;
+    }
+
+    const proceed = pendingSeriesSwitch;
+    // Release first, switch second. The seat is dropped through the one `room:leave` path, and only
+    // once the server confirms it; a failure keeps the player in the room they are actually still in
+    // and leaves the series where it was, so the lobby never disagrees with the room it sits over.
+    leaveCurrentRoom()
+      .then(() => {
+        clearMultiplayerRoomBinding();
+        closeSeriesSwitchGuard();
+        if (typeof proceed === "function") {
+          proceed();
+        }
+      })
+      .catch((error) => {
+        state.lastRoomError = error.message || "Failed to leave the room.";
+        updateSyncStatus("Offline");
+        closeSeriesSwitchGuard();
+        updateFeedback("Could not leave the room. You are still seated.");
+      });
+  });
+
+  document.body.appendChild(guard);
+  return guard;
+}
+
+function closeSeriesSwitchGuard() {
+  const guard = document.getElementById(SERIES_SWITCH_GUARD_ID);
+  pendingSeriesSwitch = null;
+
+  if (guard) {
+    guard.classList.add("hidden");
+    guard.setAttribute("aria-hidden", "true");
+  }
+}
+
+/** Ask before a series switch would cost a live seat. `onSwitch` runs only after the seat is gone. */
+function openSeriesSwitchGuard(onSwitch) {
+  const guard = ensureSeriesSwitchGuard();
+
+  if (!guard) {
+    return;
+  }
+
+  pendingSeriesSwitch = typeof onSwitch === "function" ? onSwitch : null;
+  guard.classList.remove("hidden");
+  guard.setAttribute("aria-hidden", "false");
+
+  const continueButton = guard.querySelector('[data-series-switch-guard="continue"]');
+  continueButton?.focus();
+}
+
+/**
+ * Marks the Classic board shell unreachable while a full-screen overlay owns the screen.
+ *
+ * The overlays are siblings of the shell, so without this the shell's own nav chips stay tabbable
+ * behind the overlay: a keyboard player tabbing out of the lobby lands on a chip they cannot see and
+ * the next Enter drives the hidden board. `inert` removes the whole subtree from the tab order and
+ * the accessibility tree in one move, and is a no-op wherever it is unsupported.
+ */
+function setAppShellInert(isInert) {
+  if (appShell) {
+    appShell.toggleAttribute("inert", Boolean(isInert));
+  }
+}
+
+/** The shell is inert for exactly as long as one of the three full-screen overlays is showing. */
+function syncAppShellInert() {
+  const universeOpen = Boolean(universeHome) && !universeHome.classList.contains("hidden");
+  setAppShellInert(universeOpen || isShapeShiftViewOpen() || isVvipRoomsViewOpen());
 }
 
 function createUniverseCard(config) {
@@ -2137,20 +2315,24 @@ function renderUniverseHome() {
     renderRoomHub();
   }
 
-  // Back steps one level up, and only exists below the root.
+  // Back steps one level up, and only exists below the root. Its label names where it returns to,
+  // so "Back" never leaves the player guessing which series they are walking out of: the series
+  // root is the Universe, the catalogue of a series is that series.
   if (universeHomeBackButton) {
     universeHomeBackButton.hidden = view === "series";
     universeHomeBackButton.textContent = view === "room"
       ? "Back to modes"
       : view === "variant"
-        ? "Back to catalog"
-        : "Back to series";
+        ? `Back to ${getSeriesShortName(universeNav.seriesId)}`
+        : "Back to Universe";
   }
 
-  // The Home pill is a way back to the series root, so at the root itself it would be a no-op:
-  // it is hidden there and shown only when there is a level to climb back from.
-  if (universeArenaHomeButton) {
-    universeArenaHomeButton.hidden = view === "series";
+  // The Classic rooms entries (Lobby / Theme Rooms) belong to the Classic series alone. The nav is
+  // shown on the Classic page and hidden — out of the tab order and out of the accessibility tree,
+  // not merely painted over — everywhere else, so the Universe root and the Shape / Dimension
+  // catalogues can never offer a door into the Classic lobby.
+  if (universeArenaNav) {
+    universeArenaNav.hidden = !(view === "cards" && universeNav.seriesId === "classic");
   }
 
   // The lobby is only a layer when a mode is already active underneath, so "Back to board" is
@@ -2220,6 +2402,7 @@ function openUniverseHome() {
   universeHome.classList.remove("hidden");
   universeHome.setAttribute("aria-hidden", "false");
   document.body.classList.add("universe-home-open");
+  syncAppShellInert();
 }
 
 function openUniverseRoomLobby() {
@@ -2239,6 +2422,7 @@ function openUniverseRoomLobby() {
   universeHome.classList.remove("hidden");
   universeHome.setAttribute("aria-hidden", "false");
   document.body.classList.add("universe-home-open");
+  syncAppShellInert();
 }
 
 function closeUniverseHome() {
@@ -2249,6 +2433,7 @@ function closeUniverseHome() {
   universeHome.classList.add("hidden");
   universeHome.setAttribute("aria-hidden", "true");
   document.body.classList.remove("universe-home-open");
+  syncAppShellInert();
 }
 
 function isUniverseRoomLobbyOpen() {
@@ -2304,8 +2489,8 @@ function handleUniverseHomeClick(event) {
   }
 
   if (action === "home") {
-    // The Home pill is only ever shown below the root, so this is always a real jump back to the
-    // three-series view rather than a no-op on the page the player is already standing on.
+    // Retained for any document that still carries a Home marker; the arena nav no longer ships one,
+    // so this is a no-op in the current markup rather than a control the player can reach.
     universeNav.view = "series";
     universeNav.seriesId = null;
     universeNav.variantId = null;
@@ -2314,7 +2499,23 @@ function handleUniverseHomeClick(event) {
   }
 
   if (action === "open-series") {
-    universeNav.seriesId = trigger.dataset.seriesId || null;
+    const seriesId = trigger.dataset.seriesId || null;
+
+    // A player standing in a live Classic multiplayer room may browse the other series, but never
+    // silently: the seat stays theirs until they explicitly choose to leave it, and a plain series
+    // click must not read as an exit. The guard asks which they want; only its "leave" answer
+    // releases the seat, and only after the server acknowledges it.
+    if (seriesId && seriesId !== "classic" && hasActiveMultiplayerRoom()) {
+      openSeriesSwitchGuard(() => {
+        universeNav.seriesId = seriesId;
+        universeNav.variantId = null;
+        universeNav.view = "cards";
+        renderUniverseHome();
+      });
+      return;
+    }
+
+    universeNav.seriesId = seriesId;
     universeNav.variantId = null;
     universeNav.view = "cards";
     renderUniverseHome();
@@ -2513,6 +2714,8 @@ function openShapeShiftDifficulty(difficulty) {
     document.activeElement.blur();
   }
 
+  syncAppShellInert();
+
   Promise.all([loadShapeShiftAssets(), fetchShapeShiftDailyDate()])
     .then(([, dailyDate]) => {
       if (!isShapeShiftViewOpen()) {
@@ -2557,6 +2760,7 @@ function closeShapeShiftView() {
 
   document.body.classList.remove("shape-shift-open");
   openUniverseHomeToShapeCatalogue();
+  syncAppShellInert();
 }
 
 /** The lobby reopened on the Shape catalogue, so Back from the butterfly lands where it came from. */
@@ -2572,6 +2776,7 @@ function openUniverseHomeToShapeCatalogue() {
   universeHome.classList.remove("hidden");
   universeHome.setAttribute("aria-hidden", "false");
   document.body.classList.add("universe-home-open");
+  syncAppShellInert();
 }
 
 function openVvipRoomsView() {
@@ -2590,6 +2795,7 @@ function openVvipRoomsView() {
   // The overlay is part of the address inside the Activity so a reload comes back to it. On the web
   // `?rooms=vvip` is already on the URL that loaded the page, so nothing is rewritten there.
   syncLocationWithPageViewIfActivity();
+  syncAppShellInert();
   return true;
 }
 
@@ -2602,6 +2808,7 @@ function closeVvipRoomsView() {
   vvipRoomsView.setAttribute("aria-hidden", "true");
   document.body.classList.remove("vvip-rooms-open");
   syncLocationWithPageViewIfActivity();
+  syncAppShellInert();
 }
 
 function isVvipRoomsViewOpen() {

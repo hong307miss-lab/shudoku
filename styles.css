@@ -3035,31 +3035,12 @@ body.universe-home-open {
   flex-wrap: wrap;
 }
 
-/* The nav pills keep a 44px touch target while staying narrow horizontally, so the bar's own
-   height shrinks without shrinking what the finger has to hit. The Home pill is a real button that
-   walks back to the series root; it is hidden at the root, where it would do nothing. */
-.universe-arena-nav-current {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 clamp(12px, 1.8vw, 16px);
-  font-family: inherit;
-  font-size: clamp(13px, 1.6vw, 14px);
-  font-weight: 600;
-  color: var(--arena-bg);
-  border: none;
-  border-radius: 999px;
-  background: linear-gradient(180deg, rgba(101, 215, 232, 0.95), rgba(101, 215, 232, 0.78));
-  cursor: pointer;
-}
-
-.universe-arena-nav-current[hidden] {
+/* The nav holds the Classic rooms entries and is shown on the Classic series page alone. `hidden`
+   has to be spelled out because the `display: flex` above would otherwise win over the UA rule — and
+   the whole nav is hidden, so the two links leave the tab order and the accessibility tree together
+   instead of being merely painted over. */
+.universe-arena-nav[hidden] {
   display: none;
-}
-
-.universe-arena-nav-current:focus-visible {
-  outline: 2px solid var(--arena-accent-2);
-  outline-offset: 2px;
 }
 
 .universe-arena-bar .chip-button {

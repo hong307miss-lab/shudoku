@@ -90,31 +90,15 @@
       requirements: [],
     },
     {
-      seriesId: "shape",
-      variantId: "irregular-regions",
-      displayName: "Irregular Regions",
-      description: "The 9×9 grid with 9 jigsaw-shaped regions instead of perfect 3×3 boxes.",
-      iconKey: "var-irregular",
-      ruleVersion: "0.0.0-draft",
-      implementationStatus: "planned",
-      supportedModes: ["single"],
-      availableModes: [],
-      requirements: [
-        "rule-definition",
-        "generator",
-        "unique-solution",
-        "difficulty-analysis",
-        "interaction-tests",
-        "browser-mobile-verification",
-      ],
-    },
-    {
       // The one Shape variant that ships today. Its *difficulties* are a second axis below the
       // variant: only Easy has been generated, verified and wired to the moment of play, so only
       // Easy is `available`; the three above it stay catalogue entries a player can read but never
       // enter. `availableModes` follows the rule the registry already enforces — an `available`
       // variant exposes at least one implemented mode — and `difficulties` carries the status of
       // each level so the lobby never has to guess what is playable.
+      //
+      // It is listed first on purpose: the Shape series opens on the one entry a player can actually
+      // play, and every entry below it is a catalogue card that states its own status.
       seriesId: "shape",
       variantId: "butterfly",
       displayName: "Shape Shift",
@@ -132,6 +116,52 @@
         { difficultyId: "hell", displayName: "Hell", status: "planned" },
       ],
       requirements: [],
+    },
+    {
+      // Catalogue-only Shape entries. They are named so the series reads as a roadmap, never as a
+      // promise: `implementationStatus: "planned"` keeps them locked in the lobby and no code path
+      // may enter them. Nothing here describes rules that exist yet.
+      seriesId: "shape",
+      variantId: "shape-echo",
+      displayName: "Shape Echo",
+      description: "A shape that repeats itself at two scales, so one region's fill echoes into another.",
+      iconKey: "var-echo",
+      ruleVersion: "0.0.0-draft",
+      implementationStatus: "planned",
+      supportedModes: ["single"],
+      availableModes: [],
+      requirements: ["rule-definition", "generator", "unique-solution", "interaction-tests"],
+    },
+    {
+      seriesId: "shape",
+      variantId: "shape-path",
+      displayName: "Shape Path",
+      description: "A shape you solve by walking a single continuous path of cells instead of by region.",
+      iconKey: "var-path",
+      ruleVersion: "0.0.0-draft",
+      implementationStatus: "planned",
+      supportedModes: ["single"],
+      availableModes: [],
+      requirements: ["rule-definition", "generator", "unique-solution", "interaction-tests"],
+    },
+    {
+      seriesId: "shape",
+      variantId: "irregular-regions",
+      displayName: "Irregular Regions",
+      description: "The 9×9 grid with 9 jigsaw-shaped regions instead of perfect 3×3 boxes.",
+      iconKey: "var-irregular",
+      ruleVersion: "0.0.0-draft",
+      implementationStatus: "planned",
+      supportedModes: ["single"],
+      availableModes: [],
+      requirements: [
+        "rule-definition",
+        "generator",
+        "unique-solution",
+        "difficulty-analysis",
+        "interaction-tests",
+        "browser-mobile-verification",
+      ],
     },
     {
       seriesId: "shape",
@@ -324,6 +354,12 @@
     ),
     "var-maze": icon('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v10h10v8"/><path d="M21 11h-8"/>'),
     "var-honeycomb": icon('<path d="M8 4l5 3v6l-5 3-5-3V7z"/><path d="M16 8l5 3v6l-5 3-5-3v-3"/>'),
+    "var-echo": icon(
+      '<path d="M4 8h9v9H4z"/><path d="M11 4h9v9"/><path d="M11 13h9v7H11z"/>',
+    ),
+    "var-path": icon(
+      '<circle cx="5" cy="19" r="1.6"/><circle cx="12" cy="5" r="1.6"/><path d="M5 19V9l7-3v10l7-3v7"/>',
+    ),
     "var-voxel": icon(
       '<rect x="9" y="3" width="6" height="6" rx="1"/><rect x="3" y="12" width="6" height="6" rx="1"/><rect x="15" y="12" width="6" height="6" rx="1"/><path d="M12 9v3M6 12h12"/>',
     ),

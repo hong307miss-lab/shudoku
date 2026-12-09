@@ -199,7 +199,12 @@ async function runLayoutSuite(page, viewport, base) {
 
 async function runFoldSuite(page, label, shotName) {
   const area = `fold/${label}`;
-  await page.evaluate(() => window.__shapeShift.actions.setFold('open'));
+  // Start from a clean puzzle and a fresh guide flag, so the one-off explanation is observable.
+  await page.evaluate(() => {
+    window.localStorage.removeItem('shapeshift-easy:fold-guide');
+    window.__shapeShift.actions.restart();
+    window.__shapeShift.actions.setFold('open');
+  });
   await page.waitForTimeout(120);
 
   const openState = await state(page);
@@ -229,7 +234,8 @@ async function runFoldSuite(page, label, shotName) {
   check(area, 'fold keeps the cells readable (no full overlap)', foldR1.x > foldL1.x + foldL1.w - 4,
     `L1 right=${(foldL1.x + foldL1.w).toFixed(1)} R1 left=${foldR1.x.toFixed(1)}`);
 
-  // the fold strip is the on-screen statement of the six mirror pairs
+  // the fold workspace is the on-screen statement of the six mirror pairs, and every pair is a card
+  // the player can type into: two real cells of the one game, plus the sum they must reach.
   const strip = await page.evaluate(() => {
     const node = document.getElementById('foldStrip');
     const pairs = Array.from(document.querySelectorAll('#foldPairs .fold-pair'));
@@ -239,31 +245,145 @@ async function runFoldSuite(page, label, shotName) {
       hidden: node.hidden,
       display: getComputedStyle(node).display,
       pairs: pairs.length,
-      eqs: pairs.map((p) => (p.querySelector('.eq') ? p.querySelector('.eq').textContent.trim() : '')),
+      sums: pairs.map((p) => {
+        const n = p.querySelector('.fold-pair-sum');
+        return n ? n.textContent.replace(/\s+/g, ' ').trim() : '';
+      }),
+      slots: pairs.map((p) => Array.from(p.querySelectorAll('.fold-slot[data-cell]')).map((n) => n.dataset.cell)),
       stripTop: s.top,
       boardBottom: w.bottom,
     };
   });
-  check(area, 'fold strip appears with six mirror pairs',
+  check(area, 'fold workspace appears with six mirror pairs',
     !strip.hidden && strip.display !== 'none' && strip.pairs === 6,
     `hidden=${strip.hidden} display=${strip.display} pairs=${strip.pairs}`);
-  check(area, 'every folded pair states its sum', strip.eqs.length === 6 && strip.eqs.every((t) => t.includes('=')),
-    strip.eqs.join(' | '));
-  check(area, 'the pair readout sits below the butterfly, never over its body',
+  check(area, 'every folded pair states its sum', strip.sums.length === 6 && strip.sums.every((t) => t.includes('=')),
+    strip.sums.join(' | '));
+  check(area, 'every pair holds exactly two editable slots',
+    strip.slots.length === 6 && strip.slots.every((ids) => ids.length === 2), JSON.stringify(strip.slots));
+  const slotIds = strip.slots.flat();
+  check(area, 'the twelve slots cover every cell exactly once',
+    slotIds.length === 12 && new Set(slotIds).size === 12, slotIds.join(','));
+  const pairLinked = await page.evaluate((pairs) => {
+    const S = window.__shapeShift.engine.ShapeShift;
+    return pairs.every(([l, r]) => S.wingOf(l) === 'left' && S.mirrorOf(l) === r);
+  }, strip.slots);
+  check(area, 'each pair links a left cell to its mirror', pairLinked, JSON.stringify(strip.slots));
+  check(area, 'the pair workspace sits below the butterfly, never over its body',
     strip.stripTop >= strip.boardBottom - 1,
     `stripTop=${strip.stripTop.toFixed(1)} boardBottom=${strip.boardBottom.toFixed(1)}`);
+
+  // the fold explains itself once, and can be dismissed and recalled
+  const guide = await page.evaluate(() => {
+    const g = document.getElementById('foldGuide');
+    return { hidden: g.hidden, text: g.textContent.replace(/\s+/g, ' ').trim() };
+  });
+  check(area, 'the first fold explains the pairing',
+    !guide.hidden && /pair/i.test(guide.text) && /7/.test(guide.text), guide.text.slice(0, 90));
+  await page.click('#foldGuideClose');
+  const dismissed = await page.evaluate(() => ({
+    hidden: document.getElementById('foldGuide').hidden,
+    stored: window.localStorage.getItem('shapeshift-easy:fold-guide'),
+  }));
+  check(area, 'dismissing the explanation remembers the choice',
+    dismissed.hidden && dismissed.stored === '1', JSON.stringify(dismissed));
+  await page.evaluate(() => window.__shapeShift.actions.setFold('open'));
+  await page.waitForTimeout(700);
+  await page.evaluate(() => window.__shapeShift.actions.setFold('fold'));
+  await page.waitForTimeout(700);
+  const guideAgain = await page.evaluate(() => document.getElementById('foldGuide').hidden);
+  check(area, 'the explanation does not return on later folds', guideAgain === true, `hidden=${guideAgain}`);
+  await page.click('#foldGuideBtn');
+  const recalled = await page.evaluate(() => document.getElementById('foldGuide').hidden);
+  check(area, 'the explanation can be recalled on demand', recalled === false, `hidden=${recalled}`);
+  await page.click('#foldGuideClose');
+
+  // one state, two views: a folded slot *is* its cell
+  const editableA = await page.evaluate(() => {
+    const g = window.__shapeShift.game();
+    return window.__shapeShift.engine.ShapeShift.CELL_IDS.find((c) => g.givens[c] == null);
+  });
+  const mirrorA = await page.evaluate((id) => window.__shapeShift.engine.ShapeShift.mirrorOf(id), editableA);
+  await page.click(`.fold-slot[data-cell="${editableA}"]`);
+  const picked = await page.evaluate((id) => {
+    const onBoard = Array.from(document.querySelectorAll('#board .cell[data-cell]'));
+    const slot = Array.from(document.querySelectorAll('#foldPairs .fold-slot[data-cell]')).find((n) => n.dataset.cell === id);
+    return {
+      selected: window.__shapeShift.game().selected,
+      boardSelected: onBoard.filter((n) => n.classList.contains('selected')).map((n) => n.dataset.cell),
+      boardPartner: onBoard.filter((n) => n.classList.contains('partner')).map((n) => n.dataset.cell),
+      slotClass: slot ? slot.className : '',
+    };
+  }, editableA);
+  check(area, 'clicking a folded slot selects that cell', picked.selected === editableA, String(picked.selected));
+  check(area, 'the board marks the same cell as selected',
+    picked.boardSelected.includes(editableA), JSON.stringify(picked.boardSelected));
+  check(area, 'the board marks the mirror partner',
+    picked.boardPartner.includes(mirrorA), JSON.stringify(picked.boardPartner));
+  check(area, 'the folded slot shows as active', String(picked.slotClass).includes('active'), picked.slotClass);
+
+  // typing on the number pad while a folded slot is selected fills the cell in both views
+  await page.click('#numpad button[data-digit="5"]');
+  const typed = await page.evaluate((id) => {
+    const g = window.__shapeShift.game();
+    const slot = Array.from(document.querySelectorAll('#foldPairs .fold-slot[data-cell]')).find((n) => n.dataset.cell === id);
+    return { value: g.values[id], slotText: slot ? slot.textContent.replace(/\s+/g, ' ').trim() : '' };
+  }, editableA);
+  check(area, 'a digit entered on a folded slot fills the cell', typed.value === 5, `value=${typed.value}`);
+  check(area, 'the folded slot shows the entered digit', /(^|\D)5(\D|$)/.test(typed.slotText), typed.slotText);
+
+  await page.click('#undoBtn');
+  const undone = await page.evaluate((id) => window.__shapeShift.game().values[id], editableA);
+  check(area, 'undo works from the folded workspace', undone == null, `value=${undone}`);
+
+  await page.click(`.fold-slot[data-cell="${editableA}"]`);
+  await page.click('#notesBtn');
+  await page.click('#numpad button[data-digit="3"]');
+  const noted = await page.evaluate((id) => {
+    const g = window.__shapeShift.game();
+    const slot = Array.from(document.querySelectorAll('#foldPairs .fold-slot[data-cell]')).find((n) => n.dataset.cell === id);
+    return { notes: (g.notes[id] || []).slice(), slotText: slot ? slot.textContent.replace(/\s+/g, ' ').trim() : '' };
+  }, editableA);
+  check(area, 'notes can be made from a folded slot', noted.notes.includes(3), JSON.stringify(noted.notes));
+  check(area, 'the folded slot mirrors the note', /(^|\D)3(\D|$)/.test(noted.slotText), noted.slotText);
+  await page.click('#notesBtn');
+  await page.click('#eraseBtn');
+  const erasedNotes = await page.evaluate((id) => (window.__shapeShift.game().notes[id] || []).length, editableA);
+  check(area, 'erase works from the folded workspace', erasedNotes === 0, `notes=${erasedNotes}`);
+
+  // a clue slot is locked exactly like the board
+  const givenId = await page.evaluate(() => {
+    const g = window.__shapeShift.game();
+    return window.__shapeShift.engine.ShapeShift.CELL_IDS.find((c) => g.givens[c] != null) || null;
+  });
+  if (givenId) {
+    await page.click(`.fold-slot[data-cell="${givenId}"]`);
+    await page.click('#numpad button[data-digit="1"]');
+    const clue = await page.evaluate((id) => {
+      const g = window.__shapeShift.game();
+      return { value: g.values[id], given: g.givens[id] };
+    }, givenId);
+    check(area, 'a clue slot cannot be overwritten', clue.value === clue.given,
+      `value=${clue.value} clue=${clue.given}`);
+  }
 
   check(area, 'fold view flag set', foldState.foldView === 'fold', foldState.foldView);
   check(area, 'switching view keeps every entry', JSON.stringify(foldState.values) === JSON.stringify(openState.values));
   check(area, 'switching view keeps every clue', JSON.stringify(foldState.givens) === JSON.stringify(openState.givens));
   check(area, 'switching view keeps the puzzle id', foldState.id === openState.id, foldState.id);
 
-  // click hit-testing against the folded geometry, using real pointer events
-  await page.mouse.click(foldL1.cx, foldL1.cy);
+  // click hit-testing against the folded geometry, using real pointer events. The workspace checks
+  // above scroll the page down (the number pad and the pair cards sit below the board), so the
+  // butterfly is scrolled back into view and the rects are read again before their pixels are hit.
+  await page.evaluate(() => document.querySelector('.board-wrap').scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(80);
+  const foldL1Now = await faceRect(page, 'L1');
+  const foldR1Now = await faceRect(page, 'R1');
+  await page.mouse.click(foldL1Now.cx, foldL1Now.cy);
   const afterL1 = await state(page);
   check(area, 'clicking folded L1 selects L1', afterL1.selected === 'L1', afterL1.selected);
 
-  await page.mouse.click(foldR1.cx, foldR1.cy);
+  await page.mouse.click(foldR1Now.cx, foldR1Now.cy);
   const afterR1 = await state(page);
   check(area, 'clicking folded R1 selects R1', afterR1.selected === 'R1', afterR1.selected);
 
@@ -274,8 +394,8 @@ async function runFoldSuite(page, label, shotName) {
   await page.mouse.click(backL1.cx, backL1.cy);
   const backState = await state(page);
   check(area, 'clicking opened L1 selects L1', backState.selected === 'L1', backState.selected);
-  check(area, 'open position differs from folded position', Math.abs(backL1.cx - foldL1.cx) > 0.25 * unit,
-    `open=${backL1.cx.toFixed(1)} fold=${foldL1.cx.toFixed(1)}`);
+  check(area, 'open position differs from folded position', Math.abs(backL1.cx - foldL1Now.cx) > 0.25 * unit,
+    `open=${backL1.cx.toFixed(1)} fold=${foldL1Now.cx.toFixed(1)}`);
 
   const stripOpen = await page.evaluate(() => {
     const node = document.getElementById('foldStrip');
@@ -311,6 +431,12 @@ async function runFoldSuite(page, label, shotName) {
   await page.waitForTimeout(700);
   const mid = await page.evaluate(() => window.__shapeShift.game().values);
   const conflictsMid = await page.evaluate(() => window.__shapeShift.engine.GameState.conflicts(window.__shapeShift.game()).size);
+  // while folded, the pair that is already wrong has to read as wrong, and the rest as good
+  const tones = await page.evaluate(() => Array.from(document.querySelectorAll('#foldPairs .fold-pair')).map((p) => p.dataset.tone));
+  check(area, 'the broken pair reads as bad while folded',
+    tones.filter((t) => t === 'bad').length === 1, tones.join(','));
+  check(area, 'the intact pairs read as good while folded',
+    tones.filter((t) => t === 'ok').length === 5, tones.join(','));
   await page.evaluate(() => window.__shapeShift.actions.setFold('open'));
   await page.waitForTimeout(700);
   const after = await page.evaluate(() => window.__shapeShift.game().values);
@@ -479,10 +605,10 @@ async function runInteractionSuite(page) {
     await page.evaluate(() => window.__shapeShift.actions.setFold('fold'));
     await page.waitForTimeout(250);
     const pairs = await page.evaluate(() => Array.from(document.querySelectorAll('#foldPairs .fold-pair'))
-      .map((p) => ({ cls: p.className, text: p.textContent.replace(/\s+/g, ' ').trim() })));
+      .map((p) => ({ tone: p.dataset.tone, text: p.textContent.replace(/\s+/g, ' ').trim() })));
     await page.evaluate(() => window.__shapeShift.actions.setFold('open'));
     assert.strictEqual(pairs.length, 6, `pairs=${pairs.length}`);
-    assert.ok(pairs.every((p) => p.cls.includes('ok')), JSON.stringify(pairs));
+    assert.ok(pairs.every((p) => p.tone === 'ok'), JSON.stringify(pairs));
     assert.ok(pairs.every((p) => p.text.includes('= 7')), JSON.stringify(pairs));
     return 'all six pairs = 7';
   });
@@ -533,12 +659,17 @@ async function runInteractionSuite(page) {
     const again = await page.evaluate(() => ({ id: window.__shapeShift.puzzle.id, givens: JSON.stringify(window.__shapeShift.game().givens) }));
     assert.strictEqual(again.id, first.id, `${first.id} -> ${again.id}`);
     assert.strictEqual(again.givens, first.givens, 'clues changed between reloads');
+    // A different calendar day must resolve to a different puzzle. The alternative date is chosen
+    // away from the one that actually loaded, so the check holds whatever day the suite runs on.
     const other = await page.evaluate(async () => {
       const M = window.__shapeShift.engine.Manifest;
-      return M.resolveEntry('2026-12-09', 'easy', new Set()).id;
+      const today = window.__shapeShift.puzzle.dateKey;
+      const alt = ['2026-12-08', '2026-12-07', '2026-12-06', '2026-12-05', '2026-12-04']
+        .find((date) => date !== today) || '2026-12-01';
+      return { date: alt, id: M.resolveEntry(alt, 'easy', new Set()).id };
     });
-    assert.notStrictEqual(other, first.id, 'a different date resolved to the same puzzle id');
-    return `${first.id}, and 2026-12-09 -> ${other}`;
+    assert.notStrictEqual(other.id, first.id, `a different date (${other.date}) resolved to the same puzzle id`);
+    return `${first.id}, and ${other.date} -> ${other.id}`;
   });
 }
 
@@ -754,6 +885,8 @@ async function runReducedMotionSuite(browser, base) {
     `open=${openL1.cx.toFixed(1)} fold=${foldL1.cx.toFixed(1)}`);
   const dur = await page.evaluate(() => getComputedStyle(document.querySelector('.wing-left')).transitionDuration);
   check(area, 'transitions are suppressed', /^0(\.0+)?s?(,|$)/.test(dur) || parseFloat(dur) < 0.01, `transition-duration=${dur}`);
+  const pairDur = await page.evaluate(() => getComputedStyle(document.querySelector('.fold-pairs')).animationDuration);
+  check(area, 'the pair workspace does not animate', /^0(\.0+)?s?(,|$)/.test(pairDur) || parseFloat(pairDur) < 0.01, `animation-duration=${pairDur}`);
   await context.close();
 }
 

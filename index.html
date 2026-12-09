@@ -208,8 +208,11 @@
       <div class="universe-home-shell" role="dialog" aria-modal="true" aria-labelledby="universe-home-title">
         <header class="universe-arena-bar">
           <p class="universe-wordmark">Kali's Sudoku</p>
-          <nav class="universe-arena-nav" aria-label="Sections">
-            <button type="button" class="universe-arena-nav-current" data-universe-action="home" hidden>Home</button>
+          <!-- The Classic rooms entries live here and only here. `renderUniverseHome()` shows this nav
+               on the Classic series page alone, so Shape or Dimension can never offer a door into the
+               Classic lobby. Hiding the whole nav keeps the links out of the tab order and the
+               accessibility tree, not merely out of sight. -->
+          <nav class="universe-arena-nav" aria-label="Classic rooms" hidden>
             <a class="chip-button page-link-button" data-page-view="lobby" href="./index.html">Lobby / 大厅</a>
             <a class="chip-button page-link-button" data-page-view="vvip" href="./player-b.html?view=vip&amp;rooms=vvip">Theme Rooms / 主题房间</a>
           </nav>
