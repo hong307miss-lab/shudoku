@@ -548,6 +548,14 @@ const STORAGE_KEY = "discord-sudoku-prototype-v4";
 const SOLO_STORAGE_KEY = "discord-sudoku-solo-v1";
 const SOLO_RANKED_STORAGE_KEY = "discord-sudoku-ranked-solo-v1";
 const GAME_MODE_STORAGE_KEY = "discord-sudoku-game-mode-v1";
+// Marks the browsing context as one the app has already run. sessionStorage is exactly the right
+// store for it: it survives a refresh and every in-app page jump (the Lobby → VIP Room → back trip
+// is three real documents on the open web) but is empty in a brand-new tab or a freshly launched
+// Activity. That single bit is what separates "the player continued where they were" from "the
+// player opened the game", so a stored mode can resume a continuation without dragging a fresh
+// visit past the Universe lobby and onto the old board. It is deliberately never cleared on a
+// launch: it only ever describes the browsing context, never the player's round.
+const APP_SESSION_STORAGE_KEY = "discord-sudoku-app-session-v1";
 const RUNTIME_CONFIG = window.SUDOKU_RUNTIME_CONFIG || {};
 const CONTENT_CONFIG = window.SUDOKU_CONTENT || {};
 const PUZZLES = CONTENT_CONFIG.puzzleBank || { easy: [], medium: [], hard: [] };
@@ -2226,28 +2234,13 @@ function renderUniverseVariantDetail(registry) {
     universeVariantCopy.textContent = variant.description;
   }
 
+  // The technical status table (rule version, planned modes, requirements) is internal bookkeeping:
+  // it stays in the registry and the docs and is cleared here, so a player only ever reads the
+  // title, the short description, the level list and the way in. `[hidden]` wins over the element's
+  // own grid layout, so clearing it is also what collapses the empty panel.
   if (universeVariantMeta) {
     universeVariantMeta.innerHTML = "";
-
-    const plannedModes = variant.supportedModes
-      .map((modeId) => {
-        const mode = registry.getMode(modeId);
-        return mode ? mode.displayName : modeId;
-      })
-      .join(", ");
-
-    [
-      ["Status", getImplementationStatusLabel(variant.implementationStatus)],
-      ["Rule version", variant.ruleVersion],
-      ["Planned modes", plannedModes || "—"],
-      ["Requirements", (variant.requirements || []).join(", ") || "—"],
-    ].forEach(([label, value]) => {
-      const term = document.createElement("dt");
-      term.textContent = label;
-      const detail = document.createElement("dd");
-      detail.textContent = value;
-      universeVariantMeta.append(term, detail);
-    });
+    universeVariantMeta.hidden = true;
   }
 
   // A variant whose playability is split by level (Shape Shift) paints one card per level: the
@@ -2276,7 +2269,9 @@ function renderUniverseVariantDetail(registry) {
         tone: isPlayable ? "available" : "locked",
         iconKey: variant.iconKey,
         title: level.displayName,
-        copy: isPlayable ? variant.description : "Not available yet.",
+        // The detail pane above already carries the full butterfly description, so the card only
+        // adds what the pane does not: whether this level can be played right now.
+        copy: isPlayable ? "Play today's daily butterfly." : "Not available yet.",
         statusLabel: isPlayable ? null : "Coming Soon",
         actionLabel: isPlayable ? "PLAY" : null,
         disabled: !isPlayable,
@@ -2728,11 +2723,15 @@ function openShapeShiftDifficulty(difficulty) {
         shapeShiftHandle = null;
       }
 
-      // Only `dailyDate` and `onBack` are handed over. The production caller never passes `date` or
-      // `debug`, so no answer-revealing tooling and no test-day badge can be switched on from here.
+      // `dailyDate` and the two step-out callbacks are the whole handover. The production caller
+      // never passes `date` or `debug`, so no answer-revealing tooling and no test-day badge can be
+      // switched on from here. "Back to Shape" steps one level up to the catalogue the butterfly was
+      // entered from; "Back to Universe" jumps straight to the three-series home, so a player who is
+      // finished never has to walk back through the directory.
       shapeShiftHandle = window.ShapeShiftUI.mount(shapeShiftMount, {
         dailyDate,
         onBack: () => closeShapeShiftView(),
+        onUniverse: () => closeShapeShiftView(openUniverseHome),
       });
     })
     .catch((error) => {
@@ -2742,8 +2741,13 @@ function openShapeShiftDifficulty(difficulty) {
     });
 }
 
-/** Leave the butterfly and land back on the Shape catalogue it was entered from. */
-function closeShapeShiftView() {
+/**
+ * Leave the butterfly. `landing` decides where the player arrives: with no argument the butterfly
+ * returns to the Shape catalogue it was entered from ("Back to Shape"); a caller that wants the top
+ * level passes `openUniverseHome` instead ("Back to Universe"). Either way the teardown is identical
+ * — the handle is destroyed and the layer hidden — so leaving never changes how the game is closed.
+ */
+function closeShapeShiftView(landing) {
   if (shapeShiftHandle) {
     shapeShiftHandle.destroy();
     shapeShiftHandle = null;
@@ -2759,7 +2763,11 @@ function closeShapeShiftView() {
   }
 
   document.body.classList.remove("shape-shift-open");
-  openUniverseHomeToShapeCatalogue();
+  if (typeof landing === "function") {
+    landing();
+  } else {
+    openUniverseHomeToShapeCatalogue();
+  }
   syncAppShellInert();
 }
 
@@ -3975,9 +3983,30 @@ function activateGameMode(mode) {
   bootstrapOnce();
 }
 
+/**
+ * Whether the app has already run in this browsing context.
+ *
+ * Read at the top of the launch decision and answered by the browsing context itself, not by any
+ * player data: a marker that is present means this document is a refresh or an in-app jump, a
+ * marker that is absent means the player opened the game. Nothing else about it is load-bearing,
+ * so it is safe to write unconditionally on every launch — the very first document of a fresh tab
+ * or Activity reads the store before it is marked and is therefore treated as an opening.
+ */
+function hasLiveAppSession() {
+  return readSessionValue(APP_SESSION_STORAGE_KEY) === "live";
+}
+
+function markAppSessionLive() {
+  writeSessionValue(APP_SESSION_STORAGE_KEY, "live");
+}
+
 function startApp() {
   const crossPageRoomContext = getCrossPageRoomContextOnLaunch();
   const storedMode = readStoredGameMode();
+  // Resolved before the marker is written: the first document of a fresh tab or Activity sees an
+  // empty store, every later document of the same context sees it and continues.
+  const isContinuation = hasLiveAppSession();
+  markAppSessionLive();
 
   if (hasExplicitManualRoomEntry()) {
     activateGameMode(storedMode === "versus" ? "versus" : "coop");
@@ -3994,15 +4023,15 @@ function startApp() {
     return;
   }
 
-  // The stored mode is the mode the player chose last, and every launch that continues this browsing
-  // context — a plain refresh, or the trip out to the Theme Rooms and back, which on the open web is
-  // three real documents — has to keep them there. It used to be resumed only when the stored
-  // single-player round happened to hold progress, so a player who picked a mode, browsed the themes
-  // before starting a round and came back landed on the mode picker instead: the "the mode selection
-  // appeared out of nowhere" report. Resuming the stored mode unconditionally is the fix.
+  // The stored mode is the mode the player chose last, and every launch that *continues this
+  // browsing context* — a plain refresh, or the trip out to the Theme Rooms and back, which on the
+  // open web is three real documents — has to keep them there. It is resumed only then: a launch
+  // that opens the game is not a continuation, and a stored mode must never be the reason a fresh
+  // visit skips the Universe lobby and lands on the old board. `hasLiveAppSession()` is the open-web
+  // half of that signal (`state.runtime.activitySession` is the Discord half).
   //
-  // Exactly three launches are *not* a continuation, and each is a real rule rather than a heuristic:
-  //   1. a brand-new Activity session — it opens on the mode picker by design (rule 3.6), and the
+  // Exactly four launches are *not* a continuation, and each is a real rule rather than a heuristic:
+  //   1. a brand-new Activity session — it opens on the lobby by design (rule 3.6), and the
   //      board itself is kept in storage, only kept off the screen;
   //   2. the explicit `?rooms=vvip` entry, which is user intent to browse the dream rooms rather than
   //      to re-enter the mode they last played;
@@ -4010,11 +4039,14 @@ function startApp() {
   //      record is the authoritative description of what the player asked for, and
   //      `resumePendingRoomActionIfAny()` runs right after this decision to execute it. Resuming the
   //      mode here would route through `applyGameModeSelection()`, which drops the record as soon as
-  //      the player picks a mode, and the authorized request would be lost before it could run.
+  //      the player picks a mode, and the authorized request would be lost before it could run;
+  //   4. a browsing context the app has not run in yet — a fresh tab or a first visit, which is
+  //      simply the player opening the game rather than continuing it.
   const hasPendingRoomAction = Boolean(readRoomActionIntent());
   const resumableMode = state.runtime.activitySession === "new"
     || isVvipRoomsDeepLink()
     || hasPendingRoomAction
+    || !isContinuation
     ? null
     : storedMode;
 

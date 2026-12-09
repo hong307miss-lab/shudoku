@@ -104,6 +104,20 @@
 .shiftshift-app .chip.test { background: rgba(255, 179, 71, 0.16); border-color: rgba(255, 179, 71, 0.5); }
 .shiftshift-app .chip.test .k { color: var(--warn); font-weight: 700; letter-spacing: 0.5px; }
 
+/* --- step-out controls ---------------------------------------------------
+   The Universe builds these; the standalone demo never does. They sit as one
+   wrapping row above the header, so on a narrow panel they drop to a second
+   line instead of squeezing the brand or overflowing sideways. */
+.shiftshift-app .shift-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.shiftshift-app .shift-nav .btn { flex: 0 1 auto; white-space: nowrap; }
+.shiftshift-app .shift-universe-button { color: var(--cyan); }
+
 /* ------------------------------- debug bar (never shown in normal play) --- */
 
 .shiftshift-app .debug-bar {
@@ -171,6 +185,58 @@
 }
 
 .shiftshift-app .board-hintline { flex: 1 1 240px; min-width: 0; font-size: 12px; color: var(--muted); line-height: 1.45; }
+
+/* ------------------------------- difficulty bar -------------------------------
+   One row of four levels, sitting under the header and well clear of the butterfly board and the
+   number pad. It wraps rather than scrolls, and every button shrinks to its label, so it can never
+   introduce a horizontal scrollbar on the short Discord landscape panel or on a phone. */
+.shiftshift-app .difficulty-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.shiftshift-app .difficulty-bar-label {
+  font-size: 10.5px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase;
+  color: var(--muted); white-space: nowrap;
+}
+.shiftshift-app .difficulty-switch {
+  display: inline-flex; flex-wrap: wrap;
+  padding: 3px; gap: 3px;
+  background: rgba(8, 14, 28, 0.65);
+  border: 1px solid var(--stroke);
+  border-radius: 999px;
+}
+.shiftshift-app .difficulty-option {
+  appearance: none; border: 0; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 15px; border-radius: 999px;
+  background: transparent; color: var(--muted);
+  font: inherit; font-size: 12.5px; font-weight: 700; letter-spacing: 0.5px;
+  white-space: nowrap;
+  transition: color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+}
+.shiftshift-app .difficulty-option:hover:not(.locked) { color: var(--text); }
+.shiftshift-app .difficulty-option.active {
+  color: #06121f;
+  background: linear-gradient(135deg, var(--cyan), var(--violet));
+  box-shadow: 0 4px 16px rgba(90, 180, 255, 0.35);
+}
+/* A roadmap level reads as disabled, not as a hidden one: dimmed, dashed and given a not-allowed
+   cursor, plus the "Soon" tag, so no player can mistake it for a board they can start. */
+.shiftshift-app .difficulty-option.locked {
+  color: rgba(147, 166, 200, 0.55);
+  cursor: not-allowed;
+  border: 1px dashed rgba(120, 170, 255, 0.22);
+  padding: 6px 13px;
+}
+.shiftshift-app .difficulty-option.locked .difficulty-soon {
+  font-size: 9px; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase;
+  color: var(--warn);
+  padding: 1px 6px; border-radius: 999px;
+  background: rgba(255, 179, 71, 0.14);
+}
 
 /* ------------------------------- board ------------------------------- */
 
@@ -496,6 +562,11 @@
   .shiftshift-app .fold-pair { padding: 7px; gap: 6px; }
   .shiftshift-app .fold-slot { min-height: 46px; font-size: 21px; padding: 6px 4px; }
   .shiftshift-app .fold-slot-side { font-size: 8.5px; left: 5px; }
+  /* Keep the level row on one compact line so it never pushes the board out of the short panel. */
+  .shiftshift-app .difficulty-bar { gap: 8px; }
+  .shiftshift-app .difficulty-option { padding: 6px 12px; font-size: 12px; }
+  .shiftshift-app .difficulty-option.locked { padding: 5px 10px; }
+  .shiftshift-app .shift-nav .btn { padding: 7px 12px; font-size: 12px; }
 }
 
 @media (max-width: 999px) {
@@ -519,6 +590,11 @@
   /* Two pairs across, so each slot keeps a thumb-sized target on a phone. */
   .shiftshift-app .fold-pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .shiftshift-app .fold-slot { min-height: 56px; font-size: 24px; }
+  /* The level row wraps to as many lines as it needs rather than scrolling sideways. */
+  .shiftshift-app .difficulty-switch { padding: 2px; gap: 2px; }
+  .shiftshift-app .difficulty-option { padding: 6px 11px; font-size: 11.5px; }
+  .shiftshift-app .difficulty-option.locked { padding: 5px 9px; }
+  .shiftshift-app .shift-nav .btn { padding: 8px 12px; font-size: 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

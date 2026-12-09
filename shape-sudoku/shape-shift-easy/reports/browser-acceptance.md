@@ -2,10 +2,10 @@
 
 - Engine: `webkit`
 - Viewports: 1440×900, 1226×560, 1000×520, 390×844, 360×800
-- Result: **228/228 checks passed**
+- Result: **256/256 checks passed**
 - Screenshots: `screenshots/shape-shift-easy-ui/`
 
-## layout/desktop-1440x900 — 13/13
+## layout/desktop-1440x900 — 17/17
 
 | check | result | detail |
 | --- | --- | --- |
@@ -22,8 +22,12 @@
 | hittable #numpad button[data-digit="1"] | ✅ | ok |
 | hittable #numpad button[data-digit="6"] | ✅ | ok |
 | hittable #padErase | ✅ | ok |
+| difficulty option easy hittable | ✅ | ok |
+| difficulty option medium hittable | ✅ | ok |
+| difficulty option hard hittable | ✅ | ok |
+| difficulty option hell hittable | ✅ | ok |
 
-## viewport/1440x900 — 5/5
+## viewport/1440x900 — 6/6
 
 | check | result | detail |
 | --- | --- | --- |
@@ -32,8 +36,9 @@
 | no page errors | ✅ |  |
 | no page errors | ✅ |  |
 | no page errors | ✅ |  |
+| no page errors | ✅ |  |
 
-## layout/discord-1226x560 — 13/13
+## layout/discord-1226x560 — 17/17
 
 | check | result | detail |
 | --- | --- | --- |
@@ -50,6 +55,10 @@
 | hittable #numpad button[data-digit="1"] | ✅ | ok |
 | hittable #numpad button[data-digit="6"] | ✅ | ok |
 | hittable #padErase | ✅ | ok |
+| difficulty option easy hittable | ✅ | ok |
+| difficulty option medium hittable | ✅ | ok |
+| difficulty option hard hittable | ✅ | ok |
+| difficulty option hell hittable | ✅ | ok |
 
 ## viewport/1226x560 — 2/2
 
@@ -71,7 +80,7 @@
 | every pair holds exactly two editable slots | ✅ | [["L1","R1"],["L2","R2"],["L3","R3"],["L4","R4"],["L5","R5"],["L6","R6"]] |
 | the twelve slots cover every cell exactly once | ✅ | L1,R1,L2,R2,L3,R3,L4,R4,L5,R5,L6,R6 |
 | each pair links a left cell to its mirror | ✅ | [["L1","R1"],["L2","R2"],["L3","R3"],["L4","R4"],["L5","R5"],["L6","R6"]] |
-| the pair workspace sits below the butterfly, never over its body | ✅ | stripTop=374.4 boardBottom=364.4 |
+| the pair workspace sits below the butterfly, never over its body | ✅ | stripTop=419.4 boardBottom=409.4 |
 | the first fold explains the pairing | ✅ | The butterfly folds along its body, so the two wings meet: left and right at the same spot |
 | dismissing the explanation remembers the choice | ✅ | {"hidden":true,"stored":"1"} |
 | the explanation does not return on later folds | ✅ | hidden=true |
@@ -101,12 +110,12 @@
 | a wrong entry stays wrong through the view switch | ✅ | conflicts=3/3 |
 | view switch never completes a wrong board | ✅ |  |
 
-## layout/mini-1000x520 — 13/13
+## layout/mini-1000x520 — 17/17
 
 | check | result | detail |
 | --- | --- | --- |
 | no horizontal overflow | ✅ | doc=1000 body=1000 window=1000 |
-| content reachable (fits or scrolls) | ✅ | fits=true scrolledTo=0 scrollHeight=520 clientHeight=520 |
+| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=26 scrollHeight=546 clientHeight=520 |
 | hittable #openBtn | ✅ | ok |
 | hittable #foldBtn | ✅ | ok |
 | hittable #notesBtn | ✅ | ok |
@@ -118,6 +127,10 @@
 | hittable #numpad button[data-digit="1"] | ✅ | ok |
 | hittable #numpad button[data-digit="6"] | ✅ | ok |
 | hittable #padErase | ✅ | ok |
+| difficulty option easy hittable | ✅ | ok |
+| difficulty option medium hittable | ✅ | ok |
+| difficulty option hard hittable | ✅ | ok |
+| difficulty option hell hittable | ✅ | ok |
 
 ## viewport/1000x520 — 1/1
 
@@ -125,12 +138,12 @@
 | --- | --- | --- |
 | no page errors | ✅ |  |
 
-## layout/phone-390x844 — 13/13
+## layout/phone-390x844 — 17/17
 
 | check | result | detail |
 | --- | --- | --- |
 | no horizontal overflow | ✅ | doc=390 body=390 window=390 |
-| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=42 scrollHeight=886 clientHeight=844 |
+| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=134 scrollHeight=978 clientHeight=844 |
 | hittable #openBtn | ✅ | ok |
 | hittable #foldBtn | ✅ | ok |
 | hittable #notesBtn | ✅ | ok |
@@ -142,6 +155,10 @@
 | hittable #numpad button[data-digit="1"] | ✅ | ok |
 | hittable #numpad button[data-digit="6"] | ✅ | ok |
 | hittable #padErase | ✅ | ok |
+| difficulty option easy hittable | ✅ | ok |
+| difficulty option medium hittable | ✅ | ok |
+| difficulty option hard hittable | ✅ | ok |
+| difficulty option hell hittable | ✅ | ok |
 
 ## viewport/390x844 — 2/2
 
@@ -150,12 +167,12 @@
 | no page errors | ✅ |  |
 | no page errors | ✅ |  |
 
-## layout/phone-360x800 — 13/13
+## layout/phone-360x800 — 17/17
 
 | check | result | detail |
 | --- | --- | --- |
 | no horizontal overflow | ✅ | doc=360 body=360 window=360 |
-| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=69 scrollHeight=869 clientHeight=800 |
+| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=161 scrollHeight=961 clientHeight=800 |
 | hittable #openBtn | ✅ | ok |
 | hittable #foldBtn | ✅ | ok |
 | hittable #notesBtn | ✅ | ok |
@@ -167,6 +184,10 @@
 | hittable #numpad button[data-digit="1"] | ✅ | ok |
 | hittable #numpad button[data-digit="6"] | ✅ | ok |
 | hittable #padErase | ✅ | ok |
+| difficulty option easy hittable | ✅ | ok |
+| difficulty option medium hittable | ✅ | ok |
+| difficulty option hard hittable | ✅ | ok |
+| difficulty option hell hittable | ✅ | ok |
 
 ## viewport/360x800 — 1/1
 
@@ -187,7 +208,7 @@
 | every pair holds exactly two editable slots | ✅ | [["L1","R1"],["L2","R2"],["L3","R3"],["L4","R4"],["L5","R5"],["L6","R6"]] |
 | the twelve slots cover every cell exactly once | ✅ | L1,R1,L2,R2,L3,R3,L4,R4,L5,R5,L6,R6 |
 | each pair links a left cell to its mirror | ✅ | [["L1","R1"],["L2","R2"],["L3","R3"],["L4","R4"],["L5","R5"],["L6","R6"]] |
-| the pair workspace sits below the butterfly, never over its body | ✅ | stripTop=673.8 boardBottom=663.8 |
+| the pair workspace sits below the butterfly, never over its body | ✅ | stripTop=722.8 boardBottom=712.8 |
 | the first fold explains the pairing | ✅ | The butterfly folds along its body, so the two wings meet: left and right at the same spot |
 | dismissing the explanation remembers the choice | ✅ | {"hidden":true,"stored":"1"} |
 | the explanation does not return on later folds | ✅ | hidden=true |
@@ -248,7 +269,7 @@
 | every pair holds exactly two editable slots | ✅ | [["L1","R1"],["L2","R2"],["L3","R3"],["L4","R4"],["L5","R5"],["L6","R6"]] |
 | the twelve slots cover every cell exactly once | ✅ | L1,R1,L2,R2,L3,R3,L4,R4,L5,R5,L6,R6 |
 | each pair links a left cell to its mirror | ✅ | [["L1","R1"],["L2","R2"],["L3","R3"],["L4","R4"],["L5","R5"],["L6","R6"]] |
-| the pair workspace sits below the butterfly, never over its body | ✅ | stripTop=460.5 boardBottom=450.5 |
+| the pair workspace sits below the butterfly, never over its body | ✅ | stripTop=552.5 boardBottom=542.5 |
 | the first fold explains the pairing | ✅ | The butterfly folds along its body, so the two wings meet: left and right at the same spot |
 | dismissing the explanation remembers the choice | ✅ | {"hidden":true,"stored":"1"} |
 | the explanation does not return on later folds | ✅ | hidden=true |
@@ -300,6 +321,18 @@
 | folding really moves the wing cells | ✅ | moved |
 | folded cells never overlap each other | ✅ | no overlap |
 | folded cells never sit on the body | ✅ | clear |
+
+## difficulty — 7/7
+
+| check | result | detail |
+| --- | --- | --- |
+| the bar offers Easy, Medium, Hard and Hell in that order | ✅ | ["easy","medium","hard","hell"] |
+| Easy is the selected level of the four | ✅ | active=[true,false,false,false] pressed=["true","false","false","false"] |
+| the three future levels are disabled, not hidden | ✅ | disabled=[false,true,true,true] aria=[null,"true","true","true"] |
+| only Easy is presented as available; the rest read as coming soon | ✅ | ["Easy","Medium Soon","Hard Soon","Hell Soon"] |
+| clicking a future level changes nothing at all | ✅ | medium / hard / hell are inert |
+| the direct switch entry point refuses an unplayable level too | ✅ | setDifficulty is gated on playable |
+| Easy keeps its own namespace and the play controls still work | ✅ | shapeshift-easy:save |
 
 ## debug-mode — 4/4
 

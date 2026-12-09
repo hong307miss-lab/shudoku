@@ -88,12 +88,13 @@ test("the difficulty cards gate play on the shipped level and mark the rest Comi
  * Production entry never reveals answers and never enables test tooling
  * ----------------------------------------------------------------- */
 
-test("the production mount hands over a day and a Back action, and nothing that reveals answers", () => {
+test("the production mount hands over a day and two step-out actions, and nothing that reveals answers", () => {
   const openSource = extractFunctionSource("openShapeShiftDifficulty");
 
-  // Exactly the two production options: the confirmed day and the Back callback. `date` (test day)
-  // and `debug` (answer tooling) are never passed from the shipped path.
-  assert.match(openSource, /ShapeShiftUI\.mount\(shapeShiftMount, \{\s*dailyDate,\s*onBack: \(\) => closeShapeShiftView\(\),?\s*\}\);/);
+  // Exactly the production options: the confirmed day and the two ways out — "Back to Shape" (the
+  // catalogue one level up) and "Back to Universe" (straight to the three-series home). `date` (test
+  // day) and `debug` (answer tooling) are never passed from the shipped path.
+  assert.match(openSource, /ShapeShiftUI\.mount\(shapeShiftMount, \{\s*dailyDate,\s*onBack: \(\) => closeShapeShiftView\(\),\s*onUniverse: \(\) => closeShapeShiftView\(openUniverseHome\),\s*\}\);/);
   assert.doesNotMatch(openSource, /\bdebug\s*:/);
   assert.doesNotMatch(openSource, /\bdate\s*:/);
   // The integrated path never reads a query string, so `?debug=1` / `?date=` cannot switch anything on.
@@ -116,11 +117,16 @@ test("entering Shape Shift never chooses a mode, joins a room or resets the roun
   assert.doesNotMatch(openSource, /location\.(href|assign|replace)|window\.open\(/);
 });
 
-test("leaving the butterfly lands back on the Shape catalogue and tears the game down", () => {
+test("leaving the butterfly tears the game down, then lands on Shape or the Universe", () => {
   const closeSource = extractFunctionSource("closeShapeShiftView");
 
   assert.match(closeSource, /shapeShiftHandle\.destroy\(\)/);
   assert.match(closeSource, /shapeShiftMount\.innerHTML = "";/);
+  // The teardown is identical whichever exit is taken; only the landing differs. No argument (or a
+  // click event) means "Back to Shape"; a function argument means an explicit landing such as
+  // `openUniverseHome` for "Back to Universe".
+  assert.match(closeSource, /typeof landing === "function"/);
+  assert.match(closeSource, /landing\(\);/);
   assert.match(closeSource, /openUniverseHomeToShapeCatalogue\(\);/);
 
   const catalogueSource = extractFunctionSource("openUniverseHomeToShapeCatalogue");

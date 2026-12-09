@@ -35,10 +35,27 @@
   const BODY_X = cx(5);
   const svgNS = 'http://www.w3.org/2000/svg';
 
-  const SAVE_KEY = 'shapeshift-easy:save';
-  const HISTORY_KEY = 'shapeshift-easy:history';
-  // Remembers that the one-off FOLD explanation has been read, so it greets the player exactly once.
-  const FOLD_GUIDE_KEY = 'shapeshift-easy:fold-guide';
+  // The four levels Shape Shift offers. Easy is generated, verified and wired to play; the three
+  // above it are named so the level bar reads as the product's roadmap, and each is *disabled* rather
+  // than hidden, so a player sees what is coming without being able to start a board that does not
+  // exist. `playable` is the single source of that truth: no click path may enter a level it does not
+  // mark playable, and the UI never dresses an Easy board up as anything else.
+  const DIFFICULTIES = [
+    { id: 'easy', label: 'Easy', playable: true },
+    { id: 'medium', label: 'Medium', playable: false },
+    { id: 'hard', label: 'Hard', playable: false },
+    { id: 'hell', label: 'Hell', playable: false },
+  ];
+  const DIFFICULTY_BY_ID = Object.fromEntries(DIFFICULTIES.map((d) => [d.id, d]));
+  const DEFAULT_DIFFICULTY = DIFFICULTIES[0].id;
+
+  // One storage namespace per level. Easy keeps the exact `shapeshift-easy:*` keys it shipped with,
+  // so a save written before this round is read unchanged; every other level gets its own keys, so
+  // switching a level can never read, overwrite or clear another level's board, timer or results.
+  const saveKeyFor = (difficulty) => `shapeshift-${difficulty}:save`;
+  const historyKeyFor = (difficulty) => `shapeshift-${difficulty}:history`;
+  // Remembers, per level, that the one-off FOLD explanation has been read.
+  const foldGuideKeyFor = (difficulty) => `shapeshift-${difficulty}:fold-guide`;
 
   /* ------------------------------ markup ------------------------------ */
 
@@ -68,6 +85,11 @@
         <button class="btn shift-rules-button" id="rulesBtn" type="button">Rules</button>
       </div>
     </header>
+
+    <div class="difficulty-bar shift-difficulty-bar">
+      <span class="difficulty-bar-label" id="difficultyBarLabel">Difficulty</span>
+      <div class="difficulty-switch shift-difficulty-switch" id="difficultySwitch" role="group" aria-labelledby="difficultyBarLabel"></div>
+    </div>
 
     <div class="debug-bar shift-debug-bar" id="debugBar" hidden>
       <span class="debug-tag">DEBUG</span>
@@ -238,9 +260,12 @@
    *                 flagging a test.
    *   - `debug`     switch on the answer-revealing tooling. Production never passes it.
    *   - `fold`      open the board folded (presentation only).
-   *   - `onBack`    when given, a Back control is added to the header and calls this. The Universe
-   *                 layer passes it so the player can always leave the butterfly; the standalone
-   *                 demo does not, so the demo keeps exactly the markup it was verified with.
+   *   - `onBack`    when given, adds a "Back to Shape" control that calls this — the Shape catalogue
+   *                 one level up.
+   *   - `onUniverse` when given, adds a "Back to Universe" control that calls this — the three-series
+   *                 home, for a player who wants the top level directly instead of stepping up.
+   *                 The standalone demo passes neither, so it keeps exactly the markup it was
+   *                 verified with.
    */
   function mount(root, options) {
     if (!root) throw new Error('Shape Shift: mount() needs a root element');
@@ -265,17 +290,35 @@
     // The Universe mounts the butterfly into a layer of a document that also holds the Classic
     // board, so it needs a way out that is always on screen. It is built here rather than baked into
     // TEMPLATE so the standalone demo — the surface the prototype tests were written against —
-    // keeps the exact markup it was verified with.
+    // keeps the exact markup it was verified with. Both controls step straight out: one level up to
+    // the Shape series, or all the way up to the Universe home, so adding levels never forces the
+    // player through extra directories.
     let backButton = null;
-    if (typeof opts.onBack === 'function') {
-      const header = pick('.topbar');
-      backButton = document.createElement('button');
-      backButton.type = 'button';
-      backButton.className = 'btn shift-back-button';
-      backButton.textContent = 'Back';
-      backButton.setAttribute('aria-label', 'Back to Shape Sudoku');
-      header.classList.add('has-back');
-      header.insertBefore(backButton, header.firstChild);
+    let universeButton = null;
+
+    if (typeof opts.onBack === 'function' || typeof opts.onUniverse === 'function') {
+      const nav = document.createElement('div');
+      nav.className = 'shift-nav';
+
+      if (typeof opts.onBack === 'function') {
+        backButton = document.createElement('button');
+        backButton.type = 'button';
+        backButton.className = 'btn shift-back-button';
+        backButton.textContent = 'Back to Shape';
+        backButton.setAttribute('aria-label', 'Back to Shape Sudoku');
+        nav.appendChild(backButton);
+      }
+
+      if (typeof opts.onUniverse === 'function') {
+        universeButton = document.createElement('button');
+        universeButton.type = 'button';
+        universeButton.className = 'btn shift-universe-button';
+        universeButton.textContent = 'Back to Universe';
+        universeButton.setAttribute('aria-label', 'Back to the Universe home');
+        nav.appendChild(universeButton);
+      }
+
+      root.insertBefore(nav, root.firstChild);
     }
 
     const nodes = {
@@ -284,6 +327,7 @@
       timerLabel: pick('[data-role="timer-label"]'),
       testBadge: pick('.shift-test-badge'),
       difficultyLabel: pick('.shift-difficulty-label'),
+      difficultySwitch: pick('.shift-difficulty-switch'),
       debugBar: pick('.shift-debug-bar'),
       debugInfo: pick('.shift-debug-info'),
       debugReveal: pick('.shift-debug-reveal'),
@@ -315,30 +359,90 @@
 
     /* ------------------------------ puzzle ------------------------------ */
 
+    // Normal play always uses today's Asia/Tokyo challenge day; `dailyDate` is a date confirmed
+    // elsewhere, `date` is an explicit test override. Both pin the day; only `date` flags a test.
+    const dateKey = TEST_DATE || DAILY_DATE || GS.todayKey('Asia/Tokyo');
+
     /** Snapshot first (the immutable daily list), engine as the fallback for dates outside it. */
-    function puzzleFor(dateKey) {
+    function puzzleFor(dayKey, difficulty) {
       const snap = window.ShapeShiftDailyManifest;
-      if (snap && snap.ruleVersion === M.RULE_VERSION) {
-        const hit = snap.entries.find((e) => e.dateKey === dateKey);
+      // The shipped snapshot is the Easy calendar only, so it answers for Easy; every other level
+      // resolves through the engine — the one authority on which levels exist — and each level's
+      // puzzle id and rule version stay its own.
+      if (difficulty === 'easy' && snap && snap.ruleVersion === M.RULE_VERSION) {
+        const hit = snap.entries.find((e) => e.dateKey === dayKey);
         if (hit) return { ...hit, difficulty: 'easy', source: 'snapshot' };
       }
-      const entry = M.resolveEntry(dateKey, 'easy', new Set());
+      const entry = M.resolveEntry(dayKey, difficulty, new Set());
       if (!entry) return null;
       return { id: entry.id, dateKey: entry.dateKey, difficulty: entry.difficulty, ruleVersion: entry.ruleVersion, givens: entry.givens, source: 'engine' };
     }
 
-    // Normal play always uses today's Asia/Tokyo challenge day; `dailyDate` is a date confirmed
-    // elsewhere, `date` is an explicit test override. Both pin the day; only `date` flags a test.
-    const dateKey = TEST_DATE || DAILY_DATE || GS.todayKey('Asia/Tokyo');
-    const puzzle = puzzleFor(dateKey);
+    /**
+     * Everything that belongs to one level: its own daily board, its own completion history and its
+     * own once-only FOLD note. Keeping them together is what lets a switch save the level being left
+     * and restore the level being entered without ever re-mounting the module or re-registering an
+     * event handler. The board, the number pad and every listener are shared; only the state moves.
+     */
+    function buildSession(difficulty) {
+      const puzzle = puzzleFor(dateKey, difficulty);
+      const sessionGame = puzzle ? GS.createGame(puzzle) : null;
+      let sessionHistory = {};
+      try { sessionHistory = JSON.parse(store.read(historyKeyFor(difficulty)) || '{}') || {}; } catch (err) { sessionHistory = {}; }
 
-    let game = puzzle ? GS.createGame(puzzle) : null;
-    let history = (() => { try { return JSON.parse(store.read(HISTORY_KEY) || '{}') || {}; } catch (err) { return {}; } })();
+      if (sessionGame) {
+        // Resume this level's own saved board. `applySave` itself refuses a save from another day's
+        // puzzle or another rule version, so a level can only ever pick up its own position.
+        let saved = null;
+        try { saved = JSON.parse(store.read(saveKeyFor(difficulty)) || 'null'); } catch (err) { saved = null; }
+        if (saved) GS.applySave(sessionGame, saved);
+        const firstEditable = S.CELL_IDS.find((id) => !GS.isGiven(sessionGame, id)) || S.CELL_IDS[0];
+        GS.selectCell(sessionGame, firstEditable);
+      }
+
+      return {
+        difficulty,
+        puzzle,
+        game: sessionGame,
+        history: sessionHistory,
+        foldGuideSeen: store.read(foldGuideKeyFor(difficulty)) === '1',
+      };
+    }
+
+    const sessions = new Map();
+    let currentDifficulty = DEFAULT_DIFFICULTY;
+    // The live view of the active level. These are the *same* objects the session map holds, so
+    // progress is never copied — it is simply the level's own record, shown while it is active.
+    let game = null;
+    let history = {};
+    let foldGuideSeen = false;
     let toastTimer = null;
     let destroyed = false;
-    // Read once at mount: the FOLD explanation is shown until the player dismisses it, then never
-    // again on this device.
-    let foldGuideSeen = store.read(FOLD_GUIDE_KEY) === '1';
+
+    /** Load a level's session (building it on first visit) and make it the live one. */
+    function activateSession(difficulty) {
+      if (!sessions.has(difficulty)) {
+        sessions.set(difficulty, buildSession(difficulty));
+      }
+      const session = sessions.get(difficulty);
+      currentDifficulty = difficulty;
+      game = session.game;
+      history = session.history;
+      foldGuideSeen = session.foldGuideSeen;
+      return session;
+    }
+
+    /** Flush the live level back into its own record before leaving it, so nothing is lost. */
+    function captureSession() {
+      const session = sessions.get(currentDifficulty);
+      if (!session) return;
+      if (game) persist(true);
+      session.game = game;
+      session.history = history;
+      session.foldGuideSeen = foldGuideSeen;
+    }
+
+    activateSession(DEFAULT_DIFFICULTY);
 
     const cellById = Object.fromEntries(S.CELLS.map((c) => [c.id, c]));
     const cellCenter = (id) => [cx(cellById[id].col), cy(cellById[id].row)];
@@ -469,11 +573,13 @@
     }
 
     function renderHeader() {
-      nodes.dateLabel.textContent = game.dateKey;
-      nodes.timerLabel.textContent = fmtTime(game.elapsedMs);
-      nodes.difficultyLabel.textContent = game.difficulty === 'easy' ? 'Easy' : game.difficulty;
+      nodes.dateLabel.textContent = game ? game.dateKey : dateKey;
+      nodes.timerLabel.textContent = game ? fmtTime(game.elapsedMs) : '00:00';
+      // The level is the one the player is on, not a property of the board: it comes from the level
+      // bar, so it stays right even at the instant a switch is in flight.
+      nodes.difficultyLabel.textContent = (DIFFICULTY_BY_ID[currentDifficulty] || {}).label || currentDifficulty;
       if (nodes.testBadge) nodes.testBadge.hidden = !TEST_DATE;
-      if (DEBUG) {
+      if (DEBUG && game) {
         nodes.debugBar.hidden = false;
         nodes.debugInfo.textContent = `${game.id} \u00b7 rule ${game.ruleVersion || 'v0'} \u00b7 ${Object.keys(game.givens).length} clues`;
       }
@@ -617,6 +723,28 @@
       }
     }
 
+    /**
+     * Paint the level bar: four level buttons, the shipped level live and the three roadmap levels
+     * disabled in place. Disabled carries both the native attribute and `aria-disabled`, so a mouse,
+     * a keyboard and a screen reader are told the same thing: this level cannot be started yet. The
+     * bar only redraws on mount and on a level change, never on every entry, so typing never churns
+     * the control under the player's finger.
+     */
+    function renderDifficultySwitch() {
+      if (!nodes.difficultySwitch) return;
+      nodes.difficultySwitch.innerHTML = DIFFICULTIES.map((level) => {
+        const active = level.id === currentDifficulty;
+        const soon = level.playable ? '' : ' <span class="difficulty-soon" aria-hidden="true">Soon</span>';
+        return `<button type="button"`
+          + ` class="difficulty-option${active ? ' active' : ''}${level.playable ? '' : ' locked'}"`
+          + ` data-difficulty="${level.id}"`
+          + ` aria-pressed="${active}"`
+          + (level.playable ? '' : ' aria-disabled="true" disabled')
+          + ` title="${level.playable ? `Play ${level.label}` : `${level.label} - coming soon`}">`
+          + `${level.label}${soon}</button>`;
+      }).join('');
+    }
+
     function renderAll() {
       renderHeader();
       renderCells();
@@ -643,11 +771,12 @@
       const now = Date.now();
       if (!force && now - lastSave < 800) return;
       lastSave = now;
-      store.write(SAVE_KEY, JSON.stringify({ ...GS.toSave(game), savedAt: now }));
+      // Saved under the active level's own key, so a board can never land in another level's slot.
+      store.write(saveKeyFor(currentDifficulty), JSON.stringify({ ...GS.toSave(game), savedAt: now }));
     }
 
     function maybeFinish() {
-      if (!game.completed) return;
+      if (!game || !game.completed) return;
       history = GS.recordCompletion(history, {
         dateKey: game.dateKey,
         difficulty: game.difficulty,
@@ -655,7 +784,7 @@
         elapsedMs: game.elapsedMs,
         completedAt: game.completedAt || Date.now(),
       });
-      store.write(HISTORY_KEY, JSON.stringify(history));
+      store.write(historyKeyFor(currentDifficulty), JSON.stringify(history));
       toast('Solved. Your time is saved for today.');
       renderStatus();
     }
@@ -673,6 +802,32 @@
       GS.selectCell(game, id);
       renderAll();
       persist();
+    }
+
+    /**
+     * Move the one mounted board from the level being played to another, without leaving Shape Shift
+     * and without rebuilding anything: the level being left is flushed into its own save, the target
+     * level's own session (its board, notes, timer and completion record) becomes live, and the same
+     * board, number pad and listeners simply redraw for it. No component is re-mounted and no
+     * listener is re-registered. Only a level marked playable may be entered, so a click on a
+     * roadmap level changes nothing at all.
+     */
+    function switchDifficulty(difficulty) {
+      const level = DIFFICULTY_BY_ID[difficulty];
+      if (!level || !level.playable || difficulty === currentDifficulty) {
+        return;
+      }
+      captureSession();
+      const previous = currentDifficulty;
+      activateSession(difficulty);
+      if (!game) {
+        // A level with no resolvable puzzle must never leave the surface without a board.
+        activateSession(previous);
+        toast('That level has no puzzle for today.');
+        return;
+      }
+      renderAll();
+      renderDifficultySwitch();
     }
 
     function buildNumpad() {
@@ -751,6 +906,17 @@
       nodes.openBtn.addEventListener('click', () => setFoldView('open'));
       nodes.foldBtn.addEventListener('click', () => setFoldView('fold'));
 
+      // One delegated listener on the bar for the whole lifetime of the mount. A disabled level
+      // button never fires a click, and `switchDifficulty` refuses a non-playable level again, so
+      // there is no path from this control into a board that does not exist.
+      if (nodes.difficultySwitch) {
+        nodes.difficultySwitch.addEventListener('click', (event) => {
+          const button = event.target.closest('.difficulty-option');
+          if (!button || button.disabled) return;
+          switchDifficulty(button.dataset.difficulty);
+        });
+      }
+
       // A folded slot *is* its cell: selecting it here selects it on the board, so the same number
       // pad, keys, Notes, Erase and Undo apply, and the board lights up both this cell and its
       // mirror partner. No second input path, no second state.
@@ -763,7 +929,7 @@
 
       function dismissFoldGuide() {
         foldGuideSeen = true;
-        store.write(FOLD_GUIDE_KEY, '1');
+        store.write(foldGuideKeyFor(currentDifficulty), '1');
         if (nodes.foldGuide) nodes.foldGuide.hidden = true;
       }
 
@@ -780,6 +946,10 @@
 
       if (backButton) {
         backButton.addEventListener('click', () => opts.onBack());
+      }
+
+      if (universeButton) {
+        universeButton.addEventListener('click', () => opts.onUniverse());
       }
 
       nodes.notesBtn.addEventListener('click', () => act(() => GS.setMode(game, game.mode === 'notes' ? 'value' : 'notes')));
@@ -839,16 +1009,14 @@
 
     buildBoard();
     buildNumpad();
+    renderDifficultySwitch();
     wire();
 
     if (!game) {
       toast('No puzzle could be resolved for today.');
     } else {
-      let saved = null;
-      try { saved = JSON.parse(store.read(SAVE_KEY) || 'null'); } catch (err) { saved = null; }
-      if (saved && saved.id === game.id && saved.ruleVersion === game.ruleVersion) GS.applySave(game, saved);
-      const firstEditable = S.CELL_IDS.find((id) => !GS.isGiven(game, id)) || S.CELL_IDS[0];
-      GS.selectCell(game, firstEditable);
+      // The level's saved position and its starting selection were restored when its session was
+      // built, so boot only has to honour the one presentation option it was given.
       if (opts.fold === true) game.foldView = 'fold';
 
       renderAll();
@@ -860,6 +1028,7 @@
       engine: E,
       game: () => game,
       history: () => history,
+      difficulty: () => currentDifficulty,
       image: {
         cellRect: (id) => refs.cells[id].querySelector('.cell-face').getBoundingClientRect(),
         boardRect: () => nodes.board.getBoundingClientRect(),
@@ -875,8 +1044,13 @@
         hint: () => GS.hint(game),
         toggleNotes: () => act(() => GS.setMode(game, game.mode === 'notes' ? 'value' : 'notes')),
         setFold: (v) => setFoldView(v),
+        setDifficulty: (d) => switchDifficulty(d),
       },
-      puzzle,
+      // Follows the active level, so a test can always ask for the board on screen right now.
+      get puzzle() {
+        const session = sessions.get(currentDifficulty);
+        return session ? session.puzzle : null;
+      },
       saveNow: () => persist(true),
     };
 

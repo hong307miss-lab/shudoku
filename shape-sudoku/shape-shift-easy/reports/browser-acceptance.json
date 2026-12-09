@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-09T11:24:10.576Z",
+  "generatedAt": "2026-12-09T12:55:08.865Z",
   "engine": "webkit",
-  "base": "http://127.0.0.1:61572/index.html",
+  "base": "http://127.0.0.1:49714/index.html",
   "viewports": [
     "1440x900",
     "1226x560",
@@ -9,8 +9,8 @@
     "390x844",
     "360x800"
   ],
-  "total": 228,
-  "passed": 228,
+  "total": 256,
+  "passed": 256,
   "failed": 0,
   "ok": true,
   "results": [
@@ -89,6 +89,30 @@
     {
       "area": "layout/desktop-1440x900",
       "name": "hittable #padErase",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/desktop-1440x900",
+      "name": "difficulty option easy hittable",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/desktop-1440x900",
+      "name": "difficulty option medium hittable",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/desktop-1440x900",
+      "name": "difficulty option hard hittable",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/desktop-1440x900",
+      "name": "difficulty option hell hittable",
       "ok": true,
       "detail": "ok"
     },
@@ -177,6 +201,30 @@
       "detail": "ok"
     },
     {
+      "area": "layout/discord-1226x560",
+      "name": "difficulty option easy hittable",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/discord-1226x560",
+      "name": "difficulty option medium hittable",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/discord-1226x560",
+      "name": "difficulty option hard hittable",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/discord-1226x560",
+      "name": "difficulty option hell hittable",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
       "area": "viewport/1226x560",
       "name": "no page errors",
       "ok": true,
@@ -240,7 +288,7 @@
       "area": "fold/discord-1226x560",
       "name": "the pair workspace sits below the butterfly, never over its body",
       "ok": true,
-      "detail": "stripTop=374.4 boardBottom=364.4"
+      "detail": "stripTop=419.4 boardBottom=409.4"
     },
     {
       "area": "fold/discord-1226x560",
@@ -426,7 +474,7 @@
       "area": "layout/mini-1000x520",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=true scrolledTo=0 scrollHeight=520 clientHeight=520"
+      "detail": "fits=false scrolledTo=26 scrollHeight=546 clientHeight=520"
     },
     {
       "area": "layout/mini-1000x520",
@@ -491,6 +539,30 @@
     {
       "area": "layout/mini-1000x520",
       "name": "hittable #padErase",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/mini-1000x520",
+      "name": "difficulty option easy hittable",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/mini-1000x520",
+      "name": "difficulty option medium hittable",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/mini-1000x520",
+      "name": "difficulty option hard hittable",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/mini-1000x520",
+      "name": "difficulty option hell hittable",
       "ok": true,
       "detail": "ok"
     },
@@ -510,7 +582,7 @@
       "area": "layout/phone-390x844",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=false scrolledTo=42 scrollHeight=886 clientHeight=844"
+      "detail": "fits=false scrolledTo=134 scrollHeight=978 clientHeight=844"
     },
     {
       "area": "layout/phone-390x844",
@@ -575,6 +647,30 @@
     {
       "area": "layout/phone-390x844",
       "name": "hittable #padErase",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/phone-390x844",
+      "name": "difficulty option easy hittable",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/phone-390x844",
+      "name": "difficulty option medium hittable",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/phone-390x844",
+      "name": "difficulty option hard hittable",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/phone-390x844",
+      "name": "difficulty option hell hittable",
       "ok": true,
       "detail": "ok"
     },
@@ -594,7 +690,7 @@
       "area": "layout/phone-360x800",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=false scrolledTo=69 scrollHeight=869 clientHeight=800"
+      "detail": "fits=false scrolledTo=161 scrollHeight=961 clientHeight=800"
     },
     {
       "area": "layout/phone-360x800",
@@ -659,6 +755,30 @@
     {
       "area": "layout/phone-360x800",
       "name": "hittable #padErase",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/phone-360x800",
+      "name": "difficulty option easy hittable",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/phone-360x800",
+      "name": "difficulty option medium hittable",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/phone-360x800",
+      "name": "difficulty option hard hittable",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/phone-360x800",
+      "name": "difficulty option hell hittable",
       "ok": true,
       "detail": "ok"
     },
@@ -726,7 +846,7 @@
       "area": "fold/desktop-1440x900",
       "name": "the pair workspace sits below the butterfly, never over its body",
       "ok": true,
-      "detail": "stripTop=673.8 boardBottom=663.8"
+      "detail": "stripTop=722.8 boardBottom=712.8"
     },
     {
       "area": "fold/desktop-1440x900",
@@ -1044,7 +1164,7 @@
       "area": "fold/phone-390x844",
       "name": "the pair workspace sits below the butterfly, never over its body",
       "ok": true,
-      "detail": "stripTop=460.5 boardBottom=450.5"
+      "detail": "stripTop=552.5 boardBottom=542.5"
     },
     {
       "area": "fold/phone-390x844",
@@ -1303,6 +1423,54 @@
       "name": "folded cells never sit on the body",
       "ok": true,
       "detail": "clear"
+    },
+    {
+      "area": "viewport/1440x900",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "difficulty",
+      "name": "the bar offers Easy, Medium, Hard and Hell in that order",
+      "ok": true,
+      "detail": "[\"easy\",\"medium\",\"hard\",\"hell\"]"
+    },
+    {
+      "area": "difficulty",
+      "name": "Easy is the selected level of the four",
+      "ok": true,
+      "detail": "active=[true,false,false,false] pressed=[\"true\",\"false\",\"false\",\"false\"]"
+    },
+    {
+      "area": "difficulty",
+      "name": "the three future levels are disabled, not hidden",
+      "ok": true,
+      "detail": "disabled=[false,true,true,true] aria=[null,\"true\",\"true\",\"true\"]"
+    },
+    {
+      "area": "difficulty",
+      "name": "only Easy is presented as available; the rest read as coming soon",
+      "ok": true,
+      "detail": "[\"Easy\",\"Medium Soon\",\"Hard Soon\",\"Hell Soon\"]"
+    },
+    {
+      "area": "difficulty",
+      "name": "clicking a future level changes nothing at all",
+      "ok": true,
+      "detail": "medium / hard / hell are inert"
+    },
+    {
+      "area": "difficulty",
+      "name": "the direct switch entry point refuses an unplayable level too",
+      "ok": true,
+      "detail": "setDifficulty is gated on playable"
+    },
+    {
+      "area": "difficulty",
+      "name": "Easy keeps its own namespace and the play controls still work",
+      "ok": true,
+      "detail": "shapeshift-easy:save"
     },
     {
       "area": "viewport/1440x900",

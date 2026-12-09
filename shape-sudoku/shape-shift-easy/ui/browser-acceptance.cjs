@@ -11,7 +11,8 @@
  *
  * It also plays a full game through the UI: given cells are locked, entry / notes / undo / erase /
  * restart work, a correct board is recognised, a wrong board is not, and a reload restores the
- * saved position.
+ * saved position. Round 5.3 adds the in-page difficulty switch: Easy plays, and the three future
+ * levels are present but disabled and provably inert.
  *
  * Playwright is not a dependency of this repository, so point NODE_PATH at an install:
  *   NODE_PATH="$(npm root -g)" node shape-sudoku/shape-shift-easy/ui/browser-acceptance.cjs
@@ -184,6 +185,14 @@ async function runLayoutSuite(page, viewport, base) {
   for (const sel of CONTROLS) {
     const hit = await hitTest(page, sel);
     check(area, `hittable ${sel}`, hit.ok, hit.reason);
+  }
+
+  // Round 5.3: the difficulty switch has to be visible and reachable at every required viewport, so a
+  // player on a phone or in the short Discord frame can read the roadmap and still pick Easy. The
+  // three future levels are disabled, but a disabled control must still lay out and be on screen.
+  for (const id of ['easy', 'medium', 'hard', 'hell']) {
+    const hit = await hitTest(page, `#difficultySwitch .difficulty-option[data-difficulty="${id}"]`);
+    check(area, `difficulty option ${id} hittable`, hit.ok, hit.reason);
   }
 
   const good = results.filter((r) => r.area === area && r.ok).length;
@@ -801,6 +810,113 @@ async function runGeometrySuite(page) {
   check(area, 'folded cells never sit on the body', geo.onBodyFolded.length === 0, geo.onBodyFolded.join(',') || 'clear');
 }
 
+/**
+ * Round 5.3 : the in-page difficulty switch.
+ *
+ * Easy is the only level that ships with a mathematical ruleset. The bar names the three above it so
+ * the roadmap is visible, and every one of them is *disabled* rather than hidden: a click may do
+ * nothing at all, and it must never start a board the generator never produced, never change the
+ * daily puzzle and never write into another level's namespace. These checks pin that down; they
+ * deliberately do not pretend Medium / Hard / Hell are playable, because they are not.
+ */
+async function runDifficultySuite(page) {
+  const area = 'difficulty';
+
+  const bar = await page.evaluate(() => {
+    const options = Array.from(document.querySelectorAll('#difficultySwitch .difficulty-option'));
+    return {
+      ids: options.map((b) => b.dataset.difficulty),
+      labels: options.map((b) => b.textContent.replace(/\s+/g, ' ').trim()),
+      disabled: options.map((b) => b.disabled),
+      ariaDisabled: options.map((b) => b.getAttribute('aria-disabled')),
+      pressed: options.map((b) => b.getAttribute('aria-pressed')),
+      active: options.map((b) => b.classList.contains('active')),
+      activeDifficulty: window.__shapeShift.difficulty(),
+    };
+  });
+
+  check(area, 'the bar offers Easy, Medium, Hard and Hell in that order',
+    JSON.stringify(bar.ids) === JSON.stringify(['easy', 'medium', 'hard', 'hell']), JSON.stringify(bar.ids));
+  check(area, 'Easy is the selected level of the four',
+    bar.activeDifficulty === 'easy' && bar.active[0] === true && bar.pressed[0] === 'true',
+    `active=${JSON.stringify(bar.active)} pressed=${JSON.stringify(bar.pressed)}`);
+  check(area, 'the three future levels are disabled, not hidden',
+    bar.disabled[1] === true && bar.disabled[2] === true && bar.disabled[3] === true
+      && bar.ariaDisabled[1] === 'true' && bar.ariaDisabled[2] === 'true' && bar.ariaDisabled[3] === 'true',
+    `disabled=${JSON.stringify(bar.disabled)} aria=${JSON.stringify(bar.ariaDisabled)}`);
+  check(area, 'only Easy is presented as available; the rest read as coming soon',
+    bar.labels[0] === 'Easy'
+      && bar.labels[1].includes('Soon') && bar.labels[2].includes('Soon') && bar.labels[3].includes('Soon'),
+    JSON.stringify(bar.labels));
+
+  // A real, in-progress Easy position that a rejected switch must leave byte-for-byte intact.
+  await page.evaluate(() => { window.localStorage.clear(); window.__shapeShift.actions.restart(); });
+  const before = await page.evaluate(() => {
+    const api = window.__shapeShift;
+    const S = api.engine.ShapeShift;
+    const g = api.game();
+    const id = S.CELL_IDS.find((c) => g.givens[c] == null);
+    api.actions.select(id);
+    api.actions.input(S.solve(g.givens)[0][id]);
+    return { values: JSON.stringify(api.game().values), puzzleId: api.puzzle.id, difficulty: api.difficulty() };
+  });
+
+  await guarded(area, 'clicking a future level changes nothing at all', async () => {
+    for (const id of ['medium', 'hard', 'hell']) {
+      await page.evaluate((d) => {
+        document.querySelector(`#difficultySwitch .difficulty-option[data-difficulty="${d}"]`).click();
+      }, id);
+    }
+    await page.waitForTimeout(120);
+    const after = await page.evaluate(() => ({
+      difficulty: window.__shapeShift.difficulty(),
+      values: JSON.stringify(window.__shapeShift.game().values),
+      puzzleId: window.__shapeShift.puzzle.id,
+      keys: Object.keys(window.localStorage),
+    }));
+    assert.strictEqual(after.difficulty, 'easy', 'a disabled level stole the selection');
+    assert.strictEqual(after.values, before.values, 'a disabled level changed the board');
+    assert.strictEqual(after.puzzleId, before.puzzleId, 'a disabled level changed the daily puzzle');
+    const strays = after.keys.filter((k) => /^shapeshift-(medium|hard|hell)/.test(k));
+    assert.strictEqual(strays.length, 0, `a disabled level wrote storage: ${strays.join(', ')}`);
+    return 'medium / hard / hell are inert';
+  });
+
+  await guarded(area, 'the direct switch entry point refuses an unplayable level too', async () => {
+    const result = await page.evaluate(() => {
+      window.__shapeShift.actions.setDifficulty('hard');
+      return { difficulty: window.__shapeShift.difficulty(), values: JSON.stringify(window.__shapeShift.game().values) };
+    });
+    assert.strictEqual(result.difficulty, 'easy', 'setDifficulty entered a level that is not playable');
+    assert.strictEqual(result.values, before.values, 'setDifficulty changed the board');
+    return 'setDifficulty is gated on playable';
+  });
+
+  await guarded(area, 'Easy keeps its own namespace and the play controls still work', async () => {
+    const keys = await page.evaluate(() => Object.keys(window.localStorage));
+    assert.ok(keys.includes('shapeshift-easy:save'), `no Easy save was written: ${keys.join(', ')}`);
+    assert.strictEqual(keys.filter((k) => /^shapeshift-(medium|hard|hell):/.test(k)).length, 0,
+      'a future level wrote storage');
+    // The bar must not have re-mounted the game: the same mount still answers and its controls work.
+    const worked = await page.evaluate(() => {
+      const api = window.__shapeShift;
+      const S = api.engine.ShapeShift;
+      const g = api.game();
+      const id = S.CELL_IDS.find((c) => g.givens[c] == null && g.values[c] == null);
+      api.actions.select(id);
+      api.actions.input(S.solve(g.givens)[0][id]);
+      const filled = api.game().values[id];
+      api.actions.undo();
+      return { filled, undone: api.game().values[id] };
+    });
+    assert.ok(worked.filled, 'entry stopped working after touching the bar');
+    assert.strictEqual(worked.undone, null, 'undo stopped working after touching the bar');
+    return keys.filter((k) => k.startsWith('shapeshift-')).sort().join(', ');
+  });
+
+  await page.screenshot({ path: path.join(SHOT_DIR, 'difficulty-switch.png') });
+}
+
 /** The separate debug mode: it may show ids and reveal the answer, but only behind `?debug=1`. */
 async function runDebugSuite(browser, base) {
   const area = 'debug-mode';
@@ -972,6 +1088,7 @@ async function main() {
 
     await suite('player', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runPlayerSuite(page)));
     await suite('geometry', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runGeometrySuite(page)));
+    await suite('difficulty', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runDifficultySuite(page)));
     await suite('debug-mode', () => runDebugSuite(browser, base));
     await suite('test-mode', () => runTestModeSuite(browser, base));
 

@@ -13,7 +13,9 @@
  *   4. Back always steps one level up, to the series it came from;
  *   5. the old Classic deep links (Lobby / VIP / VVIP) still resolve to their views;
  *   6. a player seated in a live Classic multiplayer room is asked before a cross-series switch, and
- *      the seat is only released through the server's own `room:leave` acknowledgement.
+ *      the seat is only released through the server's own `room:leave` acknowledgement;
+ *   7. (Round 5.3) a *fresh* launch opens on the Universe even when the browser still holds the mode
+ *      the player last played, and the Classic board never shows for a single painted frame.
  *
  * Unlike the Shape suite, this one runs against the *real* `server.js`, because requirement 6 needs a
  * genuine room seat: the room cannot be faked through a static server. `server.js` serves both the
@@ -152,6 +154,46 @@ async function openPage(browser, viewport, opts = {}) {
   // A random token per document load: a second, engine-independent proof that a navigation never
   // left the document.
   await context.addInitScript(() => { window.__pageToken = `${Date.now()}-${Math.random()}`; });
+
+  // Seeded local storage, for the launch-contract checks: player data written before the very first
+  // document of the context, exactly as a returning player would arrive. It seeds once per context,
+  // not once per document: a refresh must see the storage the app left behind, which is how a real
+  // refresh behaves, rather than a re-seeded copy that would hide what the launch decision did.
+  if (opts.seedStorage) {
+    await context.addInitScript((entries) => {
+      try {
+        if (window.sessionStorage.getItem('__acceptanceSeeded') === '1') return;
+        window.sessionStorage.setItem('__acceptanceSeeded', '1');
+        for (const [key, value] of Object.entries(entries)) window.localStorage.setItem(key, value);
+      } catch (err) { /* private mode: the check will simply see no seed */ }
+    }, opts.seedStorage);
+  }
+
+  // Records the *painted* surface of the launch, frame by frame from the first one. The launch
+  // contract is about what a player's eyes see first, which a settled-DOM assertion cannot prove:
+  // the Classic board must never be the surface for even one frame before the Universe takes over.
+  if (opts.probeFirstPaint) {
+    await context.addInitScript(() => {
+      const probe = (window.__launchProbe = { frames: 0, firstSurface: null, homeFrames: 0, boardSurfaceFrames: 0 });
+      const surface = () => {
+        if (document.body.classList.contains('discord-pending')) return 'pending';
+        const home = document.querySelector('#universe-home');
+        if (!home) return null;
+        return home.classList.contains('hidden') ? 'board' : 'universe';
+      };
+      const step = () => {
+        const now = surface();
+        if (now && now !== 'pending') {
+          if (!probe.firstSurface) probe.firstSurface = now;
+          if (now === 'universe') probe.homeFrames += 1;
+          else probe.boardSurfaceFrames += 1;
+        }
+        probe.frames += 1;
+        if (probe.frames < 90) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+  }
 
   const target = opts.file ? `${new URL(opts.file, BASE).toString()}${opts.query || ''}` : `${BASE}${opts.query || ''}`;
   await page.goto(target, { waitUntil: 'load', timeout: 30000 });
@@ -363,6 +405,59 @@ async function runDeepLinkSuite(browser) {
   });
 }
 
+async function runLaunchContractSuite(browser) {
+  const area = 'launch-contract';
+
+  // 1. A returning player. The browser still holds the mode they last played, but they have *opened*
+  //    the game: this is the very first document of the context. The stored mode is their resume
+  //    data and nothing more - it must never decide what a fresh visit sees, and it must never flash
+  //    the old Classic board before the Universe lobby takes the screen.
+  await suite(area, async () => {
+    const { context, page, pageErrors } = await openPage(browser, { width: 1440, height: 900 }, {
+      probeFirstPaint: true,
+      seedStorage: { 'discord-sudoku-game-mode-v1': 'single' },
+    });
+    try {
+      const probe = await page.evaluate(() => window.__launchProbe);
+      const state = await lobbyState(page);
+      check(area, 'a stored gameMode does not decide a fresh launch: the first painted surface is the Universe', probe.firstSurface === 'universe', JSON.stringify(probe));
+      check(area, 'the fresh launch lands on the Universe series root', state.homeVisible && state.seriesPane, JSON.stringify(state));
+      check(area, 'the Classic board is never the surface, not for a single frame', probe.boardSurfaceFrames === 0, JSON.stringify(probe));
+
+      // The next document of that same context *is* a continuation, so the launch decision is now
+      // allowed to resume - but a fresh Universe launch left no mode behind, so the legal page to
+      // restore is still the Universe rather than a board the player never started.
+      await page.reload({ waitUntil: 'load' });
+      await page.waitForSelector('#universe-home:not(.hidden)', { timeout: 20000 });
+      await page.waitForTimeout(200);
+      const refreshed = await page.evaluate(() => ({ probe: window.__launchProbe, state: null }));
+      const afterReload = await lobbyState(page);
+      check(area, 'a plain refresh restores the legal current page, still the Universe', afterReload.homeVisible && afterReload.seriesPane, JSON.stringify(afterReload));
+      check(area, 'the refresh never flashes the Classic board either', refreshed.probe.boardSurfaceFrames === 0, JSON.stringify(refreshed.probe));
+      check(area, 'the launch contract raised no page error', pageErrors.length === 0, pageErrors.join(' | '));
+    } finally {
+      await context.close().catch(() => {});
+    }
+  });
+
+  // 2. The same rule for a multiplayer mode: a stored Co-op mode is resume data, not an instruction
+  //    to reopen the room lobby on a launch that is not a continuation.
+  await suite(area, async () => {
+    const { context, page } = await openPage(browser, { width: 1440, height: 900 }, {
+      probeFirstPaint: true,
+      seedStorage: { 'discord-sudoku-game-mode-v1': 'coop' },
+    });
+    try {
+      const probe = await page.evaluate(() => window.__launchProbe);
+      const state = await lobbyState(page);
+      check(area, 'a stored Co-op mode opens the Universe, not the room pane', state.homeVisible && state.seriesPane && !state.roomPane, JSON.stringify(state));
+      check(area, 'and its first painted surface is the Universe, never a board', probe.firstSurface === 'universe' && probe.boardSurfaceFrames === 0, JSON.stringify(probe));
+    } finally {
+      await context.close().catch(() => {});
+    }
+  });
+}
+
 async function runRoomSeatGuardSuite(browser) {
   const area = 'room-seat-guard';
   const { context, page, pageErrors } = await openPage(browser, { width: 1440, height: 900 });
@@ -492,7 +587,6 @@ async function runActivityNavSuite(browser) {
 }
 
 /* ------------------------------ report ------------------------------ */
-
 function writeReport(meta) {
   fs.mkdirSync(SHOT_DIR, { recursive: true });
   const passed = results.filter((r) => r.ok).length;
@@ -575,6 +669,7 @@ async function main() {
     });
 
     await suite('deep-links', () => runDeepLinkSuite(browser));
+    await suite('launch-contract', () => runLaunchContractSuite(browser));
     await suite('room-seat-guard', () => runRoomSeatGuardSuite(browser));
     await suite('activity-nav', () => runActivityNavSuite(browser));
   } finally {

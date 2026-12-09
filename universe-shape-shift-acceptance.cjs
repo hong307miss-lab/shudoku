@@ -8,7 +8,8 @@
  * butterfly itself. This one proves the *integration*: that the game is reachable from the Universe
  * lobby, that only the shipped Easy level is enterable, that entering and leaving is an in-page
  * layer swap rather than a page load, that the production entry reveals no answer, and that the
- * butterfly's state, style and events never bleed into Classic.
+ * butterfly's state, style and events never bleed into Classic. Round 5.3 adds the in-page
+ * difficulty switch and the two step-out controls (Back to Shape, Back to Universe).
  *
  * It serves the whole repository root so the real `index.html`, `app.js`, `variant-registry.js` and
  * `styles.css` load exactly as they do in production, and it stubs two server endpoints over
@@ -382,6 +383,61 @@ async function runEntrySuite(page, shotPrefix) {
   });
 
   await page.screenshot({ path: path.join(SHOT_DIR, `${shotPrefix}-04-shape-shift-easy.png`) });
+}
+
+/**
+ * Round 5.3 : the butterfly's own difficulty switch, and its two step-out controls.
+ *
+ * The level bar now lives inside the game page, so a player can read the roadmap and step back to
+ * Shape or straight to the Universe without walking the catalogue again. Only Easy is wired to a
+ * board; the other three are disabled and must stay inert. This suite proves the bar's structure and
+ * the two exits. It makes no claim that Medium / Hard / Hell are playable, because they are not.
+ */
+async function runInGameDifficultySuite(page, shotPrefix) {
+  const area = 'in-game-difficulty';
+
+  await enterEasy(page);
+
+  const bar = await page.evaluate(() => {
+    const options = Array.from(document.querySelectorAll('#shape-shift-view .difficulty-switch .difficulty-option'));
+    return {
+      ids: options.map((b) => b.dataset.difficulty),
+      labels: options.map((b) => b.textContent.replace(/\s+/g, ' ').trim()),
+      disabled: options.map((b) => b.disabled),
+      active: options.map((b) => b.classList.contains('active')),
+      difficulty: window.__shapeShift.difficulty(),
+    };
+  });
+  check(area, 'the game page carries the four-level switch',
+    JSON.stringify(bar.ids) === JSON.stringify(['easy', 'medium', 'hard', 'hell']), JSON.stringify(bar.ids));
+  check(area, 'Easy is active and the three future levels are disabled',
+    bar.difficulty === 'easy' && bar.active[0] === true
+      && bar.disabled[1] === true && bar.disabled[2] === true && bar.disabled[3] === true, JSON.stringify(bar));
+  check(area, 'only Easy is offered as playable; the rest read as coming soon',
+    bar.labels[0] === 'Easy' && bar.labels[1].includes('Soon') && bar.labels[2].includes('Soon') && bar.labels[3].includes('Soon'),
+    JSON.stringify(bar.labels));
+
+  await page.screenshot({ path: path.join(SHOT_DIR, `${shotPrefix}-09-difficulty-switch.png`) });
+
+  // The two step-out controls exist exactly when their callbacks were wired.
+  const nav = await page.evaluate(() => ({
+    back: Boolean(document.querySelector('#shape-shift-view .shift-back-button')),
+    universe: Boolean(document.querySelector('#shape-shift-view .shift-universe-button')),
+  }));
+  check(area, 'the game page offers Back to Shape and Back to Universe', nav.back && nav.universe, JSON.stringify(nav));
+
+  // Back to Universe steps straight to the three-series root, not back through the Shape catalogue.
+  await page.click('#shape-shift-view .shift-universe-button');
+  await page.waitForSelector('#universe-series-pane:not(.hidden)', { timeout: 10000 });
+  const landed = await page.evaluate(() => ({
+    seriesVisible: !document.querySelector('#universe-series-pane').classList.contains('hidden'),
+    catalogVisible: !document.querySelector('#universe-catalog-pane').classList.contains('hidden'),
+    shapeHidden: document.querySelector('#shape-shift-view').classList.contains('hidden'),
+    handle: Boolean(window.__shapeShift),
+  }));
+  check(area, 'Back to Universe lands on the three-series root, skipping the catalogue',
+    landed.seriesVisible && !landed.catalogVisible, JSON.stringify(landed));
+  check(area, 'Back to Universe tears the butterfly down', landed.shapeHidden && !landed.handle, JSON.stringify(landed));
 }
 
 async function runExitSuite(page, shotPrefix) {
@@ -762,6 +818,15 @@ async function main() {
     });
 
     await suite('url-trick', () => runUrlTrickSuite(browser, base));
+
+    await suite('in-game-difficulty', async () => {
+      const { context, page } = await openUniverse(browser, base, { width: 1226, height: 560 });
+      try {
+        await runInGameDifficultySuite(page, 'ingame');
+      } finally {
+        await context.close().catch(() => {});
+      }
+    });
 
     await suite('reload-safety', async () => {
       const { context, page } = await openUniverse(browser, base, { width: 1440, height: 900 });
