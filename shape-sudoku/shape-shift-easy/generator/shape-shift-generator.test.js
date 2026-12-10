@@ -142,7 +142,29 @@ test('every day in a run is ok, gated, unique and guess-free', () => {
   }
 });
 
-test('medium / hard / hell keep the interface but refuse to generate', () => {
+test('Medium generates its own gated, guess-free board that asks for real work', () => {
+  const day = daily.dailyPuzzle('2026-12-07', { difficulty: 'medium' });
+  assert.equal(day.ok, true);
+  assert.equal(day.id, 'shape-shift-medium-2026-12-07');
+  assert.equal(day.puzzle.legal, true);
+  assert.equal(day.puzzle.unique, true);
+  assert.equal(day.puzzle.gate.pass, true);
+  assert.equal(day.puzzle.gate.noFolds >= 2, true, 'fold rule necessary');
+  assert.equal(day.puzzle.gate.noVeins >= 2, true, 'vein rule necessary');
+  assert.equal(day.puzzle.logic.solved, true);
+  assert.ok(G.MEDIUM_SIZES.includes(day.puzzle.givenCount), `givens ${day.puzzle.givenCount} in the Medium band`);
+  assert.ok(day.puzzle.logic.stepCount >= G.MEDIUM_MIN_STEPS,
+    `Medium needs at least ${G.MEDIUM_MIN_STEPS} deductions, got ${day.puzzle.logic.stepCount}`);
+});
+
+test('Medium and Easy are different boards from the same day', () => {
+  const easy = daily.dailyPuzzle('2026-12-07', { difficulty: 'easy' });
+  const medium = daily.dailyPuzzle('2026-12-07', { difficulty: 'medium' });
+  assert.notEqual(easy.id, medium.id);
+  assert.notDeepEqual(easy.puzzle.givens, medium.puzzle.givens);
+});
+
+test('hard / hell keep the interface but refuse to generate', () => {
   for (const difficulty of daily.PLANNED_DIFFICULTIES) {
     assert.throws(() => daily.puzzleIdForDate('2026-12-07', difficulty), /not implemented/);
   }

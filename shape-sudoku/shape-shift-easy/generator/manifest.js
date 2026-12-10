@@ -45,9 +45,12 @@ function puzzleIdentity(dateKey, difficulty = 'easy') {
 function resolveEntry(dateKey, difficulty, avoid) {
   const id = daily.puzzleIdForDate(dateKey, difficulty);
   const identity = `${id}@${RULE_VERSION}`;
+  // The level's own generation parameters ride with every salt, so a Medium day is filled from the
+  // Medium profile and no Easy-only default can leak into it.
+  const profile = G.profileFor(difficulty);
   for (let salt = 0; salt <= MAX_SALTS; salt += 1) {
     const seed = G.hashSeed(salt === 0 ? identity : `${identity}#${salt}`);
-    const puzzle = G.generatePuzzle(seed, { avoid });
+    const puzzle = G.generatePuzzle(seed, { avoid, ...profile });
     if (puzzle) {
       return {
         id,
@@ -92,7 +95,7 @@ function buildManifest({ startDate, days, difficulty = 'easy' } = {}) {
     if (!entry) {
       failures.push({ dateKey, reason: 'pool-exhausted' });
     } else {
-      const plain = G.generatePuzzle(G.hashSeed(`${entry.id}@${RULE_VERSION}`), {});
+      const plain = G.generatePuzzle(G.hashSeed(`${entry.id}@${RULE_VERSION}`), { ...G.profileFor(difficulty) });
       if (plain) {
         const kind = equivalenceAgainst(plain.givens, entries.map((e) => e.givens));
         if (kind !== null) equivalence[kind] = (equivalence[kind] || 0) + 1;

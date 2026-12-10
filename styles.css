@@ -3086,6 +3086,22 @@ body.universe-home-open {
   flex-wrap: wrap;
 }
 
+/* A series page leads with its own title, one summary line and the tile grid, so the arena hero
+   drops to a single quiet line there instead of repeating the root's eyebrow and tagline above it.
+   The root keeps the full hero, and so does the Classic mode picker, which is a lobby rather than a
+   catalogue. The heading itself stays in the document: it is the dialog's accessible name. */
+#universe-home[data-view="cards"]:not([data-series="classic"]) .universe-home-eyebrow,
+#universe-home[data-view="variant"] .universe-home-eyebrow,
+#universe-home[data-view="cards"]:not([data-series="classic"]) .universe-home-copy,
+#universe-home[data-view="variant"] .universe-home-copy {
+  display: none;
+}
+
+#universe-home[data-view="cards"]:not([data-series="classic"]) .universe-arena-hero h2,
+#universe-home[data-view="variant"] .universe-arena-hero h2 {
+  font-size: clamp(1.15rem, 2.1vw, 1.45rem);
+}
+
 .universe-pane {
   display: flex;
   flex-direction: column;
@@ -3217,11 +3233,14 @@ body.universe-home-open {
   height: 24px;
 }
 
-/* The series cards and the Classic mode tiles share one stacked shape: a graphic, the name, a
-   readable description and an action row at the foot. The catalogue tiles keep their compact
-   shape, because there the trailing pill is a status, not an action. */
+/* The series cards, the Classic mode tiles and the catalogue tiles share one stacked shape: a mark,
+   the name, a readable description and a foot row that holds the status pill or the action. Being a
+   column is what lets `.universe-card-action { margin-top: auto }` pin the action to the foot, so a
+   two-line description can never push one tile's button above its neighbour's. */
 .universe-series-card,
-.universe-mode-card {
+.universe-mode-card,
+.universe-variant-card,
+.universe-difficulty-card {
   flex-direction: column;
   align-items: stretch;
   gap: clamp(10px, 1.3vw, 16px);
@@ -3348,6 +3367,68 @@ body.universe-home-open {
 
 .universe-card[data-tone="locked"] .universe-card-status {
   color: var(--arena-muted);
+}
+
+/* The catalogue tiles are a reading list — mark, name, one short line, foot row — so they take the
+   larger body size the width now affords and let the body grow, which keeps the foot row (the PLAY
+   label or the status pill) level across a row of unequal descriptions. */
+.universe-variant-card .universe-card-body,
+.universe-difficulty-card .universe-card-body {
+  flex: 1 1 auto;
+}
+
+.universe-variant-card .universe-card-title,
+.universe-difficulty-card .universe-card-title {
+  font-size: clamp(1rem, 1.6vw, 1.14rem);
+}
+
+.universe-variant-card .universe-card-copy,
+.universe-difficulty-card .universe-card-copy {
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+/* A catalogue action is a start button, so it fills the foot the same way PLAY NOW does. */
+.universe-variant-card .universe-card-action,
+.universe-difficulty-card .universe-card-action {
+  align-self: stretch;
+  justify-content: center;
+  padding: 11px 18px;
+  font-size: 0.78rem;
+  letter-spacing: 0.18em;
+}
+
+/* The catalogue's headline entry — today that is Shape Shift — reads a notch louder than its
+   neighbours without breaking the column rhythm: a brighter surface, an accent ring, a bigger mark
+   and a corner flag. The Shape catalogue is a clean nine-entry list, so spanning the first tile
+   would only strand a shorter last row; the emphasis is carried by treatment instead. */
+.universe-variant-card[data-featured="true"] {
+  border-color: var(--accent);
+  background: linear-gradient(180deg, rgba(52, 72, 97, 0.92), rgba(23, 37, 59, 0.88));
+  box-shadow: 0 18px 40px rgba(4, 9, 18, 0.5), 0 0 34px -14px var(--accent);
+}
+
+.universe-variant-card[data-featured="true"] .universe-card-icon {
+  width: 56px;
+  height: 56px;
+}
+
+.universe-variant-card[data-featured="true"] .universe-card-title {
+  font-size: clamp(1.1rem, 1.9vw, 1.26rem);
+}
+
+.universe-card-flag {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  color: var(--arena-bg);
+  background: var(--accent);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
 }
 
 .universe-variant-series {
@@ -3627,6 +3708,39 @@ body.universe-home-open {
 
 @media (max-width: 640px) {
   .universe-variant-grid[data-grid="modes"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The Shape and Dimension catalogues list many equal entries, so they take a fixed rhythm instead of
+   the auto-fit track that squeezed four narrow tiles onto a wide Activity: three across on a
+   desktop, two on a tablet, one on a phone. Only the catalogues carry `data-grid="catalog"`; the
+   Classic mode grid keeps its own 2x2 and the three-series home grid keeps its own layout. */
+.universe-variant-grid[data-grid="catalog"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@container (max-width: 1000px) {
+  .universe-variant-grid[data-grid="catalog"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 640px) {
+  .universe-variant-grid[data-grid="catalog"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The window-width fallback for engines without container queries. */
+@media (max-width: 1000px) {
+  .universe-variant-grid[data-grid="catalog"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .universe-variant-grid[data-grid="catalog"] {
     grid-template-columns: minmax(0, 1fr);
   }
 }

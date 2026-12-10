@@ -35,14 +35,14 @@
   const BODY_X = cx(5);
   const svgNS = 'http://www.w3.org/2000/svg';
 
-  // The four levels Shape Shift offers. Easy is generated, verified and wired to play; the three
-  // above it are named so the level bar reads as the product's roadmap, and each is *disabled* rather
-  // than hidden, so a player sees what is coming without being able to start a board that does not
-  // exist. `playable` is the single source of that truth: no click path may enter a level it does not
-  // mark playable, and the UI never dresses an Easy board up as anything else.
+  // The four levels Shape Shift offers. Easy and Medium are generated, verified and wired to play;
+  // the two above them are named so the level bar reads as the product's roadmap, and each is
+  // *disabled* rather than hidden, so a player sees what is coming without being able to start a
+  // board that does not exist. `playable` is the single source of that truth: no click path may
+  // enter a level it does not mark playable, and the UI never dresses one level's board as another.
   const DIFFICULTIES = [
     { id: 'easy', label: 'Easy', playable: true },
-    { id: 'medium', label: 'Medium', playable: false },
+    { id: 'medium', label: 'Medium', playable: true },
     { id: 'hard', label: 'Hard', playable: false },
     { id: 'hell', label: 'Hell', playable: false },
   ];
@@ -56,6 +56,8 @@
   const historyKeyFor = (difficulty) => `shapeshift-${difficulty}:history`;
   // Remembers, per level, that the one-off FOLD explanation has been read.
   const foldGuideKeyFor = (difficulty) => `shapeshift-${difficulty}:fold-guide`;
+  // Remembers, per level, that the one-off two-view introduction has been read.
+  const viewsGuideKeyFor = (difficulty) => `shapeshift-${difficulty}:views-guide`;
 
   /* ------------------------------ markup ------------------------------ */
 
@@ -100,11 +102,27 @@
     <div class="layout">
       <section class="panel board-panel" aria-label="Butterfly board">
         <div class="board-toolbar">
-          <div class="seg" role="group" aria-label="Board form">
-            <button type="button" class="shift-open-button" id="openBtn" aria-pressed="true">OPEN</button>
-            <button type="button" class="shift-fold-button" id="foldBtn" aria-pressed="false">FOLD</button>
+          <div class="seg shift-view-switch" role="group" aria-label="Board view">
+            <button type="button" class="shift-open-button" id="openBtn" aria-pressed="true">
+              <span class="seg-title">OPEN</span>
+              <span class="seg-sub">Wing rule: each wing uses 1&ndash;6 once.</span>
+            </button>
+            <button type="button" class="shift-fold-button" id="foldBtn" aria-pressed="false">
+              <span class="seg-title">FOLD</span>
+              <span class="seg-sub">Mirror rule: each left/right pair sums to 7.</span>
+            </button>
           </div>
-          <div class="board-hintline shift-fold-hint" id="foldHint">Wings open: each wing uses 1&ndash;6 exactly once, and every vein is strictly monotonic.</div>
+          <div class="board-hintline shift-fold-hint" id="foldHint">Solve each wing on its own. A three-cell stroke must keep rising or falling.</div>
+        </div>
+
+        <div class="views-guide shift-views-guide" id="viewsGuide" hidden>
+          <p class="views-guide-title">Same 12 cells, two views</p>
+          <ul class="views-guide-list">
+            <li><b>OPEN</b> &mdash; solve each wing.</li>
+            <li><b>FOLD</b> &mdash; check the mirrored pairs.</li>
+          </ul>
+          <p class="views-guide-note">Your entries do not change; only the visible rule focus changes.</p>
+          <button class="btn shift-views-guide-close" id="viewsGuideClose" type="button">Got it</button>
         </div>
 
         <div class="board-wrap">
@@ -115,7 +133,7 @@
           <div class="fold-strip-head">
             <div class="fold-strip-heading">
               <div class="fold-strip-title">Mirror pairs</div>
-              <p class="fold-strip-note" id="foldStripNote">Left and right at the same spot form a pair, and each pair adds up to 7. Pick either cell and enter its digit.</p>
+              <p class="fold-strip-note" id="foldStripNote">Folded, the board reads as six pairs: left and right at the same spot, each pair adding up to 7. Pick either cell of a pair and enter its digit.</p>
             </div>
             <button class="btn shift-fold-guide-show" id="foldGuideBtn" type="button">How FOLD works</button>
           </div>
@@ -125,7 +143,8 @@
               The butterfly folds along its body, so the two wings meet: left and right at the same
               spot become a <em>pair</em>, and every pair adds up to <strong>7</strong>. For example,
               a left cell showing <strong>3</strong> is paired with a right cell showing <strong>4</strong>
-              &mdash; 3 + 4 = 7.
+              &mdash; 3 + 4 = 7. It is the same board and the same entries as OPEN; folding only
+              changes which rule the view is showing you.
             </p>
             <button class="btn shift-fold-guide-close" id="foldGuideClose" type="button">Got it</button>
           </div>
@@ -181,9 +200,15 @@
         <p class="note">The two short strokes in each wing are decoration only &mdash; they add no rule.</p>
 
         <h3>OPEN and FOLD</h3>
-        <p>These change how you <em>look</em> at the board, never the puzzle. OPEN spreads the wings so you can read each wing and its veins. FOLD draws the wings together and shows the six mirror pairs and their sum. Clues, your entries, the answer and the rules are identical in both views.</p>
+        <p>These change how you <em>look</em> at the board, never the puzzle. The clues, your entries, the answer and the rules are identical in both views.</p>
+        <ul class="rules-view-list">
+          <li><strong>OPEN</strong> &mdash; wing rule: each wing uses 1&ndash;6 once. Read the left wing and the right wing as two separate sets.</li>
+          <li><strong>FOLD</strong> &mdash; mirror rule: each left/right pair sums to 7. Read the board as six pairs instead.</li>
+        </ul>
+        <p class="note">Both views show the same twelve cells; only the rule the board is showing you changes.</p>
 
         <div class="modal-close">
+          <button class="btn shift-rules-intro-button" id="rulesShowIntro" type="button">Show the two-view intro</button>
           <button class="btn shift-rules-close-button" id="rulesClose" type="button">Close</button>
         </div>
       </div>
@@ -334,9 +359,12 @@
       rulesBtn: pick('.shift-rules-button'),
       rulesModal: pick('.shift-rules-modal'),
       rulesClose: pick('.shift-rules-close-button'),
+      rulesShowIntro: pick('.shift-rules-intro-button'),
       openBtn: pick('.shift-open-button'),
       foldBtn: pick('.shift-fold-button'),
       foldHint: pick('.shift-fold-hint'),
+      viewsGuide: pick('.shift-views-guide'),
+      viewsGuideClose: pick('.shift-views-guide-close'),
       foldStrip: pick('.shift-fold-strip'),
       foldStripNote: pick('#foldStripNote'),
       foldPairs: pick('.shift-fold-pairs'),
@@ -406,16 +434,22 @@
         game: sessionGame,
         history: sessionHistory,
         foldGuideSeen: store.read(foldGuideKeyFor(difficulty)) === '1',
+        viewsGuideSeen: store.read(viewsGuideKeyFor(difficulty)) === '1',
       };
     }
 
     const sessions = new Map();
-    let currentDifficulty = DEFAULT_DIFFICULTY;
+    // The entry point may hand the mount a level to open on — the Universe catalogue opens Medium
+    // straight from its own tile. Only a playable level is honoured, so a stray id can never boot a
+    // board that does not exist; anything else falls back to the default level.
+    const requested = DIFFICULTY_BY_ID[opts.initialDifficulty];
+    let currentDifficulty = requested && requested.playable ? requested.id : DEFAULT_DIFFICULTY;
     // The live view of the active level. These are the *same* objects the session map holds, so
     // progress is never copied — it is simply the level's own record, shown while it is active.
     let game = null;
     let history = {};
     let foldGuideSeen = false;
+    let viewsGuideSeen = false;
     let toastTimer = null;
     let destroyed = false;
 
@@ -429,6 +463,7 @@
       game = session.game;
       history = session.history;
       foldGuideSeen = session.foldGuideSeen;
+      viewsGuideSeen = session.viewsGuideSeen;
       return session;
     }
 
@@ -440,9 +475,10 @@
       session.game = game;
       session.history = history;
       session.foldGuideSeen = foldGuideSeen;
+      session.viewsGuideSeen = viewsGuideSeen;
     }
 
-    activateSession(DEFAULT_DIFFICULTY);
+    activateSession(currentDifficulty);
 
     const cellById = Object.fromEntries(S.CELLS.map((c) => [c.id, c]));
     const cellCenter = (id) => [cx(cellById[id].col), cy(cellById[id].row)];
@@ -587,13 +623,19 @@
 
     function renderCells() {
       const bad = GS.conflicts(game);
-      const partner = GS.partnerOf(game);
+      // Each view marks the one relation it is about. OPEN marks the rest of the selected cell's
+      // wing, because that wing is one 1–6 set; FOLD marks the mirror partner, because that is the
+      // pair. Showing both at once is what made the two rules blur into one.
+      const folded = game.foldView === 'fold';
+      const wing = !folded && game.selected ? S.wingOf(game.selected) : null;
+      const partner = folded ? GS.partnerOf(game) : null;
       for (const id of S.CELL_IDS) {
         const g = refs.cells[id];
         const value = game.values[id];
         const given = GS.isGiven(game, id);
         g.classList.toggle('given', given);
         g.classList.toggle('selected', game.selected === id);
+        g.classList.toggle('wing-mate', Boolean(wing) && game.selected !== id && S.wingOf(id) === wing);
         g.classList.toggle('partner', partner === id && game.selected !== id);
         g.classList.toggle('conflict', bad.has(id));
         g.classList.toggle('solved', game.completed);
@@ -605,8 +647,8 @@
         const label = value == null ? 'empty' : String(value);
         g.setAttribute('aria-label', `${id}, ${given ? 'given ' : ''}${label}`);
       }
-      const wing = game.selected ? S.wingOf(game.selected) : null;
-      const wingIds = wing === 'left' ? S.LEFT_IDS : wing === 'right' ? S.RIGHT_IDS : [];
+      const selectedWing = game.selected ? S.wingOf(game.selected) : null;
+      const wingIds = selectedWing === 'left' ? S.LEFT_IDS : selectedWing === 'right' ? S.RIGHT_IDS : [];
       root.querySelectorAll('.numpad button[data-digit]').forEach((btn) => {
         btn.classList.toggle('used', wingIds.some((id) => game.values[id] === Number(btn.dataset.digit)));
       });
@@ -623,8 +665,8 @@
       nodes.openBtn.setAttribute('aria-pressed', String(!folded));
       nodes.foldBtn.setAttribute('aria-pressed', String(folded));
       nodes.foldHint.textContent = folded
-        ? 'Wings folded: left and right at the same spot form a pair, and every pair sums to 7. Pick a cell below and enter its digit.'
-        : 'Wings open: each wing uses 1\u20136 exactly once, and every vein is strictly monotonic.';
+        ? 'Check the six pairs: pick either cell of a pair and enter its digit. The pair line below tells you what the two cells still need to add up to.'
+        : 'Solve each wing on its own: the left wing and the right wing are two separate 1\u20136 sets. A three-cell stroke must keep rising or falling.';
 
       // The one-off explanation is a note inside the workspace, never a dialog: it must not cover
       // the very cells it is describing, and it must never sit between the player and the board.
@@ -659,18 +701,25 @@
      * must reach. Both slots are real cells of the one game, so selecting one here selects it on the
      * board too, and the number pad, the keyboard, Notes, Erase and Undo all act on it unchanged.
      *
-     * Nothing here can reveal an answer: an unfilled cell reads as "not filled yet" in words (no
-     * digit, no dot that could be mistaken for one), and the sum only ever restates what the player
-     * has already entered.
+     * The pair line is where FOLD explains itself, so it writes the whole relation rather than a bare
+     * number: "3 + 4 = 7 ✓" once both cells hold a digit, "4 + ? = 7" while one side is still open,
+     * and "? + ? = 7" before either is. Nothing here can reveal an answer: every term is the player's
+     * own entry, an unfilled side reads as "?" rather than a digit, and the target 7 is the rule the
+     * view already publishes.
      */
     function renderFoldPair(pair, index, bad) {
       const complete = pair.sum != null;
       const tone = !complete ? 'pending' : pair.satisfied ? 'ok' : 'bad';
-      const mark = !complete ? '' : pair.satisfied ? '\u2713' : '\u2717';
-      const readout = complete ? `${pair.sum} ${mark}` : '?';
+      // The pair line is the whole point of FOLD, so it states the relation in full rather than
+      // showing a bare number: "3 + 4 = 7 ✓" when both cells are filled, "4 + ? = 7" while only one
+      // is, and "? + ? = 7" before either. Every term is the player's own entry, and the target 7 is
+      // the published rule — nothing here reaches for the answer.
+      const readout = complete
+        ? `${pair.a} + ${pair.b} = ${pair.sum} ${pair.satisfied ? '\u2713' : '\u2717'}`
+        : `${pair.a == null ? '?' : pair.a} + ${pair.b == null ? '?' : pair.b} = 7`;
       const aria = complete
         ? `Pair ${index + 1}: ${pair.a} plus ${pair.b} equals ${pair.sum}, ${pair.satisfied ? 'sums to 7' : 'does not sum to 7'}`
-        : `Pair ${index + 1}: not both filled yet, the pair must sum to 7`;
+        : `Pair ${index + 1}: ${pair.a == null ? 'the left cell' : pair.a} and ${pair.b == null ? 'the right cell' : pair.b} must add up to 7`;
 
       const slot = (id, side) => {
         const value = game.values[id];
@@ -697,7 +746,7 @@
       return `<div class="fold-pair" data-tone="${tone}" role="group" aria-label="${aria}">`
         + `<div class="fold-pair-head">`
         + `<span class="fold-pair-index">Pair ${index + 1}</span>`
-        + `<span class="fold-pair-sum" aria-hidden="true">= ${readout}</span>`
+        + `<span class="fold-pair-sum" aria-hidden="true">${readout}</span>`
         + `</div>`
         + `<div class="fold-pair-slots">`
         + slot(pair.left, 'Left')
@@ -745,10 +794,21 @@
       }).join('');
     }
 
+    /**
+     * The one-off two-view note. Like the FOLD explanation it is a note in the workspace, never a
+     * dialog, so it sits above the board without covering it; unlike the FOLD note it is view-
+     * independent, so it appears once per level on first open rather than on every fold.
+     */
+    function renderViewsGuide() {
+      if (!nodes.viewsGuide) return;
+      nodes.viewsGuide.hidden = viewsGuideSeen;
+    }
+
     function renderAll() {
       renderHeader();
       renderCells();
       renderFold();
+      renderViewsGuide();
       renderStatus();
     }
 
@@ -944,10 +1004,26 @@
         }
       });
 
+      // The two-view introduction is offered once per level, then remembered. It can be asked for
+      // again from the Rules panel; reopening it clears the in-memory "seen" flag so it stays up
+      // until it is dismissed again, without ever writing a "not seen" marker back to storage.
+      function dismissViewsGuide() {
+        viewsGuideSeen = true;
+        store.write(viewsGuideKeyFor(currentDifficulty), '1');
+        renderViewsGuide();
+      }
+
+      nodes.viewsGuideClose?.addEventListener('click', dismissViewsGuide);
+      nodes.rulesShowIntro?.addEventListener('click', () => {
+        nodes.rulesModal.classList.remove('show');
+        viewsGuideSeen = false;
+        renderViewsGuide();
+        if (nodes.viewsGuide) nodes.viewsGuide.scrollIntoView({ block: 'nearest' });
+      });
+
       if (backButton) {
         backButton.addEventListener('click', () => opts.onBack());
       }
-
       if (universeButton) {
         universeButton.addEventListener('click', () => opts.onUniverse());
       }

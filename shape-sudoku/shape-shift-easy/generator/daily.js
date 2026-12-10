@@ -7,18 +7,18 @@
  *   - one puzzle per difficulty per day,
  *   - the same calendar day always maps to the same puzzle id and the same puzzle,
  *   - a refresh can never surface a second puzzle,
- *   - the id is `shape-shift-easy-YYYY-MM-DD` on the Asia/Tokyo calendar day,
- *   - only Easy is generated; Medium / Hard / Hell expose naming and interface only.
+ *   - the id is `shape-shift-<difficulty>-YYYY-MM-DD` on the Asia/Tokyo calendar day,
+ *   - Easy and Medium are generated; Hard / Hell expose naming and interface only.
  *
  * The puzzle for a date is a pure function of the date, so "resume the same day's progress" and
  * "never get a second puzzle on refresh" fall out of determinism rather than of stored state.
  */
 
-const { hashSeed, generatePuzzle } = require('./shape-shift-generator.js');
+const { hashSeed, generatePuzzle, profileFor } = require('./shape-shift-generator.js');
 
 const TIME_ZONE = 'Asia/Tokyo';
-const IMPLEMENTED_DIFFICULTIES = ['easy'];
-const PLANNED_DIFFICULTIES = ['medium', 'hard', 'hell'];
+const IMPLEMENTED_DIFFICULTIES = ['easy', 'medium'];
+const PLANNED_DIFFICULTIES = ['hard', 'hell'];
 
 /** Calendar day in a specific IANA time zone, as YYYY-MM-DD. */
 function dateKeyInTimeZone(date, timeZone = TIME_ZONE) {
@@ -49,7 +49,9 @@ function puzzleIdForDate(date, difficulty = 'easy') {
 
 /**
  * The daily puzzle for a date. Deterministic: the same date key always yields the same puzzle.
- * `difficulty` is part of the seed, so adding Medium later cannot change today's Easy puzzle.
+ * `difficulty` is part of both the id and the seed, so Medium's puzzle is its own board and adding
+ * it never changes today's Easy puzzle. The level's generation parameters (clue band + difficulty
+ * floor) come from its profile; an explicit `sizes` / `minSteps` / `maxAttempts` still overrides.
  */
 function dailyPuzzle(date, options = {}) {
   const difficulty = options.difficulty || 'easy';
@@ -57,7 +59,7 @@ function dailyPuzzle(date, options = {}) {
   const id = puzzleIdForDate(key, difficulty);
   const seed = hashSeed(id);
   const startedAt = Date.now();
-  const puzzle = generatePuzzle(seed, options);
+  const puzzle = generatePuzzle(seed, { ...profileFor(difficulty), ...options });
   const elapsedMs = Date.now() - startedAt;
   if (!puzzle) {
     return { id, dateKey: key, difficulty, ok: false, reason: 'no-unique-puzzle', puzzle: null, elapsedMs };

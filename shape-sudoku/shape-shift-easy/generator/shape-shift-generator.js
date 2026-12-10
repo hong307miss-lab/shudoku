@@ -62,7 +62,26 @@ function shuffle(list, rng) {
 // Easy now prefers the leanest puzzles the gate allows - 3 clues wherever the pure-logic gate still
 // passes, with 4 as the fallback. Uniqueness, dual necessity and no-guessing are unchanged.
 const EASY_SIZES = [3, 4];
+// Medium keeps Easy's clue band but asks for more *work*: the recorded logic solver must need at
+// least this many deductions to finish. Calibration over 60 consecutive days (reports/ run) showed
+// Easy sits at ~27 steps on average (min 18) while 30-step Medium sits at ~31.5 (min 30, max 34),
+// so the two levels separate cleanly on a number the player can feel - more of the board must be
+// reasoned out rather than read off - without touching uniqueness, dual necessity or no-guessing.
+const MEDIUM_SIZES = [3, 4];
+const MEDIUM_MIN_STEPS = 30;
 const DEFAULT_MAX_ATTEMPTS = 120;
+// The one place a level's generation parameters live, so the daily challenge, the manifest builder
+// and the round-2 API all ask for the same thing by name. `minSteps: 0` means "any guess-free
+// puzzle the gate allows", which is exactly Easy today.
+const DIFFICULTY_PROFILES = {
+  easy: { sizes: EASY_SIZES, minSteps: 0 },
+  medium: { sizes: MEDIUM_SIZES, minSteps: MEDIUM_MIN_STEPS },
+};
+
+/** The generation parameters for a level, falling back to Easy for an unknown name. */
+function profileFor(difficulty) {
+  return DIFFICULTY_PROFILES[difficulty] || DIFFICULTY_PROFILES.easy;
+}
 
 /* ---------------------------- generation ---------------------------- */
 
@@ -73,12 +92,20 @@ function generateSolution(rng) {
   return S.boardFromLeftWing(left);
 }
 
-/** Evaluate one candidate clue subset against the full gate. */
-function evaluateClues(givens) {
+/**
+ * Evaluate one candidate clue subset against the full gate.
+ *
+ * `minSteps` adds a *difficulty floor* on top of the correctness gate: when the recorded logic
+ * solver needs fewer deductions than asked for, the candidate is rejected as `too-shallow`. That is
+ * a soft, level-only filter - it never relaxes uniqueness (3), dual necessity (4) or no-guessing
+ * (5); it only declines a puzzle that is correct but too quick for the level being generated.
+ */
+function evaluateClues(givens, minSteps = 0) {
   const gate = S.dualNecessity(givens);
   if (!gate.pass) return { ok: false, gate, logic: null, reason: 'gate' };
   const logic = L.logicSolve(givens);
   if (!logic.solved) return { ok: false, gate, logic, reason: 'needs-guessing' };
+  if (logic.stepCount < minSteps) return { ok: false, gate, logic, reason: 'too-shallow' };
   return { ok: true, gate, logic, reason: null };
 }
 
@@ -109,16 +136,17 @@ function generatePuzzle(seed, options = {}) {
   const numericSeed = typeof seed === 'number' ? seed : hashSeed(String(seed));
   const rng = makeRng(numericSeed);
   const sizes = options.sizes || EASY_SIZES;
+  const minSteps = options.minSteps || 0;
   const maxAttempts = options.maxAttempts || DEFAULT_MAX_ATTEMPTS;
   const avoid = options.avoid instanceof Set ? options.avoid : new Set(options.avoid || []);
   const solution = generateSolution(rng);
 
   let attempts = 0;
   let rejections = 0;
-  const rejectionReasons = { gate: 0, 'needs-guessing': 0, duplicate: 0 };
+  const rejectionReasons = { gate: 0, 'needs-guessing': 0, 'too-shallow': 0, duplicate: 0 };
 
   const consider = (givens) => {
-    const result = evaluateClues(givens);
+    const result = evaluateClues(givens, minSteps);
     if (!result.ok) return { status: 'reject', reason: result.reason };
     if (avoid.has(S.canonicalSignature(givens))) return { status: 'reject', reason: 'duplicate' };
     return { status: 'accept', result };
@@ -182,7 +210,11 @@ function finish(solution, givens, result, meta) {
 
 module.exports = {
   EASY_SIZES,
+  MEDIUM_SIZES,
+  MEDIUM_MIN_STEPS,
+  DIFFICULTY_PROFILES,
   DEFAULT_MAX_ATTEMPTS,
+  profileFor,
   makeRng,
   hashSeed,
   shuffle,

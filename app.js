@@ -2051,6 +2051,12 @@ function createUniverseCard(config) {
     card.dataset.selected = "true";
   }
 
+  // The one headline entry of a catalogue — today the shipped Shape Shift — is marked so the
+  // stylesheet can give it a louder surface and a corner flag without changing the grid rhythm.
+  if (config.featured) {
+    card.dataset.featured = "true";
+  }
+
   // The mode cards are one single-select group, so each reports its pressed state to assistive
   // tech; the series and catalogue cards are not toggles and carry no such attribute.
   if (typeof config.pressed === "boolean") {
@@ -2072,6 +2078,15 @@ function createUniverseCard(config) {
   icon.setAttribute("aria-hidden", "true");
   icon.innerHTML = hasArt ? registry.getSeriesArtSvg(config.art) : registry.getIconSvg(config.iconKey);
   card.appendChild(icon);
+
+  // The corner flag that marks the catalogue's headline entry. It is real text, so a screen reader
+  // hears "Featured" as part of the card's name rather than reading a decorative CSS shape.
+  if (config.featured) {
+    const flag = document.createElement("span");
+    flag.className = "universe-card-flag";
+    flag.textContent = "Featured";
+    card.appendChild(flag);
+  }
 
   const body = document.createElement("span");
   body.className = "universe-card-body";
@@ -2204,6 +2219,9 @@ function renderUniverseCardsGrid(registry, series) {
         accent: series.accent || "cyan",
       },
       tone: variant.implementationStatus === "available" ? "available" : "locked",
+      // The series' headline variant (Shape Shift, the one playable entry today) is flagged by the
+      // registry, so the catalogue's emphasis follows the data rather than a hard-coded id here.
+      featured: Boolean(variant.featured),
       iconKey: variant.iconKey,
       title: variant.displayName,
       copy: variant.description,
@@ -2257,7 +2275,7 @@ function renderUniverseVariantDetail(registry) {
 
     difficulties.forEach((level) => {
       const isPlayable = level.status === "available"
-        && level.difficultyId === SHAPE_SHIFT_PLAYABLE_DIFFICULTY;
+        && SHAPE_SHIFT_PLAYABLE_DIFFICULTIES.has(level.difficultyId);
 
       difficultyGrid.appendChild(createUniverseCard({
         className: "universe-card universe-difficulty-card",
@@ -2300,6 +2318,12 @@ function renderUniverseHome() {
 
   const view = universeNav.view;
   const series = universeNav.seriesId ? registry.getSeries(universeNav.seriesId) : null;
+
+  // `data-view` / `data-series` let the stylesheet tell the Universe root from a series page. A
+  // catalogue page leads with its own series title, so the arena hero steps back to a single quiet
+  // line there; the root and the Classic mode picker keep the full hero.
+  universeHome.dataset.view = view;
+  universeHome.dataset.series = universeNav.seriesId || "";
 
   universeSeriesPane?.classList.toggle("hidden", view !== "series");
   universeCatalogPane?.classList.toggle("hidden", view !== "cards");
@@ -2558,11 +2582,11 @@ function handleUniverseHomeClick(event) {
  * first paint that "Playability First" puts ahead of everything else.
  * ----------------------------------------------------------------- */
 
-// The one butterfly difficulty that has been generated, verified and wired to play. Medium, Hard and
-// Hell are catalogue entries only, so no path may ever enter them.
-const SHAPE_SHIFT_PLAYABLE_DIFFICULTY = "easy";
+// The butterfly levels that have been generated, verified and wired to play. Easy and Medium ship a
+// real daily board; Hard and Hell are catalogue entries only, so no path may ever enter them.
+const SHAPE_SHIFT_PLAYABLE_DIFFICULTIES = new Set(["easy", "medium"]);
 const SHAPE_SHIFT_ASSET_BASE = "./shape-sudoku/shape-shift-easy/ui/";
-const SHAPE_SHIFT_ASSET_VERSION = "20261208-shape-shift-round51-fold";
+const SHAPE_SHIFT_ASSET_VERSION = "20261210-shape-shift-round52-medium";
 const SHAPE_SHIFT_STYLESHEET = `${SHAPE_SHIFT_ASSET_BASE}styles.css?v=${SHAPE_SHIFT_ASSET_VERSION}`;
 // Order matters: the engine defines `window.ShapeShiftEngine`, the manifest is read by the UI at its
 // own load time, and `app.js` defines `window.ShapeShiftUI`.
@@ -2691,10 +2715,12 @@ function fetchShapeShiftDailyDate() {
     .catch(() => shapeShiftServerDate);
 }
 
-/** Enter one butterfly difficulty. Only the shipped Easy is reachable; every other level returns
- *  unchanged, so a catalogue entry can never smuggle a player into an ungenerated board. */
+/** Enter one butterfly difficulty. Only a level that ships a generated board is reachable (Easy and
+ *  Medium today); every other level returns unchanged, so a catalogue entry can never smuggle a
+ *  player into an ungenerated board. The chosen level is handed to the UI as its opening level, so
+ *  the player lands on the tile they clicked and can still switch levels inside the game. */
 function openShapeShiftDifficulty(difficulty) {
-  if (difficulty !== SHAPE_SHIFT_PLAYABLE_DIFFICULTY) {
+  if (!SHAPE_SHIFT_PLAYABLE_DIFFICULTIES.has(difficulty)) {
     return;
   }
 
@@ -2732,6 +2758,7 @@ function openShapeShiftDifficulty(difficulty) {
       // finished never has to walk back through the directory.
       shapeShiftHandle = window.ShapeShiftUI.mount(shapeShiftMount, {
         dailyDate,
+        initialDifficulty: difficulty,
         onBack: () => closeShapeShiftView(),
         onUniverse: () => closeShapeShiftView(openUniverseHome),
       });

@@ -15,9 +15,11 @@
  *   - a strict release run: the canonical-deduped manifest, reporting failures explicitly.
  *
  * Usage:
- *   node shape-sudoku/shape-shift-easy/reports/run-daily-sample.js [days] [startDate]
+ *   node shape-sudoku/shape-shift-easy/reports/run-daily-sample.js [days] [startDate] [difficulty]
  *
- * Defaults: 30 days starting 2026-12-07. Writes reports/daily-sample-<days>d.{json,md}.
+ * Defaults: 30 days starting 2026-12-07 on `easy`. Writes reports/daily-sample-<days>d.{json,md}
+ * for Easy, and reports/daily-sample-<difficulty>-<days>d.{json,md} for any other level, so a Medium
+ * run never overwrites the Easy baseline.
  */
 
 const fs = require('node:fs');
@@ -26,9 +28,11 @@ const path = require('node:path');
 const S = require('../solver/shape-shift.js');
 const daily = require('../generator/daily.js');
 const manifest = require('../generator/manifest.js');
+const G = require('../generator/shape-shift-generator.js');
 
 const DAYS = Number(process.argv[2] || 30);
 const START = process.argv[3] || '2026-12-07';
+const DIFFICULTY = process.argv[4] || 'easy';
 const REPORT_DIR = __dirname;
 
 /**
@@ -62,19 +66,24 @@ function equivalenceScan(rows) {
   return { kinds, collisions };
 }
 
-function runSpan(days, startDate) {
+function runSpan(days, startDate, difficulty = 'easy') {
   const rows = [];
   let dateKey = startDate;
   const wallStart = Date.now();
+  // The level's own generation parameters: the sample re-checks the difficulty floor (Medium's
+  // minimum recorded deduction count) rather than trusting the generator to have applied it.
+  const profile = G.profileFor(difficulty);
+  const minSteps = profile.minSteps || 0;
 
   for (let i = 0; i < days; i += 1) {
-    const first = daily.dailyPuzzle(dateKey);
+    const first = daily.dailyPuzzle(dateKey, { difficulty });
     // Regenerate to prove the day is stable ("refresh cannot yield a second puzzle").
-    const second = daily.dailyPuzzle(dateKey);
+    const second = daily.dailyPuzzle(dateKey, { difficulty });
     const stable = JSON.stringify(first.puzzle && first.puzzle.givens) === JSON.stringify(second.puzzle && second.puzzle.givens);
 
     const p = first.puzzle;
-    const ok = Boolean(first.ok && p && p.legal && p.unique && p.gate.pass && p.logic.solved && stable);
+    const meetsFloor = Boolean(p && p.logic.solved && p.logic.stepCount >= minSteps);
+    const ok = Boolean(first.ok && p && p.legal && p.unique && p.gate.pass && p.logic.solved && meetsFloor && stable);
 
     let reason = null;
     if (!first.ok) reason = first.reason;
@@ -83,6 +92,7 @@ function runSpan(days, startDate) {
     else if (!p.unique) reason = `not-unique(${p.solutions})`;
     else if (!p.gate.pass) reason = `gate-failed(noFolds=${p.gate.noFolds},noVeins=${p.gate.noVeins})`;
     else if (!p.logic.solved) reason = 'needs-guessing';
+    else if (p.logic.stepCount < minSteps) reason = `below-difficulty-floor(${p.logic.stepCount}<${minSteps})`;
 
     rows.push({
       date: dateKey,
@@ -127,11 +137,13 @@ function runSpan(days, startDate) {
   const max = (fn) => rows.reduce((a, r) => Math.max(a, fn(r)), 0);
 
   const scan = equivalenceScan(rows.filter((r) => r.givens));
-  const strictRun = manifest.buildManifest({ startDate, days });
+  const strictRun = manifest.buildManifest({ startDate, days, difficulty });
 
   return {
     days,
     startDate,
+    difficulty,
+    difficultyFloor: minSteps,
     endDate: rows[rows.length - 1].date,
     timezone: daily.TIME_ZONE,
     ruleVersion: manifest.RULE_VERSION,
@@ -178,11 +190,13 @@ function runSpan(days, startDate) {
 function toMarkdown(report) {
   const pct = (x) => `${(x * 100).toFixed(2)}%`;
   const lines = [];
-  lines.push(`# Shape Shift \u2013 Easy : daily challenge sample verification`);
+  lines.push(`# Shape Shift \u2013 ${report.difficulty} : daily challenge sample verification`);
   lines.push('');
   lines.push(`- Time zone: \`${report.timezone}\``);
-  lines.push(`- ID template: \`shape-shift-easy-YYYY-MM-DD\``);
+  lines.push(`- Difficulty: \`${report.difficulty}\``);
+  lines.push(`- ID template: \`shape-shift-${report.difficulty}-YYYY-MM-DD\``);
   lines.push(`- Rule version: \`${report.ruleVersion}\``);
+  lines.push(`- Difficulty floor (min recorded deductions): ${report.difficultyFloor}`);
   lines.push(`- Span: ${report.startDate} \u2192 ${report.endDate} (${report.days} days)`);
   lines.push('');
   lines.push('## Summary');
@@ -261,7 +275,8 @@ function toMarkdown(report) {
 }
 
 function write(report) {
-  const stamp = `${report.days}d`;
+  // Easy keeps its historical filename; other levels are prefixed so a Medium run never clobbers it.
+  const stamp = report.difficulty === 'easy' ? `${report.days}d` : `${report.difficulty}-${report.days}d`;
   const jsonPath = path.join(REPORT_DIR, `daily-sample-${stamp}.json`);
   const mdPath = path.join(REPORT_DIR, `daily-sample-${stamp}.md`);
   fs.writeFileSync(jsonPath, JSON.stringify(report, null, 2));
@@ -270,13 +285,14 @@ function write(report) {
 }
 
 if (require.main === module) {
-  const report = runSpan(DAYS, START);
+  const report = runSpan(DAYS, START, DIFFICULTY);
   const { jsonPath, mdPath } = write(report);
   console.log(
-    `days=${report.days} publishable=${report.publishable} failures=${report.failures} ` +
+    `difficulty=${report.difficulty} days=${report.days} publishable=${report.publishable} failures=${report.failures} ` +
       `dualNecessity=${(report.dualNecessityPassRate * 100).toFixed(1)}% logic=${(report.logicDifficultyPassRate * 100).toFixed(1)}% ` +
       `rejections=${report.rejectionsTotal} maxAttempts=${report.maxAttempts} fallbackDays=${report.fallbackDays} ` +
       `distinct=${report.distinctPayloads} distinctMirror=${report.distinctUpToMirror} distinctStrict=${report.distinctStrictCanonicals} ` +
+      `avgSteps=${report.avgSteps} givens=${report.givenCountMin}-${report.givenCountMax} ` +
       `strictFailures=${report.strictRun.failures} elapsed=${report.elapsedTotalMs}ms`,
   );
   console.log(`written: ${path.relative(process.cwd(), mdPath)} and ${path.relative(process.cwd(), jsonPath)}`);

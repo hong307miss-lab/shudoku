@@ -95,6 +95,7 @@ const MIME = {
 
 const VIEWPORTS = [
   { name: 'desktop-1440x900', width: 1440, height: 900 },
+  { name: 'laptop-1280x720', width: 1280, height: 720 },
   { name: 'discord-1226x560', width: 1226, height: 560 },
   { name: 'mini-1000x520', width: 1000, height: 520 },
   { name: 'phone-390x844', width: 390, height: 844 },
@@ -232,11 +233,15 @@ async function openShapeShiftDetail(page) {
   await page.waitForSelector('#universe-variant-pane:not(.hidden)', { timeout: 10000 });
 }
 
-async function enterEasy(page) {
+async function enterDifficulty(page, difficulty) {
   await openShapeShiftDetail(page);
-  await clickCard(page, '[data-universe-difficulty="easy"]');
+  await clickCard(page, `[data-universe-difficulty="${difficulty}"]`);
   await page.waitForSelector('#shape-shift-view:not(.hidden)', { timeout: 10000 });
   await page.waitForFunction(() => window.__shapeShift && window.__shapeShift.game(), null, { timeout: 20000 });
+}
+
+async function enterEasy(page) {
+  await enterDifficulty(page, 'easy');
 }
 
 const classicStorage = (page) => page.evaluate((keys) => {
@@ -320,17 +325,19 @@ async function runDifficultyGatingSuite(page) {
 
   check(area, 'all four levels are listed', levels.length === 4, JSON.stringify(levels.map((l) => l.difficultyId)));
 
-  const easy = levels.find((l) => l.difficultyId === 'easy');
-  check(area, 'Easy is the one playable level', Boolean(easy) && easy.action === 'play-shape-shift' && easy.tone === 'available' && easy.disabled === false, JSON.stringify(easy));
+  const playable = levels.filter((l) => l.difficultyId === 'easy' || l.difficultyId === 'medium');
+  check(area, 'Easy and Medium are the shipped playable levels', playable.length === 2
+    && playable.every((l) => l.action === 'play-shape-shift' && l.tone === 'available' && l.disabled === false && l.status === null),
+    JSON.stringify(playable));
 
-  const locked = levels.filter((l) => l.difficultyId !== 'easy');
-  check(area, 'Medium / Hard / Hell are disabled Coming Soon leaves', locked.length === 3
+  const locked = levels.filter((l) => l.difficultyId === 'hard' || l.difficultyId === 'hell');
+  check(area, 'Hard / Hell are disabled Coming Soon leaves', locked.length === 2
     && locked.every((l) => l.action === 'locked-difficulty' && l.disabled === true && l.status === 'Coming Soon'), JSON.stringify(locked));
 
   // A disabled button ignores a real click, so the guard is proven by synthesising the event the
   // delegated listener actually receives. A locked leaf must answer no action at all.
   await guarded(area, 'a forced click on a locked difficulty opens nothing', async () => {
-    for (const id of ['medium', 'hard', 'hell']) {
+    for (const id of ['hard', 'hell']) {
       await page.$eval(`[data-universe-difficulty="${id}"]`, (el) => el.dispatchEvent(new MouseEvent('click', { bubbles: true })));
     }
     await page.waitForTimeout(150);
@@ -386,12 +393,14 @@ async function runEntrySuite(page, shotPrefix) {
 }
 
 /**
- * Round 5.3 : the butterfly's own difficulty switch, and its two step-out controls.
+ * Round 5.2 : the butterfly's own difficulty switch, its two step-out controls, and the Medium
+ * level it now ships.
  *
- * The level bar now lives inside the game page, so a player can read the roadmap and step back to
- * Shape or straight to the Universe without walking the catalogue again. Only Easy is wired to a
- * board; the other three are disabled and must stay inert. This suite proves the bar's structure and
- * the two exits. It makes no claim that Medium / Hard / Hell are playable, because they are not.
+ * The level bar lives inside the game page, so a player can switch level, read the roadmap and step
+ * back to Shape or straight to the Universe without walking the catalogue again. Easy and Medium are
+ * wired to real boards; Hard and Hell stay disabled and must remain inert. This suite proves the
+ * bar's structure, an in-place switch to Medium and back, the two exits, and that a level switch
+ * never carries an entry across boards.
  */
 async function runInGameDifficultySuite(page, shotPrefix) {
   const area = 'in-game-difficulty';
@@ -410,14 +419,57 @@ async function runInGameDifficultySuite(page, shotPrefix) {
   });
   check(area, 'the game page carries the four-level switch',
     JSON.stringify(bar.ids) === JSON.stringify(['easy', 'medium', 'hard', 'hell']), JSON.stringify(bar.ids));
-  check(area, 'Easy is active and the three future levels are disabled',
+  check(area, 'Easy is active and only the two roadmap levels are disabled',
     bar.difficulty === 'easy' && bar.active[0] === true
-      && bar.disabled[1] === true && bar.disabled[2] === true && bar.disabled[3] === true, JSON.stringify(bar));
-  check(area, 'only Easy is offered as playable; the rest read as coming soon',
-    bar.labels[0] === 'Easy' && bar.labels[1].includes('Soon') && bar.labels[2].includes('Soon') && bar.labels[3].includes('Soon'),
+      && bar.disabled[0] === false && bar.disabled[1] === false
+      && bar.disabled[2] === true && bar.disabled[3] === true, JSON.stringify(bar));
+  check(area, 'Easy and Medium read as playable; Hard / Hell read as coming soon',
+    bar.labels[0] === 'Easy' && bar.labels[1] === 'Medium'
+      && bar.labels[2].includes('Soon') && bar.labels[3].includes('Soon'),
     JSON.stringify(bar.labels));
 
+  // Switching level is an in-place move to that level's own board: no navigation, no reload, and
+  // each level keeps its own puzzle id.
+  const switched = await page.evaluate(() => {
+    const easyId = window.__shapeShift.puzzle.id;
+    window.__shapeShift.actions.setDifficulty('medium');
+    const mediumId = window.__shapeShift.puzzle.id;
+    const activeMedium = document.querySelector('#shape-shift-view .difficulty-option[data-difficulty="medium"]');
+    return {
+      easyId,
+      mediumId,
+      difficulty: window.__shapeShift.difficulty(),
+      active: activeMedium ? activeMedium.classList.contains('active') : false,
+    };
+  });
+  check(area, 'switching to Medium shows Medium\'s own daily in place',
+    switched.difficulty === 'medium' && switched.active === true
+      && switched.mediumId !== switched.easyId && /-medium-/.test(switched.mediumId),
+    JSON.stringify(switched));
+
   await page.screenshot({ path: path.join(SHOT_DIR, `${shotPrefix}-09-difficulty-switch.png`) });
+
+  // Each level keeps its own board: a digit entered on Medium must never appear on Easy.
+  const isolation = await page.evaluate(() => {
+    const S = window.__shapeShift.engine.ShapeShift;
+    window.__shapeShift.actions.setDifficulty('medium');
+    const cell = S.CELL_IDS.find((id) => window.__shapeShift.game().givens[id] == null);
+    window.__shapeShift.actions.select(cell);
+    window.__shapeShift.actions.input(5);
+    const mediumValue = window.__shapeShift.game().values[cell];
+    window.__shapeShift.actions.setDifficulty('easy');
+    const easyGame = window.__shapeShift.game();
+    return {
+      cell,
+      mediumValue,
+      easyValue: easyGame.values[cell] == null ? null : easyGame.values[cell],
+      easyGiven: easyGame.givens[cell] == null ? null : easyGame.givens[cell],
+      difficulty: window.__shapeShift.difficulty(),
+    };
+  });
+  check(area, 'switching level never carries an entry across boards',
+    isolation.mediumValue === 5 && isolation.easyValue === isolation.easyGiven && isolation.difficulty === 'easy',
+    JSON.stringify(isolation));
 
   // The two step-out controls exist exactly when their callbacks were wired.
   const nav = await page.evaluate(() => ({
@@ -438,6 +490,51 @@ async function runInGameDifficultySuite(page, shotPrefix) {
   check(area, 'Back to Universe lands on the three-series root, skipping the catalogue',
     landed.seriesVisible && !landed.catalogVisible, JSON.stringify(landed));
   check(area, 'Back to Universe tears the butterfly down', landed.shapeHidden && !landed.handle, JSON.stringify(landed));
+}
+
+/**
+ * Round 5.2 : Medium is a real, generated, gate-passing daily — reachable from its own catalogue
+ * card and carrying the difficulty floor the release documents.
+ */
+async function runMediumSuite(page, shotPrefix) {
+  const area = 'shape-shift-medium';
+
+  await enterDifficulty(page, 'medium');
+
+  const info = await page.evaluate(() => {
+    const E = window.__shapeShift.engine;
+    const game = window.__shapeShift.game();
+    const active = document.querySelector('#shape-shift-view .difficulty-option[data-difficulty="medium"]');
+    const gate = E.ShapeShift.dualNecessity(game.givens);
+    const logic = E.LogicSolver.logicSolve(game.givens);
+    return {
+      difficulty: window.__shapeShift.difficulty(),
+      id: game.id,
+      dateKey: game.dateKey,
+      givenCount: Object.keys(game.givens).length,
+      active: active ? active.classList.contains('active') && !active.disabled : false,
+      unique: gate.unique,
+      foldsNecessary: gate.foldsNecessary,
+      veinsNecessary: gate.veinsNecessary,
+      solved: logic.solved,
+      stepCount: logic.stepCount,
+    };
+  });
+
+  check(area, 'the Medium card opens the butterfly on Medium',
+    info.difficulty === 'medium' && info.active === true && /-medium-/.test(info.id), JSON.stringify(info));
+  check(area, 'the Medium board pins to the confirmed day', info.dateKey === DAILY_DATE, info.dateKey);
+  check(area, 'the Medium daily is a real board with clues', info.givenCount >= 3, String(info.givenCount));
+  check(area, 'the Medium puzzle stays unique under the full rule set', info.unique === true, JSON.stringify(info));
+  check(area, 'the Medium puzzle keeps both rules necessary', info.foldsNecessary === true && info.veinsNecessary === true, JSON.stringify(info));
+  check(area, 'the Medium puzzle is solvable by pure logic and meets the difficulty floor',
+    info.solved === true && info.stepCount >= 30, JSON.stringify({ solved: info.solved, stepCount: info.stepCount }));
+
+  await page.screenshot({ path: path.join(SHOT_DIR, `${shotPrefix}-10-shape-shift-medium.png`) });
+
+  // The only way out is the same layer teardown every other exit uses.
+  await page.click('#shape-shift-view .shift-back-button');
+  await page.waitForSelector('#universe-catalog-pane:not(.hidden)', { timeout: 10000 });
 }
 
 async function runExitSuite(page, shotPrefix) {
@@ -823,6 +920,15 @@ async function main() {
       const { context, page } = await openUniverse(browser, base, { width: 1226, height: 560 });
       try {
         await runInGameDifficultySuite(page, 'ingame');
+      } finally {
+        await context.close().catch(() => {});
+      }
+    });
+
+    await suite('shape-shift-medium', async () => {
+      const { context, page } = await openUniverse(browser, base, { width: 1440, height: 900 });
+      try {
+        await runMediumSuite(page, 'medium');
       } finally {
         await context.close().catch(() => {});
       }

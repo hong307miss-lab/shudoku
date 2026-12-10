@@ -59,16 +59,16 @@ function extractFunctionSource(functionName, source = appSource) {
 }
 
 /* ----------------------------------------------------------------- *
- * Only the shipped Easy level can ever be entered
+ * Only a shipped level can ever be entered
  * ----------------------------------------------------------------- */
 
-test("only the shipped Easy level is reachable; every other level returns unchanged", () => {
-  assert.match(appSource, /const SHAPE_SHIFT_PLAYABLE_DIFFICULTY = "easy";/);
+test("only a shipped level is reachable; every other level returns unchanged", () => {
+  assert.match(appSource, /const SHAPE_SHIFT_PLAYABLE_DIFFICULTIES = new Set\(\["easy", "medium"\]\);/);
 
   const openSource = extractFunctionSource("openShapeShiftDifficulty");
   // The guard is the first statement: a difficulty the lobby did not ship can never smuggle a player
   // into a board that was never generated, whatever dataset value a card happens to carry.
-  assert.match(openSource, /if \(difficulty !== SHAPE_SHIFT_PLAYABLE_DIFFICULTY\) \{\s*return;\s*\}/);
+  assert.match(openSource, /if \(!SHAPE_SHIFT_PLAYABLE_DIFFICULTIES\.has\(difficulty\)\) \{\s*return;\s*\}/);
   assert.equal(openSource.split("return;").length - 1 >= 1, true);
 });
 
@@ -88,13 +88,14 @@ test("the difficulty cards gate play on the shipped level and mark the rest Comi
  * Production entry never reveals answers and never enables test tooling
  * ----------------------------------------------------------------- */
 
-test("the production mount hands over a day and two step-out actions, and nothing that reveals answers", () => {
+test("the production mount hands over a day, the opening level and two step-out actions, and nothing that reveals answers", () => {
   const openSource = extractFunctionSource("openShapeShiftDifficulty");
 
-  // Exactly the production options: the confirmed day and the two ways out — "Back to Shape" (the
-  // catalogue one level up) and "Back to Universe" (straight to the three-series home). `date` (test
-  // day) and `debug` (answer tooling) are never passed from the shipped path.
-  assert.match(openSource, /ShapeShiftUI\.mount\(shapeShiftMount, \{\s*dailyDate,\s*onBack: \(\) => closeShapeShiftView\(\),\s*onUniverse: \(\) => closeShapeShiftView\(openUniverseHome\),\s*\}\);/);
+  // Exactly the production options: the confirmed day, the level the player picked, and the two ways
+  // out — "Back to Shape" (the catalogue one level up) and "Back to Universe" (straight to the
+  // three-series home). `date` (test day) and `debug` (answer tooling) are never passed from the
+  // shipped path.
+  assert.match(openSource, /ShapeShiftUI\.mount\(shapeShiftMount, \{\s*dailyDate,\s*initialDifficulty: difficulty,\s*onBack: \(\) => closeShapeShiftView\(\),\s*onUniverse: \(\) => closeShapeShiftView\(openUniverseHome\),\s*\}\);/);
   assert.doesNotMatch(openSource, /\bdebug\s*:/);
   assert.doesNotMatch(openSource, /\bdate\s*:/);
   // The integrated path never reads a query string, so `?debug=1` / `?date=` cannot switch anything on.

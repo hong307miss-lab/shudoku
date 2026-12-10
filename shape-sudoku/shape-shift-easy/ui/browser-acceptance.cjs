@@ -49,6 +49,7 @@ const MIME = {
 
 const VIEWPORTS = [
   { name: 'desktop-1440x900', width: 1440, height: 900, shots: true },
+  { name: 'laptop-1280x720', width: 1280, height: 720, shots: true },
   { name: 'discord-1226x560', width: 1226, height: 560, shots: true },
   { name: 'mini-1000x520', width: 1000, height: 520, shots: true },
   { name: 'phone-390x844', width: 390, height: 844, shots: true },
@@ -811,13 +812,14 @@ async function runGeometrySuite(page) {
 }
 
 /**
- * Round 5.3 : the in-page difficulty switch.
+ * Round 5.4 : the in-page difficulty switch.
  *
- * Easy is the only level that ships with a mathematical ruleset. The bar names the three above it so
- * the roadmap is visible, and every one of them is *disabled* rather than hidden: a click may do
- * nothing at all, and it must never start a board the generator never produced, never change the
- * daily puzzle and never write into another level's namespace. These checks pin that down; they
- * deliberately do not pretend Medium / Hard / Hell are playable, because they are not.
+ * Easy and Medium each ship a real, generated daily board. The bar names the two levels above them
+ * so the roadmap is visible, and both are *disabled* rather than hidden: a click may do nothing at
+ * all, and it must never start a board the generator never produced, never change the daily puzzle
+ * and never write into another level's namespace. Switching to Medium is an in-place move to
+ * Medium's own board, and a level switch must never carry an entry across boards. These checks pin
+ * all of that down.
  */
 async function runDifficultySuite(page) {
   const area = 'difficulty';
@@ -840,13 +842,14 @@ async function runDifficultySuite(page) {
   check(area, 'Easy is the selected level of the four',
     bar.activeDifficulty === 'easy' && bar.active[0] === true && bar.pressed[0] === 'true',
     `active=${JSON.stringify(bar.active)} pressed=${JSON.stringify(bar.pressed)}`);
-  check(area, 'the three future levels are disabled, not hidden',
-    bar.disabled[1] === true && bar.disabled[2] === true && bar.disabled[3] === true
-      && bar.ariaDisabled[1] === 'true' && bar.ariaDisabled[2] === 'true' && bar.ariaDisabled[3] === 'true',
+  check(area, 'Easy and Medium are playable; Hard and Hell are disabled, not hidden',
+    bar.disabled[0] === false && bar.disabled[1] === false
+      && bar.disabled[2] === true && bar.disabled[3] === true
+      && bar.ariaDisabled[2] === 'true' && bar.ariaDisabled[3] === 'true',
     `disabled=${JSON.stringify(bar.disabled)} aria=${JSON.stringify(bar.ariaDisabled)}`);
-  check(area, 'only Easy is presented as available; the rest read as coming soon',
-    bar.labels[0] === 'Easy'
-      && bar.labels[1].includes('Soon') && bar.labels[2].includes('Soon') && bar.labels[3].includes('Soon'),
+  check(area, 'Easy and Medium read as available; Hard and Hell read as coming soon',
+    bar.labels[0] === 'Easy' && bar.labels[1] === 'Medium'
+      && bar.labels[2].includes('Soon') && bar.labels[3].includes('Soon'),
     JSON.stringify(bar.labels));
 
   // A real, in-progress Easy position that a rejected switch must leave byte-for-byte intact.
@@ -861,8 +864,8 @@ async function runDifficultySuite(page) {
     return { values: JSON.stringify(api.game().values), puzzleId: api.puzzle.id, difficulty: api.difficulty() };
   });
 
-  await guarded(area, 'clicking a future level changes nothing at all', async () => {
-    for (const id of ['medium', 'hard', 'hell']) {
+  await guarded(area, 'clicking a disabled level changes nothing at all', async () => {
+    for (const id of ['hard', 'hell']) {
       await page.evaluate((d) => {
         document.querySelector(`#difficultySwitch .difficulty-option[data-difficulty="${d}"]`).click();
       }, id);
@@ -877,14 +880,14 @@ async function runDifficultySuite(page) {
     assert.strictEqual(after.difficulty, 'easy', 'a disabled level stole the selection');
     assert.strictEqual(after.values, before.values, 'a disabled level changed the board');
     assert.strictEqual(after.puzzleId, before.puzzleId, 'a disabled level changed the daily puzzle');
-    const strays = after.keys.filter((k) => /^shapeshift-(medium|hard|hell)/.test(k));
+    const strays = after.keys.filter((k) => /^shapeshift-(hard|hell)/.test(k));
     assert.strictEqual(strays.length, 0, `a disabled level wrote storage: ${strays.join(', ')}`);
-    return 'medium / hard / hell are inert';
+    return 'hard / hell are inert';
   });
 
-  await guarded(area, 'the direct switch entry point refuses an unplayable level too', async () => {
+  await guarded(area, 'the direct switch entry point refuses a disabled level too', async () => {
     const result = await page.evaluate(() => {
-      window.__shapeShift.actions.setDifficulty('hard');
+      window.__shapeShift.actions.setDifficulty('hell');
       return { difficulty: window.__shapeShift.difficulty(), values: JSON.stringify(window.__shapeShift.game().values) };
     });
     assert.strictEqual(result.difficulty, 'easy', 'setDifficulty entered a level that is not playable');
@@ -892,12 +895,74 @@ async function runDifficultySuite(page) {
     return 'setDifficulty is gated on playable';
   });
 
-  await guarded(area, 'Easy keeps its own namespace and the play controls still work', async () => {
-    const keys = await page.evaluate(() => Object.keys(window.localStorage));
-    assert.ok(keys.includes('shapeshift-easy:save'), `no Easy save was written: ${keys.join(', ')}`);
-    assert.strictEqual(keys.filter((k) => /^shapeshift-(medium|hard|hell):/.test(k)).length, 0,
-      'a future level wrote storage');
-    // The bar must not have re-mounted the game: the same mount still answers and its controls work.
+  await guarded(area, "clicking Medium switches in place to Medium's own board", async () => {
+    await page.evaluate(() => {
+      document.querySelector('#difficultySwitch .difficulty-option[data-difficulty="medium"]').click();
+    });
+    await page.waitForTimeout(150);
+    const medium = await page.evaluate(() => {
+      const E = window.__shapeShift.engine;
+      const g = window.__shapeShift.game();
+      const active = document.querySelector('#difficultySwitch .difficulty-option[data-difficulty="medium"]');
+      const gate = E.ShapeShift.dualNecessity(g.givens);
+      const logic = E.LogicSolver.logicSolve(g.givens);
+      return {
+        difficulty: window.__shapeShift.difficulty(),
+        id: window.__shapeShift.puzzle.id,
+        puzzleDifficulty: window.__shapeShift.puzzle.difficulty,
+        label: document.getElementById('difficultyLabel').textContent.trim(),
+        active: active ? active.classList.contains('active') : false,
+        unique: gate.unique,
+        foldsNecessary: gate.foldsNecessary,
+        veinsNecessary: gate.veinsNecessary,
+        solved: logic.solved,
+        stepCount: logic.stepCount,
+        givenCount: Object.keys(g.givens).length,
+      };
+    });
+    assert.strictEqual(medium.difficulty, 'medium', 'Medium did not become the active level');
+    assert.strictEqual(medium.active, true, 'the Medium button is not marked active');
+    assert.ok(/-medium-/.test(medium.id), `puzzle id is not a Medium id: ${medium.id}`);
+    assert.strictEqual(medium.puzzleDifficulty, 'medium', 'the payload disagrees with the active level');
+    assert.ok(medium.givenCount >= 3, `Medium board has too few clues: ${medium.givenCount}`);
+    assert.strictEqual(medium.unique, true, 'Medium puzzle is not unique');
+    assert.strictEqual(medium.foldsNecessary, true, 'Medium puzzle does not need the fold rule');
+    assert.strictEqual(medium.veinsNecessary, true, 'Medium puzzle does not need the vein rule');
+    assert.strictEqual(medium.solved, true, 'Medium puzzle needs guessing');
+    assert.ok(medium.stepCount >= 30, `Medium puzzle is too shallow: ${medium.stepCount} steps`);
+    return `${medium.id} · ${medium.givenCount} clues · ${medium.stepCount} steps`;
+  });
+
+  await guarded(area, 'each level keeps its own board and its own storage', async () => {
+    const isolation = await page.evaluate(() => {
+      const S = window.__shapeShift.engine.ShapeShift;
+      window.__shapeShift.actions.setDifficulty('medium');
+      const cell = S.CELL_IDS.find((id) => window.__shapeShift.game().givens[id] == null);
+      window.__shapeShift.actions.select(cell);
+      window.__shapeShift.actions.input(5);
+      const mediumValue = window.__shapeShift.game().values[cell];
+      window.__shapeShift.saveNow();
+      window.__shapeShift.actions.setDifficulty('easy');
+      const easyGame = window.__shapeShift.game();
+      return {
+        keys: Object.keys(window.localStorage),
+        cell,
+        mediumValue,
+        easyValue: easyGame.values[cell] == null ? null : easyGame.values[cell],
+        easyGiven: easyGame.givens[cell] == null ? null : easyGame.givens[cell],
+        difficulty: window.__shapeShift.difficulty(),
+      };
+    });
+    assert.strictEqual(isolation.mediumValue, 5, 'the Medium entry was not recorded');
+    assert.strictEqual(isolation.easyValue, isolation.easyGiven, 'an Easy cell changed when Medium was edited');
+    assert.strictEqual(isolation.difficulty, 'easy', 'Medium did not hand the level back to Easy');
+    assert.ok(isolation.keys.includes('shapeshift-easy:save'), 'no Easy save was written');
+    assert.ok(isolation.keys.includes('shapeshift-medium:save'), 'no Medium save was written');
+    return isolation.keys.filter((k) => k.startsWith('shapeshift-')).sort().join(', ');
+  });
+
+  // The bar must not have re-mounted the game: the same mount still answers and its controls work.
+  await guarded(area, 'the play controls still work after touching the bar', async () => {
     const worked = await page.evaluate(() => {
       const api = window.__shapeShift;
       const S = api.engine.ShapeShift;
@@ -911,10 +976,95 @@ async function runDifficultySuite(page) {
     });
     assert.ok(worked.filled, 'entry stopped working after touching the bar');
     assert.strictEqual(worked.undone, null, 'undo stopped working after touching the bar');
-    return keys.filter((k) => k.startsWith('shapeshift-')).sort().join(', ');
+    return 'entry and undo still work';
   });
 
   await page.screenshot({ path: path.join(SHOT_DIR, 'difficulty-switch.png') });
+}
+
+/**
+ * Round 5.4 : the one-off two-view introduction.
+ *
+ * It is offered once per level on first open, remembers being read, never returns on its own, and
+ * can be recalled from the Rules panel. The note must be a note (never a dialog over the board) and
+ * must name both views and the fact that entries do not change; this suite proves each part.
+ */
+async function runViewsGuideSuite(page) {
+  const area = 'views-guide';
+
+  // A first visit: fresh storage, so the note has never been read.
+  await page.evaluate(() => {
+    window.localStorage.removeItem('shapeshift-easy:views-guide');
+    window.__shapeShift.actions.restart();
+    window.__shapeShift.actions.setFold('open');
+  });
+  await page.waitForTimeout(120);
+
+  const first = await page.evaluate(() => {
+    const g = document.getElementById('viewsGuide');
+    const board = document.querySelector('.board-wrap').getBoundingClientRect();
+    const rect = g.getBoundingClientRect();
+    return {
+      hidden: g.hidden,
+      display: getComputedStyle(g).display,
+      text: g.textContent.replace(/\s+/g, ' ').trim(),
+      role: g.getAttribute('role'),
+      isDialog: g.getAttribute('role') === 'dialog' || g.classList.contains('modal'),
+      coversBoard: g.hidden ? false : (rect.top < board.bottom && rect.bottom > board.top),
+    };
+  });
+  check(area, 'the intro appears on a first visit', !first.hidden && first.display !== 'none',
+    `hidden=${first.hidden} display=${first.display}`);
+  check(area, 'the intro states both views and that entries do not change',
+    /Same 12 cells/i.test(first.text) && /\bOPEN\b/.test(first.text) && /\bFOLD\b/.test(first.text)
+      && /entries do not change/i.test(first.text), first.text.slice(0, 160));
+  check(area, 'the intro is a note, not a dialog, and never covers the board',
+    !first.isDialog && !first.coversBoard, `role=${first.role} coversBoard=${first.coversBoard}`);
+
+  // Dismissing it remembers the choice under the level's own key.
+  await page.click('#viewsGuideClose');
+  const dismissed = await page.evaluate(() => ({
+    hidden: document.getElementById('viewsGuide').hidden,
+    stored: window.localStorage.getItem('shapeshift-easy:views-guide'),
+  }));
+  check(area, 'dismissing the intro remembers the choice',
+    dismissed.hidden && dismissed.stored === '1', JSON.stringify(dismissed));
+
+  // It must not come back on its own: switching views leaves it hidden.
+  await page.evaluate(() => window.__shapeShift.actions.setFold('fold'));
+  await page.waitForTimeout(500);
+  await page.evaluate(() => window.__shapeShift.actions.setFold('open'));
+  await page.waitForTimeout(200);
+  const later = await page.evaluate(() => document.getElementById('viewsGuide').hidden);
+  check(area, 'the intro does not return on later views', later === true, `hidden=${later}`);
+
+  // And it stays dismissed across a reload.
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(() => window.__shapeShift && window.__shapeShift.game(), null, { timeout: 15000 });
+  const afterReload = await page.evaluate(() => document.getElementById('viewsGuide').hidden);
+  check(area, 'the intro stays dismissed across a reload', afterReload === true, `hidden=${afterReload}`);
+
+  // It can be asked for again from the Rules panel, without writing a "not read" marker.
+  await page.click('#rulesBtn');
+  await page.waitForFunction(() => document.getElementById('rulesModal').classList.contains('show'));
+  await page.click('#rulesShowIntro');
+  const recalled = await page.evaluate(() => ({
+    hidden: document.getElementById('viewsGuide').hidden,
+    rulesShut: !document.getElementById('rulesModal').classList.contains('show'),
+    stored: window.localStorage.getItem('shapeshift-easy:views-guide'),
+  }));
+  check(area, 'the Rules panel brings the intro back', recalled.hidden === false, String(recalled.hidden));
+  check(area, 'recalling shuts the Rules panel and leaves the read marker intact',
+    recalled.rulesShut && recalled.stored === '1', JSON.stringify(recalled));
+
+  // Dismissing it again hides it and keeps the marker.
+  await page.click('#viewsGuideClose');
+  const reDismissed = await page.evaluate(() => ({
+    hidden: document.getElementById('viewsGuide').hidden,
+    stored: window.localStorage.getItem('shapeshift-easy:views-guide'),
+  }));
+  check(area, 're-dismissing the intro hides it and keeps the marker',
+    reDismissed.hidden && reDismissed.stored === '1', JSON.stringify(reDismissed));
 }
 
 /** The separate debug mode: it may show ids and reveal the answer, but only behind `?debug=1`. */
@@ -1089,6 +1239,7 @@ async function main() {
     await suite('player', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runPlayerSuite(page)));
     await suite('geometry', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runGeometrySuite(page)));
     await suite('difficulty', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runDifficultySuite(page)));
+    await suite('views-guide', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runViewsGuideSuite(page)));
     await suite('debug-mode', () => runDebugSuite(browser, base));
     await suite('test-mode', () => runTestModeSuite(browser, base));
 

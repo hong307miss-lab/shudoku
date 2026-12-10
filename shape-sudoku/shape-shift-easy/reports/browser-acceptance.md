@@ -1,8 +1,8 @@
 # Shape Shift – Easy : browser acceptance
 
 - Engine: `webkit`
-- Viewports: 1440×900, 1226×560, 1000×520, 390×844, 360×800
-- Result: **256/256 checks passed**
+- Viewports: 1440×900, 1280×720, 1226×560, 1000×520, 390×844, 360×800
+- Result: **286/286 checks passed**
 - Screenshots: `screenshots/shape-shift-easy-ui/`
 
 ## layout/desktop-1440x900 — 17/17
@@ -10,7 +10,7 @@
 | check | result | detail |
 | --- | --- | --- |
 | no horizontal overflow | ✅ | doc=1440 body=1440 window=1440 |
-| content reachable (fits or scrolls) | ✅ | fits=true scrolledTo=0 scrollHeight=900 clientHeight=900 |
+| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=25 scrollHeight=925 clientHeight=900 |
 | hittable #openBtn | ✅ | ok |
 | hittable #foldBtn | ✅ | ok |
 | hittable #notesBtn | ✅ | ok |
@@ -27,7 +27,7 @@
 | difficulty option hard hittable | ✅ | ok |
 | difficulty option hell hittable | ✅ | ok |
 
-## viewport/1440x900 — 6/6
+## viewport/1440x900 — 7/7
 
 | check | result | detail |
 | --- | --- | --- |
@@ -36,6 +36,35 @@
 | no page errors | ✅ |  |
 | no page errors | ✅ |  |
 | no page errors | ✅ |  |
+| no page errors | ✅ |  |
+| no page errors | ✅ |  |
+
+## layout/laptop-1280x720 — 17/17
+
+| check | result | detail |
+| --- | --- | --- |
+| no horizontal overflow | ✅ | doc=1280 body=1280 window=1280 |
+| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=160 scrollHeight=880 clientHeight=720 |
+| hittable #openBtn | ✅ | ok |
+| hittable #foldBtn | ✅ | ok |
+| hittable #notesBtn | ✅ | ok |
+| hittable #eraseBtn | ✅ | ok |
+| hittable #undoBtn | ✅ | ok |
+| hittable #hintBtn | ✅ | ok |
+| hittable #restartBtn | ✅ | ok |
+| hittable #rulesBtn | ✅ | ok |
+| hittable #numpad button[data-digit="1"] | ✅ | ok |
+| hittable #numpad button[data-digit="6"] | ✅ | ok |
+| hittable #padErase | ✅ | ok |
+| difficulty option easy hittable | ✅ | ok |
+| difficulty option medium hittable | ✅ | ok |
+| difficulty option hard hittable | ✅ | ok |
+| difficulty option hell hittable | ✅ | ok |
+
+## viewport/1280x720 — 1/1
+
+| check | result | detail |
+| --- | --- | --- |
 | no page errors | ✅ |  |
 
 ## layout/discord-1226x560 — 17/17
@@ -43,7 +72,7 @@
 | check | result | detail |
 | --- | --- | --- |
 | no horizontal overflow | ✅ | doc=1226 body=1226 window=1226 |
-| content reachable (fits or scrolls) | ✅ | fits=true scrolledTo=0 scrollHeight=560 clientHeight=560 |
+| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=124 scrollHeight=684 clientHeight=560 |
 | hittable #openBtn | ✅ | ok |
 | hittable #foldBtn | ✅ | ok |
 | hittable #notesBtn | ✅ | ok |
@@ -76,11 +105,11 @@
 | fold brings L1 and R1 closer | ✅ | open gap=200.5 fold gap=109.5 |
 | fold keeps the cells readable (no full overlap) | ✅ | L1 right=430.3 R1 left=515.7 |
 | fold workspace appears with six mirror pairs | ✅ | hidden=false display=block pairs=6 |
-| every folded pair states its sum | ✅ | = ? \| = ? \| = ? \| = ? \| = ? \| = ? |
+| every folded pair states its sum | ✅ | ? + ? = 7 \| ? + 3 = 7 \| ? + ? = 7 \| ? + 1 = 7 \| 2 + ? = 7 \| 1 + ? = 7 |
 | every pair holds exactly two editable slots | ✅ | [["L1","R1"],["L2","R2"],["L3","R3"],["L4","R4"],["L5","R5"],["L6","R6"]] |
 | the twelve slots cover every cell exactly once | ✅ | L1,R1,L2,R2,L3,R3,L4,R4,L5,R5,L6,R6 |
 | each pair links a left cell to its mirror | ✅ | [["L1","R1"],["L2","R2"],["L3","R3"],["L4","R4"],["L5","R5"],["L6","R6"]] |
-| the pair workspace sits below the butterfly, never over its body | ✅ | stripTop=419.4 boardBottom=409.4 |
+| the pair workspace sits below the butterfly, never over its body | ✅ | stripTop=592.7 boardBottom=582.7 |
 | the first fold explains the pairing | ✅ | The butterfly folds along its body, so the two wings meet: left and right at the same spot |
 | dismissing the explanation remembers the choice | ✅ | {"hidden":true,"stored":"1"} |
 | the explanation does not return on later folds | ✅ | hidden=true |
@@ -95,11 +124,11 @@
 | notes can be made from a folded slot | ✅ | [3] |
 | the folded slot mirrors the note | ✅ | Left3 |
 | erase works from the folded workspace | ✅ | notes=0 |
-| a clue slot cannot be overwritten | ✅ | value=3 clue=3 |
+| a clue slot cannot be overwritten | ✅ | value=2 clue=2 |
 | fold view flag set | ✅ | fold |
 | switching view keeps every entry | ✅ |  |
 | switching view keeps every clue | ✅ |  |
-| switching view keeps the puzzle id | ✅ | shape-shift-easy-2026-12-09 |
+| switching view keeps the puzzle id | ✅ | shape-shift-easy-2026-12-10 |
 | clicking folded L1 selects L1 | ✅ | L1 |
 | clicking folded R1 selects R1 | ✅ | R1 |
 | clicking opened L1 selects L1 | ✅ | L1 |
@@ -107,7 +136,7 @@
 | fold strip is hidden while open | ✅ | hidden=true display=none |
 | the broken pair reads as bad while folded | ✅ | bad,ok,ok,ok,ok,ok |
 | the intact pairs read as good while folded | ✅ | bad,ok,ok,ok,ok,ok |
-| a wrong entry stays wrong through the view switch | ✅ | conflicts=3/3 |
+| a wrong entry stays wrong through the view switch | ✅ | conflicts=5/5 |
 | view switch never completes a wrong board | ✅ |  |
 
 ## layout/mini-1000x520 — 17/17
@@ -115,7 +144,7 @@
 | check | result | detail |
 | --- | --- | --- |
 | no horizontal overflow | ✅ | doc=1000 body=1000 window=1000 |
-| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=26 scrollHeight=546 clientHeight=520 |
+| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=186 scrollHeight=706 clientHeight=520 |
 | hittable #openBtn | ✅ | ok |
 | hittable #foldBtn | ✅ | ok |
 | hittable #notesBtn | ✅ | ok |
@@ -143,7 +172,7 @@
 | check | result | detail |
 | --- | --- | --- |
 | no horizontal overflow | ✅ | doc=390 body=390 window=390 |
-| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=134 scrollHeight=978 clientHeight=844 |
+| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=330 scrollHeight=1174 clientHeight=844 |
 | hittable #openBtn | ✅ | ok |
 | hittable #foldBtn | ✅ | ok |
 | hittable #notesBtn | ✅ | ok |
@@ -172,7 +201,7 @@
 | check | result | detail |
 | --- | --- | --- |
 | no horizontal overflow | ✅ | doc=360 body=360 window=360 |
-| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=161 scrollHeight=961 clientHeight=800 |
+| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=372 scrollHeight=1172 clientHeight=800 |
 | hittable #openBtn | ✅ | ok |
 | hittable #foldBtn | ✅ | ok |
 | hittable #notesBtn | ✅ | ok |
@@ -204,11 +233,11 @@
 | fold brings L1 and R1 closer | ✅ | open gap=327.0 fold gap=235.5 |
 | fold keeps the cells readable (no full overlap) | ✅ | L1 right=460.2 R1 left=643.8 |
 | fold workspace appears with six mirror pairs | ✅ | hidden=false display=block pairs=6 |
-| every folded pair states its sum | ✅ | = ? \| = ? \| = ? \| = ? \| = ? \| = ? |
+| every folded pair states its sum | ✅ | ? + ? = 7 \| ? + 3 = 7 \| ? + ? = 7 \| ? + 1 = 7 \| 2 + ? = 7 \| 1 + ? = 7 |
 | every pair holds exactly two editable slots | ✅ | [["L1","R1"],["L2","R2"],["L3","R3"],["L4","R4"],["L5","R5"],["L6","R6"]] |
 | the twelve slots cover every cell exactly once | ✅ | L1,R1,L2,R2,L3,R3,L4,R4,L5,R5,L6,R6 |
 | each pair links a left cell to its mirror | ✅ | [["L1","R1"],["L2","R2"],["L3","R3"],["L4","R4"],["L5","R5"],["L6","R6"]] |
-| the pair workspace sits below the butterfly, never over its body | ✅ | stripTop=722.8 boardBottom=712.8 |
+| the pair workspace sits below the butterfly, never over its body | ✅ | stripTop=896.0 boardBottom=886.0 |
 | the first fold explains the pairing | ✅ | The butterfly folds along its body, so the two wings meet: left and right at the same spot |
 | dismissing the explanation remembers the choice | ✅ | {"hidden":true,"stored":"1"} |
 | the explanation does not return on later folds | ✅ | hidden=true |
@@ -223,11 +252,11 @@
 | notes can be made from a folded slot | ✅ | [3] |
 | the folded slot mirrors the note | ✅ | Left3 |
 | erase works from the folded workspace | ✅ | notes=0 |
-| a clue slot cannot be overwritten | ✅ | value=3 clue=3 |
+| a clue slot cannot be overwritten | ✅ | value=2 clue=2 |
 | fold view flag set | ✅ | fold |
 | switching view keeps every entry | ✅ |  |
 | switching view keeps every clue | ✅ |  |
-| switching view keeps the puzzle id | ✅ | shape-shift-easy-2026-12-09 |
+| switching view keeps the puzzle id | ✅ | shape-shift-easy-2026-12-10 |
 | clicking folded L1 selects L1 | ✅ | L1 |
 | clicking folded R1 selects R1 | ✅ | R1 |
 | clicking opened L1 selects L1 | ✅ | L1 |
@@ -235,26 +264,26 @@
 | fold strip is hidden while open | ✅ | hidden=true display=none |
 | the broken pair reads as bad while folded | ✅ | bad,ok,ok,ok,ok,ok |
 | the intact pairs read as good while folded | ✅ | bad,ok,ok,ok,ok,ok |
-| a wrong entry stays wrong through the view switch | ✅ | conflicts=3/3 |
+| a wrong entry stays wrong through the view switch | ✅ | conflicts=5/5 |
 | view switch never completes a wrong board | ✅ |  |
 
 ## interaction — 13/13
 
 | check | result | detail |
 | --- | --- | --- |
-| given cell rejects input | ✅ | L2 stays 3 |
-| entry then undo restores the cell | ✅ | L1: 1 -> null |
+| given cell rejects input | ✅ | R4 stays 1 |
+| entry then undo restores the cell | ✅ | L1: 5 -> null |
 | notes toggle and appear | ✅ | notes add / remove |
 | erase clears value and notes | ✅ | cleared |
 | restart returns to the clues and drops history | ✅ | clues only |
 | number pad button enters a digit | ✅ | entered 4 |
 | hint only ever offers a correct digit | ✅ | hints matched the solution |
-| reload restores the saved position | ✅ | L1=1 survived |
-| correct completion is detected | ✅ | recorded 2026-12-09\|easy |
+| reload restores the saved position | ✅ | L1=5 survived |
+| correct completion is detected | ✅ | recorded 2026-12-10\|easy |
 | folded pairs all read 7 once solved | ✅ | all six pairs = 7 |
-| a wrong full board is not reported complete | ✅ | filled=12 conflicts=3 |
-| history is per date and is not overwritten | ✅ | 2026-12-09\|easy, 2026-12-08\|easy |
-| same date always loads the same puzzle | ✅ | shape-shift-easy-2026-12-09, and 2026-12-08 -> shape-shift-easy-2026-12-08 |
+| a wrong full board is not reported complete | ✅ | filled=12 conflicts=5 |
+| history is per date and is not overwritten | ✅ | 2026-12-10\|easy, 2026-12-08\|easy |
+| same date always loads the same puzzle | ✅ | shape-shift-easy-2026-12-10, and 2026-12-08 -> shape-shift-easy-2026-12-08 |
 
 ## fold/phone-390x844 — 38/38
 
@@ -265,11 +294,11 @@
 | fold brings L1 and R1 closer | ✅ | open gap=121.4 fold gap=87.4 |
 | fold keeps the cells readable (no full overlap) | ✅ | L1 right=160.9 R1 left=229.1 |
 | fold workspace appears with six mirror pairs | ✅ | hidden=false display=block pairs=6 |
-| every folded pair states its sum | ✅ | = ? \| = ? \| = ? \| = ? \| = ? \| = ? |
+| every folded pair states its sum | ✅ | ? + ? = 7 \| ? + 3 = 7 \| ? + ? = 7 \| ? + 1 = 7 \| 2 + ? = 7 \| 1 + ? = 7 |
 | every pair holds exactly two editable slots | ✅ | [["L1","R1"],["L2","R2"],["L3","R3"],["L4","R4"],["L5","R5"],["L6","R6"]] |
 | the twelve slots cover every cell exactly once | ✅ | L1,R1,L2,R2,L3,R3,L4,R4,L5,R5,L6,R6 |
 | each pair links a left cell to its mirror | ✅ | [["L1","R1"],["L2","R2"],["L3","R3"],["L4","R4"],["L5","R5"],["L6","R6"]] |
-| the pair workspace sits below the butterfly, never over its body | ✅ | stripTop=552.5 boardBottom=542.5 |
+| the pair workspace sits below the butterfly, never over its body | ✅ | stripTop=748.2 boardBottom=738.2 |
 | the first fold explains the pairing | ✅ | The butterfly folds along its body, so the two wings meet: left and right at the same spot |
 | dismissing the explanation remembers the choice | ✅ | {"hidden":true,"stored":"1"} |
 | the explanation does not return on later folds | ✅ | hidden=true |
@@ -284,11 +313,11 @@
 | notes can be made from a folded slot | ✅ | [3] |
 | the folded slot mirrors the note | ✅ | Left3 |
 | erase works from the folded workspace | ✅ | notes=0 |
-| a clue slot cannot be overwritten | ✅ | value=3 clue=3 |
+| a clue slot cannot be overwritten | ✅ | value=2 clue=2 |
 | fold view flag set | ✅ | fold |
 | switching view keeps every entry | ✅ |  |
 | switching view keeps every clue | ✅ |  |
-| switching view keeps the puzzle id | ✅ | shape-shift-easy-2026-12-09 |
+| switching view keeps the puzzle id | ✅ | shape-shift-easy-2026-12-10 |
 | clicking folded L1 selects L1 | ✅ | L1 |
 | clicking folded R1 selects R1 | ✅ | R1 |
 | clicking opened L1 selects L1 | ✅ | L1 |
@@ -296,7 +325,7 @@
 | fold strip is hidden while open | ✅ | hidden=true display=none |
 | the broken pair reads as bad while folded | ✅ | bad,ok,ok,ok,ok,ok |
 | the intact pairs read as good while folded | ✅ | bad,ok,ok,ok,ok,ok |
-| a wrong entry stays wrong through the view switch | ✅ | conflicts=3/3 |
+| a wrong entry stays wrong through the view switch | ✅ | conflicts=5/5 |
 | view switch never completes a wrong board | ✅ |  |
 
 ## player — 8/8
@@ -304,7 +333,7 @@
 | check | result | detail |
 | --- | --- | --- |
 | heading is Shape Shift / Butterfly / Easy | ✅ | Shape Shift Butterfly · Easy |
-| normal play shows today on the Asia/Tokyo calendar | ✅ | shown=2026-12-09 tokyo=2026-12-09 |
+| normal play shows today on the Asia/Tokyo calendar | ✅ | shown=2026-12-10 tokyo=2026-12-10 |
 | no test-date badge in normal play | ✅ | true |
 | debug bar stays hidden in normal play | ✅ | hidden=true class="" |
 | cell ids are hidden in normal play | ✅ | count=12 visible=0 |
@@ -322,24 +351,40 @@
 | folded cells never overlap each other | ✅ | no overlap |
 | folded cells never sit on the body | ✅ | clear |
 
-## difficulty — 7/7
+## difficulty — 9/9
 
 | check | result | detail |
 | --- | --- | --- |
 | the bar offers Easy, Medium, Hard and Hell in that order | ✅ | ["easy","medium","hard","hell"] |
 | Easy is the selected level of the four | ✅ | active=[true,false,false,false] pressed=["true","false","false","false"] |
-| the three future levels are disabled, not hidden | ✅ | disabled=[false,true,true,true] aria=[null,"true","true","true"] |
-| only Easy is presented as available; the rest read as coming soon | ✅ | ["Easy","Medium Soon","Hard Soon","Hell Soon"] |
-| clicking a future level changes nothing at all | ✅ | medium / hard / hell are inert |
-| the direct switch entry point refuses an unplayable level too | ✅ | setDifficulty is gated on playable |
-| Easy keeps its own namespace and the play controls still work | ✅ | shapeshift-easy:save |
+| Easy and Medium are playable; Hard and Hell are disabled, not hidden | ✅ | disabled=[false,false,true,true] aria=[null,null,"true","true"] |
+| Easy and Medium read as available; Hard and Hell read as coming soon | ✅ | ["Easy","Medium","Hard Soon","Hell Soon"] |
+| clicking a disabled level changes nothing at all | ✅ | hard / hell are inert |
+| the direct switch entry point refuses a disabled level too | ✅ | setDifficulty is gated on playable |
+| clicking Medium switches in place to Medium's own board | ✅ | shape-shift-medium-2026-12-10 · 3 clues · 30 steps |
+| each level keeps its own board and its own storage | ✅ | shapeshift-easy:save, shapeshift-medium:save |
+| the play controls still work after touching the bar | ✅ | entry and undo still work |
+
+## views-guide — 9/9
+
+| check | result | detail |
+| --- | --- | --- |
+| the intro appears on a first visit | ✅ | hidden=false display=block |
+| the intro states both views and that entries do not change | ✅ | Same 12 cells, two views OPEN — solve each wing. FOLD — check the mirrored pairs. Your entries do not change; only the visible rule focus changes. Got it |
+| the intro is a note, not a dialog, and never covers the board | ✅ | role=null coversBoard=false |
+| dismissing the intro remembers the choice | ✅ | {"hidden":true,"stored":"1"} |
+| the intro does not return on later views | ✅ | hidden=true |
+| the intro stays dismissed across a reload | ✅ | hidden=true |
+| the Rules panel brings the intro back | ✅ | false |
+| recalling shuts the Rules panel and leaves the read marker intact | ✅ | {"hidden":false,"rulesShut":true,"stored":"1"} |
+| re-dismissing the intro hides it and keeps the marker | ✅ | {"hidden":true,"stored":"1"} |
 
 ## debug-mode — 4/4
 
 | check | result | detail |
 | --- | --- | --- |
 | debug bar appears only with ?debug=1 | ✅ | class=true bar=true |
-| debug info carries the puzzle id and rule version | ✅ | shape-shift-easy-2026-12-09 · rule shape-shift-easy-rules-v3 · 4 clues |
+| debug info carries the puzzle id and rule version | ✅ | shape-shift-easy-2026-12-10 · rule shape-shift-easy-rules-v3 · 4 clues |
 | cell ids are visible in debug mode | ✅ | 12 |
 | reveal fills the unique solution and completes the game | ✅ | revealed |
 

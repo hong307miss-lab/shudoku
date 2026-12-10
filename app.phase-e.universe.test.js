@@ -125,15 +125,15 @@ test("the shipped games are exactly Classic and Shape Shift, and only Classic ru
   const classic = registry.getVariant("classic", "classic-9x9");
   assert.deepEqual(classic.availableModes, ["single", "ranked", "coop", "versus"]);
 
-  // Shape Shift ships one level only; the three above it stay catalogue entries a player can read
-  // but never enter.
+  // Shape Shift ships Easy and Medium; Hard and Hell stay catalogue entries a player can read but
+  // never enter.
   const butterfly = registry.getVariant("shape", "butterfly");
   assert.deepEqual(butterfly.availableModes, ["single"]);
   assert.deepEqual(
     butterfly.difficulties.map((level) => [level.difficultyId, level.status]),
     [
       ["easy", "available"],
-      ["medium", "planned"],
+      ["medium", "available"],
       ["hard", "planned"],
       ["hell", "planned"],
     ],

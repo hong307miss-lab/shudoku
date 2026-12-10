@@ -114,6 +114,7 @@
     "easy": {
       "givens": [3, 4],
       "givensNote": "Easy reveals 3-4 of the 12 cells. The raw 3-given stream is solvable by pure logic ~97.5% of the time; the human-logic gate then discards the rest, so every shipped Easy puzzle is still no-guess. Eight or more givens cannot satisfy the dual-necessity gate, and play-testing showed 4-6 clues too easy, so Easy now prefers the leanest gated puzzles (3, falling back to 4).",
+      "minSteps": 0,
       "logicSolver": "solver/logic-solver.js :: logicSolve(givens)",
       "noGuessing": "Every Easy puzzle must be solved to a fixpoint by Rules A, B and C alone, with no trial and error.",
       "mustUseBothRules": "Every Easy puzzle must require BOTH the fold rule (B) and the vein rule (C) in its recorded solution steps.",
@@ -124,6 +125,16 @@
         "5 givens": 1.0,
         "6 givens": 1.0
       }
+    },
+    "medium": {
+      "givens": [3, 4],
+      "givensNote": "Medium keeps Easy's 3-4 clue band. The clue count is not the difficulty lever - the amount of reasoning is: an extra gate rejects any candidate the recorded logic solver can finish in fewer than MEDIUM_MIN_STEPS deductions.",
+      "minSteps": 30,
+      "difficultyCriterion": "logicSolve(givens).stepCount >= 30, on top of the same unique + dual-necessity + no-guessing gate every level must pass.",
+      "logicSolver": "solver/logic-solver.js :: logicSolve(givens)",
+      "noGuessing": "Every Medium puzzle must be solved to a fixpoint by Rules A, B and C alone, with no trial and error.",
+      "mustUseBothRules": "Every Medium puzzle must require BOTH the fold rule (B) and the vein rule (C) in its recorded solution steps.",
+      "separation": "Over a 60-day calibration span Easy averaged ~27.4 logic steps (min 18); the 30-step floor puts Medium at ~31.5 (min 30), so the two levels separate on a quantity the player can feel."
     }
   },
   "task": {
@@ -140,11 +151,11 @@
       "Reopening the same day returns the same puzzle.",
       "The player may resume the same day's progress.",
       "A refresh never yields a second puzzle.",
-      "Only Easy is implemented; Medium / Hard / Hell keep the interface and naming only."
+      "Easy and Medium are implemented, each with its own id, board and storage namespace; Hard / Hell keep the interface and naming only."
     ],
     "difficultyInterface": {
       "easy": { "implemented": true },
-      "medium": { "implemented": false },
+      "medium": { "implemented": true },
       "hard": { "implemented": false },
       "hell": { "implemented": false }
     }
