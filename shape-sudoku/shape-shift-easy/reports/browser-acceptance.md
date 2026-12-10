@@ -2,7 +2,7 @@
 
 - Engine: `webkit`
 - Viewports: 1440×900, 1280×720, 1226×560, 1000×520, 390×844, 360×800
-- Result: **286/286 checks passed**
+- Result: **471/471 checks passed**
 - Screenshots: `screenshots/shape-shift-easy-ui/`
 
 ## layout/desktop-1440x900 — 17/17
@@ -27,7 +27,7 @@
 | difficulty option hard hittable | ✅ | ok |
 | difficulty option hell hittable | ✅ | ok |
 
-## viewport/1440x900 — 7/7
+## viewport/1440x900 — 10/10
 
 | check | result | detail |
 | --- | --- | --- |
@@ -38,6 +38,39 @@
 | no page errors | ✅ |  |
 | no page errors | ✅ |  |
 | no page errors | ✅ |  |
+| no page errors | ✅ |  |
+| no page errors | ✅ |  |
+| no page errors | ✅ |  |
+
+## layout-medium/desktop-1440x900 — 25/25
+
+| check | result | detail |
+| --- | --- | --- |
+| no horizontal overflow | ✅ | doc=1440 body=1440 window=1440 |
+| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=25 |
+| hittable #openBtn | ✅ | ok |
+| hittable #foldBtn | ✅ | ok |
+| hittable #notesBtn | ✅ | ok |
+| hittable #eraseBtn | ✅ | ok |
+| hittable #undoBtn | ✅ | ok |
+| hittable #hintBtn | ✅ | ok |
+| hittable #restartBtn | ✅ | ok |
+| hittable #rulesBtn | ✅ | ok |
+| hittable #numpad button[data-digit="1"] | ✅ | ok |
+| hittable #numpad button[data-digit="2"] | ✅ | ok |
+| hittable #numpad button[data-digit="3"] | ✅ | ok |
+| hittable #numpad button[data-digit="4"] | ✅ | ok |
+| hittable #numpad button[data-digit="5"] | ✅ | ok |
+| hittable #numpad button[data-digit="6"] | ✅ | ok |
+| hittable #numpad button[data-digit="7"] | ✅ | ok |
+| hittable #numpad button[data-digit="8"] | ✅ | ok |
+| hittable #padErase | ✅ | ok |
+| hittable cell L1 | ✅ | ok |
+| hittable cell L5 | ✅ | ok |
+| hittable cell L8 | ✅ | ok |
+| hittable cell R1 | ✅ | ok |
+| hittable cell R5 | ✅ | ok |
+| hittable cell R8 | ✅ | ok |
 
 ## layout/laptop-1280x720 — 17/17
 
@@ -61,11 +94,42 @@
 | difficulty option hard hittable | ✅ | ok |
 | difficulty option hell hittable | ✅ | ok |
 
-## viewport/1280x720 — 1/1
+## viewport/1280x720 — 2/2
 
 | check | result | detail |
 | --- | --- | --- |
 | no page errors | ✅ |  |
+| no page errors | ✅ |  |
+
+## layout-medium/laptop-1280x720 — 25/25
+
+| check | result | detail |
+| --- | --- | --- |
+| no horizontal overflow | ✅ | doc=1280 body=1280 window=1280 |
+| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=160 |
+| hittable #openBtn | ✅ | ok |
+| hittable #foldBtn | ✅ | ok |
+| hittable #notesBtn | ✅ | ok |
+| hittable #eraseBtn | ✅ | ok |
+| hittable #undoBtn | ✅ | ok |
+| hittable #hintBtn | ✅ | ok |
+| hittable #restartBtn | ✅ | ok |
+| hittable #rulesBtn | ✅ | ok |
+| hittable #numpad button[data-digit="1"] | ✅ | ok |
+| hittable #numpad button[data-digit="2"] | ✅ | ok |
+| hittable #numpad button[data-digit="3"] | ✅ | ok |
+| hittable #numpad button[data-digit="4"] | ✅ | ok |
+| hittable #numpad button[data-digit="5"] | ✅ | ok |
+| hittable #numpad button[data-digit="6"] | ✅ | ok |
+| hittable #numpad button[data-digit="7"] | ✅ | ok |
+| hittable #numpad button[data-digit="8"] | ✅ | ok |
+| hittable #padErase | ✅ | ok |
+| hittable cell L1 | ✅ | ok |
+| hittable cell L5 | ✅ | ok |
+| hittable cell L8 | ✅ | ok |
+| hittable cell R1 | ✅ | ok |
+| hittable cell R5 | ✅ | ok |
+| hittable cell R8 | ✅ | ok |
 
 ## layout/discord-1226x560 — 17/17
 
@@ -89,12 +153,44 @@
 | difficulty option hard hittable | ✅ | ok |
 | difficulty option hell hittable | ✅ | ok |
 
-## viewport/1226x560 — 2/2
+## viewport/1226x560 — 4/4
 
 | check | result | detail |
 | --- | --- | --- |
 | no page errors | ✅ |  |
 | no page errors | ✅ |  |
+| no page errors | ✅ |  |
+| no page errors | ✅ |  |
+
+## layout-medium/discord-1226x560 — 25/25
+
+| check | result | detail |
+| --- | --- | --- |
+| no horizontal overflow | ✅ | doc=1226 body=1226 window=1226 |
+| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=124 |
+| hittable #openBtn | ✅ | ok |
+| hittable #foldBtn | ✅ | ok |
+| hittable #notesBtn | ✅ | ok |
+| hittable #eraseBtn | ✅ | ok |
+| hittable #undoBtn | ✅ | ok |
+| hittable #hintBtn | ✅ | ok |
+| hittable #restartBtn | ✅ | ok |
+| hittable #rulesBtn | ✅ | ok |
+| hittable #numpad button[data-digit="1"] | ✅ | ok |
+| hittable #numpad button[data-digit="2"] | ✅ | ok |
+| hittable #numpad button[data-digit="3"] | ✅ | ok |
+| hittable #numpad button[data-digit="4"] | ✅ | ok |
+| hittable #numpad button[data-digit="5"] | ✅ | ok |
+| hittable #numpad button[data-digit="6"] | ✅ | ok |
+| hittable #numpad button[data-digit="7"] | ✅ | ok |
+| hittable #numpad button[data-digit="8"] | ✅ | ok |
+| hittable #padErase | ✅ | ok |
+| hittable cell L1 | ✅ | ok |
+| hittable cell L5 | ✅ | ok |
+| hittable cell L8 | ✅ | ok |
+| hittable cell R1 | ✅ | ok |
+| hittable cell R5 | ✅ | ok |
+| hittable cell R8 | ✅ | ok |
 
 ## fold/discord-1226x560 — 38/38
 
@@ -139,6 +235,20 @@
 | a wrong entry stays wrong through the view switch | ✅ | conflicts=5/5 |
 | view switch never completes a wrong board | ✅ |  |
 
+## fold-medium/discord-1226x560 — 9/9
+
+| check | result | detail |
+| --- | --- | --- |
+| FOLD renders eight pair cards | ✅ | 8 |
+| each pair card holds two real cells (16 slots) | ✅ | 16 |
+| the pair cards are laid out in a wider grid than Easy | ✅ | columns=8 |
+| the FOLD copy names the Medium rule (pairs summing to 9) | ✅ | Folded, the board reads as 8 pairs: left and right at the same spot, each pair adding up to 9. Pick either cell of a pair and enter its digi |
+| the one-off guide also names the fold target 9 | ✅ | The butterfly folds along its body, so the two wings meet: left and right at the same spot become a pair, and every pair adds up to 9. For e |
+| every pair readout states the sum relation | ✅ | ? + 2 = 9 \| ? + 4 = 9 |
+| folding the Medium board causes no horizontal overflow | ✅ | true |
+| every Medium pair slot is a hittable target | ✅ | all hittable |
+| a value typed in the FOLD workspace lands on the board | ✅ | R3 = 6 from the fold workspace |
+
 ## layout/mini-1000x520 — 17/17
 
 | check | result | detail |
@@ -161,11 +271,42 @@
 | difficulty option hard hittable | ✅ | ok |
 | difficulty option hell hittable | ✅ | ok |
 
-## viewport/1000x520 — 1/1
+## viewport/1000x520 — 2/2
 
 | check | result | detail |
 | --- | --- | --- |
 | no page errors | ✅ |  |
+| no page errors | ✅ |  |
+
+## layout-medium/mini-1000x520 — 25/25
+
+| check | result | detail |
+| --- | --- | --- |
+| no horizontal overflow | ✅ | doc=1000 body=1000 window=1000 |
+| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=186 |
+| hittable #openBtn | ✅ | ok |
+| hittable #foldBtn | ✅ | ok |
+| hittable #notesBtn | ✅ | ok |
+| hittable #eraseBtn | ✅ | ok |
+| hittable #undoBtn | ✅ | ok |
+| hittable #hintBtn | ✅ | ok |
+| hittable #restartBtn | ✅ | ok |
+| hittable #rulesBtn | ✅ | ok |
+| hittable #numpad button[data-digit="1"] | ✅ | ok |
+| hittable #numpad button[data-digit="2"] | ✅ | ok |
+| hittable #numpad button[data-digit="3"] | ✅ | ok |
+| hittable #numpad button[data-digit="4"] | ✅ | ok |
+| hittable #numpad button[data-digit="5"] | ✅ | ok |
+| hittable #numpad button[data-digit="6"] | ✅ | ok |
+| hittable #numpad button[data-digit="7"] | ✅ | ok |
+| hittable #numpad button[data-digit="8"] | ✅ | ok |
+| hittable #padErase | ✅ | ok |
+| hittable cell L1 | ✅ | ok |
+| hittable cell L5 | ✅ | ok |
+| hittable cell L8 | ✅ | ok |
+| hittable cell R1 | ✅ | ok |
+| hittable cell R5 | ✅ | ok |
+| hittable cell R8 | ✅ | ok |
 
 ## layout/phone-390x844 — 17/17
 
@@ -189,12 +330,43 @@
 | difficulty option hard hittable | ✅ | ok |
 | difficulty option hell hittable | ✅ | ok |
 
-## viewport/390x844 — 2/2
+## viewport/390x844 — 3/3
 
 | check | result | detail |
 | --- | --- | --- |
 | no page errors | ✅ |  |
 | no page errors | ✅ |  |
+| no page errors | ✅ |  |
+
+## layout-medium/phone-390x844 — 25/25
+
+| check | result | detail |
+| --- | --- | --- |
+| no horizontal overflow | ✅ | doc=390 body=390 window=390 |
+| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=386 |
+| hittable #openBtn | ✅ | ok |
+| hittable #foldBtn | ✅ | ok |
+| hittable #notesBtn | ✅ | ok |
+| hittable #eraseBtn | ✅ | ok |
+| hittable #undoBtn | ✅ | ok |
+| hittable #hintBtn | ✅ | ok |
+| hittable #restartBtn | ✅ | ok |
+| hittable #rulesBtn | ✅ | ok |
+| hittable #numpad button[data-digit="1"] | ✅ | ok |
+| hittable #numpad button[data-digit="2"] | ✅ | ok |
+| hittable #numpad button[data-digit="3"] | ✅ | ok |
+| hittable #numpad button[data-digit="4"] | ✅ | ok |
+| hittable #numpad button[data-digit="5"] | ✅ | ok |
+| hittable #numpad button[data-digit="6"] | ✅ | ok |
+| hittable #numpad button[data-digit="7"] | ✅ | ok |
+| hittable #numpad button[data-digit="8"] | ✅ | ok |
+| hittable #padErase | ✅ | ok |
+| hittable cell L1 | ✅ | ok |
+| hittable cell L5 | ✅ | ok |
+| hittable cell L8 | ✅ | ok |
+| hittable cell R1 | ✅ | ok |
+| hittable cell R5 | ✅ | ok |
+| hittable cell R8 | ✅ | ok |
 
 ## layout/phone-360x800 — 17/17
 
@@ -218,11 +390,42 @@
 | difficulty option hard hittable | ✅ | ok |
 | difficulty option hell hittable | ✅ | ok |
 
-## viewport/360x800 — 1/1
+## viewport/360x800 — 2/2
 
 | check | result | detail |
 | --- | --- | --- |
 | no page errors | ✅ |  |
+| no page errors | ✅ |  |
+
+## layout-medium/phone-360x800 — 25/25
+
+| check | result | detail |
+| --- | --- | --- |
+| no horizontal overflow | ✅ | doc=360 body=360 window=360 |
+| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=428 |
+| hittable #openBtn | ✅ | ok |
+| hittable #foldBtn | ✅ | ok |
+| hittable #notesBtn | ✅ | ok |
+| hittable #eraseBtn | ✅ | ok |
+| hittable #undoBtn | ✅ | ok |
+| hittable #hintBtn | ✅ | ok |
+| hittable #restartBtn | ✅ | ok |
+| hittable #rulesBtn | ✅ | ok |
+| hittable #numpad button[data-digit="1"] | ✅ | ok |
+| hittable #numpad button[data-digit="2"] | ✅ | ok |
+| hittable #numpad button[data-digit="3"] | ✅ | ok |
+| hittable #numpad button[data-digit="4"] | ✅ | ok |
+| hittable #numpad button[data-digit="5"] | ✅ | ok |
+| hittable #numpad button[data-digit="6"] | ✅ | ok |
+| hittable #numpad button[data-digit="7"] | ✅ | ok |
+| hittable #numpad button[data-digit="8"] | ✅ | ok |
+| hittable #padErase | ✅ | ok |
+| hittable cell L1 | ✅ | ok |
+| hittable cell L5 | ✅ | ok |
+| hittable cell L8 | ✅ | ok |
+| hittable cell R1 | ✅ | ok |
+| hittable cell R5 | ✅ | ok |
+| hittable cell R8 | ✅ | ok |
 
 ## fold/desktop-1440x900 — 38/38
 
@@ -266,6 +469,20 @@
 | the intact pairs read as good while folded | ✅ | bad,ok,ok,ok,ok,ok |
 | a wrong entry stays wrong through the view switch | ✅ | conflicts=5/5 |
 | view switch never completes a wrong board | ✅ |  |
+
+## fold-medium/desktop-1440x900 — 9/9
+
+| check | result | detail |
+| --- | --- | --- |
+| FOLD renders eight pair cards | ✅ | 8 |
+| each pair card holds two real cells (16 slots) | ✅ | 16 |
+| the pair cards are laid out in a wider grid than Easy | ✅ | columns=4 |
+| the FOLD copy names the Medium rule (pairs summing to 9) | ✅ | Folded, the board reads as 8 pairs: left and right at the same spot, each pair adding up to 9. Pick either cell of a pair and enter its digi |
+| the one-off guide also names the fold target 9 | ✅ | The butterfly folds along its body, so the two wings meet: left and right at the same spot become a pair, and every pair adds up to 9. For e |
+| every pair readout states the sum relation | ✅ | ? + 2 = 9 \| ? + 4 = 9 |
+| folding the Medium board causes no horizontal overflow | ✅ | true |
+| every Medium pair slot is a hittable target | ✅ | all hittable |
+| a value typed in the FOLD workspace lands on the board | ✅ | R3 = 6 from the fold workspace |
 
 ## interaction — 13/13
 
@@ -351,6 +568,19 @@
 | folded cells never overlap each other | ✅ | no overlap |
 | folded cells never sit on the body | ✅ | clear |
 
+## geometry/medium — 8/8
+
+| check | result | detail |
+| --- | --- | --- |
+| all 16 Medium number cells sit inside their wing silhouette | ✅ | all inside |
+| no Medium number cell covers the butterfly body | ✅ | clear of the body |
+| the four Medium-only cells (L7, L8, R7, R8) are drawn | ✅ | all present |
+| folding really moves the Medium wing cells | ✅ | moved |
+| folded Medium cells never overlap each other | ✅ | no overlap |
+| folded Medium cells never sit on the body | ✅ | clear |
+| the Medium cell targets are all hittable | ✅ | all hittable |
+| a Medium-only cell can be clicked and filled | ✅ | L8 selected and filled (8) |
+
 ## difficulty — 9/9
 
 | check | result | detail |
@@ -361,7 +591,7 @@
 | Easy and Medium read as available; Hard and Hell read as coming soon | ✅ | ["Easy","Medium","Hard Soon","Hell Soon"] |
 | clicking a disabled level changes nothing at all | ✅ | hard / hell are inert |
 | the direct switch entry point refuses a disabled level too | ✅ | setDifficulty is gated on playable |
-| clicking Medium switches in place to Medium's own board | ✅ | shape-shift-medium-2026-12-10 · 3 clues · 30 steps |
+| clicking Medium switches in place to Medium's own 16-cell board | ✅ | shape-shift-medium-2026-12-10 · 5 clues · 16 cells · 8 pairs |
 | each level keeps its own board and its own storage | ✅ | shapeshift-easy:save, shapeshift-medium:save |
 | the play controls still work after touching the bar | ✅ | entry and undo still work |
 

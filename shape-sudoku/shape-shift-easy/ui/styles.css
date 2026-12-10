@@ -427,6 +427,9 @@
 .shiftshift-app .shift-fold-guide-close { flex: 0 0 auto; padding: 8px 14px; font-size: 12px; }
 
 .shiftshift-app .fold-pairs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+/* An 8-pair level (Medium): four pairs across keeps each pair card wide enough for two readable
+   slots, instead of the six-pair 3-column layout that would leave the last row half empty. */
+.shiftshift-app .fold-pairs.pairs-8 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 /* The pairs settle in as the wings meet; the wing fold itself is the 620ms transform above. */
 .shiftshift-app.fold-view .fold-pairs { animation: foldPairsIn 340ms ease both; }
 @keyframes foldPairsIn {
@@ -526,7 +529,11 @@
 .shiftshift-app .numpad button:hover { border-color: var(--stroke-strong); }
 .shiftshift-app .numpad button:active { transform: translateY(1px) scale(0.98); }
 .shiftshift-app .numpad button.used { color: #435066; background: linear-gradient(180deg, rgba(20, 30, 52, 0.9), rgba(12, 20, 36, 0.9)); }
-.shiftshift-app .numpad .pad-erase { font-size: 13px; letter-spacing: 0.6px; font-weight: 600; color: var(--muted); }
+.shiftshift-app .numpad .pad-erase { grid-column: 1 / -1; font-size: 13px; letter-spacing: 0.6px; font-weight: 600; color: var(--muted); }
+/* An 8-value level (Medium) uses a 4-column pad: 1..8 fills two clean rows and Erase still spans
+   the full width. `.pad-8` outranks the responsive `.numpad` column rules, so one declaration
+   covers every breakpoint; the Erase key spans all columns on its own row at any width. */
+.shiftshift-app .numpad.pad-8 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
 .shiftshift-app .pad-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
 .shiftshift-app .btn {
@@ -624,6 +631,8 @@
   /* Compact multi-column: all six pairs stay on one row so the workspace never pushes the board
      out of the short landscape panel. Each card still carries two full-size slots. */
   .shiftshift-app .fold-pairs { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+  /* Medium keeps all eight pairs on the one row too, so the workspace never pushes the board out. */
+  .shiftshift-app .fold-pairs.pairs-8 { grid-template-columns: repeat(8, minmax(0, 1fr)); }
   .shiftshift-app .fold-pair { padding: 7px; gap: 6px; }
   .shiftshift-app .fold-slot { min-height: 46px; font-size: 21px; padding: 6px 4px; }
   .shiftshift-app .fold-slot-side { font-size: 8.5px; left: 5px; }
@@ -677,6 +686,7 @@
   .shiftshift-app .numpad button { padding: 12px 0; font-size: 19px; }
   /* Two pairs across, so each slot keeps a thumb-sized target on a phone. */
   .shiftshift-app .fold-pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .shiftshift-app .fold-pairs.pairs-8 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .shiftshift-app .fold-slot { min-height: 56px; font-size: 24px; }
   /* The level row wraps to as many lines as it needs rather than scrolling sideways. */
   .shiftshift-app .difficulty-switch { padding: 2px; gap: 2px; }

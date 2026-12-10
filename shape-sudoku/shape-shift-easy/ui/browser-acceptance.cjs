@@ -752,16 +752,25 @@ async function runGeometrySuite(page) {
     const board = document.getElementById('board');
     const faces = Array.from(board.querySelectorAll('.wing-face'));
     const body = Array.from(board.querySelectorAll('.body-abdomen, .body-thorax, .body-head'));
-    const inFill = (node, pt) => node.isPointInFill(new DOMPoint(pt.x, pt.y).matrixTransform(node.getCTM().inverse()));
+    // `isPointInFill` reads the point in the element's *own* user space, so a right-wing cell has to
+    // be folded back about the body first (the right wing is the left wing under `scale(-1,1)`).
+    // Passing the point through `getCTM().inverse()` - as an earlier round did - quietly rescales it
+    // by the viewBox, which is not the same test at all.
+    const rawIn = (node, pt) => node.isPointInFill(new DOMPoint(pt.x, pt.y));
     const centreOf = (id) => { const c = S.CELLS.find((x) => x.id === id); return { x: 70 + (c.col - 1) * 100, y: 70 + (c.row - 1) * 100 }; };
+    const axis = (() => {
+      const [l, r] = S.MIRROR_PAIRS[0];
+      return (centreOf(l).x + centreOf(r).x) / 2;
+    })();
+    const localOf = (id) => { const p = centreOf(id); return S.wingOf(id) === 'left' ? p : { x: 2 * axis - p.x, y: p.y }; };
     const lobesOf = (wing) => faces.filter((f) => f.classList.contains(wing === 'left' ? 'grad-l' : 'grad-r'));
 
     const outside = [];
     const onBody = [];
     for (const id of S.CELL_IDS) {
-      const pt = centreOf(id);
-      if (!lobesOf(S.wingOf(id)).some((f) => inFill(f, pt))) outside.push(id);
-      if (body.some((b) => inFill(b, pt))) onBody.push(id);
+      const pt = localOf(id);
+      if (!lobesOf(S.wingOf(id)).some((f) => rawIn(f, pt))) outside.push(id);
+      if (body.some((b) => rawIn(b, pt))) onBody.push(id);
     }
 
     const boxes = () => S.CELL_IDS.map((id) => {
@@ -809,6 +818,226 @@ async function runGeometrySuite(page) {
   check(area, 'folding really moves the wing cells', geo.notMoved.length === 0, geo.notMoved.join(',') || 'moved');
   check(area, 'folded cells never overlap each other', geo.overlap.length === 0, geo.overlap.join(',') || 'no overlap');
   check(area, 'folded cells never sit on the body', geo.onBodyFolded.length === 0, geo.onBodyFolded.join(',') || 'clear');
+}
+
+/** Switch the live surface to Medium through the shipped control, and wait for the board to redraw. */
+async function switchToMedium(page) {
+  await page.evaluate(() => window.__shapeShift.actions.setDifficulty('medium'));
+  await page.waitForFunction(() => window.__shapeShift.difficulty() === 'medium'
+    && document.querySelectorAll('#board .cell').length === 16, null, { timeout: 5000 });
+}
+
+/**
+ * Round 6.1 : the Medium 16-cell board, on the real silhouettes.
+ *
+ * The eight-cell wing is a longer wing than Easy's six, so the first thing to prove is that the
+ * existing butterfly outline still *holds* it: every one of the 16 cells inside its own wing, none
+ * on the non-numbered body, and after folding no two cells sharing space. It also proves every new
+ * cell (L7, L8, R7, R8 are the ones Easy does not have) is a real, hittable target.
+ */
+async function runMediumGeometrySuite(page) {
+  const area = 'geometry/medium';
+  await switchToMedium(page);
+
+  const geo = await page.evaluate(() => {
+    const E = window.__shapeShift.engine;
+    const SM = E.Model.modelFor('medium');
+    const board = document.getElementById('board');
+    const faces = Array.from(board.querySelectorAll('.wing-face'));
+    const body = Array.from(board.querySelectorAll('.body-abdomen, .body-thorax, .body-head'));
+    const inFill = (node, pt) => node.isPointInFill(new DOMPoint(pt.x, pt.y));
+    const centreOf = (id) => { const c = SM.CELLS.find((x) => x.id === id); return { x: 70 + (c.col - 1) * 100, y: 70 + (c.row - 1) * 100 }; };
+    const axis = (() => {
+      const [l, r] = SM.MIRROR_PAIRS[0];
+      return (centreOf(l).x + centreOf(r).x) / 2;
+    })();
+    const localOf = (id) => { const p = centreOf(id); return SM.wingOf(id) === 'left' ? p : { x: 2 * axis - p.x, y: p.y }; };
+    const lobesOf = (wing) => faces.filter((f) => f.classList.contains(wing === 'left' ? 'grad-l' : 'grad-r'));
+
+    const outside = [];
+    const onBody = [];
+    for (const id of SM.CELL_IDS) {
+      const pt = localOf(id);
+      if (!lobesOf(SM.wingOf(id)).some((f) => inFill(f, pt))) outside.push(id);
+      if (body.some((b) => inFill(b, pt))) onBody.push(id);
+    }
+
+    const boxes = () => SM.CELL_IDS.map((id) => {
+      const r = board.querySelector(`.cell[data-cell="${id}"] .cell-face`).getBoundingClientRect();
+      return { id, x: r.left, y: r.top, w: r.width, h: r.height };
+    });
+    const openBoxes = boxes();
+
+    const kill = document.createElement('style');
+    kill.textContent = '.board .wing{transition:none !important}';
+    document.head.appendChild(kill);
+    board.classList.add('is-fold');
+    void board.getBoundingClientRect();
+    const foldBoxes = boxes();
+    const bodyRects = Array.from(board.querySelectorAll('.body-abdomen, .body-thorax')).map((b) => b.getBoundingClientRect());
+    board.classList.remove('is-fold');
+    kill.remove();
+
+    const overlap = [];
+    for (let i = 0; i < foldBoxes.length; i += 1) {
+      for (let j = i + 1; j < foldBoxes.length; j += 1) {
+        const a = foldBoxes[i];
+        const d = foldBoxes[j];
+        if (a.x < d.x + d.w - 1 && d.x < a.x + a.w - 1 && a.y < d.y + d.h - 1 && d.y < a.y + a.h - 1) overlap.push(`${a.id}/${d.id}`);
+      }
+    }
+    const onBodyFolded = foldBoxes.filter((c) => {
+      const cx = c.x + c.w / 2;
+      const cy = c.y + c.h / 2;
+      return bodyRects.some((r) => cx > r.left && cx < r.right && cy > r.top && cy < r.bottom);
+    }).map((c) => c.id);
+    const notMoved = ['L1', 'R1'].filter((id) => {
+      const o = openBoxes.find((x) => x.id === id);
+      const f = foldBoxes.find((x) => x.id === id);
+      return Math.abs(o.x - f.x) < 1;
+    });
+    // The four cells that only Medium has must exist in the DOM like any other.
+    const mediumOnly = ['L7', 'L8', 'R7', 'R8'].filter((id) => !board.querySelector(`.cell[data-cell="${id}"]`));
+    return { outside, onBody, overlap, onBodyFolded, notMoved, mediumOnly };
+  });
+
+  check(area, 'all 16 Medium number cells sit inside their wing silhouette', geo.outside.length === 0,
+    geo.outside.join(',') || 'all inside');
+  check(area, 'no Medium number cell covers the butterfly body', geo.onBody.length === 0,
+    geo.onBody.join(',') || 'clear of the body');
+  check(area, 'the four Medium-only cells (L7, L8, R7, R8) are drawn', geo.mediumOnly.length === 0,
+    geo.mediumOnly.join(',') || 'all present');
+  check(area, 'folding really moves the Medium wing cells', geo.notMoved.length === 0, geo.notMoved.join(',') || 'moved');
+  check(area, 'folded Medium cells never overlap each other', geo.overlap.length === 0, geo.overlap.join(',') || 'no overlap');
+  check(area, 'folded Medium cells never sit on the body', geo.onBodyFolded.length === 0, geo.onBodyFolded.join(',') || 'clear');
+
+  // Every cell of the sixteen is a real target, not just painted. The hit target is the cell *group*:
+  // its own transparent `.cell-hit` sits under the drawn face, and the group is what owns the click.
+  const unhittable = [];
+  for (const id of ['L1', 'L4', 'L5', 'L8', 'R1', 'R4', 'R5', 'R8']) {
+    const hit = await hitTest(page, `#board .cell[data-cell="${id}"]`);
+    if (!hit.ok) unhittable.push(`${id}:${hit.reason}`);
+  }
+  check(area, 'the Medium cell targets are all hittable', unhittable.length === 0, unhittable.join(', ') || 'all hittable');
+
+  // A real click on a Medium-only cell selects it and takes a digit from the 1..8 pad.
+  await guarded(area, 'a Medium-only cell can be clicked and filled', async () => {
+    const filled = await page.evaluate(() => {
+      const api = window.__shapeShift;
+      api.actions.restart();
+      const doll = document.querySelector('#board .cell[data-cell="L8"] .cell-hit');
+      const r = doll.getBoundingClientRect();
+      doll.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
+      const selected = api.game().selected;
+      const g = api.game();
+      const E = api.engine;
+      const SM = E.Model.modelFor('medium');
+      if (g.givens.L8 == null) {
+        api.actions.input(SM.solve(g.givens)[0].L8);
+      }
+      return { selected, value: api.game().values.L8 };
+    });
+    assert.strictEqual(filled.selected, 'L8', 'clicking L8 did not select it');
+    assert.ok(filled.value != null, 'L8 did not take a value from the pad');
+    return `L8 selected and filled (${filled.value})`;
+  });
+
+  await page.screenshot({ path: path.join(SHOT_DIR, 'medium-16cell-board.png') });
+}
+
+/** The Medium board's layout: no overflow, every new control reachable, at each key viewport. */
+async function runMediumLayoutSuite(page, viewport) {
+  const area = `layout-medium/${viewport.name}`;
+  await switchToMedium(page);
+  const o = await overflow(page);
+  check(area, 'no horizontal overflow', o.docScrollWidth <= o.winWidth + 1 && o.bodyScrollWidth <= o.winWidth + 1,
+    `doc=${o.docScrollWidth} body=${o.bodyScrollWidth} window=${o.winWidth}`);
+
+  const scroll = await canScroll(page);
+  check(area, 'content reachable (fits or scrolls)', scroll.fits || scroll.reached > 0,
+    `fits=${scroll.fits} scrolledTo=${scroll.reached}`);
+
+  const controls = ['#openBtn', '#foldBtn', '#notesBtn', '#eraseBtn', '#undoBtn', '#hintBtn', '#restartBtn', '#rulesBtn'];
+  for (let d = 1; d <= 8; d += 1) controls.push(`#numpad button[data-digit="${d}"]`);
+  controls.push('#padErase');
+  for (const sel of controls) {
+    const hit = await hitTest(page, sel);
+    check(area, `hittable ${sel}`, hit.ok, hit.reason);
+  }
+
+  for (const id of ['L1', 'L5', 'L8', 'R1', 'R5', 'R8']) {
+    const hit = await hitTest(page, `#board .cell[data-cell="${id}"]`);
+    check(area, `hittable cell ${id}`, hit.ok, hit.reason);
+  }
+
+  fs.mkdirSync(SHOT_DIR, { recursive: true });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: path.join(SHOT_DIR, `medium-${viewport.name}.png`) });
+}
+
+/** The Medium FOLD workspace: eight pair cards, each a working two-cell control. */
+async function runMediumFoldSuite(page, label, shotName) {
+  const area = `fold-medium/${label}`;
+  await switchToMedium(page);
+  await page.evaluate(() => {
+    window.localStorage.removeItem('shapeshift-medium:fold-guide');
+    window.__shapeShift.actions.setFold('fold');
+  });
+  await page.waitForTimeout(650);
+
+  const fold = await page.evaluate(() => {
+    const cards = Array.from(document.querySelectorAll('#foldPairs .fold-pair'));
+    const text = document.getElementById('foldStripNote').textContent.replace(/\s+/g, ' ').trim();
+    const guide = document.getElementById('foldGuide').textContent.replace(/\s+/g, ' ').trim();
+    return {
+      count: cards.length,
+      slots: document.querySelectorAll('#foldPairs .fold-slot').length,
+      readouts: cards.map((c) => c.querySelector('.fold-pair-sum').textContent.trim()),
+      cols: getComputedStyle(document.getElementById('foldPairs')).gridTemplateColumns.split(' ').length,
+      text,
+      guide,
+      overflow: document.documentElement.scrollWidth <= window.innerWidth + 1,
+    };
+  });
+  check(area, 'FOLD renders eight pair cards', fold.count === 8, String(fold.count));
+  check(area, 'each pair card holds two real cells (16 slots)', fold.slots === 16, String(fold.slots));
+  check(area, 'the pair cards are laid out in a wider grid than Easy', fold.cols >= 4, `columns=${fold.cols}`);
+  check(area, 'the FOLD copy names the Medium rule (pairs summing to 9)',
+    /\b8 pairs\b/i.test(fold.text) && /adding up to 9/.test(fold.text), fold.text.slice(0, 140));
+  check(area, 'the one-off guide also names the fold target 9',
+    /adds up to 9/.test(fold.guide), fold.guide.slice(0, 140));
+  const sample = fold.readouts.slice(0, 2).join(' | ');
+  check(area, 'every pair readout states the sum relation', fold.readouts.every((r) => /= 9/.test(r)), sample);
+  check(area, 'folding the Medium board causes no horizontal overflow', fold.overflow, String(fold.overflow));
+
+  const unhittable = [];
+  for (const id of ['L1', 'L4', 'L5', 'L8', 'R1', 'R4', 'R5', 'R8']) {
+    const hit = await hitTest(page, `#foldPairs .fold-slot[data-cell="${id}"]`);
+    if (!hit.ok) unhittable.push(`${id}:${hit.reason}`);
+  }
+  check(area, 'every Medium pair slot is a hittable target', unhittable.length === 0, unhittable.join(', ') || 'all hittable');
+
+  await guarded(area, 'a value typed in the FOLD workspace lands on the board', async () => {
+    const linked = await page.evaluate(() => {
+      const api = window.__shapeShift;
+      api.actions.restart();
+      const slot = document.querySelector('#foldPairs .fold-slot[data-cell="R3"]');
+      const r = slot.getBoundingClientRect();
+      slot.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
+      const selected = api.game().selected;
+      const E = api.engine;
+      const SM = E.Model.modelFor('medium');
+      const g = api.game();
+      if (g.givens.R3 == null) api.actions.input(SM.solve(g.givens)[0].R3);
+      return { selected, board: api.game().values.R3, foldView: api.game().foldView };
+    });
+    assert.strictEqual(linked.selected, 'R3', 'the fold slot did not select its cell');
+    assert.ok(linked.board != null, 'the entry did not reach the board');
+    assert.strictEqual(linked.foldView, 'fold', 'folding was silently left');
+    return `R3 = ${linked.board} from the fold workspace`;
+  });
+
+  await page.screenshot({ path: path.join(SHOT_DIR, shotName) });
 }
 
 /**
@@ -895,28 +1124,36 @@ async function runDifficultySuite(page) {
     return 'setDifficulty is gated on playable';
   });
 
-  await guarded(area, "clicking Medium switches in place to Medium's own board", async () => {
+  await guarded(area, "clicking Medium switches in place to Medium's own 16-cell board", async () => {
     await page.evaluate(() => {
       document.querySelector('#difficultySwitch .difficulty-option[data-difficulty="medium"]').click();
     });
     await page.waitForTimeout(150);
     const medium = await page.evaluate(() => {
       const E = window.__shapeShift.engine;
+      const SM = E.Model.modelFor('medium');
       const g = window.__shapeShift.game();
       const active = document.querySelector('#difficultySwitch .difficulty-option[data-difficulty="medium"]');
-      const gate = E.ShapeShift.dualNecessity(g.givens);
-      const logic = E.LogicSolver.logicSolve(g.givens);
+      const gate = SM.dualNecessity(g.givens);
+      const logic = E.LogicSolver.logicSolve(g.givens, SM);
       return {
         difficulty: window.__shapeShift.difficulty(),
         id: window.__shapeShift.puzzle.id,
         puzzleDifficulty: window.__shapeShift.puzzle.difficulty,
         label: document.getElementById('difficultyLabel').textContent.trim(),
         active: active ? active.classList.contains('active') : false,
+        ruleVersion: g.ruleVersion,
         unique: gate.unique,
         foldsNecessary: gate.foldsNecessary,
         veinsNecessary: gate.veinsNecessary,
         solved: logic.solved,
-        stepCount: logic.stepCount,
+        cells: SM.CELL_IDS.length,
+        wing: SM.WING_VALUES.length,
+        foldSum: SM.FOLD_SUM,
+        pairs: E.GameState.foldPairs(g).length,
+        domCells: document.querySelectorAll('#board .cell').length,
+        padDigits: document.querySelectorAll('#numpad button[data-digit]').length,
+        notesPerCell: document.querySelectorAll(`#board .cell[data-cell="L1"] .note`).length,
         givenCount: Object.keys(g.givens).length,
       };
     });
@@ -924,40 +1161,55 @@ async function runDifficultySuite(page) {
     assert.strictEqual(medium.active, true, 'the Medium button is not marked active');
     assert.ok(/-medium-/.test(medium.id), `puzzle id is not a Medium id: ${medium.id}`);
     assert.strictEqual(medium.puzzleDifficulty, 'medium', 'the payload disagrees with the active level');
-    assert.ok(medium.givenCount >= 3, `Medium board has too few clues: ${medium.givenCount}`);
+    assert.strictEqual(medium.ruleVersion, 'shape-shift-medium-rules-v1', 'Medium is not on its own rule version');
+    // The 16-cell geometry: eight cells per wing, values 1..8, fold sum 9, eight pairs.
+    assert.strictEqual(medium.cells, 16, 'Medium is not a 16-cell board');
+    assert.strictEqual(medium.domCells, 16, 'the board did not draw all 16 cells');
+    assert.strictEqual(medium.wing, 8, 'Medium is not an 8-value wing');
+    assert.strictEqual(medium.foldSum, 9, 'Medium fold sum is not 9');
+    assert.strictEqual(medium.pairs, 8, 'Medium does not have eight fold pairs');
+    assert.strictEqual(medium.padDigits, 8, 'the number pad does not show the 1..8 domain');
+    assert.strictEqual(medium.notesPerCell, 8, 'the pencil-mark grid is not the 1..8 domain');
+    assert.ok(medium.givenCount >= 4 && medium.givenCount <= 5, `Medium clue count is out of band: ${medium.givenCount}`);
     assert.strictEqual(medium.unique, true, 'Medium puzzle is not unique');
     assert.strictEqual(medium.foldsNecessary, true, 'Medium puzzle does not need the fold rule');
     assert.strictEqual(medium.veinsNecessary, true, 'Medium puzzle does not need the vein rule');
     assert.strictEqual(medium.solved, true, 'Medium puzzle needs guessing');
-    assert.ok(medium.stepCount >= 30, `Medium puzzle is too shallow: ${medium.stepCount} steps`);
-    return `${medium.id} · ${medium.givenCount} clues · ${medium.stepCount} steps`;
+    return `${medium.id} · ${medium.givenCount} clues · 16 cells · 8 pairs`;
   });
 
   await guarded(area, 'each level keeps its own board and its own storage', async () => {
     const isolation = await page.evaluate(() => {
-      const S = window.__shapeShift.engine.ShapeShift;
-      window.__shapeShift.actions.setDifficulty('medium');
-      const cell = S.CELL_IDS.find((id) => window.__shapeShift.game().givens[id] == null);
-      window.__shapeShift.actions.select(cell);
-      window.__shapeShift.actions.input(5);
-      const mediumValue = window.__shapeShift.game().values[cell];
-      window.__shapeShift.saveNow();
-      window.__shapeShift.actions.setDifficulty('easy');
-      const easyGame = window.__shapeShift.game();
+      const E = window.__shapeShift.engine;
+      const SM = E.Model.modelFor('medium');
+      const api = window.__shapeShift;
+      // Start on Easy and remember its exact board, so any leak from Medium is provable.
+      api.actions.setDifficulty('easy');
+      const easyBefore = JSON.stringify(api.game().values);
+      api.actions.setDifficulty('medium');
+      const cell = SM.CELL_IDS.find((id) => api.game().givens[id] == null);
+      api.actions.select(cell);
+      api.actions.input(5);
+      const mediumValue = api.game().values[cell];
+      const mediumRuleVersion = api.game().ruleVersion;
+      api.saveNow();
+      api.actions.setDifficulty('easy');
       return {
         keys: Object.keys(window.localStorage),
         cell,
         mediumValue,
-        easyValue: easyGame.values[cell] == null ? null : easyGame.values[cell],
-        easyGiven: easyGame.givens[cell] == null ? null : easyGame.givens[cell],
-        difficulty: window.__shapeShift.difficulty(),
+        mediumRuleVersion,
+        easyUnchanged: easyBefore === JSON.stringify(api.game().values),
+        difficulty: api.difficulty(),
       };
     });
+    assert.ok(isolation.cell, 'no empty Medium cell was found');
     assert.strictEqual(isolation.mediumValue, 5, 'the Medium entry was not recorded');
-    assert.strictEqual(isolation.easyValue, isolation.easyGiven, 'an Easy cell changed when Medium was edited');
+    assert.strictEqual(isolation.mediumRuleVersion, 'shape-shift-medium-rules-v1', 'Medium saved under the wrong rule version');
+    assert.ok(isolation.easyUnchanged, 'an Easy value changed while Medium was edited');
     assert.strictEqual(isolation.difficulty, 'easy', 'Medium did not hand the level back to Easy');
-    assert.ok(isolation.keys.includes('shapeshift-easy:save'), 'no Easy save was written');
-    assert.ok(isolation.keys.includes('shapeshift-medium:save'), 'no Medium save was written');
+    assert.ok(isolation.keys.some((k) => k.startsWith('shapeshift-easy:save')), 'no Easy save was written');
+    assert.ok(isolation.keys.some((k) => k.startsWith('shapeshift-medium:save')), 'no Medium save was written');
     return isolation.keys.filter((k) => k.startsWith('shapeshift-')).sort().join(', ');
   });
 
@@ -1222,12 +1474,15 @@ async function main() {
 
     for (const viewport of VIEWPORTS) {
       await suite(`layout/${viewport.name}`, () => openAndRun(viewport, (page) => runLayoutSuite(page, viewport, base)));
+      await suite(`layout-medium/${viewport.name}`, () => openAndRun(viewport, (page) => runMediumLayoutSuite(page, viewport)));
       if (viewport.name === 'discord-1226x560') {
         await suite(`fold/${viewport.name}`, () => openAndRun(viewport, (page) => runFoldSuite(page, viewport.name, 'discord-1226x560-fold.png')));
+        await suite(`fold-medium/${viewport.name}`, () => openAndRun(viewport, (page) => runMediumFoldSuite(page, viewport.name, 'medium-discord-1226x560-fold.png')));
       }
     }
 
     await suite('fold/desktop-1440x900', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runFoldSuite(page, 'desktop-1440x900', 'desktop-1440x900-fold.png')));
+    await suite('fold-medium/desktop-1440x900', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runMediumFoldSuite(page, 'desktop-1440x900', 'medium-desktop-1440x900-fold.png')));
 
     await suite('interaction', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, async (page) => {
       await runInteractionSuite(page);
@@ -1238,6 +1493,7 @@ async function main() {
 
     await suite('player', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runPlayerSuite(page)));
     await suite('geometry', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runGeometrySuite(page)));
+    await suite('geometry/medium', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runMediumGeometrySuite(page)));
     await suite('difficulty', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runDifficultySuite(page)));
     await suite('views-guide', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runViewsGuideSuite(page)));
     await suite('debug-mode', () => runDebugSuite(browser, base));

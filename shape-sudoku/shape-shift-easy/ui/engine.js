@@ -5,12 +5,18 @@
   var modules = {};
   var deps = {
   "solver/shape-shift.js": {},
+  "solver/shape-shift-medium.js": {},
+  "solver/model.js": {
+    "./shape-shift.js": "solver/shape-shift.js",
+    "./shape-shift-medium.js": "solver/shape-shift-medium.js"
+  },
   "solver/logic-solver.js": {
     "./shape-shift.js": "solver/shape-shift.js"
   },
   "generator/shape-shift-generator.js": {
     "../solver/shape-shift.js": "solver/shape-shift.js",
-    "../solver/logic-solver.js": "solver/logic-solver.js"
+    "../solver/logic-solver.js": "solver/logic-solver.js",
+    "../solver/model.js": "solver/model.js"
   },
   "generator/daily.js": {
     "./shape-shift-generator.js": "generator/shape-shift-generator.js"
@@ -18,11 +24,13 @@
   "generator/manifest.js": {
     "./shape-shift-generator.js": "generator/shape-shift-generator.js",
     "../solver/shape-shift.js": "solver/shape-shift.js",
-    "./daily.js": "generator/daily.js"
+    "./daily.js": "generator/daily.js",
+    "../solver/model.js": "solver/model.js"
   },
   "ui/game-state.js": {
     "../solver/shape-shift.js": "solver/shape-shift.js",
-    "../solver/logic-solver.js": "solver/logic-solver.js"
+    "../solver/logic-solver.js": "solver/logic-solver.js",
+    "../solver/model.js": "solver/model.js"
   }
 };
   modules["solver/shape-shift.js"] = function (module, exports, require) {
@@ -465,35 +473,546 @@ module.exports = {
 };
 
   };
+  modules["solver/shape-shift-medium.js"] = function (module, exports, require) {
+'use strict';
+
+/**
+ * Shape Shift - Medium : the extended butterfly board, its locked rules, a solver and a validator.
+ *
+ * This is the round-6.1 model. It is NOT the Easy (6-cell wing) rule set applied to a bigger grid:
+ * the wing, the value domain, the fold constant and the ribs are all re-derived here, and the
+ * solution spaces below are the ones this module actually enumerates (see `solutionLefts`, the
+ * closed-form `countSolutionsNoVeins`, and the factorised `countSolutionsNoFolds`).
+ *
+ * Locked design inputs (do not change):
+ *   - canvas 9 columns x 5 rows, butterfly silhouette (upper lobe + lower lobe per wing)
+ *   - 16 fillable cells: 8 left-wing, 8 right-wing, indexed L1..L8 / R1..R8
+ *   - 5 non-fillable body cells B1..B5 on the centre column
+ *   - mirrored fold pairs L_i <-> R_i (column reflection c -> 10 - c)
+ *   - value domain 1..8
+ *   - Rule A: each wing uses 1..8 exactly once
+ *   - Rule B: L_i + R_i = 9
+ *   - Rule C: every wing rib is strictly monotonic
+ *
+ * Geometry: each wing is two four-cell ribs. Rib A (V-LA / V-RA) is the upper lobe, rib B
+ * (V-LB / V-RB) the lower lobe. Both ribs are four cells long, so every rib is *effective*: unlike
+ * the Easy 6-cell wing there are no tautological two-cell ribs here.
+ *
+ * This module is deliberately independent of the production Kali's Sudoku runtime. It shares no
+ * mutable state with `solver/shape-shift.js` (the frozen Easy model); the two are selected by
+ * `solver/model.js`.
+ */
+
+const CANVAS = { rows: 5, cols: 9 };
+const FOLD_SUM = 9;
+const WING_VALUES = [1, 2, 3, 4, 5, 6, 7, 8];
+
+/** Every cell of the logical canvas. `role` is "cell" for the 16 fillable wing cells. */
+const CELLS = [
+  { id: 'L1', wing: 'left', role: 'cell', row: 1, col: 4 },
+  { id: 'L2', wing: 'left', role: 'cell', row: 2, col: 3 },
+  { id: 'L3', wing: 'left', role: 'cell', row: 2, col: 4 },
+  { id: 'L4', wing: 'left', role: 'cell', row: 3, col: 2 },
+  { id: 'L5', wing: 'left', role: 'cell', row: 3, col: 1 },
+  { id: 'L6', wing: 'left', role: 'cell', row: 4, col: 2 },
+  { id: 'L7', wing: 'left', role: 'cell', row: 4, col: 3 },
+  { id: 'L8', wing: 'left', role: 'cell', row: 5, col: 3 },
+  { id: 'R1', wing: 'right', role: 'cell', row: 1, col: 6 },
+  { id: 'R2', wing: 'right', role: 'cell', row: 2, col: 7 },
+  { id: 'R3', wing: 'right', role: 'cell', row: 2, col: 6 },
+  { id: 'R4', wing: 'right', role: 'cell', row: 3, col: 8 },
+  { id: 'R5', wing: 'right', role: 'cell', row: 3, col: 9 },
+  { id: 'R6', wing: 'right', role: 'cell', row: 4, col: 8 },
+  { id: 'R7', wing: 'right', role: 'cell', row: 4, col: 7 },
+  { id: 'R8', wing: 'right', role: 'cell', row: 5, col: 7 },
+  { id: 'B1', wing: 'body', role: 'decoration', row: 1, col: 5 },
+  { id: 'B2', wing: 'body', role: 'decoration', row: 2, col: 5 },
+  { id: 'B3', wing: 'body', role: 'decoration', row: 3, col: 5 },
+  { id: 'B4', wing: 'body', role: 'decoration', row: 4, col: 5 },
+  { id: 'B5', wing: 'body', role: 'decoration', row: 5, col: 5 },
+];
+
+const LEFT_IDS = CELLS.filter((c) => c.wing === 'left').map((c) => c.id);
+const RIGHT_IDS = CELLS.filter((c) => c.wing === 'right').map((c) => c.id);
+const BODY_IDS = CELLS.filter((c) => c.wing === 'body').map((c) => c.id);
+const CELL_IDS = CELLS.filter((c) => c.role === 'cell').map((c) => c.id);
+
+/** L_i <-> R_i, both by index and by reflection across the centre column (c -> 10 - c). */
+const MIRROR_PAIRS = LEFT_IDS.map((left) => [left, 'R' + left.slice(1)]);
+
+/** Wing ribs. The two ribs per wing are the upper lobe and the lower lobe; both are four cells. */
+const VEINS = [
+  { id: 'V-LA', wing: 'left', cells: ['L1', 'L2', 'L3', 'L4'] },
+  { id: 'V-LB', wing: 'left', cells: ['L5', 'L6', 'L7', 'L8'] },
+  { id: 'V-RA', wing: 'right', cells: ['R1', 'R2', 'R3', 'R4'] },
+  { id: 'V-RB', wing: 'right', cells: ['R5', 'R6', 'R7', 'R8'] },
+];
+
+const mirrorOf = (id) => (id[0] === 'L' ? 'R' + id.slice(1) : 'L' + id.slice(1));
+const wingOf = (id) => (id[0] === 'L' ? 'left' : id[0] === 'R' ? 'right' : 'body');
+
+function emptyBoard() {
+  const board = {};
+  for (const id of CELL_IDS) board[id] = null;
+  return board;
+}
+
+/** Rule B makes the whole right wing a function of the left wing: R_i = 9 - L_i. */
+function boardFromLeftWing(left) {
+  const board = emptyBoard();
+  for (let i = 0; i < LEFT_IDS.length; i += 1) {
+    board[LEFT_IDS[i]] = left[i];
+    board[RIGHT_IDS[i]] = FOLD_SUM - left[i];
+  }
+  return board;
+}
+
+/** A complete board assembled from an explicit left wing and an explicit right wing (Rule A only). */
+function boardFromLeftRight(left, right) {
+  const board = emptyBoard();
+  for (let i = 0; i < LEFT_IDS.length; i += 1) {
+    board[LEFT_IDS[i]] = left[i];
+    board[RIGHT_IDS[i]] = right[i];
+  }
+  return board;
+}
+
+/* ------------------------------ rules ------------------------------ */
+
+function wingComplete(board, ids) {
+  const seen = ids.map((id) => board[id]).filter((v) => v !== null && v !== undefined);
+  if (seen.length !== WING_VALUES.length) return false;
+  const sorted = seen.slice().sort((a, b) => a - b);
+  return sorted.every((v, i) => v === WING_VALUES[i]);
+}
+
+const ruleA = (board) => wingComplete(board, LEFT_IDS) && wingComplete(board, RIGHT_IDS);
+
+function ruleB(board) {
+  return MIRROR_PAIRS.every(([l, r]) => board[l] === null || board[r] === null || board[l] + board[r] === FOLD_SUM);
+}
+
+function strictlyMonotonic(values) {
+  if (values.length < 2) return true;
+  if (values.some((v) => v === null || v === undefined)) return false;
+  let up = true;
+  let down = true;
+  for (let i = 1; i < values.length; i += 1) {
+    if (values[i] <= values[i - 1]) up = false;
+    if (values[i] >= values[i - 1]) down = false;
+  }
+  return up || down;
+}
+
+const ruleC = (board, vein) => strictlyMonotonic(vein.cells.map((id) => board[id]));
+const ruleCAll = (board) => VEINS.every((vein) => ruleC(board, vein));
+
+function complete(board) {
+  return CELL_IDS.every((id) => board[id] !== null && board[id] !== undefined);
+}
+
+/** A complete board is a valid solution of Shape Shift - Medium when A, B and C all hold. */
+function isValidSolution(board) {
+  return complete(board) && ruleA(board) && ruleB(board) && ruleCAll(board);
+}
+
+/* ------------------------------ search ------------------------------ */
+
+function* permutations(values) {
+  if (values.length <= 1) { yield values.slice(); return; }
+  for (let i = 0; i < values.length; i += 1) {
+    const rest = values.slice(0, i).concat(values.slice(i + 1));
+    for (const tail of permutations(rest)) yield [values[i], ...tail];
+  }
+}
+
+let cachedSolutionLefts = null;
+
+/**
+ * Every left-wing permutation whose ribs are monotonic. Each one extends, through Rule B, to
+ * exactly one complete board, so this list IS the full solution space of the rule system.
+ *
+ * Enumerated explicitly (8! = 40320 left permutations scanned); the surviving count is the
+ * A+B+C solution space of this geometry.
+ */
+function solutionLefts() {
+  if (cachedSolutionLefts) return cachedSolutionLefts;
+  const out = [];
+  for (const left of permutations(WING_VALUES)) {
+    if (ruleCAll(boardFromLeftWing(left))) out.push(left);
+  }
+  cachedSolutionLefts = out;
+  return out;
+}
+
+const allSolutions = () => solutionLefts().map(boardFromLeftWing);
+
+/** Number of rule-valid solutions that also agree with every given clue. */
+function countSolutions(givens) {
+  const pairs = Object.entries(givens).filter(([, v]) => v !== null && v !== undefined);
+  let count = 0;
+  for (const left of solutionLefts()) {
+    const board = boardFromLeftWing(left);
+    if (pairs.every(([id, v]) => board[id] === v)) count += 1;
+  }
+  return count;
+}
+
+/* ------------------- rule-subset spaces (dual necessity) ------------------- */
+
+/**
+ * Every rib here is four cells, so every rib constrains: there are no tautological ribs (compare
+ * the Easy wing, whose two-cell ribs V-LB / V-RB are decoration only). Kept as functions so the
+ * game-state and the generator can ask the same question of either model.
+ */
+const VEIN_CELL_COUNT = new Map(VEINS.map((vein) => [vein.id, vein.cells.length]));
+const effectiveVeins = () => VEINS.filter((vein) => vein.cells.length >= 3);
+const decorativeVeins = () => VEINS.filter((vein) => vein.cells.length < 3);
+
+/** All 8! left-wing permutations: Rule A only, with Rule C dropped. */
+function allLeftPermutations() {
+  return Array.from(permutations(WING_VALUES));
+}
+
+const cluePairs = (givens) => Object.entries(givens).filter(([, v]) => v !== null && v !== undefined);
+
+const FACTORIAL = [1, 1, 2, 6, 24, 120, 720, 5040, 40320];
+
+/**
+ * A+B only (fold kept, ribs dropped). Rule B makes the right wing a function of the left wing, so
+ * every clue pins at most one position of the left permutation. The count is therefore the number
+ * of ways to fill the still-free left positions: `free!`, or 0 when two clues disagree.
+ *
+ * This is a closed form on purpose. The Easy model enumerates its 6! = 720 left permutations here,
+ * but 8! = 40320 per candidate would make the bounded generator crawl; the closed form is exact
+ * (verified against brute force in the tests) and keeps generation fast.
+ */
+function countSolutionsNoVeins(givens) {
+  const fixed = new Array(WING_VALUES.length).fill(null);
+  for (const [id, v] of cluePairs(givens)) {
+    if (id[0] !== 'L' && id[0] !== 'R') continue;
+    const index = Number(id.slice(1)) - 1;
+    const want = id[0] === 'L' ? v : FOLD_SUM - v;
+    if (!WING_VALUES.includes(want)) return 0;
+    if (fixed[index] === null) fixed[index] = want;
+    else if (fixed[index] !== want) return 0;
+  }
+  const used = new Set();
+  let free = 0;
+  for (const value of fixed) {
+    if (value === null) free += 1;
+    else if (used.has(value)) return 0;
+    else used.add(value);
+  }
+  return FACTORIAL[free];
+}
+
+/**
+ * A+C only (ribs kept, fold dropped). Without Rule B the two wings are independent, so the count
+ * factorises into (left completions) x (right completions) and can be computed in O(2 x 280).
+ */
+function countSolutionsNoFolds(givens) {
+  const pairs = cluePairs(givens);
+  const indexOf = (id) => Number(id.slice(1)) - 1;
+  const leftPairs = pairs.filter(([id]) => id[0] === 'L').map(([id, v]) => [indexOf(id), v]);
+  const rightPairs = pairs.filter(([id]) => id[0] === 'R').map(([id, v]) => [indexOf(id), v]);
+  const countPerms = (indexed) => {
+    let n = 0;
+    for (const perm of solutionLefts()) {
+      if (indexed.every(([i, v]) => perm[i] === v)) n += 1;
+    }
+    return n;
+  };
+  return countPerms(leftPairs) * countPerms(rightPairs);
+}
+
+/**
+ * The dual-necessity gate: a puzzle is publishable only when the full rule set pins one solution
+ * AND dropping either rule family (fold = Rule B, ribs = Rule C) frees at least a second solution.
+ */
+function dualNecessity(givens) {
+  const full = countSolutions(givens);
+  const noFolds = countSolutionsNoFolds(givens);
+  const noVeins = countSolutionsNoVeins(givens);
+  return {
+    full,
+    noFolds,
+    noVeins,
+    unique: full === 1,
+    foldsNecessary: noFolds >= 2,
+    veinsNecessary: noVeins >= 2,
+    pass: full === 1 && noFolds >= 2 && noVeins >= 2,
+  };
+}
+
+const solve = (givens) => allSolutions().filter((b) => Object.entries(givens).every(([id, v]) => v == null || b[id] === v));
+
+/**
+ * Is the clue set self-consistent under the rules? A clue set is illegal when it contradicts the
+ * rules on its own: a repeated value inside one wing, or a mirror pair whose known values miss 9.
+ */
+function isLegalClues(givens) {
+  const entries = Object.entries(givens).filter(([, v]) => v !== null && v !== undefined);
+  if (entries.some(([id, v]) => !CELL_IDS.includes(id) || !WING_VALUES.includes(v))) return false;
+  for (const wing of [LEFT_IDS, RIGHT_IDS]) {
+    const values = entries.filter(([id]) => wing.includes(id)).map(([, v]) => v);
+    if (new Set(values).size !== values.length) return false;
+  }
+  for (const [l, r] of MIRROR_PAIRS) {
+    if (givens[l] != null && givens[r] != null && givens[l] + givens[r] !== FOLD_SUM) return false;
+  }
+  return true;
+}
+
+/** Full puzzle report used by the generator and the sample runs. */
+function validatePuzzle(givens) {
+  const legal = isLegalClues(givens);
+  const solutions = legal ? countSolutions(givens) : 0;
+  return {
+    legal,
+    solutions,
+    unique: legal && solutions === 1,
+    givenCount: Object.values(givens).filter((v) => v !== null && v !== undefined).length,
+  };
+}
+
+/* --------------- rule-preserving symmetries & canonical puzzle form --------------- */
+
+/**
+ * A daily puzzle is only genuinely "new" if no earlier puzzle is equivalent to it under a
+ * transformation that preserves rules A, B and C. Rather than enumerate permutations by search on
+ * a 16-cell board (16! is not searchable), the geometric group is generated by four rule-preserving
+ * moves and closed up; every element is then verified against the full solution set, so the group
+ * is proven rather than assumed:
+ *
+ *   - `revA`    reverses rib A (L1<->L4, L2<->L3, and the same on the right). A reversed strictly
+ *               monotone rib is still strictly monotone.
+ *   - `revB`    the same for rib B.
+ *   - `swapAB`  exchanges the two ribs inside each wing (1..4 <-> 5..8). Each rib's cell sequence is
+ *               carried onto the other rib's sequence in order, so monotonicity survives.
+ *   - `mirror`  the left<->right reflection, which carries rib LA onto rib RA and preserves the fold
+ *               pairs (a pair maps to a pair).
+ *
+ * Those four generate a group of 16 cell permutations. On top of them sit the value relabellings
+ * that keep strict monotonicity: identity and the complement v -> 9 - v. The combined rule-
+ * preserving group therefore has order 32.
+ */
+
+/** A generator is written as the moves that actually move cells; every other cell stays put. */
+function partialMap(moves) {
+  const map = {};
+  for (const id of CELL_IDS) map[id] = moves[id] !== undefined ? moves[id] : id;
+  return map;
+}
+
+const GEOMETRIC_GENERATORS = [
+  { id: 'revA', map: partialMap({ L1: 'L4', L4: 'L1', L2: 'L3', L3: 'L2', R1: 'R4', R4: 'R1', R2: 'R3', R3: 'R2' }) },
+  { id: 'revB', map: partialMap({ L5: 'L8', L8: 'L5', L6: 'L7', L7: 'L6', R5: 'R8', R8: 'R5', R6: 'R7', R7: 'R6' }) },
+  { id: 'swapAB', map: partialMap({ L1: 'L5', L5: 'L1', L2: 'L6', L6: 'L2', L3: 'L7', L7: 'L3', L4: 'L8', L8: 'L4', R1: 'R5', R5: 'R1', R2: 'R6', R6: 'R2', R3: 'R7', R7: 'R3', R4: 'R8', R8: 'R4' }) },
+  { id: 'mirror', map: partialMap(Object.fromEntries(CELL_IDS.map((id) => [id, (id[0] === 'L' ? 'R' : 'L') + id.slice(1)]))) },
+];
+
+const identityMap = () => Object.fromEntries(CELL_IDS.map((id) => [id, id]));
+const composeMap = (after, before) => Object.fromEntries(CELL_IDS.map((id) => [id, after[before[id]]]));
+const mapKey = (map) => CELL_IDS.map((id) => map[id]).join('');
+
+let cachedGeometric = null;
+
+/** The geometric symmetry group, closed up from the generators and verified against the solution set. */
+function geometricSymmetries() {
+  if (cachedGeometric) return cachedGeometric;
+  const solutionKeys = new Set(solutionLefts().map((left) => serializeGivens(boardFromLeftWing(left))));
+
+  const identity = identityMap();
+  const identityKey = mapKey(identity);
+  const labelOf = (words) => (words.length === 0 ? 'identity' : [...new Set(words)].sort().join('+'));
+  const byKey = new Map([[identityKey, { label: 'identity', words: [], map: identity }]]);
+  const queue = [identityKey];
+  while (queue.length > 0) {
+    const currentKey = queue.shift();
+    const current = byKey.get(currentKey);
+    for (const generator of GEOMETRIC_GENERATORS) {
+      const composed = composeMap(current.map, generator.map);
+      const key = mapKey(composed);
+      if (!byKey.has(key)) {
+        const words = current.words.length === 0 ? [generator.id] : current.words.concat(generator.id);
+        byKey.set(key, { label: labelOf(words), words, map: composed });
+        queue.push(key);
+      }
+    }
+  }
+
+  const found = [];
+  for (const entry of byKey.values()) {
+    const perm = entry.map;
+    const preserves = [...solutionKeys].every((solutionKey) => {
+      const board = {};
+      for (const pair of solutionKey.split(',')) { const [id, v] = pair.split('='); board[id] = Number(v); }
+      const moved = {};
+      for (const id of CELL_IDS) moved[perm[id]] = board[id];
+      return solutionKeys.has(serializeGivens(moved));
+    });
+    if (!preserves) throw new Error(`Shape Shift Medium: generator set produced a non-symmetry (${entry.label})`);
+    // A stable, readable label: the generator word with duplicates removed and sorted, so the id
+    // never depends on the order the closure happened to walk in.
+    found.push({ id: entry.label, imageOf: perm });
+  }
+  cachedGeometric = found;
+  return found;
+}
+
+const VALUE_RELABELINGS = [
+  { id: 'identity', value: (v) => v },
+  { id: 'complement', value: (v) => FOLD_SUM - v },
+];
+
+let cachedTransforms = null;
+
+/** All 32 rule-preserving transforms as { id, cell(id)->id, value(v)->v }, lazily built. */
+function symmetryTransforms() {
+  if (cachedTransforms) return cachedTransforms;
+  const list = [];
+  for (const g of geometricSymmetries()) {
+    for (const rel of VALUE_RELABELINGS) {
+      list.push({
+        id: g.id === 'identity' ? rel.id : `${g.id}+${rel.id}`,
+        cell: (id) => g.imageOf[id],
+        value: rel.value,
+      });
+    }
+  }
+  cachedTransforms = list;
+  return list;
+}
+
+const filledEntries = (givens) => Object.entries(givens).filter(([, v]) => v !== null && v !== undefined);
+
+/** Stable text form of a clue set (or board): `ID=v` pairs, sorted. */
+function serializeGivens(givens) {
+  return filledEntries(givens).map(([id, v]) => `${id}=${v}`).sort().join(',');
+}
+
+/** Apply one symmetry transform to a clue set. */
+function applySymmetry(givens, transform) {
+  const out = {};
+  for (const [id, v] of filledEntries(givens)) out[transform.cell(id)] = transform.value(v);
+  return out;
+}
+
+/** The rule-equivalent forms of a clue set (one per transform in the symmetry group). */
+function symmetryForms(givens) {
+  return symmetryTransforms().map((transform) => ({ transform: transform.id, givens: applySymmetry(givens, transform) }));
+}
+
+/** The lexicographically smallest form of a clue set across the symmetry group. */
+function canonicalSignature(givens) {
+  let best = null;
+  for (const { givens: form } of symmetryForms(givens)) {
+    const serialized = serializeGivens(form);
+    if (best === null || serialized < best) best = serialized;
+  }
+  return best;
+}
+
+/** How clue set `a` relates to clue set `b`: null when unrelated, otherwise the transform id. */
+function equivalenceKind(a, b) {
+  const target = serializeGivens(b);
+  if (serializeGivens(a) === target) return 'identity';
+  for (const transform of symmetryTransforms()) {
+    if (transform.id === 'identity') continue;
+    if (serializeGivens(applySymmetry(a, transform)) === target) return transform.id;
+  }
+  return null;
+}
+
+/** The full rule-preserving symmetry group as transform pairs (geometric x value relabelling). */
+function puzzleSymmetryGroup() {
+  return geometricSymmetries().map((g) => ({ geometric: g.id, value: 'identity' }))
+    .concat(geometricSymmetries().map((g) => ({ geometric: g.id, value: 'complement' })));
+}
+
+module.exports = {
+  MODEL_ID: 'shape-shift-medium',
+  DIFFICULTY: 'medium',
+  CANVAS, FOLD_SUM, WING_VALUES,
+  CELLS, CELL_IDS, LEFT_IDS, RIGHT_IDS, BODY_IDS, MIRROR_PAIRS, VEINS,
+  VEIN_CELL_COUNT, effectiveVeins, decorativeVeins,
+  mirrorOf, wingOf,
+  emptyBoard, boardFromLeftWing, boardFromLeftRight,
+  ruleA, ruleB, ruleC, ruleCAll, strictlyMonotonic, isValidSolution,
+  solutionLefts, allSolutions, allLeftPermutations,
+  countSolutions, countSolutionsNoVeins, countSolutionsNoFolds, dualNecessity,
+  solve, isLegalClues, validatePuzzle,
+  VALUE_RELABELINGS, symmetryTransforms, serializeGivens, applySymmetry, symmetryForms,
+  canonicalSignature, equivalenceKind, geometricSymmetries, puzzleSymmetryGroup,
+};
+
+  };
+  modules["solver/model.js"] = function (module, exports, require) {
+'use strict';
+
+/**
+ * Shape Shift : the model registry.
+ *
+ * A "model" is one difficulty's frozen rule set - its canvas, its wing geometry, its value domain,
+ * its fold constant and its ribs. Round 6.1 splits the levels into two models rather than
+ * parameterising a single one, so a change to the Medium 8-cell wing can never perturb the Easy
+ * 6-cell contract that `solver/shape-shift.test.js` freezes:
+ *
+ *   - easy   -> solver/shape-shift.js          (6-cell wing, fold sum 7, values 1..6, 12 cells)
+ *   - medium -> solver/shape-shift-medium.js   (8-cell wing, fold sum 9, values 1..8, 16 cells)
+ *
+ * Every layer above the solver (generator, daily, manifest, game state) asks for a model by
+ * difficulty name through `modelFor`, and never requires a specific model file directly.
+ */
+
+const easy = require('./shape-shift.js');
+const medium = require('./shape-shift-medium.js');
+
+const MODELS = { easy, medium };
+
+/** The model for a difficulty, falling back to Easy for an unknown or unshipped name. */
+function modelFor(difficulty) {
+  return MODELS[difficulty] || easy;
+}
+
+/** The difficulty names that resolve to a real model (Hard and Hell are still locked). */
+const MODEL_DIFFICULTIES = Object.keys(MODELS);
+
+module.exports = { MODELS, MODEL_DIFFICULTIES, modelFor, easy, medium };
+
+  };
   modules["solver/logic-solver.js"] = function (module, exports, require) {
 'use strict';
 
 /**
- * Shape Shift - Easy : a human-style logic solver that records its reasoning.
+ * Shape Shift : a human-style logic solver that records its reasoning.
  *
  * Instead of searching, this solver only applies the deductions a player can see, and it records
  * every one of them:
  *   - Rule A  (wing permutation): a value fixed in a wing is removed from the rest of that wing.
- *   - Rule B  (fold): a cell can only keep v if its mirror can take 7 - v.
- *   - Rule C  (vein monotonicity): a cell can only keep a value that some strictly monotonic
- *     completion of the vein still allows.
+ *   - Rule B  (fold): a cell can only keep v if its mirror can take FOLD_SUM - v.
+ *   - Rule C  (rib monotonicity): a cell can only keep a value that some strictly monotonic
+ *     completion of the rib still allows.
  *
  * If propagation reaches a full assignment, the puzzle is solvable by pure logic (no guessing).
  * If it stalls, the puzzle needs trial and error and is reported as such.
  *
- * The recorded steps are what "Easy" is judged on: which rule fired, which candidates it removed,
- * and whether the puzzle ever needed the veins or the fold at all.
+ * The rule set comes from the model passed in (`solver/model.js`), so one solver drives both
+ * difficulties. Round 6.1 generalised rule C from the Easy three-cell rib to a rib of any length:
+ * the feasible values are found by a forward/backward monotonic reachability pass instead of a
+ * hard-coded triple, while the recorded step format is unchanged.
  */
 
-const S = require('./shape-shift.js');
+const DEFAULT_MODEL = require('./shape-shift.js');
 
-const VALUES = S.WING_VALUES;
+const VALUES = DEFAULT_MODEL.WING_VALUES;
 
-function domainsFromGivens(givens) {
+function domainsFromGivens(givens, model = DEFAULT_MODEL) {
   const domains = {};
-  for (const id of S.CELL_IDS) {
+  for (const id of model.CELL_IDS) {
     const value = givens[id];
-    domains[id] = value === null || value === undefined ? new Set(VALUES) : new Set([value]);
+    domains[id] = value === null || value === undefined ? new Set(model.WING_VALUES) : new Set([value]);
   }
   return domains;
 }
@@ -509,9 +1028,9 @@ function removeFrom(domain, values, cell, rule, detail, steps) {
 }
 
 /** Rule A: a fixed value in a wing forbids the same value elsewhere in that wing. */
-function propagateRuleA(domains, steps) {
+function propagateRuleA(domains, steps, model) {
   let changed = false;
-  for (const wing of [S.LEFT_IDS, S.RIGHT_IDS]) {
+  for (const wing of [model.LEFT_IDS, model.RIGHT_IDS]) {
     const fixed = wing.filter((id) => domains[id].size === 1).map((id) => [id, [...domains[id]][0]]);
     for (const [fixedId, value] of fixed) {
       for (const other of wing) {
@@ -523,37 +1042,67 @@ function propagateRuleA(domains, steps) {
   return changed;
 }
 
-/** Rule B: the mirror pair sums to 7, so a candidate survives only if its complement does too. */
-function propagateRuleB(domains, steps) {
+/** Rule B: the mirror pair sums to FOLD_SUM, so a candidate survives only if its complement does too. */
+function propagateRuleB(domains, steps, model) {
   let changed = false;
-  for (const [left, right] of S.MIRROR_PAIRS) {
-    const badLeft = [...domains[left]].filter((v) => !domains[right].has(S.FOLD_SUM - v));
-    if (removeFrom(domains[left], badLeft, left, 'B', `${right} cannot hold ${S.FOLD_SUM}-v`, steps)) changed = true;
-    const badRight = [...domains[right]].filter((v) => !domains[left].has(S.FOLD_SUM - v));
-    if (removeFrom(domains[right], badRight, right, 'B', `${left} cannot hold ${S.FOLD_SUM}-v`, steps)) changed = true;
+  for (const [left, right] of model.MIRROR_PAIRS) {
+    const badLeft = [...domains[left]].filter((v) => !domains[right].has(model.FOLD_SUM - v));
+    if (removeFrom(domains[left], badLeft, left, 'B', `${right} cannot hold ${model.FOLD_SUM}-v`, steps)) changed = true;
+    const badRight = [...domains[right]].filter((v) => !domains[left].has(model.FOLD_SUM - v));
+    if (removeFrom(domains[right], badRight, right, 'B', `${left} cannot hold ${model.FOLD_SUM}-v`, steps)) changed = true;
   }
   return changed;
 }
 
-/** Rule C: keep only values that some strictly monotonic completion of an effective vein allows. */
-function propagateRuleC(domains, steps) {
-  let changed = false;
-  for (const vein of S.effectiveVeins()) {
-    const [a, b, c] = vein.cells;
-    const feasible = { [a]: new Set(), [b]: new Set(), [c]: new Set() };
-    for (const va of domains[a]) {
-      for (const vb of domains[b]) {
-        for (const vc of domains[c]) {
-          const increasing = va < vb && vb < vc;
-          const decreasing = va > vb && vb > vc;
-          if (increasing || decreasing) {
-            feasible[a].add(va); feasible[b].add(vb); feasible[c].add(vc);
-          }
-        }
-      }
+/**
+ * Values of a cell that can sit in a strictly monotonic rib in a given direction (v before w iff
+ * `ok(v, w)`). A forward pass keeps the values reachable from the rib's start; a backward pass keeps
+ * the values from which the rib can still be finished; a value survives only if both agree.
+ */
+function directionFeasible(domains, cells, ok) {
+  const n = cells.length;
+  const forward = new Array(n);
+  forward[0] = new Set(domains[cells[0]]);
+  for (let i = 1; i < n; i += 1) {
+    const reachable = new Set();
+    for (const v of domains[cells[i]]) {
+      for (const u of forward[i - 1]) { if (ok(u, v)) { reachable.add(v); break; } }
     }
-    for (const cell of [a, b, c]) {
-      const doomed = [...domains[cell]].filter((v) => !feasible[cell].has(v));
+    forward[i] = reachable;
+  }
+  const backward = new Array(n);
+  backward[n - 1] = new Set(domains[cells[n - 1]]);
+  for (let i = n - 2; i >= 0; i -= 1) {
+    const reachable = new Set();
+    for (const v of domains[cells[i]]) {
+      for (const w of backward[i + 1]) { if (ok(v, w)) { reachable.add(v); break; } }
+    }
+    backward[i] = reachable;
+  }
+  const out = [];
+  for (let i = 0; i < n; i += 1) {
+    const survive = new Set();
+    for (const v of forward[i]) if (backward[i].has(v)) survive.add(v);
+    out.push(survive);
+  }
+  return out;
+}
+
+/** Per-cell feasible values for one rib under rule C: usable by an increasing or a decreasing run. */
+function ribFeasible(domains, cells) {
+  const increasing = directionFeasible(domains, cells, (u, v) => u < v);
+  const decreasing = directionFeasible(domains, cells, (u, v) => u > v);
+  return cells.map((cell, i) => new Set([...increasing[i], ...decreasing[i]]));
+}
+
+/** Rule C: keep only values that some strictly monotonic completion of an effective rib allows. */
+function propagateRuleC(domains, steps, model) {
+  let changed = false;
+  for (const vein of model.effectiveVeins()) {
+    const feasible = ribFeasible(domains, vein.cells);
+    for (let i = 0; i < vein.cells.length; i += 1) {
+      const cell = vein.cells[i];
+      const doomed = [...domains[cell]].filter((v) => !feasible[i].has(v));
       if (removeFrom(domains[cell], doomed, cell, 'C', `${vein.id} has no monotonic completion with this value`, steps)) changed = true;
     }
   }
@@ -564,25 +1113,25 @@ function propagateRuleC(domains, steps) {
  * Run the deduction rules to a fixpoint.
  * Returns the recorded steps, whether the board is fully solved, and which rule families were used.
  */
-function logicSolve(givens) {
-  const domains = domainsFromGivens(givens);
+function logicSolve(givens, model = DEFAULT_MODEL) {
+  const domains = domainsFromGivens(givens, model);
   const steps = [];
   let guard = 0;
 
   let changed = true;
   while (changed) {
     changed = false;
-    if (propagateRuleA(domains, steps)) changed = true;
-    if (propagateRuleB(domains, steps)) changed = true;
-    if (propagateRuleC(domains, steps)) changed = true;
+    if (propagateRuleA(domains, steps, model)) changed = true;
+    if (propagateRuleB(domains, steps, model)) changed = true;
+    if (propagateRuleC(domains, steps, model)) changed = true;
     guard += 1;
     if (guard > 1000) throw new Error('propagation did not settle');
   }
 
-  const unsolved = S.CELL_IDS.filter((id) => domains[id].size !== 1);
+  const unsolved = model.CELL_IDS.filter((id) => domains[id].size !== 1);
   const solved = unsolved.length === 0;
   const board = {};
-  for (const id of S.CELL_IDS) board[id] = domains[id].size === 1 ? [...domains[id]][0] : null;
+  for (const id of model.CELL_IDS) board[id] = domains[id].size === 1 ? [...domains[id]][0] : null;
 
   return {
     solved,
@@ -599,8 +1148,8 @@ function logicSolve(givens) {
 }
 
 /** The distinct rule families a human must apply to finish the puzzle. */
-function requiredRuleFamilies(givens) {
-  const result = logicSolve(givens);
+function requiredRuleFamilies(givens, model = DEFAULT_MODEL) {
+  const result = logicSolve(givens, model);
   const families = [];
   if (result.usedRuleA) families.push('A');
   if (result.usedRuleB) families.push('B');
@@ -635,6 +1184,7 @@ module.exports = { VALUES, domainsFromGivens, logicSolve, requiredRuleFamilies }
 
 const S = require('../solver/shape-shift.js');
 const L = require('../solver/logic-solver.js');
+const { modelFor } = require('../solver/model.js');
 
 /* ------------------------------- rng ------------------------------- */
 
@@ -676,20 +1226,25 @@ function shuffle(list, rng) {
 // Easy now prefers the leanest puzzles the gate allows - 3 clues wherever the pure-logic gate still
 // passes, with 4 as the fallback. Uniqueness, dual necessity and no-guessing are unchanged.
 const EASY_SIZES = [3, 4];
-// Medium keeps Easy's clue band but asks for more *work*: the recorded logic solver must need at
-// least this many deductions to finish. Calibration over 60 consecutive days (reports/ run) showed
-// Easy sits at ~27 steps on average (min 18) while 30-step Medium sits at ~31.5 (min 30, max 34),
-// so the two levels separate cleanly on a number the player can feel - more of the board must be
-// reasoned out rather than read off - without touching uniqueness, dual necessity or no-guessing.
-const MEDIUM_SIZES = [3, 4];
-const MEDIUM_MIN_STEPS = 30;
+// Medium is not Easy with a bigger number: round 6.1 gives it its own model
+// (solver/shape-shift-medium.js) - an 8-cell wing, a value domain of 1..8 and four-cell ribs. On
+// that board the gate is far pickier, so the clue band widens to 4-5, still about a quarter of the
+// 16 cells, the same ratio Easy uses. The level's difficulty comes from the geometry the player
+// reasons over - two more cells per wing, two more values, a four-cell rib and a fold sum of 9 -
+// rather than from a step-count threshold, which play-testing showed is not what a player feels.
+const MEDIUM_SIZES = [4, 5];
+// A light floor that only trims the shallowest tail of the Medium gate: every gate-passing Medium
+// puzzle already records well over this many deductions (see reports/math-validation), so it never
+// does the heavy lifting - the model does.
+const MEDIUM_MIN_STEPS = 24;
 const DEFAULT_MAX_ATTEMPTS = 120;
 // The one place a level's generation parameters live, so the daily challenge, the manifest builder
-// and the round-2 API all ask for the same thing by name. `minSteps: 0` means "any guess-free
-// puzzle the gate allows", which is exactly Easy today.
+// and the round-2 API all ask for the same thing by name. `difficulty` selects the model (via
+// solver/model.js) as well as the clue band and the difficulty floor; `minSteps: 0` means "any
+// guess-free puzzle the gate allows".
 const DIFFICULTY_PROFILES = {
-  easy: { sizes: EASY_SIZES, minSteps: 0 },
-  medium: { sizes: MEDIUM_SIZES, minSteps: MEDIUM_MIN_STEPS },
+  easy: { difficulty: 'easy', sizes: EASY_SIZES, minSteps: 0 },
+  medium: { difficulty: 'medium', sizes: MEDIUM_SIZES, minSteps: MEDIUM_MIN_STEPS },
 };
 
 /** The generation parameters for a level, falling back to Easy for an unknown name. */
@@ -699,36 +1254,36 @@ function profileFor(difficulty) {
 
 /* ---------------------------- generation ---------------------------- */
 
-/** Step 1: a complete, rule-valid solution (the answer key). */
-function generateSolution(rng) {
-  const lefts = S.solutionLefts();
+/** Step 1: a complete, rule-valid solution (the answer key), drawn from the model's own solution space. */
+function generateSolution(rng, model = S) {
+  const lefts = model.solutionLefts();
   const left = lefts[Math.floor(rng() * lefts.length)] || lefts[0];
-  return S.boardFromLeftWing(left);
+  return model.boardFromLeftWing(left);
 }
 
 /**
- * Evaluate one candidate clue subset against the full gate.
+ * Evaluate one candidate clue subset against the full gate, under one model.
  *
  * `minSteps` adds a *difficulty floor* on top of the correctness gate: when the recorded logic
  * solver needs fewer deductions than asked for, the candidate is rejected as `too-shallow`. That is
  * a soft, level-only filter - it never relaxes uniqueness (3), dual necessity (4) or no-guessing
  * (5); it only declines a puzzle that is correct but too quick for the level being generated.
  */
-function evaluateClues(givens, minSteps = 0) {
-  const gate = S.dualNecessity(givens);
+function evaluateClues(givens, minSteps = 0, model = S) {
+  const gate = model.dualNecessity(givens);
   if (!gate.pass) return { ok: false, gate, logic: null, reason: 'gate' };
-  const logic = L.logicSolve(givens);
+  const logic = L.logicSolve(givens, model);
   if (!logic.solved) return { ok: false, gate, logic, reason: 'needs-guessing' };
   if (logic.stepCount < minSteps) return { ok: false, gate, logic, reason: 'too-shallow' };
   return { ok: true, gate, logic, reason: null };
 }
 
-/** All size-k subsets of the 12 cells, as arrays of ids. Deterministic order. */
-function subsetsOfSize(size) {
+/** All size-k subsets of the model's fillable cells, as arrays of ids. Deterministic order. */
+function subsetsOfSize(size, model = S) {
   const out = [];
   const walk = (start, chosen) => {
     if (chosen.length === size) { out.push(chosen.slice()); return; }
-    for (let i = start; i < S.CELL_IDS.length; i += 1) walk(i + 1, chosen.concat(S.CELL_IDS[i]));
+    for (let i = start; i < model.CELL_IDS.length; i += 1) walk(i + 1, chosen.concat(model.CELL_IDS[i]));
   };
   walk(0, []);
   return out;
@@ -741,28 +1296,33 @@ const pickClues = (solution, subset) => Object.fromEntries(subset.map((id) => [i
  * deterministic fallback could not satisfy the gate (which the round-2 study shows cannot happen
  * for the Easy band, but is handled so the caller never spins).
  *
- * `options.avoid` is a collection of canonical signatures already published. A candidate whose
- * canonical form is in that set is rejected as a duplicate, exactly like a gate failure: the
- * search simply moves on. Dedup never relaxes uniqueness or dual necessity, and when the pool is
- * exhausted the function returns null rather than re-issuing an equivalent puzzle.
+ * The model is chosen from `options.difficulty` (via solver/model.js); `options.model` may pass a
+ * model module directly (used by tests). `options.avoid` is a collection of canonical signatures
+ * already published. A candidate whose canonical form is in that set is rejected as a duplicate,
+ * exactly like a gate failure: the search simply moves on. Dedup never relaxes uniqueness or dual
+ * necessity, and when the pool is exhausted the function returns null rather than re-issuing an
+ * equivalent puzzle.
  */
 function generatePuzzle(seed, options = {}) {
   const numericSeed = typeof seed === 'number' ? seed : hashSeed(String(seed));
   const rng = makeRng(numericSeed);
-  const sizes = options.sizes || EASY_SIZES;
-  const minSteps = options.minSteps || 0;
+  const difficulty = options.difficulty || (options.model && options.model.DIFFICULTY) || 'easy';
+  const model = options.model || modelFor(difficulty);
+  const profile = profileFor(difficulty);
+  const sizes = options.sizes || profile.sizes;
+  const minSteps = options.minSteps != null ? options.minSteps : profile.minSteps;
   const maxAttempts = options.maxAttempts || DEFAULT_MAX_ATTEMPTS;
   const avoid = options.avoid instanceof Set ? options.avoid : new Set(options.avoid || []);
-  const solution = generateSolution(rng);
+  const solution = generateSolution(rng, model);
 
   let attempts = 0;
   let rejections = 0;
   const rejectionReasons = { gate: 0, 'needs-guessing': 0, 'too-shallow': 0, duplicate: 0 };
 
   const consider = (givens) => {
-    const result = evaluateClues(givens, minSteps);
+    const result = evaluateClues(givens, minSteps, model);
     if (!result.ok) return { status: 'reject', reason: result.reason };
-    if (avoid.has(S.canonicalSignature(givens))) return { status: 'reject', reason: 'duplicate' };
+    if (avoid.has(model.canonicalSignature(givens))) return { status: 'reject', reason: 'duplicate' };
     return { status: 'accept', result };
   };
 
@@ -770,24 +1330,24 @@ function generatePuzzle(seed, options = {}) {
   for (let i = 0; i < maxAttempts; i += 1) {
     attempts += 1;
     const size = sizes[i % sizes.length];
-    const order = shuffle(S.CELL_IDS, rng).slice(0, size);
+    const order = shuffle(model.CELL_IDS, rng).slice(0, size);
     const givens = pickClues(solution, order);
     const outcome = consider(givens);
     if (outcome.status === 'accept') {
-      return finish(solution, givens, outcome.result, { seed: numericSeed, attempts, rejections, rejectionReasons, usedFallback: false });
+      return finish(model, solution, givens, outcome.result, { seed: numericSeed, attempts, rejections, rejectionReasons, usedFallback: false });
     }
     rejections += 1;
     rejectionReasons[outcome.reason] += 1;
   }
 
-  // Stage 2: deterministic exhaustive sweep over the Easy sizes. Finite, so this always terminates.
+  // Stage 2: deterministic exhaustive sweep over the level's sizes. Finite, so this always terminates.
   for (const size of sizes) {
-    for (const subset of subsetsOfSize(size)) {
+    for (const subset of subsetsOfSize(size, model)) {
       attempts += 1;
       const givens = pickClues(solution, subset);
       const outcome = consider(givens);
       if (outcome.status === 'accept') {
-        return finish(solution, givens, outcome.result, { seed: numericSeed, attempts, rejections, rejectionReasons, usedFallback: true });
+        return finish(model, solution, givens, outcome.result, { seed: numericSeed, attempts, rejections, rejectionReasons, usedFallback: true });
       }
       rejections += 1;
       rejectionReasons[outcome.reason] += 1;
@@ -797,13 +1357,13 @@ function generatePuzzle(seed, options = {}) {
   return null;
 }
 
-function finish(solution, givens, result, meta) {
+function finish(model, solution, givens, result, meta) {
   return {
     givens,
     solution,
-    givenCount: S.validatePuzzle(givens).givenCount,
+    givenCount: model.validatePuzzle(givens).givenCount,
     unique: result.gate.unique,
-    legal: S.isLegalClues(givens),
+    legal: model.isLegalClues(givens),
     solutions: result.gate.full,
     gate: result.gate,
     logic: {
@@ -814,7 +1374,7 @@ function finish(solution, givens, result, meta) {
       usedRuleC: result.logic.usedRuleC,
     },
     seed: meta.seed,
-    canonical: S.canonicalSignature(givens),
+    canonical: model.canonicalSignature(givens),
     attempts: meta.attempts,
     rejections: meta.rejections,
     rejectionReasons: meta.rejectionReasons,
@@ -829,6 +1389,7 @@ module.exports = {
   DIFFICULTY_PROFILES,
   DEFAULT_MAX_ATTEMPTS,
   profileFor,
+  modelFor,
   makeRng,
   hashSeed,
   shuffle,
@@ -988,16 +1549,36 @@ module.exports = {
 const G = require('./shape-shift-generator.js');
 const S = require('../solver/shape-shift.js');
 const daily = require('./daily.js');
+const { modelFor } = require('../solver/model.js');
 
-/** Bump when the geometry, the rules or the gate change. Part of the puzzle identity. */
-const RULE_VERSION = 'shape-shift-easy-rules-v3';
+/**
+ * Bump when the geometry, the rules or the gate of a level change. Part of that level's identity.
+ *
+ * Round 6.1 gives each level its OWN rule version: Medium moved from the shared 12-cell Easy rules
+ * to a 16-cell wing, so its version is bumped from the shared v3 to its own `-medium-rules-v1`. The
+ * version rides in the seed, so the new Medium last runs on a different stream than the old one,
+ * and it rides in every save key, so a pre-6.1 twelve-cell Medium save can never be restored onto
+ * the sixteen-cell board. Easy is untouched: its dates and puzzles are byte-for-byte the same.
+ */
+const RULE_VERSIONS = {
+  easy: 'shape-shift-easy-rules-v3',
+  medium: 'shape-shift-medium-rules-v1',
+};
+
+/** The Easy rule version, kept as the default export for the shared release-layer contract. */
+const RULE_VERSION = RULE_VERSIONS.easy;
+
+/** A level's rule version, falling back to Easy for an unknown name. */
+function ruleVersionFor(difficulty) {
+  return RULE_VERSIONS[difficulty] || RULE_VERSIONS.easy;
+}
 
 /** How many salted retries a single day may use before it is reported as unfillable. */
 const MAX_SALTS = 64;
 
 /** The puzzle identity for a day: date + difficulty + rule version. */
 function puzzleIdentity(dateKey, difficulty = 'easy') {
-  return `${daily.puzzleIdForDate(dateKey, difficulty)}@${RULE_VERSION}`;
+  return `${daily.puzzleIdForDate(dateKey, difficulty)}@${ruleVersionFor(difficulty)}`;
 }
 
 /**
@@ -1006,7 +1587,8 @@ function puzzleIdentity(dateKey, difficulty = 'easy') {
  */
 function resolveEntry(dateKey, difficulty, avoid) {
   const id = daily.puzzleIdForDate(dateKey, difficulty);
-  const identity = `${id}@${RULE_VERSION}`;
+  const ruleVersion = ruleVersionFor(difficulty);
+  const identity = `${id}@${ruleVersion}`;
   // The level's own generation parameters ride with every salt, so a Medium day is filled from the
   // Medium profile and no Easy-only default can leak into it.
   const profile = G.profileFor(difficulty);
@@ -1019,7 +1601,7 @@ function resolveEntry(dateKey, difficulty, avoid) {
         identity,
         dateKey,
         difficulty,
-        ruleVersion: RULE_VERSION,
+        ruleVersion,
         seed,
         salt,
         givens: puzzle.givens,
@@ -1044,6 +1626,8 @@ function buildManifest({ startDate, days, difficulty = 'easy' } = {}) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(startDate))) throw new Error(`Invalid startDate: ${startDate}`);
   if (!Number.isInteger(days) || days < 1) throw new Error(`Invalid days: ${days}`);
 
+  const model = modelFor(difficulty);
+  const ruleVersion = ruleVersionFor(difficulty);
   const seen = new Set();
   const entries = [];
   const failures = [];
@@ -1057,9 +1641,9 @@ function buildManifest({ startDate, days, difficulty = 'easy' } = {}) {
     if (!entry) {
       failures.push({ dateKey, reason: 'pool-exhausted' });
     } else {
-      const plain = G.generatePuzzle(G.hashSeed(`${entry.id}@${RULE_VERSION}`), { ...G.profileFor(difficulty) });
+      const plain = G.generatePuzzle(G.hashSeed(entry.identity), { ...G.profileFor(difficulty) });
       if (plain) {
-        const kind = equivalenceAgainst(plain.givens, entries.map((e) => e.givens));
+        const kind = equivalenceAgainst(plain.givens, entries.map((e) => e.givens), model);
         if (kind !== null) equivalence[kind] = (equivalence[kind] || 0) + 1;
       }
       seen.add(entry.canonical);
@@ -1069,7 +1653,7 @@ function buildManifest({ startDate, days, difficulty = 'easy' } = {}) {
   }
 
   return {
-    ruleVersion: RULE_VERSION,
+    ruleVersion,
     difficulty,
     startDate,
     days,
@@ -1082,9 +1666,9 @@ function buildManifest({ startDate, days, difficulty = 'easy' } = {}) {
 }
 
 /** The transform that maps `givens` onto some earlier puzzle, or null if it is genuinely new. */
-function equivalenceAgainst(givens, earlierList) {
+function equivalenceAgainst(givens, earlierList, model = S) {
   for (const earlier of earlierList) {
-    const kind = S.equivalenceKind(givens, earlier);
+    const kind = model.equivalenceKind(givens, earlier);
     if (kind !== null) return kind;
   }
   return null;
@@ -1102,6 +1686,7 @@ function isCollisionFree(manifest) {
 
 /** Structural verification used by the reports and the tests. */
 function verifyManifest(manifest) {
+  const model = modelFor(manifest.difficulty);
   const problems = [];
   if (!isCollisionFree(manifest)) problems.push('duplicate canonical signature');
   const dateKeys = new Set();
@@ -1111,7 +1696,7 @@ function verifyManifest(manifest) {
     if (entry.gate.pass !== true) problems.push(`${entry.dateKey} failed the gate`);
     if (entry.unique !== true) problems.push(`${entry.dateKey} not unique`);
     if (entry.logic.solved !== true) problems.push(`${entry.dateKey} needs guessing`);
-    if (entry.canonical !== S.canonicalSignature(entry.givens)) problems.push(`${entry.dateKey} canonical mismatch`);
+    if (entry.canonical !== model.canonicalSignature(entry.givens)) problems.push(`${entry.dateKey} canonical mismatch`);
   }
   return { ok: problems.length === 0, problems };
 }
@@ -1131,6 +1716,8 @@ function parseManifest(text) {
 
 module.exports = {
   RULE_VERSION,
+  RULE_VERSIONS,
+  ruleVersionFor,
   MAX_SALTS,
   puzzleIdentity,
   resolveEntry,
@@ -1148,32 +1735,39 @@ module.exports = {
 'use strict';
 
 /**
- * Shape Shift - Easy : playable game state.
+ * Shape Shift : playable game state.
  *
  * Pure logic, no DOM. It owns everything a player can do to a puzzle - select, enter, note, undo,
  * erase, restart, hint - plus autosave and the per-day completion history. The browser UI and the
- * node tests drive exactly this module, and it consumes the one rules engine
- * (`../solver/shape-shift.js` + `../solver/logic-solver.js`), so the OPEN / FOLD view is only a
- * presentation switch: it never regenerates a puzzle, never moves a clue and can never turn a wrong
- * entry into a legal one.
+ * node tests drive exactly this module.
+ *
+ * The rule set comes from the puzzle's own difficulty through `solver/model.js`, so the same code
+ * runs the 12-cell Easy wing and the 16-cell Medium wing. Nothing here is hard-coded to a size:
+ * the cell list, the value domain, the fold constant and the ribs are all read off the model. The
+ * OPEN / FOLD view stays a presentation switch for either size: it never regenerates a puzzle,
+ * never moves a clue and can never turn a wrong entry into a legal one.
  */
 
-const S = require('../solver/shape-shift.js');
+const DEFAULT_MODEL = require('../solver/shape-shift.js');
 const L = require('../solver/logic-solver.js');
+const { modelFor } = require('../solver/model.js');
 
-const TOTAL_CELLS = S.CELL_IDS.length;
+const TOTAL_CELLS = DEFAULT_MODEL.CELL_IDS.length;
+
+/** The model a game state plays under, from the difficulty it was created with. */
+const modelOf = (state) => state.model || DEFAULT_MODEL;
 
 /* ------------------------------ helpers ------------------------------ */
 
-const filledOf = (values) => Object.fromEntries(S.CELL_IDS.filter((id) => values[id] != null).map((id) => [id, values[id]]));
+const filledOf = (values, model) => Object.fromEntries(model.CELL_IDS.filter((id) => values[id] != null).map((id) => [id, values[id]]));
 
 const isGiven = (state, id) => state.givens[id] != null;
 
-const inBounds = (v) => Number.isInteger(v) && v >= 1 && v <= 6;
+const inBounds = (value, model) => Number.isInteger(value) && model.WING_VALUES.includes(value);
 
-function emptyNotes() {
+function emptyNotes(model) {
   const notes = {};
-  for (const id of S.CELL_IDS) notes[id] = [];
+  for (const id of model.CELL_IDS) notes[id] = [];
   return notes;
 }
 
@@ -1182,19 +1776,22 @@ function emptyNotes() {
 /**
  * `puzzle` is `{ id, dateKey, difficulty, ruleVersion, givens, solution? }`. The solution is
  * optional: when absent the engine derives it from the givens, so a snapshot without answers still
- * plays exactly the same.
+ * plays exactly the same. The difficulty also selects the rule model, so a Medium puzzle is played
+ * on the 16-cell geometry and an Easy puzzle on the 12-cell one.
  */
 function createGame(puzzle) {
-  const values = S.emptyBoard();
+  const model = modelFor(puzzle.difficulty);
+  const values = model.emptyBoard();
   for (const [id, v] of Object.entries(puzzle.givens)) values[id] = v;
   return {
     id: puzzle.id,
     dateKey: puzzle.dateKey,
     difficulty: puzzle.difficulty || 'easy',
     ruleVersion: puzzle.ruleVersion || null,
+    model,
     givens: { ...puzzle.givens },
     values,
-    notes: emptyNotes(),
+    notes: emptyNotes(model),
     selected: null,
     mode: 'value',
     foldView: 'open',
@@ -1210,14 +1807,14 @@ function createGame(puzzle) {
 
 /** The unique rule-valid solution for this puzzle's givens, or null. */
 function solutionOf(state) {
-  const found = S.solve(state.givens);
+  const found = modelOf(state).solve(state.givens);
   return found.length === 1 ? found[0] : null;
 }
 
 /* ------------------------------ selection ------------------------------ */
 
 function selectCell(state, id) {
-  if (!S.CELL_IDS.includes(id)) return state;
+  if (!modelOf(state).CELL_IDS.includes(id)) return state;
   state.selected = id;
   return state;
 }
@@ -1235,7 +1832,8 @@ function pushHistory(state) {
 }
 
 function recomputeCompletion(state) {
-  const complete = S.CELL_IDS.every((id) => state.values[id] != null) && S.isValidSolution(state.values);
+  const model = modelOf(state);
+  const complete = model.CELL_IDS.every((id) => state.values[id] != null) && model.isValidSolution(state.values);
   state.completed = complete;
   if (complete && state.completedAt == null) state.completedAt = Date.now();
   if (!complete) state.completedAt = null;
@@ -1247,7 +1845,7 @@ function input(state, value) {
   const id = state.selected;
   if (!id || isGiven(state, id)) return state;
   if (state.mode === 'notes') return toggleNote(state, value);
-  if (!inBounds(value)) return state;
+  if (!inBounds(value, modelOf(state))) return state;
   pushHistory(state);
   state.values[id] = value;
   state.notes[id] = [];
@@ -1260,7 +1858,7 @@ function input(state, value) {
 /** Toggle `value` in the selected cell's notes. Notes are ignored on filled cells. */
 function toggleNote(state, value) {
   const id = state.selected;
-  if (!id || isGiven(state, id) || !inBounds(value)) return state;
+  if (!id || isGiven(state, id) || !inBounds(value, modelOf(state))) return state;
   if (state.values[id] != null) return state;
   pushHistory(state);
   const list = state.notes[id] || (state.notes[id] = []);
@@ -1301,10 +1899,11 @@ function undo(state) {
 
 /** Back to the starting position: clues only, no notes, no history, timer reset. */
 function restart(state) {
-  const values = S.emptyBoard();
+  const model = modelOf(state);
+  const values = model.emptyBoard();
   for (const [id, v] of Object.entries(state.givens)) values[id] = v;
   state.values = values;
-  state.notes = emptyNotes();
+  state.notes = emptyNotes(model);
   state.history = [];
   state.hint = null;
   state.completed = false;
@@ -1317,10 +1916,11 @@ function restart(state) {
 
 /* ------------------------------ analysis ------------------------------ */
 
-/** Cells currently breaking a rule given the entries so far (duplicate in wing, fold sum, vein). */
+/** Cells currently breaking a rule given the entries so far (duplicate in wing, fold sum, rib). */
 function conflicts(state) {
+  const model = modelOf(state);
   const bad = new Set();
-  for (const wing of [S.LEFT_IDS, S.RIGHT_IDS]) {
+  for (const wing of [model.LEFT_IDS, model.RIGHT_IDS]) {
     const seen = new Map();
     for (const id of wing) {
       const v = state.values[id];
@@ -1328,23 +1928,24 @@ function conflicts(state) {
       if (seen.has(v)) { bad.add(id); bad.add(seen.get(v)); } else seen.set(v, id);
     }
   }
-  for (const [l, r] of S.MIRROR_PAIRS) {
+  for (const [l, r] of model.MIRROR_PAIRS) {
     const a = state.values[l];
     const b = state.values[r];
-    if (a != null && b != null && a + b !== S.FOLD_SUM) { bad.add(l); bad.add(r); }
+    if (a != null && b != null && a + b !== model.FOLD_SUM) { bad.add(l); bad.add(r); }
   }
-  for (const vein of S.effectiveVeins()) {
+  for (const vein of model.effectiveVeins()) {
     const vals = vein.cells.map((id) => state.values[id]);
     if (vals.some((v) => v == null)) continue;
-    if (!S.strictlyMonotonic(vals)) for (const id of vein.cells) bad.add(id);
+    if (!model.strictlyMonotonic(vals)) for (const id of vein.cells) bad.add(id);
   }
   return bad;
 }
 
 /** `{ filled, total, conflicts, complete }` for the progress read-out. */
 function progress(state) {
-  const filled = S.CELL_IDS.filter((id) => state.values[id] != null).length;
-  return { filled, total: TOTAL_CELLS, conflicts: conflicts(state).size, complete: state.completed };
+  const model = modelOf(state);
+  const filled = model.CELL_IDS.filter((id) => state.values[id] != null).length;
+  return { filled, total: model.CELL_IDS.length, conflicts: conflicts(state).size, complete: state.completed };
 }
 
 /**
@@ -1357,16 +1958,17 @@ function progress(state) {
  * so the UI shows "no hint" instead of guessing.
  */
 function hint(state) {
+  const model = modelOf(state);
   // A contradictory board has no well-defined "next" value, so never invent one for it. conflicts()
-  // covers the wing permutation, the fold sum and the veins, so this keeps the promise in the
-  // comment above. Lean 3-clue Easy puzzles make this reachable: two clashing entries in one wing
-  // can still leave a cell with a single propagated candidate, which is not a safe hint.
+  // covers the wing permutation, the fold sum and the ribs, so this keeps the promise in the
+  // comment above. Lean clue sets make this reachable: two clashing entries in one wing can still
+  // leave a cell with a single propagated candidate, which is not a safe hint.
   if (conflicts(state).size > 0) return null;
-  const givens = filledOf(state.values);
-  const slots = S.CELL_IDS.filter((id) => state.values[id] == null);
+  const givens = filledOf(state.values, model);
+  const slots = model.CELL_IDS.filter((id) => state.values[id] == null);
   if (slots.length === 0) return null;
 
-  const logic = L.logicSolve(givens);
+  const logic = L.logicSolve(givens, model);
   const byCell = new Map(logic.steps.map((step) => [step.cell, step]));
   for (const id of slots) {
     const domain = logic.domains[id];
@@ -1377,24 +1979,25 @@ function hint(state) {
     }
   }
 
-  const found = S.solve(givens);
+  const found = model.solve(givens);
   if (found.length !== 1) return null;
   const cell = slots[0];
   return { cell, value: found[0][cell], rule: 'unique', detail: 'a single solution remains, so this cell is forced', source: 'unique-solution' };
 }
 
-/** The six fold pairs with their current values and whether each already sums to 7. */
+/** The mirror fold pairs with their current values and whether each already sums to FOLD_SUM. */
 function foldPairs(state) {
-  return S.MIRROR_PAIRS.map(([left, right]) => {
+  const model = modelOf(state);
+  return model.MIRROR_PAIRS.map(([left, right]) => {
     const a = state.values[left];
     const b = state.values[right];
-    return { left, right, a, b, sum: a != null && b != null ? a + b : null, satisfied: a != null && b != null && a + b === S.FOLD_SUM };
+    return { left, right, a, b, sum: a != null && b != null ? a + b : null, satisfied: a != null && b != null && a + b === model.FOLD_SUM };
   });
 }
 
 /** The fold partner of the selected cell, for the highlight. */
 function partnerOf(state) {
-  return state.selected ? S.mirrorOf(state.selected) : null;
+  return state.selected ? modelOf(state).mirrorOf(state.selected) : null;
 }
 
 /* ------------------------------ view ------------------------------ */
@@ -1430,17 +2033,20 @@ function toSave(state) {
 
 /**
  * Restore a saved position onto a freshly created game. Saves are keyed by puzzle identity, so a
- * save from another day's puzzle is ignored rather than partially applied.
+ * save from another day's puzzle is ignored rather than partially applied. A 12-cell Medium save
+ * from before round 6.1 carries the old rule version, so it can never be restored onto the 16-cell
+ * board: the identity check rejects it. Only cells the model knows about are read.
  */
 function applySave(state, saved) {
   if (!saved || saved.id !== state.id || saved.ruleVersion !== state.ruleVersion) return state;
-  for (const id of S.CELL_IDS) {
+  const model = modelOf(state);
+  for (const id of model.CELL_IDS) {
     const v = saved.values ? saved.values[id] : null;
     if (v == null) state.values[id] = isGiven(state, id) ? state.values[id] : null;
     else state.values[id] = v;
   }
-  const notes = emptyNotes();
-  if (saved.notes) for (const id of S.CELL_IDS) if (Array.isArray(saved.notes[id])) notes[id] = saved.notes[id].slice();
+  const notes = emptyNotes(model);
+  if (saved.notes) for (const id of model.CELL_IDS) if (Array.isArray(saved.notes[id])) notes[id] = saved.notes[id].slice();
   state.notes = notes;
   state.foldView = saved.foldView === 'fold' ? 'fold' : 'open';
   state.mode = saved.mode === 'notes' ? 'notes' : 'value';
@@ -1450,8 +2056,12 @@ function applySave(state, saved) {
   return state;
 }
 
-/** Save key: puzzle identity plus rule version, so re-deploying rules cannot resume a stale board. */
-const storageKey = (state) => `shapeshift-easy:save:${state.id}@${state.ruleVersion || 'v0'}`;
+/**
+ * Save key: difficulty + puzzle identity + rule version. The difficulty keeps Easy and Medium
+ * progress in separate slots, and the rule version keeps a re-deploy from resuming a stale board
+ * (a pre-6.1 twelve-cell Medium save has a different version and is therefore ignored).
+ */
+const storageKey = (state) => `shapeshift-${state.difficulty || 'easy'}:save:${state.id}@${state.ruleVersion || 'v0'}`;
 
 /* ------------------------------ history / daily ------------------------------ */
 
@@ -1517,6 +2127,8 @@ module.exports = {
   }
   global.ShapeShiftEngine = {
     ShapeShift: load("solver/shape-shift.js"),
+    ShapeShiftMedium: load("solver/shape-shift-medium.js"),
+    Model: load("solver/model.js"),
     LogicSolver: load("solver/logic-solver.js"),
     Generator: load("generator/shape-shift-generator.js"),
     Daily: load("generator/daily.js"),

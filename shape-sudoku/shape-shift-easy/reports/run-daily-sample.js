@@ -25,10 +25,12 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const S = require('../solver/shape-shift.js');
+const { modelFor } = require('../solver/model.js');
 const daily = require('../generator/daily.js');
 const manifest = require('../generator/manifest.js');
 const G = require('../generator/shape-shift-generator.js');
+
+const EASY_MODEL = modelFor('easy');
 
 const DAYS = Number(process.argv[2] || 30);
 const START = process.argv[3] || '2026-12-07';
@@ -39,23 +41,23 @@ const REPORT_DIR = __dirname;
  * Round-2 metric, kept for continuity: collapse only the mirror + complement transform, which is
  * the equivalence the original study measured.
  */
-function mirrorComplementSignature(givens) {
+function mirrorComplementSignature(givens, model = EASY_MODEL) {
   const entries = Object.entries(givens).sort();
   const original = entries.map(([id, v]) => `${id}=${v}`).join(',');
   const mirrored = entries
-    .map(([id, v]) => `${id[0] === 'L' ? 'R' : 'L'}${id.slice(1)}=${S.FOLD_SUM - v}`)
+    .map(([id, v]) => `${id[0] === 'L' ? 'R' : 'L'}${id.slice(1)}=${model.FOLD_SUM - v}`)
     .sort()
     .join(',');
   return original < mirrored ? original : mirrored;
 }
 
 /** Sequential scan: which earlier day (if any) each day is equivalent to, and via which transform. */
-function equivalenceScan(rows) {
+function equivalenceScan(rows, model = EASY_MODEL) {
   const kinds = {};
   const collisions = [];
   for (let i = 0; i < rows.length; i += 1) {
     for (let j = 0; j < i; j += 1) {
-      const kind = S.equivalenceKind(rows[i].givens, rows[j].givens);
+      const kind = model.equivalenceKind(rows[i].givens, rows[j].givens);
       if (kind !== null) {
         kinds[kind] = (kinds[kind] || 0) + 1;
         collisions.push({ date: rows[i].date, earlier: rows[j].date, kind });
@@ -74,6 +76,9 @@ function runSpan(days, startDate, difficulty = 'easy') {
   // minimum recorded deduction count) rather than trusting the generator to have applied it.
   const profile = G.profileFor(difficulty);
   const minSteps = profile.minSteps || 0;
+  // The level's own rule model: clue serialisation, symmetry equivalence and the fold constant all
+  // differ between Easy (12 cells, fold 7) and Medium (16 cells, fold 9).
+  const model = modelFor(difficulty);
 
   for (let i = 0; i < days; i += 1) {
     const first = daily.dailyPuzzle(dateKey, { difficulty });
@@ -114,9 +119,9 @@ function runSpan(days, startDate, difficulty = 'easy') {
       rejections: p ? p.rejections : 0,
       usedFallback: p ? p.usedFallback : false,
       elapsedMs: first.elapsedMs || 0,
-      signature: p ? S.serializeGivens(p.givens) : null,
-      canonical: p ? mirrorComplementSignature(p.givens) : null,
-      canonicalStrict: p ? S.canonicalSignature(p.givens) : null,
+      signature: p ? model.serializeGivens(p.givens) : null,
+      canonical: p ? mirrorComplementSignature(p.givens, model) : null,
+      canonicalStrict: p ? model.canonicalSignature(p.givens) : null,
       givens: p ? p.givens : null,
       reason,
     });
@@ -136,7 +141,7 @@ function runSpan(days, startDate, difficulty = 'easy') {
   const sum = (fn) => rows.reduce((a, r) => a + fn(r), 0);
   const max = (fn) => rows.reduce((a, r) => Math.max(a, fn(r)), 0);
 
-  const scan = equivalenceScan(rows.filter((r) => r.givens));
+  const scan = equivalenceScan(rows.filter((r) => r.givens), model);
   const strictRun = manifest.buildManifest({ startDate, days, difficulty });
 
   return {
@@ -146,7 +151,7 @@ function runSpan(days, startDate, difficulty = 'easy') {
     difficultyFloor: minSteps,
     endDate: rows[rows.length - 1].date,
     timezone: daily.TIME_ZONE,
-    ruleVersion: manifest.RULE_VERSION,
+    ruleVersion: manifest.ruleVersionFor(difficulty),
     success: rows.length - failures.length,
     failures: failures.length,
     failureRate: rows.length ? failures.length / rows.length : 0,

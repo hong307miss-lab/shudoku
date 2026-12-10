@@ -10,6 +10,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const S = require('../solver/shape-shift.js');
+const SM = require('../solver/shape-shift-medium.js');
 const G = require('./shape-shift-generator.js');
 const daily = require('./daily.js');
 const M = require('./manifest.js');
@@ -19,6 +20,13 @@ let yearCache = null;
 function year() {
   if (!yearCache) yearCache = M.buildManifest({ startDate: '2026-01-01', days: 365 });
   return yearCache;
+}
+
+// The Medium year is its own list over its own rule version; built once, reused by the Medium tests.
+let mediumYearCache = null;
+function mediumYear() {
+  if (!mediumYearCache) mediumYearCache = M.buildManifest({ startDate: '2026-01-01', days: 365, difficulty: 'medium' });
+  return mediumYearCache;
 }
 
 /* --------------------------- identity --------------------------- */
@@ -124,4 +132,87 @@ test('the manifest is a plain snapshot that survives a serialise/parse round tri
   assert.deepEqual(restored, manifest);
   assert.equal(M.entryForDate(restored, '2026-06-03').dateKey, '2026-06-03');
   assert.equal(M.entryForDate(restored, '2099-01-01'), null);
+});
+
+/* --------------------------- rule-version split (round 6.1) --------------------------- */
+
+test('each level carries its own rule version, and Easy keeps the one it already shipped', () => {
+  // Easy is byte-for-byte the level that is already published: its version must not have moved.
+  assert.equal(M.RULE_VERSION, 'shape-shift-easy-rules-v3');
+  assert.equal(M.ruleVersionFor('easy'), 'shape-shift-easy-rules-v3');
+  // Medium moved from the shared 12-cell rules to its own 16-cell rule set, so it gets its own
+  // version - which is what keeps a pre-6.1 twelve-cell Medium save out of the sixteen-cell board.
+  assert.equal(M.ruleVersionFor('medium'), 'shape-shift-medium-rules-v1');
+  assert.notEqual(M.ruleVersionFor('easy'), M.ruleVersionFor('medium'));
+  // An unknown name falls back to Easy rather than inventing a version.
+  assert.equal(M.ruleVersionFor('hard'), 'shape-shift-easy-rules-v3');
+});
+
+test('a Medium day has a Medium identity, and its own seed stream', () => {
+  assert.equal(M.puzzleIdentity('2026-12-07', 'medium'), `shape-shift-medium-2026-12-07@shape-shift-medium-rules-v1`);
+  assert.equal(daily.puzzleIdForDate('2026-12-07', 'medium'), 'shape-shift-medium-2026-12-07');
+  // Same day, different level: different identity hence a different puzzle.
+  const easy = M.resolveEntry('2026-12-07', 'easy', new Set());
+  const medium = M.resolveEntry('2026-12-07', 'medium', new Set());
+  assert.notDeepEqual(easy.givens, medium.givens);
+  assert.equal(SM.isLegalClues(medium.givens), true);
+  assert.equal(S.isLegalClues(easy.givens), true);
+});
+
+/* --------------------------- Medium long-run dedup --------------------------- */
+
+test('a full year of Medium dailies is filled with zero failures on its own rule version', () => {
+  const manifest = mediumYear();
+  assert.equal(manifest.ruleVersion, 'shape-shift-medium-rules-v1');
+  assert.equal(manifest.difficulty, 'medium');
+  assert.equal(manifest.failures.length, 0, JSON.stringify(manifest.failures.slice(0, 5)));
+  assert.equal(manifest.entryCount, 365);
+  assert.equal(manifest.uniqueCanonicals, 365);
+});
+
+test('every published Medium puzzle passes the full gate on the 16-cell model and needs no guessing', () => {
+  const manifest = mediumYear();
+  for (const entry of manifest.entries) {
+    assert.equal(entry.gate.pass, true, `${entry.dateKey} gate`);
+    assert.ok(entry.gate.noFolds >= 2, `${entry.dateKey} fold rule matters`);
+    assert.ok(entry.gate.noVeins >= 2, `${entry.dateKey} rib rule matters`);
+    assert.equal(entry.unique, true, `${entry.dateKey} unique`);
+    assert.equal(entry.logic.solved, true, `${entry.dateKey} guess-free`);
+    assert.ok(entry.givenCount >= 4 && entry.givenCount <= 5, `${entry.dateKey} clue band`);
+    // The canonical form is the Medium model's, not Easy's.
+    assert.equal(entry.canonical, SM.canonicalSignature(entry.givens), `${entry.dateKey} medium canonical`);
+  }
+});
+
+test('the Medium year is collision free and structurally verified by the Medium model', () => {
+  const manifest = mediumYear();
+  assert.equal(M.isCollisionFree(manifest), true);
+  const check = M.verifyManifest(manifest);
+  assert.equal(check.ok, true, JSON.stringify(check.problems.slice(0, 5)));
+});
+
+test('a Medium manifest is a plain snapshot that survives a serialise/parse round trip', () => {
+  const manifest = M.buildManifest({ startDate: '2026-06-01', days: 5, difficulty: 'medium' });
+  const restored = M.parseManifest(M.serializeManifest(manifest));
+  assert.deepEqual(restored, manifest);
+  assert.equal(M.entryForDate(restored, '2026-06-03').difficulty, 'medium');
+});
+
+test('deep into the production span the Medium list stays collision free, not only its first year', () => {
+  // The production snapshot runs past 365 days; a longer list must not silently start repeating.
+  const manifest = M.buildManifest({ startDate: '2026-01-01', days: 400, difficulty: 'medium' });
+  assert.equal(manifest.failures.length, 0);
+  assert.equal(manifest.uniqueCanonicals, 400);
+  assert.equal(M.verifyManifest(manifest).ok, true);
+});
+
+/* --------------------------- already-published Easy days are frozen --------------------------- */
+
+test('an Easy day that is already published resolves to exactly the same puzzle', () => {
+  // 2026-12-07 is an already-shipped Easy date. Adding Medium must not move a single clue of it:
+  // same givens, same rule version, same canonical form.
+  const entry = M.buildManifest({ startDate: '2026-12-07', days: 1 }).entries[0];
+  assert.deepEqual(entry.givens, { R2: 5, L1: 1, R6: 3 });
+  assert.equal(entry.ruleVersion, 'shape-shift-easy-rules-v3');
+  assert.equal(entry.canonical, 'L1=1,R2=5,R4=3');
 });

@@ -21,6 +21,7 @@
 
 const S = require('../solver/shape-shift.js');
 const L = require('../solver/logic-solver.js');
+const { modelFor } = require('../solver/model.js');
 
 /* ------------------------------- rng ------------------------------- */
 
@@ -62,20 +63,25 @@ function shuffle(list, rng) {
 // Easy now prefers the leanest puzzles the gate allows - 3 clues wherever the pure-logic gate still
 // passes, with 4 as the fallback. Uniqueness, dual necessity and no-guessing are unchanged.
 const EASY_SIZES = [3, 4];
-// Medium keeps Easy's clue band but asks for more *work*: the recorded logic solver must need at
-// least this many deductions to finish. Calibration over 60 consecutive days (reports/ run) showed
-// Easy sits at ~27 steps on average (min 18) while 30-step Medium sits at ~31.5 (min 30, max 34),
-// so the two levels separate cleanly on a number the player can feel - more of the board must be
-// reasoned out rather than read off - without touching uniqueness, dual necessity or no-guessing.
-const MEDIUM_SIZES = [3, 4];
-const MEDIUM_MIN_STEPS = 30;
+// Medium is not Easy with a bigger number: round 6.1 gives it its own model
+// (solver/shape-shift-medium.js) - an 8-cell wing, a value domain of 1..8 and four-cell ribs. On
+// that board the gate is far pickier, so the clue band widens to 4-5, still about a quarter of the
+// 16 cells, the same ratio Easy uses. The level's difficulty comes from the geometry the player
+// reasons over - two more cells per wing, two more values, a four-cell rib and a fold sum of 9 -
+// rather than from a step-count threshold, which play-testing showed is not what a player feels.
+const MEDIUM_SIZES = [4, 5];
+// A light floor that only trims the shallowest tail of the Medium gate: every gate-passing Medium
+// puzzle already records well over this many deductions (see reports/math-validation), so it never
+// does the heavy lifting - the model does.
+const MEDIUM_MIN_STEPS = 24;
 const DEFAULT_MAX_ATTEMPTS = 120;
 // The one place a level's generation parameters live, so the daily challenge, the manifest builder
-// and the round-2 API all ask for the same thing by name. `minSteps: 0` means "any guess-free
-// puzzle the gate allows", which is exactly Easy today.
+// and the round-2 API all ask for the same thing by name. `difficulty` selects the model (via
+// solver/model.js) as well as the clue band and the difficulty floor; `minSteps: 0` means "any
+// guess-free puzzle the gate allows".
 const DIFFICULTY_PROFILES = {
-  easy: { sizes: EASY_SIZES, minSteps: 0 },
-  medium: { sizes: MEDIUM_SIZES, minSteps: MEDIUM_MIN_STEPS },
+  easy: { difficulty: 'easy', sizes: EASY_SIZES, minSteps: 0 },
+  medium: { difficulty: 'medium', sizes: MEDIUM_SIZES, minSteps: MEDIUM_MIN_STEPS },
 };
 
 /** The generation parameters for a level, falling back to Easy for an unknown name. */
@@ -85,36 +91,36 @@ function profileFor(difficulty) {
 
 /* ---------------------------- generation ---------------------------- */
 
-/** Step 1: a complete, rule-valid solution (the answer key). */
-function generateSolution(rng) {
-  const lefts = S.solutionLefts();
+/** Step 1: a complete, rule-valid solution (the answer key), drawn from the model's own solution space. */
+function generateSolution(rng, model = S) {
+  const lefts = model.solutionLefts();
   const left = lefts[Math.floor(rng() * lefts.length)] || lefts[0];
-  return S.boardFromLeftWing(left);
+  return model.boardFromLeftWing(left);
 }
 
 /**
- * Evaluate one candidate clue subset against the full gate.
+ * Evaluate one candidate clue subset against the full gate, under one model.
  *
  * `minSteps` adds a *difficulty floor* on top of the correctness gate: when the recorded logic
  * solver needs fewer deductions than asked for, the candidate is rejected as `too-shallow`. That is
  * a soft, level-only filter - it never relaxes uniqueness (3), dual necessity (4) or no-guessing
  * (5); it only declines a puzzle that is correct but too quick for the level being generated.
  */
-function evaluateClues(givens, minSteps = 0) {
-  const gate = S.dualNecessity(givens);
+function evaluateClues(givens, minSteps = 0, model = S) {
+  const gate = model.dualNecessity(givens);
   if (!gate.pass) return { ok: false, gate, logic: null, reason: 'gate' };
-  const logic = L.logicSolve(givens);
+  const logic = L.logicSolve(givens, model);
   if (!logic.solved) return { ok: false, gate, logic, reason: 'needs-guessing' };
   if (logic.stepCount < minSteps) return { ok: false, gate, logic, reason: 'too-shallow' };
   return { ok: true, gate, logic, reason: null };
 }
 
-/** All size-k subsets of the 12 cells, as arrays of ids. Deterministic order. */
-function subsetsOfSize(size) {
+/** All size-k subsets of the model's fillable cells, as arrays of ids. Deterministic order. */
+function subsetsOfSize(size, model = S) {
   const out = [];
   const walk = (start, chosen) => {
     if (chosen.length === size) { out.push(chosen.slice()); return; }
-    for (let i = start; i < S.CELL_IDS.length; i += 1) walk(i + 1, chosen.concat(S.CELL_IDS[i]));
+    for (let i = start; i < model.CELL_IDS.length; i += 1) walk(i + 1, chosen.concat(model.CELL_IDS[i]));
   };
   walk(0, []);
   return out;
@@ -127,28 +133,33 @@ const pickClues = (solution, subset) => Object.fromEntries(subset.map((id) => [i
  * deterministic fallback could not satisfy the gate (which the round-2 study shows cannot happen
  * for the Easy band, but is handled so the caller never spins).
  *
- * `options.avoid` is a collection of canonical signatures already published. A candidate whose
- * canonical form is in that set is rejected as a duplicate, exactly like a gate failure: the
- * search simply moves on. Dedup never relaxes uniqueness or dual necessity, and when the pool is
- * exhausted the function returns null rather than re-issuing an equivalent puzzle.
+ * The model is chosen from `options.difficulty` (via solver/model.js); `options.model` may pass a
+ * model module directly (used by tests). `options.avoid` is a collection of canonical signatures
+ * already published. A candidate whose canonical form is in that set is rejected as a duplicate,
+ * exactly like a gate failure: the search simply moves on. Dedup never relaxes uniqueness or dual
+ * necessity, and when the pool is exhausted the function returns null rather than re-issuing an
+ * equivalent puzzle.
  */
 function generatePuzzle(seed, options = {}) {
   const numericSeed = typeof seed === 'number' ? seed : hashSeed(String(seed));
   const rng = makeRng(numericSeed);
-  const sizes = options.sizes || EASY_SIZES;
-  const minSteps = options.minSteps || 0;
+  const difficulty = options.difficulty || (options.model && options.model.DIFFICULTY) || 'easy';
+  const model = options.model || modelFor(difficulty);
+  const profile = profileFor(difficulty);
+  const sizes = options.sizes || profile.sizes;
+  const minSteps = options.minSteps != null ? options.minSteps : profile.minSteps;
   const maxAttempts = options.maxAttempts || DEFAULT_MAX_ATTEMPTS;
   const avoid = options.avoid instanceof Set ? options.avoid : new Set(options.avoid || []);
-  const solution = generateSolution(rng);
+  const solution = generateSolution(rng, model);
 
   let attempts = 0;
   let rejections = 0;
   const rejectionReasons = { gate: 0, 'needs-guessing': 0, 'too-shallow': 0, duplicate: 0 };
 
   const consider = (givens) => {
-    const result = evaluateClues(givens, minSteps);
+    const result = evaluateClues(givens, minSteps, model);
     if (!result.ok) return { status: 'reject', reason: result.reason };
-    if (avoid.has(S.canonicalSignature(givens))) return { status: 'reject', reason: 'duplicate' };
+    if (avoid.has(model.canonicalSignature(givens))) return { status: 'reject', reason: 'duplicate' };
     return { status: 'accept', result };
   };
 
@@ -156,24 +167,24 @@ function generatePuzzle(seed, options = {}) {
   for (let i = 0; i < maxAttempts; i += 1) {
     attempts += 1;
     const size = sizes[i % sizes.length];
-    const order = shuffle(S.CELL_IDS, rng).slice(0, size);
+    const order = shuffle(model.CELL_IDS, rng).slice(0, size);
     const givens = pickClues(solution, order);
     const outcome = consider(givens);
     if (outcome.status === 'accept') {
-      return finish(solution, givens, outcome.result, { seed: numericSeed, attempts, rejections, rejectionReasons, usedFallback: false });
+      return finish(model, solution, givens, outcome.result, { seed: numericSeed, attempts, rejections, rejectionReasons, usedFallback: false });
     }
     rejections += 1;
     rejectionReasons[outcome.reason] += 1;
   }
 
-  // Stage 2: deterministic exhaustive sweep over the Easy sizes. Finite, so this always terminates.
+  // Stage 2: deterministic exhaustive sweep over the level's sizes. Finite, so this always terminates.
   for (const size of sizes) {
-    for (const subset of subsetsOfSize(size)) {
+    for (const subset of subsetsOfSize(size, model)) {
       attempts += 1;
       const givens = pickClues(solution, subset);
       const outcome = consider(givens);
       if (outcome.status === 'accept') {
-        return finish(solution, givens, outcome.result, { seed: numericSeed, attempts, rejections, rejectionReasons, usedFallback: true });
+        return finish(model, solution, givens, outcome.result, { seed: numericSeed, attempts, rejections, rejectionReasons, usedFallback: true });
       }
       rejections += 1;
       rejectionReasons[outcome.reason] += 1;
@@ -183,13 +194,13 @@ function generatePuzzle(seed, options = {}) {
   return null;
 }
 
-function finish(solution, givens, result, meta) {
+function finish(model, solution, givens, result, meta) {
   return {
     givens,
     solution,
-    givenCount: S.validatePuzzle(givens).givenCount,
+    givenCount: model.validatePuzzle(givens).givenCount,
     unique: result.gate.unique,
-    legal: S.isLegalClues(givens),
+    legal: model.isLegalClues(givens),
     solutions: result.gate.full,
     gate: result.gate,
     logic: {
@@ -200,7 +211,7 @@ function finish(solution, givens, result, meta) {
       usedRuleC: result.logic.usedRuleC,
     },
     seed: meta.seed,
-    canonical: S.canonicalSignature(givens),
+    canonical: model.canonicalSignature(givens),
     attempts: meta.attempts,
     rejections: meta.rejections,
     rejectionReasons: meta.rejectionReasons,
@@ -215,6 +226,7 @@ module.exports = {
   DIFFICULTY_PROFILES,
   DEFAULT_MAX_ATTEMPTS,
   profileFor,
+  modelFor,
   makeRng,
   hashSeed,
   shuffle,

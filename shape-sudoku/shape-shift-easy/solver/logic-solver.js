@@ -1,31 +1,33 @@
 'use strict';
 
 /**
- * Shape Shift - Easy : a human-style logic solver that records its reasoning.
+ * Shape Shift : a human-style logic solver that records its reasoning.
  *
  * Instead of searching, this solver only applies the deductions a player can see, and it records
  * every one of them:
  *   - Rule A  (wing permutation): a value fixed in a wing is removed from the rest of that wing.
- *   - Rule B  (fold): a cell can only keep v if its mirror can take 7 - v.
- *   - Rule C  (vein monotonicity): a cell can only keep a value that some strictly monotonic
- *     completion of the vein still allows.
+ *   - Rule B  (fold): a cell can only keep v if its mirror can take FOLD_SUM - v.
+ *   - Rule C  (rib monotonicity): a cell can only keep a value that some strictly monotonic
+ *     completion of the rib still allows.
  *
  * If propagation reaches a full assignment, the puzzle is solvable by pure logic (no guessing).
  * If it stalls, the puzzle needs trial and error and is reported as such.
  *
- * The recorded steps are what "Easy" is judged on: which rule fired, which candidates it removed,
- * and whether the puzzle ever needed the veins or the fold at all.
+ * The rule set comes from the model passed in (`solver/model.js`), so one solver drives both
+ * difficulties. Round 6.1 generalised rule C from the Easy three-cell rib to a rib of any length:
+ * the feasible values are found by a forward/backward monotonic reachability pass instead of a
+ * hard-coded triple, while the recorded step format is unchanged.
  */
 
-const S = require('./shape-shift.js');
+const DEFAULT_MODEL = require('./shape-shift.js');
 
-const VALUES = S.WING_VALUES;
+const VALUES = DEFAULT_MODEL.WING_VALUES;
 
-function domainsFromGivens(givens) {
+function domainsFromGivens(givens, model = DEFAULT_MODEL) {
   const domains = {};
-  for (const id of S.CELL_IDS) {
+  for (const id of model.CELL_IDS) {
     const value = givens[id];
-    domains[id] = value === null || value === undefined ? new Set(VALUES) : new Set([value]);
+    domains[id] = value === null || value === undefined ? new Set(model.WING_VALUES) : new Set([value]);
   }
   return domains;
 }
@@ -41,9 +43,9 @@ function removeFrom(domain, values, cell, rule, detail, steps) {
 }
 
 /** Rule A: a fixed value in a wing forbids the same value elsewhere in that wing. */
-function propagateRuleA(domains, steps) {
+function propagateRuleA(domains, steps, model) {
   let changed = false;
-  for (const wing of [S.LEFT_IDS, S.RIGHT_IDS]) {
+  for (const wing of [model.LEFT_IDS, model.RIGHT_IDS]) {
     const fixed = wing.filter((id) => domains[id].size === 1).map((id) => [id, [...domains[id]][0]]);
     for (const [fixedId, value] of fixed) {
       for (const other of wing) {
@@ -55,37 +57,67 @@ function propagateRuleA(domains, steps) {
   return changed;
 }
 
-/** Rule B: the mirror pair sums to 7, so a candidate survives only if its complement does too. */
-function propagateRuleB(domains, steps) {
+/** Rule B: the mirror pair sums to FOLD_SUM, so a candidate survives only if its complement does too. */
+function propagateRuleB(domains, steps, model) {
   let changed = false;
-  for (const [left, right] of S.MIRROR_PAIRS) {
-    const badLeft = [...domains[left]].filter((v) => !domains[right].has(S.FOLD_SUM - v));
-    if (removeFrom(domains[left], badLeft, left, 'B', `${right} cannot hold ${S.FOLD_SUM}-v`, steps)) changed = true;
-    const badRight = [...domains[right]].filter((v) => !domains[left].has(S.FOLD_SUM - v));
-    if (removeFrom(domains[right], badRight, right, 'B', `${left} cannot hold ${S.FOLD_SUM}-v`, steps)) changed = true;
+  for (const [left, right] of model.MIRROR_PAIRS) {
+    const badLeft = [...domains[left]].filter((v) => !domains[right].has(model.FOLD_SUM - v));
+    if (removeFrom(domains[left], badLeft, left, 'B', `${right} cannot hold ${model.FOLD_SUM}-v`, steps)) changed = true;
+    const badRight = [...domains[right]].filter((v) => !domains[left].has(model.FOLD_SUM - v));
+    if (removeFrom(domains[right], badRight, right, 'B', `${left} cannot hold ${model.FOLD_SUM}-v`, steps)) changed = true;
   }
   return changed;
 }
 
-/** Rule C: keep only values that some strictly monotonic completion of an effective vein allows. */
-function propagateRuleC(domains, steps) {
-  let changed = false;
-  for (const vein of S.effectiveVeins()) {
-    const [a, b, c] = vein.cells;
-    const feasible = { [a]: new Set(), [b]: new Set(), [c]: new Set() };
-    for (const va of domains[a]) {
-      for (const vb of domains[b]) {
-        for (const vc of domains[c]) {
-          const increasing = va < vb && vb < vc;
-          const decreasing = va > vb && vb > vc;
-          if (increasing || decreasing) {
-            feasible[a].add(va); feasible[b].add(vb); feasible[c].add(vc);
-          }
-        }
-      }
+/**
+ * Values of a cell that can sit in a strictly monotonic rib in a given direction (v before w iff
+ * `ok(v, w)`). A forward pass keeps the values reachable from the rib's start; a backward pass keeps
+ * the values from which the rib can still be finished; a value survives only if both agree.
+ */
+function directionFeasible(domains, cells, ok) {
+  const n = cells.length;
+  const forward = new Array(n);
+  forward[0] = new Set(domains[cells[0]]);
+  for (let i = 1; i < n; i += 1) {
+    const reachable = new Set();
+    for (const v of domains[cells[i]]) {
+      for (const u of forward[i - 1]) { if (ok(u, v)) { reachable.add(v); break; } }
     }
-    for (const cell of [a, b, c]) {
-      const doomed = [...domains[cell]].filter((v) => !feasible[cell].has(v));
+    forward[i] = reachable;
+  }
+  const backward = new Array(n);
+  backward[n - 1] = new Set(domains[cells[n - 1]]);
+  for (let i = n - 2; i >= 0; i -= 1) {
+    const reachable = new Set();
+    for (const v of domains[cells[i]]) {
+      for (const w of backward[i + 1]) { if (ok(v, w)) { reachable.add(v); break; } }
+    }
+    backward[i] = reachable;
+  }
+  const out = [];
+  for (let i = 0; i < n; i += 1) {
+    const survive = new Set();
+    for (const v of forward[i]) if (backward[i].has(v)) survive.add(v);
+    out.push(survive);
+  }
+  return out;
+}
+
+/** Per-cell feasible values for one rib under rule C: usable by an increasing or a decreasing run. */
+function ribFeasible(domains, cells) {
+  const increasing = directionFeasible(domains, cells, (u, v) => u < v);
+  const decreasing = directionFeasible(domains, cells, (u, v) => u > v);
+  return cells.map((cell, i) => new Set([...increasing[i], ...decreasing[i]]));
+}
+
+/** Rule C: keep only values that some strictly monotonic completion of an effective rib allows. */
+function propagateRuleC(domains, steps, model) {
+  let changed = false;
+  for (const vein of model.effectiveVeins()) {
+    const feasible = ribFeasible(domains, vein.cells);
+    for (let i = 0; i < vein.cells.length; i += 1) {
+      const cell = vein.cells[i];
+      const doomed = [...domains[cell]].filter((v) => !feasible[i].has(v));
       if (removeFrom(domains[cell], doomed, cell, 'C', `${vein.id} has no monotonic completion with this value`, steps)) changed = true;
     }
   }
@@ -96,25 +128,25 @@ function propagateRuleC(domains, steps) {
  * Run the deduction rules to a fixpoint.
  * Returns the recorded steps, whether the board is fully solved, and which rule families were used.
  */
-function logicSolve(givens) {
-  const domains = domainsFromGivens(givens);
+function logicSolve(givens, model = DEFAULT_MODEL) {
+  const domains = domainsFromGivens(givens, model);
   const steps = [];
   let guard = 0;
 
   let changed = true;
   while (changed) {
     changed = false;
-    if (propagateRuleA(domains, steps)) changed = true;
-    if (propagateRuleB(domains, steps)) changed = true;
-    if (propagateRuleC(domains, steps)) changed = true;
+    if (propagateRuleA(domains, steps, model)) changed = true;
+    if (propagateRuleB(domains, steps, model)) changed = true;
+    if (propagateRuleC(domains, steps, model)) changed = true;
     guard += 1;
     if (guard > 1000) throw new Error('propagation did not settle');
   }
 
-  const unsolved = S.CELL_IDS.filter((id) => domains[id].size !== 1);
+  const unsolved = model.CELL_IDS.filter((id) => domains[id].size !== 1);
   const solved = unsolved.length === 0;
   const board = {};
-  for (const id of S.CELL_IDS) board[id] = domains[id].size === 1 ? [...domains[id]][0] : null;
+  for (const id of model.CELL_IDS) board[id] = domains[id].size === 1 ? [...domains[id]][0] : null;
 
   return {
     solved,
@@ -131,8 +163,8 @@ function logicSolve(givens) {
 }
 
 /** The distinct rule families a human must apply to finish the puzzle. */
-function requiredRuleFamilies(givens) {
-  const result = logicSolve(givens);
+function requiredRuleFamilies(givens, model = DEFAULT_MODEL) {
+  const result = logicSolve(givens, model);
   const families = [];
   if (result.usedRuleA) families.push('A');
   if (result.usedRuleB) families.push('B');

@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-10T12:25:20.455Z",
+  "generatedAt": "2026-12-10T14:47:53.782Z",
   "engine": "webkit",
-  "base": "http://127.0.0.1:49384/index.html",
+  "base": "http://127.0.0.1:52245/index.html",
   "viewports": [
     "1440x900",
     "1280x720",
@@ -10,8 +10,8 @@
     "390x844",
     "360x800"
   ],
-  "total": 286,
-  "passed": 286,
+  "total": 471,
+  "passed": 471,
   "failed": 0,
   "ok": true,
   "results": [
@@ -114,6 +114,162 @@
     {
       "area": "layout/desktop-1440x900",
       "name": "difficulty option hell hittable",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "viewport/1440x900",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "layout-medium/desktop-1440x900",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=1440 body=1440 window=1440"
+    },
+    {
+      "area": "layout-medium/desktop-1440x900",
+      "name": "content reachable (fits or scrolls)",
+      "ok": true,
+      "detail": "fits=false scrolledTo=25"
+    },
+    {
+      "area": "layout-medium/desktop-1440x900",
+      "name": "hittable #openBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/desktop-1440x900",
+      "name": "hittable #foldBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/desktop-1440x900",
+      "name": "hittable #notesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/desktop-1440x900",
+      "name": "hittable #eraseBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/desktop-1440x900",
+      "name": "hittable #undoBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/desktop-1440x900",
+      "name": "hittable #hintBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/desktop-1440x900",
+      "name": "hittable #restartBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/desktop-1440x900",
+      "name": "hittable #rulesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/desktop-1440x900",
+      "name": "hittable #numpad button[data-digit=\"1\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/desktop-1440x900",
+      "name": "hittable #numpad button[data-digit=\"2\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/desktop-1440x900",
+      "name": "hittable #numpad button[data-digit=\"3\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/desktop-1440x900",
+      "name": "hittable #numpad button[data-digit=\"4\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/desktop-1440x900",
+      "name": "hittable #numpad button[data-digit=\"5\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/desktop-1440x900",
+      "name": "hittable #numpad button[data-digit=\"6\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/desktop-1440x900",
+      "name": "hittable #numpad button[data-digit=\"7\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/desktop-1440x900",
+      "name": "hittable #numpad button[data-digit=\"8\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/desktop-1440x900",
+      "name": "hittable #padErase",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/desktop-1440x900",
+      "name": "hittable cell L1",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/desktop-1440x900",
+      "name": "hittable cell L5",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/desktop-1440x900",
+      "name": "hittable cell L8",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/desktop-1440x900",
+      "name": "hittable cell R1",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/desktop-1440x900",
+      "name": "hittable cell R5",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/desktop-1440x900",
+      "name": "hittable cell R8",
       "ok": true,
       "detail": "ok"
     },
@@ -232,6 +388,162 @@
       "detail": ""
     },
     {
+      "area": "layout-medium/laptop-1280x720",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=1280 body=1280 window=1280"
+    },
+    {
+      "area": "layout-medium/laptop-1280x720",
+      "name": "content reachable (fits or scrolls)",
+      "ok": true,
+      "detail": "fits=false scrolledTo=160"
+    },
+    {
+      "area": "layout-medium/laptop-1280x720",
+      "name": "hittable #openBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/laptop-1280x720",
+      "name": "hittable #foldBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/laptop-1280x720",
+      "name": "hittable #notesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/laptop-1280x720",
+      "name": "hittable #eraseBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/laptop-1280x720",
+      "name": "hittable #undoBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/laptop-1280x720",
+      "name": "hittable #hintBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/laptop-1280x720",
+      "name": "hittable #restartBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/laptop-1280x720",
+      "name": "hittable #rulesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/laptop-1280x720",
+      "name": "hittable #numpad button[data-digit=\"1\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/laptop-1280x720",
+      "name": "hittable #numpad button[data-digit=\"2\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/laptop-1280x720",
+      "name": "hittable #numpad button[data-digit=\"3\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/laptop-1280x720",
+      "name": "hittable #numpad button[data-digit=\"4\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/laptop-1280x720",
+      "name": "hittable #numpad button[data-digit=\"5\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/laptop-1280x720",
+      "name": "hittable #numpad button[data-digit=\"6\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/laptop-1280x720",
+      "name": "hittable #numpad button[data-digit=\"7\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/laptop-1280x720",
+      "name": "hittable #numpad button[data-digit=\"8\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/laptop-1280x720",
+      "name": "hittable #padErase",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/laptop-1280x720",
+      "name": "hittable cell L1",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/laptop-1280x720",
+      "name": "hittable cell L5",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/laptop-1280x720",
+      "name": "hittable cell L8",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/laptop-1280x720",
+      "name": "hittable cell R1",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/laptop-1280x720",
+      "name": "hittable cell R5",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/laptop-1280x720",
+      "name": "hittable cell R8",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "viewport/1280x720",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "area": "layout/discord-1226x560",
       "name": "no horizontal overflow",
       "ok": true,
@@ -330,6 +642,162 @@
     {
       "area": "layout/discord-1226x560",
       "name": "difficulty option hell hittable",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "viewport/1226x560",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "layout-medium/discord-1226x560",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=1226 body=1226 window=1226"
+    },
+    {
+      "area": "layout-medium/discord-1226x560",
+      "name": "content reachable (fits or scrolls)",
+      "ok": true,
+      "detail": "fits=false scrolledTo=124"
+    },
+    {
+      "area": "layout-medium/discord-1226x560",
+      "name": "hittable #openBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/discord-1226x560",
+      "name": "hittable #foldBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/discord-1226x560",
+      "name": "hittable #notesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/discord-1226x560",
+      "name": "hittable #eraseBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/discord-1226x560",
+      "name": "hittable #undoBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/discord-1226x560",
+      "name": "hittable #hintBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/discord-1226x560",
+      "name": "hittable #restartBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/discord-1226x560",
+      "name": "hittable #rulesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/discord-1226x560",
+      "name": "hittable #numpad button[data-digit=\"1\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/discord-1226x560",
+      "name": "hittable #numpad button[data-digit=\"2\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/discord-1226x560",
+      "name": "hittable #numpad button[data-digit=\"3\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/discord-1226x560",
+      "name": "hittable #numpad button[data-digit=\"4\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/discord-1226x560",
+      "name": "hittable #numpad button[data-digit=\"5\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/discord-1226x560",
+      "name": "hittable #numpad button[data-digit=\"6\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/discord-1226x560",
+      "name": "hittable #numpad button[data-digit=\"7\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/discord-1226x560",
+      "name": "hittable #numpad button[data-digit=\"8\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/discord-1226x560",
+      "name": "hittable #padErase",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/discord-1226x560",
+      "name": "hittable cell L1",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/discord-1226x560",
+      "name": "hittable cell L5",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/discord-1226x560",
+      "name": "hittable cell L8",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/discord-1226x560",
+      "name": "hittable cell R1",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/discord-1226x560",
+      "name": "hittable cell R5",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/discord-1226x560",
+      "name": "hittable cell R8",
       "ok": true,
       "detail": "ok"
     },
@@ -574,6 +1042,66 @@
       "detail": ""
     },
     {
+      "area": "fold-medium/discord-1226x560",
+      "name": "FOLD renders eight pair cards",
+      "ok": true,
+      "detail": "8"
+    },
+    {
+      "area": "fold-medium/discord-1226x560",
+      "name": "each pair card holds two real cells (16 slots)",
+      "ok": true,
+      "detail": "16"
+    },
+    {
+      "area": "fold-medium/discord-1226x560",
+      "name": "the pair cards are laid out in a wider grid than Easy",
+      "ok": true,
+      "detail": "columns=8"
+    },
+    {
+      "area": "fold-medium/discord-1226x560",
+      "name": "the FOLD copy names the Medium rule (pairs summing to 9)",
+      "ok": true,
+      "detail": "Folded, the board reads as 8 pairs: left and right at the same spot, each pair adding up to 9. Pick either cell of a pair and enter its digi"
+    },
+    {
+      "area": "fold-medium/discord-1226x560",
+      "name": "the one-off guide also names the fold target 9",
+      "ok": true,
+      "detail": "The butterfly folds along its body, so the two wings meet: left and right at the same spot become a pair, and every pair adds up to 9. For e"
+    },
+    {
+      "area": "fold-medium/discord-1226x560",
+      "name": "every pair readout states the sum relation",
+      "ok": true,
+      "detail": "? + 2 = 9 | ? + 4 = 9"
+    },
+    {
+      "area": "fold-medium/discord-1226x560",
+      "name": "folding the Medium board causes no horizontal overflow",
+      "ok": true,
+      "detail": "true"
+    },
+    {
+      "area": "fold-medium/discord-1226x560",
+      "name": "every Medium pair slot is a hittable target",
+      "ok": true,
+      "detail": "all hittable"
+    },
+    {
+      "area": "fold-medium/discord-1226x560",
+      "name": "a value typed in the FOLD workspace lands on the board",
+      "ok": true,
+      "detail": "R3 = 6 from the fold workspace"
+    },
+    {
+      "area": "viewport/1226x560",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "area": "layout/mini-1000x520",
       "name": "no horizontal overflow",
       "ok": true,
@@ -672,6 +1200,162 @@
     {
       "area": "layout/mini-1000x520",
       "name": "difficulty option hell hittable",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "viewport/1000x520",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "layout-medium/mini-1000x520",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=1000 body=1000 window=1000"
+    },
+    {
+      "area": "layout-medium/mini-1000x520",
+      "name": "content reachable (fits or scrolls)",
+      "ok": true,
+      "detail": "fits=false scrolledTo=186"
+    },
+    {
+      "area": "layout-medium/mini-1000x520",
+      "name": "hittable #openBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/mini-1000x520",
+      "name": "hittable #foldBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/mini-1000x520",
+      "name": "hittable #notesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/mini-1000x520",
+      "name": "hittable #eraseBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/mini-1000x520",
+      "name": "hittable #undoBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/mini-1000x520",
+      "name": "hittable #hintBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/mini-1000x520",
+      "name": "hittable #restartBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/mini-1000x520",
+      "name": "hittable #rulesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/mini-1000x520",
+      "name": "hittable #numpad button[data-digit=\"1\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/mini-1000x520",
+      "name": "hittable #numpad button[data-digit=\"2\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/mini-1000x520",
+      "name": "hittable #numpad button[data-digit=\"3\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/mini-1000x520",
+      "name": "hittable #numpad button[data-digit=\"4\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/mini-1000x520",
+      "name": "hittable #numpad button[data-digit=\"5\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/mini-1000x520",
+      "name": "hittable #numpad button[data-digit=\"6\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/mini-1000x520",
+      "name": "hittable #numpad button[data-digit=\"7\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/mini-1000x520",
+      "name": "hittable #numpad button[data-digit=\"8\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/mini-1000x520",
+      "name": "hittable #padErase",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/mini-1000x520",
+      "name": "hittable cell L1",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/mini-1000x520",
+      "name": "hittable cell L5",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/mini-1000x520",
+      "name": "hittable cell L8",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/mini-1000x520",
+      "name": "hittable cell R1",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/mini-1000x520",
+      "name": "hittable cell R5",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/mini-1000x520",
+      "name": "hittable cell R8",
       "ok": true,
       "detail": "ok"
     },
@@ -790,6 +1474,162 @@
       "detail": ""
     },
     {
+      "area": "layout-medium/phone-390x844",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=390 body=390 window=390"
+    },
+    {
+      "area": "layout-medium/phone-390x844",
+      "name": "content reachable (fits or scrolls)",
+      "ok": true,
+      "detail": "fits=false scrolledTo=386"
+    },
+    {
+      "area": "layout-medium/phone-390x844",
+      "name": "hittable #openBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-390x844",
+      "name": "hittable #foldBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-390x844",
+      "name": "hittable #notesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-390x844",
+      "name": "hittable #eraseBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-390x844",
+      "name": "hittable #undoBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-390x844",
+      "name": "hittable #hintBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-390x844",
+      "name": "hittable #restartBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-390x844",
+      "name": "hittable #rulesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-390x844",
+      "name": "hittable #numpad button[data-digit=\"1\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-390x844",
+      "name": "hittable #numpad button[data-digit=\"2\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-390x844",
+      "name": "hittable #numpad button[data-digit=\"3\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-390x844",
+      "name": "hittable #numpad button[data-digit=\"4\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-390x844",
+      "name": "hittable #numpad button[data-digit=\"5\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-390x844",
+      "name": "hittable #numpad button[data-digit=\"6\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-390x844",
+      "name": "hittable #numpad button[data-digit=\"7\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-390x844",
+      "name": "hittable #numpad button[data-digit=\"8\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-390x844",
+      "name": "hittable #padErase",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-390x844",
+      "name": "hittable cell L1",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-390x844",
+      "name": "hittable cell L5",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-390x844",
+      "name": "hittable cell L8",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-390x844",
+      "name": "hittable cell R1",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-390x844",
+      "name": "hittable cell R5",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-390x844",
+      "name": "hittable cell R8",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "viewport/390x844",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "area": "layout/phone-360x800",
       "name": "no horizontal overflow",
       "ok": true,
@@ -888,6 +1728,162 @@
     {
       "area": "layout/phone-360x800",
       "name": "difficulty option hell hittable",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "viewport/360x800",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "layout-medium/phone-360x800",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=360 body=360 window=360"
+    },
+    {
+      "area": "layout-medium/phone-360x800",
+      "name": "content reachable (fits or scrolls)",
+      "ok": true,
+      "detail": "fits=false scrolledTo=428"
+    },
+    {
+      "area": "layout-medium/phone-360x800",
+      "name": "hittable #openBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-360x800",
+      "name": "hittable #foldBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-360x800",
+      "name": "hittable #notesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-360x800",
+      "name": "hittable #eraseBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-360x800",
+      "name": "hittable #undoBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-360x800",
+      "name": "hittable #hintBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-360x800",
+      "name": "hittable #restartBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-360x800",
+      "name": "hittable #rulesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-360x800",
+      "name": "hittable #numpad button[data-digit=\"1\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-360x800",
+      "name": "hittable #numpad button[data-digit=\"2\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-360x800",
+      "name": "hittable #numpad button[data-digit=\"3\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-360x800",
+      "name": "hittable #numpad button[data-digit=\"4\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-360x800",
+      "name": "hittable #numpad button[data-digit=\"5\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-360x800",
+      "name": "hittable #numpad button[data-digit=\"6\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-360x800",
+      "name": "hittable #numpad button[data-digit=\"7\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-360x800",
+      "name": "hittable #numpad button[data-digit=\"8\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-360x800",
+      "name": "hittable #padErase",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-360x800",
+      "name": "hittable cell L1",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-360x800",
+      "name": "hittable cell L5",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-360x800",
+      "name": "hittable cell L8",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-360x800",
+      "name": "hittable cell R1",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-360x800",
+      "name": "hittable cell R5",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-medium/phone-360x800",
+      "name": "hittable cell R8",
       "ok": true,
       "detail": "ok"
     },
@@ -1124,6 +2120,66 @@
       "name": "view switch never completes a wrong board",
       "ok": true,
       "detail": ""
+    },
+    {
+      "area": "viewport/1440x900",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "fold-medium/desktop-1440x900",
+      "name": "FOLD renders eight pair cards",
+      "ok": true,
+      "detail": "8"
+    },
+    {
+      "area": "fold-medium/desktop-1440x900",
+      "name": "each pair card holds two real cells (16 slots)",
+      "ok": true,
+      "detail": "16"
+    },
+    {
+      "area": "fold-medium/desktop-1440x900",
+      "name": "the pair cards are laid out in a wider grid than Easy",
+      "ok": true,
+      "detail": "columns=4"
+    },
+    {
+      "area": "fold-medium/desktop-1440x900",
+      "name": "the FOLD copy names the Medium rule (pairs summing to 9)",
+      "ok": true,
+      "detail": "Folded, the board reads as 8 pairs: left and right at the same spot, each pair adding up to 9. Pick either cell of a pair and enter its digi"
+    },
+    {
+      "area": "fold-medium/desktop-1440x900",
+      "name": "the one-off guide also names the fold target 9",
+      "ok": true,
+      "detail": "The butterfly folds along its body, so the two wings meet: left and right at the same spot become a pair, and every pair adds up to 9. For e"
+    },
+    {
+      "area": "fold-medium/desktop-1440x900",
+      "name": "every pair readout states the sum relation",
+      "ok": true,
+      "detail": "? + 2 = 9 | ? + 4 = 9"
+    },
+    {
+      "area": "fold-medium/desktop-1440x900",
+      "name": "folding the Medium board causes no horizontal overflow",
+      "ok": true,
+      "detail": "true"
+    },
+    {
+      "area": "fold-medium/desktop-1440x900",
+      "name": "every Medium pair slot is a hittable target",
+      "ok": true,
+      "detail": "all hittable"
+    },
+    {
+      "area": "fold-medium/desktop-1440x900",
+      "name": "a value typed in the FOLD workspace lands on the board",
+      "ok": true,
+      "detail": "R3 = 6 from the fold workspace"
     },
     {
       "area": "viewport/1440x900",
@@ -1540,6 +2596,60 @@
       "detail": ""
     },
     {
+      "area": "geometry/medium",
+      "name": "all 16 Medium number cells sit inside their wing silhouette",
+      "ok": true,
+      "detail": "all inside"
+    },
+    {
+      "area": "geometry/medium",
+      "name": "no Medium number cell covers the butterfly body",
+      "ok": true,
+      "detail": "clear of the body"
+    },
+    {
+      "area": "geometry/medium",
+      "name": "the four Medium-only cells (L7, L8, R7, R8) are drawn",
+      "ok": true,
+      "detail": "all present"
+    },
+    {
+      "area": "geometry/medium",
+      "name": "folding really moves the Medium wing cells",
+      "ok": true,
+      "detail": "moved"
+    },
+    {
+      "area": "geometry/medium",
+      "name": "folded Medium cells never overlap each other",
+      "ok": true,
+      "detail": "no overlap"
+    },
+    {
+      "area": "geometry/medium",
+      "name": "folded Medium cells never sit on the body",
+      "ok": true,
+      "detail": "clear"
+    },
+    {
+      "area": "geometry/medium",
+      "name": "the Medium cell targets are all hittable",
+      "ok": true,
+      "detail": "all hittable"
+    },
+    {
+      "area": "geometry/medium",
+      "name": "a Medium-only cell can be clicked and filled",
+      "ok": true,
+      "detail": "L8 selected and filled (8)"
+    },
+    {
+      "area": "viewport/1440x900",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "area": "difficulty",
       "name": "the bar offers Easy, Medium, Hard and Hell in that order",
       "ok": true,
@@ -1577,9 +2687,9 @@
     },
     {
       "area": "difficulty",
-      "name": "clicking Medium switches in place to Medium's own board",
+      "name": "clicking Medium switches in place to Medium's own 16-cell board",
       "ok": true,
-      "detail": "shape-shift-medium-2026-12-10 · 3 clues · 30 steps"
+      "detail": "shape-shift-medium-2026-12-10 · 5 clues · 16 cells · 8 pairs"
     },
     {
       "area": "difficulty",

@@ -1,0 +1,7735 @@
+{
+  "samples": 12,
+  "startDate": "2026-12-07",
+  "spanDays": 365,
+  "modelMedium": {
+    "wingCells": 8,
+    "fillableCells": 16,
+    "values": 8,
+    "foldSum": 9,
+    "ribs": 4,
+    "effectiveRibs": 4,
+    "decorativeRibs": 0,
+    "ribLength": 4,
+    "solutionSpace": 280,
+    "symmetryOrder": 32
+  },
+  "modelEasy": {
+    "wingCells": 6,
+    "fillableCells": 12,
+    "values": 6,
+    "foldSum": 7,
+    "ribs": 6,
+    "effectiveRibs": 4,
+    "decorativeRibs": 2,
+    "ribLength": 3,
+    "solutionSpace": 72,
+    "symmetryOrder": 8
+  },
+  "medium": {
+    "samples": 12,
+    "givensMin": 4,
+    "givensMax": 5,
+    "solveRate": 1,
+    "avgSteps": 42.4,
+    "stepsMin": 31,
+    "stepsMax": 52,
+    "avgStepsA": 23.3,
+    "avgStepsB": 10.4,
+    "avgStepsC": 8.7,
+    "avgCellsTouched": 11.7,
+    "avgCrossWingSteps": 10.4,
+    "avgUnsolvedWingRuleOnly": 11.7,
+    "avgUnsolvedWithoutFold": 9.2,
+    "avgUnsolvedWithoutRibs": 7.7,
+    "daysUsingFold": 12,
+    "daysUsingRibs": 12,
+    "daysUsingAllThree": 12,
+    "avgSolutionsFull": 1,
+    "avgSolutionsNoFold": 117.5,
+    "avgSolutionsNoRib": 34
+  },
+  "easy": {
+    "samples": 12,
+    "givensMin": 3,
+    "givensMax": 4,
+    "solveRate": 1,
+    "avgSteps": 29.2,
+    "stepsMin": 18,
+    "stepsMax": 34,
+    "avgStepsA": 15.8,
+    "avgStepsB": 8.3,
+    "avgStepsC": 5.2,
+    "avgCellsTouched": 8.4,
+    "avgCrossWingSteps": 8.3,
+    "avgUnsolvedWingRuleOnly": 8.4,
+    "avgUnsolvedWithoutFold": 7.6,
+    "avgUnsolvedWithoutRibs": 5.2,
+    "daysUsingFold": 12,
+    "daysUsingRibs": 12,
+    "daysUsingAllThree": 12,
+    "avgSolutionsFull": 1,
+    "avgSolutionsNoFold": 39,
+    "avgSolutionsNoRib": 4.3
+  },
+  "rows": [
+    {
+      "date": "2026-12-07",
+      "mediumId": "shape-shift-medium-2026-12-07",
+      "easyId": "shape-shift-easy-2026-12-07",
+      "medium": {
+        "givens": {
+          "L1": 4,
+          "R5": 8,
+          "L4": 8,
+          "R2": 3
+        },
+        "givenCount": 4,
+        "solved": true,
+        "needsGuessing": false,
+        "stepCount": 50,
+        "stepsByRule": {
+          "A": 26,
+          "B": 12,
+          "C": 12
+        },
+        "removedByRule": {
+          "A": 26,
+          "B": 36,
+          "C": 22
+        },
+        "cellsTouchedByRule": {
+          "A": 12,
+          "B": 12,
+          "C": 8
+        },
+        "cellsTouched": 12,
+        "crossWingSteps": 12,
+        "unsolvedWingRuleOnly": 12,
+        "unsolvedWithoutFold": 12,
+        "unsolvedWithoutRibs": 8,
+        "solutionCounts": {
+          "full": 1,
+          "noFold": 96,
+          "noRib": 24
+        },
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBCCCCCCCCAACCCC",
+        "steps": [
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L3",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L5",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L6",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L7",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L8",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              8
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L3",
+            "removed": [
+              8
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L5",
+            "removed": [
+              8
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L6",
+            "removed": [
+              8
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L7",
+            "removed": [
+              8
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L8",
+            "removed": [
+              8
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R1",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R3",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R4",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R7",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R8",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R1",
+            "removed": [
+              8
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R3",
+            "removed": [
+              8
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R4",
+            "removed": [
+              8
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              8
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R7",
+            "removed": [
+              8
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R8",
+            "removed": [
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R1",
+            "removed": [
+              1,
+              2,
+              4,
+              6,
+              7
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L2",
+            "removed": [
+              1,
+              2,
+              3,
+              5,
+              7
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L3",
+            "removed": [
+              1,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R3",
+            "removed": [
+              1,
+              5
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R4",
+            "removed": [
+              2,
+              4,
+              5,
+              6,
+              7
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L5",
+            "removed": [
+              2,
+              3,
+              5,
+              6,
+              7
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L6",
+            "removed": [
+              1,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R6",
+            "removed": [
+              1,
+              5
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L7",
+            "removed": [
+              1,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R7",
+            "removed": [
+              1,
+              5
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L8",
+            "removed": [
+              1,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R8",
+            "removed": [
+              1,
+              5
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L3",
+            "removed": [
+              2,
+              3,
+              5
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L6",
+            "removed": [
+              5,
+              7
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L7",
+            "removed": [
+              2,
+              7
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L8",
+            "removed": [
+              2,
+              3
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R3",
+            "removed": [
+              4,
+              6,
+              7
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R6",
+            "removed": [
+              2,
+              4
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R7",
+            "removed": [
+              2,
+              7
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R8",
+            "removed": [
+              6,
+              7
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L8",
+            "removed": [
+              7
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R8",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L6",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L7",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R6",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R7",
+            "removed": [
+              4
+            ]
+          }
+        ]
+      },
+      "easy": {
+        "givens": {
+          "R2": 3,
+          "L4": 5,
+          "L1": 6
+        },
+        "givenCount": 3,
+        "solved": true,
+        "needsGuessing": false,
+        "stepCount": 32,
+        "stepsByRule": {
+          "A": 15,
+          "B": 9,
+          "C": 8
+        },
+        "removedByRule": {
+          "A": 15,
+          "B": 20,
+          "C": 10
+        },
+        "cellsTouchedByRule": {
+          "A": 9,
+          "B": 9,
+          "C": 6
+        },
+        "cellsTouched": 9,
+        "crossWingSteps": 9,
+        "unsolvedWingRuleOnly": 9,
+        "unsolvedWithoutFold": 9,
+        "unsolvedWithoutRibs": 6,
+        "solutionCounts": {
+          "full": 1,
+          "noFold": 48,
+          "noRib": 6
+        },
+        "ruleSequence": "AAAAAAAAAAAAABBBBBBBBBCCCCCCCCAA",
+        "steps": [
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L3",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L5",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L6",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L3",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L5",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L6",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R1",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R3",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R4",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R5",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R1",
+            "removed": [
+              2,
+              4,
+              5,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L2",
+            "removed": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L3",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R3",
+            "removed": [
+              1,
+              2
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R4",
+            "removed": [
+              1,
+              4,
+              5,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L5",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R5",
+            "removed": [
+              1,
+              2
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L6",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R6",
+            "removed": [
+              1,
+              2
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L3",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L5",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L5",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L6",
+            "removed": [
+              2,
+              3
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R3",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R5",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R5",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R6",
+            "removed": [
+              4,
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L3",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R3",
+            "removed": [
+              5
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "date": "2027-01-06",
+      "mediumId": "shape-shift-medium-2027-01-06",
+      "easyId": "shape-shift-easy-2027-01-06",
+      "medium": {
+        "givens": {
+          "L8": 3,
+          "L5": 7,
+          "R4": 1,
+          "R3": 3
+        },
+        "givenCount": 4,
+        "solved": true,
+        "needsGuessing": false,
+        "stepCount": 52,
+        "stepsByRule": {
+          "A": 30,
+          "B": 12,
+          "C": 10
+        },
+        "removedByRule": {
+          "A": 30,
+          "B": 36,
+          "C": 18
+        },
+        "cellsTouchedByRule": {
+          "A": 12,
+          "B": 12,
+          "C": 8
+        },
+        "cellsTouched": 12,
+        "crossWingSteps": 12,
+        "unsolvedWingRuleOnly": 12,
+        "unsolvedWithoutFold": 12,
+        "unsolvedWithoutRibs": 8,
+        "solutionCounts": {
+          "full": 1,
+          "noFold": 120,
+          "noRib": 24
+        },
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBCCCCCCCCAAAAAACC",
+        "steps": [
+          {
+            "rule": "A",
+            "cell": "L1",
+            "removed": [
+              7
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              7
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L3",
+            "removed": [
+              7
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L4",
+            "removed": [
+              7
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L6",
+            "removed": [
+              7
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L7",
+            "removed": [
+              7
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L1",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L3",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L4",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L6",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L7",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R1",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R2",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R5",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R7",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R8",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R1",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R2",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R5",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R7",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R8",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L1",
+            "removed": [
+              6,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R1",
+            "removed": [
+              2,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L2",
+            "removed": [
+              6,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R2",
+            "removed": [
+              2,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L3",
+            "removed": [
+              1,
+              2,
+              4,
+              5,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L4",
+            "removed": [
+              1,
+              2,
+              4,
+              5,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R5",
+            "removed": [
+              4,
+              5,
+              6,
+              7,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L6",
+            "removed": [
+              6,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R6",
+            "removed": [
+              2,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L7",
+            "removed": [
+              6,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R7",
+            "removed": [
+              2,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R8",
+            "removed": [
+              2,
+              4,
+              5,
+              7,
+              8
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L1",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L2",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L6",
+            "removed": [
+              1,
+              2,
+              4
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L7",
+            "removed": [
+              1,
+              2,
+              5
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R1",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R2",
+            "removed": [
+              8
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R6",
+            "removed": [
+              5,
+              7,
+              8
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R7",
+            "removed": [
+              4,
+              7,
+              8
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L1",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R2",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R1",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R2",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L1",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R1",
+            "removed": [
+              7
+            ]
+          }
+        ]
+      },
+      "easy": {
+        "givens": {
+          "L1": 5,
+          "R3": 4,
+          "R2": 3,
+          "L6": 6
+        },
+        "givenCount": 4,
+        "solved": true,
+        "needsGuessing": false,
+        "stepCount": 28,
+        "stepsByRule": {
+          "A": 16,
+          "B": 8,
+          "C": 4
+        },
+        "removedByRule": {
+          "A": 16,
+          "B": 20,
+          "C": 4
+        },
+        "cellsTouchedByRule": {
+          "A": 8,
+          "B": 8,
+          "C": 4
+        },
+        "cellsTouched": 8,
+        "crossWingSteps": 8,
+        "unsolvedWingRuleOnly": 8,
+        "unsolvedWithoutFold": 8,
+        "unsolvedWithoutRibs": 4,
+        "solutionCounts": {
+          "full": 1,
+          "noFold": 32,
+          "noRib": 2
+        },
+        "ruleSequence": "AAAAAAAAAAAAAAAABBBBBBBBCCCC",
+        "steps": [
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L3",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L4",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L5",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L3",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L4",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L5",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R1",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R4",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R5",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R1",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R4",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R5",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R1",
+            "removed": [
+              1,
+              5,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L2",
+            "removed": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L3",
+            "removed": [
+              1,
+              2,
+              4
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L4",
+            "removed": [
+              3,
+              4
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R4",
+            "removed": [
+              1,
+              2
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L5",
+            "removed": [
+              3,
+              4
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R5",
+            "removed": [
+              1,
+              2
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R6",
+            "removed": [
+              2,
+              5,
+              6
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L4",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L5",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R4",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R5",
+            "removed": [
+              6
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "date": "2027-02-06",
+      "mediumId": "shape-shift-medium-2027-02-06",
+      "easyId": "shape-shift-easy-2027-02-06",
+      "medium": {
+        "givens": {
+          "R1": 2,
+          "L3": 4,
+          "L2": 6,
+          "R8": 7
+        },
+        "givenCount": 4,
+        "solved": true,
+        "needsGuessing": false,
+        "stepCount": 46,
+        "stepsByRule": {
+          "A": 26,
+          "B": 12,
+          "C": 8
+        },
+        "removedByRule": {
+          "A": 26,
+          "B": 36,
+          "C": 22
+        },
+        "cellsTouchedByRule": {
+          "A": 12,
+          "B": 12,
+          "C": 8
+        },
+        "cellsTouched": 12,
+        "crossWingSteps": 12,
+        "unsolvedWingRuleOnly": 12,
+        "unsolvedWithoutFold": 12,
+        "unsolvedWithoutRibs": 8,
+        "solutionCounts": {
+          "full": 1,
+          "noFold": 72,
+          "noRib": 24
+        },
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBCCCCCCCCAA",
+        "steps": [
+          {
+            "rule": "A",
+            "cell": "L1",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L4",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L5",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L6",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L7",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L8",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L1",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L4",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L5",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L6",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L7",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L8",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R2",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R3",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R4",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R5",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R7",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R2",
+            "removed": [
+              7
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R3",
+            "removed": [
+              7
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R4",
+            "removed": [
+              7
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R5",
+            "removed": [
+              7
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              7
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R7",
+            "removed": [
+              7
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L1",
+            "removed": [
+              1,
+              2,
+              3,
+              5,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R2",
+            "removed": [
+              1,
+              4,
+              5,
+              6,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R3",
+            "removed": [
+              1,
+              3,
+              4,
+              6,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L4",
+            "removed": [
+              2,
+              7
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R4",
+            "removed": [
+              3,
+              5
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L5",
+            "removed": [
+              2,
+              7
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R5",
+            "removed": [
+              3,
+              5
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L6",
+            "removed": [
+              2,
+              7
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R6",
+            "removed": [
+              3,
+              5
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L7",
+            "removed": [
+              2,
+              7
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R7",
+            "removed": [
+              3,
+              5
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L8",
+            "removed": [
+              1,
+              3,
+              5,
+              7,
+              8
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L4",
+            "removed": [
+              5,
+              8
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L5",
+            "removed": [
+              1,
+              3,
+              5
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L6",
+            "removed": [
+              1,
+              3,
+              8
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L7",
+            "removed": [
+              1,
+              5,
+              8
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R4",
+            "removed": [
+              1,
+              4
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R5",
+            "removed": [
+              4,
+              6,
+              8
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R6",
+            "removed": [
+              1,
+              6,
+              8
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R7",
+            "removed": [
+              1,
+              4,
+              8
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L4",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R4",
+            "removed": [
+              6
+            ]
+          }
+        ]
+      },
+      "easy": {
+        "givens": {
+          "L5": 3,
+          "L1": 6,
+          "R4": 3,
+          "R6": 6
+        },
+        "givenCount": 4,
+        "solved": true,
+        "needsGuessing": false,
+        "stepCount": 28,
+        "stepsByRule": {
+          "A": 18,
+          "B": 8,
+          "C": 2
+        },
+        "removedByRule": {
+          "A": 18,
+          "B": 20,
+          "C": 2
+        },
+        "cellsTouchedByRule": {
+          "A": 8,
+          "B": 8,
+          "C": 2
+        },
+        "cellsTouched": 8,
+        "crossWingSteps": 8,
+        "unsolvedWingRuleOnly": 8,
+        "unsolvedWithoutFold": 8,
+        "unsolvedWithoutRibs": 4,
+        "solutionCounts": {
+          "full": 1,
+          "noFold": 32,
+          "noRib": 2
+        },
+        "ruleSequence": "AAAAAAAAAAAAAAAABBBBBBBBCCAA",
+        "steps": [
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L3",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L4",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L6",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L3",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L4",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L6",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R1",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R2",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R3",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R5",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R1",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R2",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R3",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R5",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R1",
+            "removed": [
+              2,
+              4,
+              5
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L2",
+            "removed": [
+              1,
+              4
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R2",
+            "removed": [
+              1,
+              4
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L3",
+            "removed": [
+              1,
+              4
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R3",
+            "removed": [
+              1,
+              4
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L4",
+            "removed": [
+              1,
+              2,
+              5
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R5",
+            "removed": [
+              1,
+              2,
+              5
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L6",
+            "removed": [
+              2,
+              4,
+              5
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L3",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R3",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R2",
+            "removed": [
+              2
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "date": "2027-03-08",
+      "mediumId": "shape-shift-medium-2027-03-08",
+      "easyId": "shape-shift-easy-2027-03-08",
+      "medium": {
+        "givens": {
+          "R7": 3,
+          "R3": 5,
+          "R4": 1,
+          "L5": 2
+        },
+        "givenCount": 4,
+        "solved": true,
+        "needsGuessing": false,
+        "stepCount": 44,
+        "stepsByRule": {
+          "A": 24,
+          "B": 12,
+          "C": 8
+        },
+        "removedByRule": {
+          "A": 24,
+          "B": 38,
+          "C": 22
+        },
+        "cellsTouchedByRule": {
+          "A": 12,
+          "B": 12,
+          "C": 8
+        },
+        "cellsTouched": 12,
+        "crossWingSteps": 12,
+        "unsolvedWingRuleOnly": 12,
+        "unsolvedWithoutFold": 11,
+        "unsolvedWithoutRibs": 8,
+        "solutionCounts": {
+          "full": 1,
+          "noFold": 120,
+          "noRib": 24
+        },
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBCCCCCCCCAA",
+        "steps": [
+          {
+            "rule": "A",
+            "cell": "L1",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L3",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L4",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L6",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L7",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L8",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R1",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R2",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R5",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R8",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R1",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R2",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R5",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R8",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R1",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R2",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R5",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R8",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L1",
+            "removed": [
+              4,
+              6,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R1",
+            "removed": [
+              7
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L2",
+            "removed": [
+              4,
+              6,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R2",
+            "removed": [
+              7
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L3",
+            "removed": [
+              1,
+              3,
+              5,
+              6,
+              7,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L4",
+            "removed": [
+              1,
+              3,
+              4,
+              5,
+              6,
+              7
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R5",
+            "removed": [
+              2,
+              4,
+              6,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L6",
+            "removed": [
+              4,
+              6,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R6",
+            "removed": [
+              7
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L7",
+            "removed": [
+              1,
+              3,
+              4,
+              5,
+              7,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L8",
+            "removed": [
+              4,
+              6,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R8",
+            "removed": [
+              7
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L1",
+            "removed": [
+              3,
+              5,
+              7
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L2",
+            "removed": [
+              1,
+              5,
+              7
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L6",
+            "removed": [
+              1,
+              7
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L8",
+            "removed": [
+              1,
+              3,
+              5
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R1",
+            "removed": [
+              2,
+              4,
+              6
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R2",
+            "removed": [
+              2,
+              4,
+              8
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R6",
+            "removed": [
+              2,
+              8
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R8",
+            "removed": [
+              4,
+              6,
+              8
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L6",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              6
+            ]
+          }
+        ]
+      },
+      "easy": {
+        "givens": {
+          "L1": 3,
+          "L3": 4,
+          "R4": 5
+        },
+        "givenCount": 3,
+        "solved": true,
+        "needsGuessing": false,
+        "stepCount": 32,
+        "stepsByRule": {
+          "A": 17,
+          "B": 9,
+          "C": 6
+        },
+        "removedByRule": {
+          "A": 17,
+          "B": 20,
+          "C": 8
+        },
+        "cellsTouchedByRule": {
+          "A": 9,
+          "B": 9,
+          "C": 4
+        },
+        "cellsTouched": 9,
+        "crossWingSteps": 9,
+        "unsolvedWingRuleOnly": 9,
+        "unsolvedWithoutFold": 8,
+        "unsolvedWithoutRibs": 6,
+        "solutionCounts": {
+          "full": 1,
+          "noFold": 32,
+          "noRib": 6
+        },
+        "ruleSequence": "AAAAAAAAAAAAABBBBBBBBBCCCCCCAAAA",
+        "steps": [
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L4",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L5",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L6",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L4",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L5",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L6",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R1",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R2",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R3",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R5",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R1",
+            "removed": [
+              1,
+              2,
+              3,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L2",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R2",
+            "removed": [
+              3,
+              4
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R3",
+            "removed": [
+              1,
+              2,
+              4,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L4",
+            "removed": [
+              1,
+              5,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L5",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R5",
+            "removed": [
+              3,
+              4
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L6",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R6",
+            "removed": [
+              3,
+              4
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L5",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L5",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L6",
+            "removed": [
+              1,
+              5
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R5",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R5",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R6",
+            "removed": [
+              2,
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R2",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R2",
+            "removed": [
+              1
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "date": "2027-04-08",
+      "mediumId": "shape-shift-medium-2027-04-08",
+      "easyId": "shape-shift-easy-2027-04-08",
+      "medium": {
+        "givens": {
+          "R4": 1,
+          "R1": 5,
+          "L1": 4,
+          "R5": 3
+        },
+        "givenCount": 4,
+        "solved": true,
+        "needsGuessing": false,
+        "stepCount": 45,
+        "stepsByRule": {
+          "A": 24,
+          "B": 7,
+          "C": 14
+        },
+        "removedByRule": {
+          "A": 24,
+          "B": 22,
+          "C": 38
+        },
+        "cellsTouchedByRule": {
+          "A": 12,
+          "B": 7,
+          "C": 10
+        },
+        "cellsTouched": 12,
+        "crossWingSteps": 7,
+        "unsolvedWingRuleOnly": 12,
+        "unsolvedWithoutFold": 7,
+        "unsolvedWithoutRibs": 10,
+        "solutionCounts": {
+          "full": 1,
+          "noFold": 10,
+          "noRib": 120
+        },
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAABBBBBBBCCCCCCCCCCAACCCC",
+        "steps": [
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L3",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L4",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L5",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L6",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L7",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L8",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R2",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R3",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R7",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R8",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R2",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R3",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R7",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R8",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R2",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R3",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R7",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R8",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L2",
+            "removed": [
+              6,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L3",
+            "removed": [
+              6,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L4",
+            "removed": [
+              1,
+              2,
+              3,
+              5,
+              6,
+              7
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L5",
+            "removed": [
+              1,
+              2,
+              3,
+              5,
+              7,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L6",
+            "removed": [
+              6,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L7",
+            "removed": [
+              6,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L8",
+            "removed": [
+              6,
+              8
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L2",
+            "removed": [
+              1,
+              2,
+              3,
+              7
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L3",
+            "removed": [
+              1,
+              2,
+              3,
+              5
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L6",
+            "removed": [
+              1,
+              2,
+              7
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L7",
+            "removed": [
+              1,
+              5,
+              7
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L8",
+            "removed": [
+              3,
+              5,
+              7
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R2",
+            "removed": [
+              2,
+              6,
+              7,
+              8
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R3",
+            "removed": [
+              4,
+              6,
+              7,
+              8
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R6",
+            "removed": [
+              2,
+              7,
+              8
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R7",
+            "removed": [
+              2,
+              4,
+              8
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R8",
+            "removed": [
+              2,
+              4,
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L6",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L7",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L8",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R7",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R8",
+            "removed": [
+              7
+            ]
+          }
+        ]
+      },
+      "easy": {
+        "givens": {
+          "L4": 4,
+          "R5": 2,
+          "R3": 4,
+          "R2": 6
+        },
+        "givenCount": 4,
+        "solved": true,
+        "needsGuessing": false,
+        "stepCount": 26,
+        "stepsByRule": {
+          "A": 14,
+          "B": 8,
+          "C": 4
+        },
+        "removedByRule": {
+          "A": 14,
+          "B": 22,
+          "C": 4
+        },
+        "cellsTouchedByRule": {
+          "A": 8,
+          "B": 8,
+          "C": 4
+        },
+        "cellsTouched": 8,
+        "crossWingSteps": 8,
+        "unsolvedWingRuleOnly": 8,
+        "unsolvedWithoutFold": 7,
+        "unsolvedWithoutRibs": 4,
+        "solutionCounts": {
+          "full": 1,
+          "noFold": 16,
+          "noRib": 2
+        },
+        "ruleSequence": "AAAAAAAAAAAAAABBBBBBBBCCCC",
+        "steps": [
+          {
+            "rule": "A",
+            "cell": "L1",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L3",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L5",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L6",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R1",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R4",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R1",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R4",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R1",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R4",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L1",
+            "removed": [
+              1,
+              3,
+              5
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R1",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L2",
+            "removed": [
+              2,
+              3,
+              5,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L3",
+            "removed": [
+              1,
+              2,
+              5,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R4",
+            "removed": [
+              1,
+              5
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L5",
+            "removed": [
+              1,
+              2,
+              3,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L6",
+            "removed": [
+              1,
+              3,
+              5
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R6",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L1",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L6",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R1",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R6",
+            "removed": [
+              5
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "date": "2027-05-08",
+      "mediumId": "shape-shift-medium-2027-05-08",
+      "easyId": "shape-shift-easy-2027-05-08",
+      "medium": {
+        "givens": {
+          "L1": 3,
+          "L4": 7,
+          "L7": 2,
+          "L3": 5,
+          "L5": 8
+        },
+        "givenCount": 5,
+        "solved": true,
+        "needsGuessing": false,
+        "stepCount": 31,
+        "stepsByRule": {
+          "A": 17,
+          "B": 8,
+          "C": 6
+        },
+        "removedByRule": {
+          "A": 17,
+          "B": 50,
+          "C": 10
+        },
+        "cellsTouchedByRule": {
+          "A": 4,
+          "B": 8,
+          "C": 6
+        },
+        "cellsTouched": 11,
+        "crossWingSteps": 8,
+        "unsolvedWingRuleOnly": 11,
+        "unsolvedWithoutFold": 8,
+        "unsolvedWithoutRibs": 6,
+        "solutionCounts": {
+          "full": 1,
+          "noFold": 280,
+          "noRib": 6
+        },
+        "ruleSequence": "AAAAAAAAAAAAAAABBBBBBBBCCCCCCAA",
+        "steps": [
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L6",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L8",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L6",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L8",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              7
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L6",
+            "removed": [
+              7
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L8",
+            "removed": [
+              7
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              8
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L6",
+            "removed": [
+              8
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L8",
+            "removed": [
+              8
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L6",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L8",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R1",
+            "removed": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              7,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R2",
+            "removed": [
+              1,
+              2,
+              4,
+              6,
+              7
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R3",
+            "removed": [
+              1,
+              2,
+              3,
+              5,
+              6,
+              7,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R4",
+            "removed": [
+              1,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R5",
+            "removed": [
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R6",
+            "removed": [
+              1,
+              2,
+              4,
+              6,
+              7
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R7",
+            "removed": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R8",
+            "removed": [
+              1,
+              2,
+              4,
+              6,
+              7
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L2",
+            "removed": [
+              1,
+              6
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L6",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L8",
+            "removed": [
+              4,
+              6
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R2",
+            "removed": [
+              3,
+              8
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R6",
+            "removed": [
+              8
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R8",
+            "removed": [
+              3,
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L6",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              5
+            ]
+          }
+        ]
+      },
+      "easy": {
+        "givens": {
+          "L2": 2,
+          "L6": 1,
+          "R6": 6,
+          "R4": 2
+        },
+        "givenCount": 4,
+        "solved": true,
+        "needsGuessing": false,
+        "stepCount": 34,
+        "stepsByRule": {
+          "A": 18,
+          "B": 8,
+          "C": 8
+        },
+        "removedByRule": {
+          "A": 18,
+          "B": 12,
+          "C": 10
+        },
+        "cellsTouchedByRule": {
+          "A": 8,
+          "B": 8,
+          "C": 6
+        },
+        "cellsTouched": 8,
+        "crossWingSteps": 8,
+        "unsolvedWingRuleOnly": 8,
+        "unsolvedWithoutFold": 8,
+        "unsolvedWithoutRibs": 6,
+        "solutionCounts": {
+          "full": 1,
+          "noFold": 20,
+          "noRib": 6
+        },
+        "ruleSequence": "AAAAAAAAAAAAAAAABBBBBBBBCCCCCCCCAA",
+        "steps": [
+          {
+            "rule": "A",
+            "cell": "L1",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L3",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L4",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L5",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L1",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L3",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L4",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L5",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R1",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R2",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R3",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R5",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R1",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R2",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R3",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R5",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L1",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R1",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R2",
+            "removed": [
+              1,
+              3,
+              4
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L3",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R3",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L4",
+            "removed": [
+              3,
+              4,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L5",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R5",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L1",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L3",
+            "removed": [
+              3,
+              6
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L5",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L5",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R1",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R3",
+            "removed": [
+              1,
+              4
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R5",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R5",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L1",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R1",
+            "removed": [
+              4
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "date": "2027-06-08",
+      "mediumId": "shape-shift-medium-2027-06-08",
+      "easyId": "shape-shift-easy-2027-06-08",
+      "medium": {
+        "givens": {
+          "R4": 6,
+          "R2": 2,
+          "R7": 4,
+          "R8": 3
+        },
+        "givenCount": 4,
+        "solved": true,
+        "needsGuessing": false,
+        "stepCount": 36,
+        "stepsByRule": {
+          "A": 18,
+          "B": 8,
+          "C": 10
+        },
+        "removedByRule": {
+          "A": 18,
+          "B": 44,
+          "C": 22
+        },
+        "cellsTouchedByRule": {
+          "A": 5,
+          "B": 8,
+          "C": 8
+        },
+        "cellsTouched": 12,
+        "crossWingSteps": 8,
+        "unsolvedWingRuleOnly": 12,
+        "unsolvedWithoutFold": 8,
+        "unsolvedWithoutRibs": 8,
+        "solutionCounts": {
+          "full": 1,
+          "noFold": 280,
+          "noRib": 24
+        },
+        "ruleSequence": "AAAAAAAAAAAAAAAABBBBBBBBCCCCCCCCAACC",
+        "steps": [
+          {
+            "rule": "A",
+            "cell": "R1",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R3",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R5",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R1",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R3",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R5",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R1",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R3",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R5",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R1",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R3",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R5",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L1",
+            "removed": [
+              3,
+              5,
+              6,
+              7
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L2",
+            "removed": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L3",
+            "removed": [
+              3,
+              5,
+              6,
+              7
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L4",
+            "removed": [
+              1,
+              2,
+              4,
+              5,
+              6,
+              7,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L5",
+            "removed": [
+              3,
+              5,
+              6,
+              7
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L6",
+            "removed": [
+              3,
+              5,
+              6,
+              7
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L7",
+            "removed": [
+              1,
+              2,
+              3,
+              4,
+              6,
+              7,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L8",
+            "removed": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              7,
+              8
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L1",
+            "removed": [
+              1,
+              2,
+              4
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L3",
+            "removed": [
+              1,
+              2,
+              8
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L5",
+            "removed": [
+              4,
+              8
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L6",
+            "removed": [
+              1,
+              8
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R1",
+            "removed": [
+              5,
+              7,
+              8
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R3",
+            "removed": [
+              1,
+              7,
+              8
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R5",
+            "removed": [
+              1,
+              5
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R6",
+            "removed": [
+              1,
+              8
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L6",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L5",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R5",
+            "removed": [
+              7
+            ]
+          }
+        ]
+      },
+      "easy": {
+        "givens": {
+          "L6": 6,
+          "L5": 3,
+          "L4": 1,
+          "L1": 5
+        },
+        "givenCount": 4,
+        "solved": true,
+        "needsGuessing": false,
+        "stepCount": 18,
+        "stepsByRule": {
+          "A": 10,
+          "B": 6,
+          "C": 2
+        },
+        "removedByRule": {
+          "A": 10,
+          "B": 28,
+          "C": 2
+        },
+        "cellsTouchedByRule": {
+          "A": 3,
+          "B": 6,
+          "C": 2
+        },
+        "cellsTouched": 8,
+        "crossWingSteps": 6,
+        "unsolvedWingRuleOnly": 8,
+        "unsolvedWithoutFold": 6,
+        "unsolvedWithoutRibs": 4,
+        "solutionCounts": {
+          "full": 1,
+          "noFold": 72,
+          "noRib": 2
+        },
+        "ruleSequence": "AAAAAAAABBBBBBCCAA",
+        "steps": [
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L3",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L3",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L3",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L3",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R1",
+            "removed": [
+              1,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R2",
+            "removed": [
+              1,
+              2,
+              4,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R3",
+            "removed": [
+              1,
+              2,
+              4,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R4",
+            "removed": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R5",
+            "removed": [
+              1,
+              2,
+              3,
+              5,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R6",
+            "removed": [
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L3",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R3",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R2",
+            "removed": [
+              3
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "date": "2027-07-08",
+      "mediumId": "shape-shift-medium-2027-07-08",
+      "easyId": "shape-shift-easy-2027-07-08",
+      "medium": {
+        "givens": {
+          "R6": 5,
+          "R5": 6,
+          "R1": 3,
+          "L4": 1,
+          "L2": 5
+        },
+        "givenCount": 5,
+        "solved": true,
+        "needsGuessing": false,
+        "stepCount": 44,
+        "stepsByRule": {
+          "A": 27,
+          "B": 11,
+          "C": 6
+        },
+        "removedByRule": {
+          "A": 27,
+          "B": 38,
+          "C": 12
+        },
+        "cellsTouchedByRule": {
+          "A": 11,
+          "B": 11,
+          "C": 6
+        },
+        "cellsTouched": 11,
+        "crossWingSteps": 11,
+        "unsolvedWingRuleOnly": 11,
+        "unsolvedWithoutFold": 6,
+        "unsolvedWithoutRibs": 6,
+        "solutionCounts": {
+          "full": 1,
+          "noFold": 18,
+          "noRib": 6
+        },
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBCCCCCC",
+        "steps": [
+          {
+            "rule": "A",
+            "cell": "L1",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L3",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L5",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L6",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L7",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L8",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L1",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L3",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L5",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L6",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L7",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L8",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R2",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R3",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R4",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R7",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R8",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R2",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R3",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R4",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R7",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R8",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R2",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R3",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R4",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R7",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R8",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L1",
+            "removed": [
+              2,
+              3,
+              4,
+              7,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R2",
+            "removed": [
+              1,
+              2,
+              7,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L3",
+            "removed": [
+              3,
+              4,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R3",
+            "removed": [
+              4,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R4",
+            "removed": [
+              1,
+              2,
+              4,
+              7
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L5",
+            "removed": [
+              2,
+              4,
+              6,
+              7,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L6",
+            "removed": [
+              2,
+              3,
+              6,
+              7,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L7",
+            "removed": [
+              3,
+              4,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R7",
+            "removed": [
+              4,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L8",
+            "removed": [
+              3,
+              4,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R8",
+            "removed": [
+              4,
+              8
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L3",
+            "removed": [
+              7,
+              8
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L7",
+            "removed": [
+              2,
+              8
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L8",
+            "removed": [
+              2,
+              7
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R3",
+            "removed": [
+              1,
+              2
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R7",
+            "removed": [
+              1,
+              7
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R8",
+            "removed": [
+              2,
+              7
+            ]
+          }
+        ]
+      },
+      "easy": {
+        "givens": {
+          "R1": 1,
+          "R2": 5,
+          "L4": 4
+        },
+        "givenCount": 3,
+        "solved": true,
+        "needsGuessing": false,
+        "stepCount": 32,
+        "stepsByRule": {
+          "A": 15,
+          "B": 9,
+          "C": 8
+        },
+        "removedByRule": {
+          "A": 15,
+          "B": 20,
+          "C": 10
+        },
+        "cellsTouchedByRule": {
+          "A": 9,
+          "B": 9,
+          "C": 6
+        },
+        "cellsTouched": 9,
+        "crossWingSteps": 9,
+        "unsolvedWingRuleOnly": 9,
+        "unsolvedWithoutFold": 9,
+        "unsolvedWithoutRibs": 6,
+        "solutionCounts": {
+          "full": 1,
+          "noFold": 32,
+          "noRib": 6
+        },
+        "ruleSequence": "AAAAAAAAAAAAABBBBBBBBBCCCCCCCCAA",
+        "steps": [
+          {
+            "rule": "A",
+            "cell": "L1",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L3",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L5",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L6",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R3",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R4",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R5",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R3",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R4",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R5",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L1",
+            "removed": [
+              1,
+              2,
+              3,
+              5
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L2",
+            "removed": [
+              1,
+              3,
+              5,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L3",
+            "removed": [
+              2,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R3",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R4",
+            "removed": [
+              2,
+              4,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L5",
+            "removed": [
+              2,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R5",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L6",
+            "removed": [
+              2,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R6",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L3",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L5",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L5",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L6",
+            "removed": [
+              3,
+              5
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R3",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R5",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R5",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R6",
+            "removed": [
+              2,
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L3",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R3",
+            "removed": [
+              4
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "date": "2027-08-07",
+      "mediumId": "shape-shift-medium-2027-08-07",
+      "easyId": "shape-shift-easy-2027-08-07",
+      "medium": {
+        "givens": {
+          "L7": 4,
+          "R2": 3,
+          "R5": 1,
+          "R4": 7,
+          "R3": 6
+        },
+        "givenCount": 5,
+        "solved": true,
+        "needsGuessing": false,
+        "stepCount": 42,
+        "stepsByRule": {
+          "A": 25,
+          "B": 11,
+          "C": 6
+        },
+        "removedByRule": {
+          "A": 25,
+          "B": 42,
+          "C": 10
+        },
+        "cellsTouchedByRule": {
+          "A": 11,
+          "B": 11,
+          "C": 6
+        },
+        "cellsTouched": 11,
+        "crossWingSteps": 11,
+        "unsolvedWingRuleOnly": 11,
+        "unsolvedWithoutFold": 7,
+        "unsolvedWithoutRibs": 6,
+        "solutionCounts": {
+          "full": 1,
+          "noFold": 60,
+          "noRib": 6
+        },
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBCCCCCCAA",
+        "steps": [
+          {
+            "rule": "A",
+            "cell": "L1",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L3",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L4",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L5",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L6",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L8",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R1",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R7",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R8",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R1",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R7",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R8",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R1",
+            "removed": [
+              7
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              7
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R7",
+            "removed": [
+              7
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R8",
+            "removed": [
+              7
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R1",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R7",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R8",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L1",
+            "removed": [
+              2,
+              3,
+              6,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R1",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L2",
+            "removed": [
+              1,
+              2,
+              3,
+              5,
+              7,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L3",
+            "removed": [
+              1,
+              2,
+              5,
+              6,
+              7,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L4",
+            "removed": [
+              1,
+              3,
+              5,
+              6,
+              7,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L5",
+            "removed": [
+              1,
+              2,
+              3,
+              5,
+              6,
+              7
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L6",
+            "removed": [
+              2,
+              3,
+              6,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R6",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R7",
+            "removed": [
+              2,
+              4,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L8",
+            "removed": [
+              2,
+              3,
+              6,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R8",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L1",
+            "removed": [
+              1,
+              5
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L6",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L8",
+            "removed": [
+              5,
+              7
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R1",
+            "removed": [
+              4,
+              8
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R6",
+            "removed": [
+              8
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R8",
+            "removed": [
+              2,
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L6",
+            "removed": [
+              7
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              2
+            ]
+          }
+        ]
+      },
+      "easy": {
+        "givens": {
+          "L4": 2,
+          "R6": 1,
+          "R1": 4,
+          "L1": 3
+        },
+        "givenCount": 4,
+        "solved": true,
+        "needsGuessing": false,
+        "stepCount": 32,
+        "stepsByRule": {
+          "A": 20,
+          "B": 8,
+          "C": 4
+        },
+        "removedByRule": {
+          "A": 20,
+          "B": 12,
+          "C": 8
+        },
+        "cellsTouchedByRule": {
+          "A": 8,
+          "B": 8,
+          "C": 4
+        },
+        "cellsTouched": 8,
+        "crossWingSteps": 8,
+        "unsolvedWingRuleOnly": 8,
+        "unsolvedWithoutFold": 2,
+        "unsolvedWithoutRibs": 6,
+        "solutionCounts": {
+          "full": 1,
+          "noFold": 2,
+          "noRib": 6
+        },
+        "ruleSequence": "AAAAAAAAAAAAAAAABBBBBBBBCCCCAAAA",
+        "steps": [
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L3",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L5",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L6",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L3",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L5",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L6",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R2",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R3",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R4",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R5",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R2",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R3",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R4",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R5",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L2",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R2",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L3",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R3",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R4",
+            "removed": [
+              2,
+              3,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L5",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R5",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L6",
+            "removed": [
+              1,
+              4,
+              5
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L3",
+            "removed": [
+              1,
+              5
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L5",
+            "removed": [
+              1,
+              4
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R3",
+            "removed": [
+              2,
+              6
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R5",
+            "removed": [
+              3,
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R2",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R2",
+            "removed": [
+              2
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "date": "2027-09-07",
+      "mediumId": "shape-shift-medium-2027-09-07",
+      "easyId": "shape-shift-easy-2027-09-07",
+      "medium": {
+        "givens": {
+          "L3": 6,
+          "R2": 2,
+          "R8": 4,
+          "R4": 8
+        },
+        "givenCount": 4,
+        "solved": true,
+        "needsGuessing": false,
+        "stepCount": 42,
+        "stepsByRule": {
+          "A": 22,
+          "B": 12,
+          "C": 8
+        },
+        "removedByRule": {
+          "A": 22,
+          "B": 38,
+          "C": 24
+        },
+        "cellsTouchedByRule": {
+          "A": 12,
+          "B": 12,
+          "C": 8
+        },
+        "cellsTouched": 12,
+        "crossWingSteps": 12,
+        "unsolvedWingRuleOnly": 12,
+        "unsolvedWithoutFold": 7,
+        "unsolvedWithoutRibs": 8,
+        "solutionCounts": {
+          "full": 1,
+          "noFold": 50,
+          "noRib": 24
+        },
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBCCCCCCCC",
+        "steps": [
+          {
+            "rule": "A",
+            "cell": "L1",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L4",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L5",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L6",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L7",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L8",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R1",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R3",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R5",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R7",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R1",
+            "removed": [
+              8
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R3",
+            "removed": [
+              8
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R5",
+            "removed": [
+              8
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              8
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R7",
+            "removed": [
+              8
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R1",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R3",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R5",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R7",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L1",
+            "removed": [
+              1,
+              5,
+              7
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R1",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L2",
+            "removed": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R3",
+            "removed": [
+              1,
+              5,
+              6,
+              7
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L4",
+            "removed": [
+              2,
+              3,
+              4,
+              5,
+              7,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L5",
+            "removed": [
+              1,
+              5,
+              7
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R5",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L6",
+            "removed": [
+              1,
+              5,
+              7
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R6",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L7",
+            "removed": [
+              1,
+              5,
+              7
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R7",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L8",
+            "removed": [
+              1,
+              2,
+              3,
+              4,
+              7,
+              8
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L1",
+            "removed": [
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L5",
+            "removed": [
+              3,
+              4,
+              8
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L6",
+            "removed": [
+              2,
+              4,
+              8
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L7",
+            "removed": [
+              2,
+              3,
+              8
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R1",
+            "removed": [
+              5,
+              6,
+              7
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R5",
+            "removed": [
+              1,
+              5,
+              6
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R6",
+            "removed": [
+              1,
+              5,
+              7
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R7",
+            "removed": [
+              1,
+              6,
+              7
+            ]
+          }
+        ]
+      },
+      "easy": {
+        "givens": {
+          "L6": 4,
+          "R3": 4,
+          "L1": 1
+        },
+        "givenCount": 3,
+        "solved": true,
+        "needsGuessing": false,
+        "stepCount": 32,
+        "stepsByRule": {
+          "A": 17,
+          "B": 9,
+          "C": 6
+        },
+        "removedByRule": {
+          "A": 17,
+          "B": 20,
+          "C": 8
+        },
+        "cellsTouchedByRule": {
+          "A": 9,
+          "B": 9,
+          "C": 4
+        },
+        "cellsTouched": 9,
+        "crossWingSteps": 9,
+        "unsolvedWingRuleOnly": 9,
+        "unsolvedWithoutFold": 9,
+        "unsolvedWithoutRibs": 6,
+        "solutionCounts": {
+          "full": 1,
+          "noFold": 56,
+          "noRib": 6
+        },
+        "ruleSequence": "AAAAAAAAAAAAABBBBBBBBBCCCCCCAAAA",
+        "steps": [
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L3",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L4",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L5",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L3",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L4",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L5",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R1",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R2",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R4",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R5",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R1",
+            "removed": [
+              1,
+              2,
+              3,
+              5
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L2",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R2",
+            "removed": [
+              3,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L3",
+            "removed": [
+              2,
+              5,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L4",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R4",
+            "removed": [
+              3,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L5",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R5",
+            "removed": [
+              3,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R6",
+            "removed": [
+              1,
+              2,
+              5,
+              6
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L5",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L4",
+            "removed": [
+              2,
+              5
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L5",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R5",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R4",
+            "removed": [
+              2,
+              5
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R5",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R2",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R2",
+            "removed": [
+              2
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "date": "2027-10-07",
+      "mediumId": "shape-shift-medium-2027-10-07",
+      "easyId": "shape-shift-easy-2027-10-07",
+      "medium": {
+        "givens": {
+          "L5": 8,
+          "L7": 5,
+          "L4": 6,
+          "L1": 1,
+          "L2": 3
+        },
+        "givenCount": 5,
+        "solved": true,
+        "needsGuessing": false,
+        "stepCount": 31,
+        "stepsByRule": {
+          "A": 17,
+          "B": 8,
+          "C": 6
+        },
+        "removedByRule": {
+          "A": 17,
+          "B": 50,
+          "C": 10
+        },
+        "cellsTouchedByRule": {
+          "A": 4,
+          "B": 8,
+          "C": 6
+        },
+        "cellsTouched": 11,
+        "crossWingSteps": 8,
+        "unsolvedWingRuleOnly": 11,
+        "unsolvedWithoutFold": 8,
+        "unsolvedWithoutRibs": 6,
+        "solutionCounts": {
+          "full": 1,
+          "noFold": 280,
+          "noRib": 6
+        },
+        "ruleSequence": "AAAAAAAAAAAAAAABBBBBBBBCCCCCCAA",
+        "steps": [
+          {
+            "rule": "A",
+            "cell": "L3",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L6",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L8",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L3",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L6",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L8",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L3",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L6",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L8",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L3",
+            "removed": [
+              8
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L6",
+            "removed": [
+              8
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L8",
+            "removed": [
+              8
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L3",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L6",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L8",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R1",
+            "removed": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R2",
+            "removed": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              7,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R3",
+            "removed": [
+              1,
+              3,
+              4,
+              6,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R4",
+            "removed": [
+              1,
+              2,
+              4,
+              5,
+              6,
+              7,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R5",
+            "removed": [
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R6",
+            "removed": [
+              1,
+              3,
+              4,
+              6,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R7",
+            "removed": [
+              1,
+              2,
+              3,
+              5,
+              6,
+              7,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R8",
+            "removed": [
+              1,
+              3,
+              4,
+              6,
+              8
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L3",
+            "removed": [
+              2,
+              7
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L6",
+            "removed": [
+              2,
+              4
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L8",
+            "removed": [
+              7
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R3",
+            "removed": [
+              2,
+              7
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R6",
+            "removed": [
+              5,
+              7
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R8",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L8",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R8",
+            "removed": [
+              5
+            ]
+          }
+        ]
+      },
+      "easy": {
+        "givens": {
+          "L6": 6,
+          "R5": 5,
+          "L2": 4
+        },
+        "givenCount": 3,
+        "solved": true,
+        "needsGuessing": false,
+        "stepCount": 28,
+        "stepsByRule": {
+          "A": 13,
+          "B": 9,
+          "C": 6
+        },
+        "removedByRule": {
+          "A": 13,
+          "B": 20,
+          "C": 12
+        },
+        "cellsTouchedByRule": {
+          "A": 9,
+          "B": 9,
+          "C": 6
+        },
+        "cellsTouched": 9,
+        "crossWingSteps": 9,
+        "unsolvedWingRuleOnly": 9,
+        "unsolvedWithoutFold": 9,
+        "unsolvedWithoutRibs": 6,
+        "solutionCounts": {
+          "full": 1,
+          "noFold": 96,
+          "noRib": 6
+        },
+        "ruleSequence": "AAAAAAAAAAAAABBBBBBBBBCCCCCC",
+        "steps": [
+          {
+            "rule": "A",
+            "cell": "L1",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L3",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L4",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L5",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L1",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L3",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L4",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L5",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R1",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R2",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R3",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R4",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L1",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R1",
+            "removed": [
+              1,
+              3
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R2",
+            "removed": [
+              1,
+              2,
+              4,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L3",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R3",
+            "removed": [
+              1,
+              3
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L4",
+            "removed": [
+              2
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R4",
+            "removed": [
+              1,
+              3
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L5",
+            "removed": [
+              1,
+              3,
+              5
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R6",
+            "removed": [
+              2,
+              3,
+              4,
+              6
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L1",
+            "removed": [
+              1,
+              3
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L3",
+            "removed": [
+              1,
+              5
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L4",
+            "removed": [
+              3,
+              5
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R1",
+            "removed": [
+              4,
+              6
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R3",
+            "removed": [
+              2,
+              6
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R4",
+            "removed": [
+              2,
+              4
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "date": "2027-11-07",
+      "mediumId": "shape-shift-medium-2027-11-07",
+      "easyId": "shape-shift-easy-2027-11-07",
+      "medium": {
+        "givens": {
+          "R2": 4,
+          "R1": 8,
+          "L1": 1,
+          "L5": 6
+        },
+        "givenCount": 4,
+        "solved": true,
+        "needsGuessing": false,
+        "stepCount": 46,
+        "stepsByRule": {
+          "A": 24,
+          "B": 12,
+          "C": 10
+        },
+        "removedByRule": {
+          "A": 24,
+          "B": 20,
+          "C": 40
+        },
+        "cellsTouchedByRule": {
+          "A": 12,
+          "B": 12,
+          "C": 10
+        },
+        "cellsTouched": 12,
+        "crossWingSteps": 12,
+        "unsolvedWingRuleOnly": 12,
+        "unsolvedWithoutFold": 12,
+        "unsolvedWithoutRibs": 10,
+        "solutionCounts": {
+          "full": 1,
+          "noFold": 24,
+          "noRib": 120
+        },
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBCCCCCCCCCC",
+        "steps": [
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L3",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L4",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L6",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L7",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L8",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L3",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L4",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L6",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L7",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L8",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R3",
+            "removed": [
+              8
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R4",
+            "removed": [
+              8
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R5",
+            "removed": [
+              8
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              8
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R7",
+            "removed": [
+              8
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R8",
+            "removed": [
+              8
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R3",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R4",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R5",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R7",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R8",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L2",
+            "removed": [
+              2,
+              3,
+              4,
+              7,
+              8
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L3",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R3",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L4",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R4",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R5",
+            "removed": [
+              1,
+              2,
+              5,
+              6,
+              7
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L6",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R6",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L7",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R7",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L8",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R8",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L3",
+            "removed": [
+              2,
+              3,
+              4,
+              8
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L4",
+            "removed": [
+              2,
+              3,
+              4,
+              7
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L6",
+            "removed": [
+              2,
+              3,
+              7,
+              8
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L7",
+            "removed": [
+              2,
+              4,
+              7,
+              8
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L8",
+            "removed": [
+              3,
+              4,
+              7,
+              8
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R3",
+            "removed": [
+              1,
+              5,
+              6,
+              7
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R4",
+            "removed": [
+              2,
+              5,
+              6,
+              7
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R6",
+            "removed": [
+              1,
+              2,
+              6,
+              7
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R7",
+            "removed": [
+              1,
+              2,
+              5,
+              7
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R8",
+            "removed": [
+              1,
+              2,
+              5,
+              6
+            ]
+          }
+        ]
+      },
+      "easy": {
+        "givens": {
+          "L6": 1,
+          "R5": 4,
+          "L4": 5,
+          "R2": 5
+        },
+        "givenCount": 4,
+        "solved": true,
+        "needsGuessing": false,
+        "stepCount": 28,
+        "stepsByRule": {
+          "A": 16,
+          "B": 8,
+          "C": 4
+        },
+        "removedByRule": {
+          "A": 16,
+          "B": 20,
+          "C": 4
+        },
+        "cellsTouchedByRule": {
+          "A": 8,
+          "B": 8,
+          "C": 4
+        },
+        "cellsTouched": 8,
+        "crossWingSteps": 8,
+        "unsolvedWingRuleOnly": 8,
+        "unsolvedWithoutFold": 8,
+        "unsolvedWithoutRibs": 4,
+        "solutionCounts": {
+          "full": 1,
+          "noFold": 30,
+          "noRib": 2
+        },
+        "ruleSequence": "AAAAAAAAAAAAAAAABBBBBBBBCCCC",
+        "steps": [
+          {
+            "rule": "A",
+            "cell": "L1",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L3",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L5",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L1",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L2",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L3",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "L5",
+            "removed": [
+              1
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R1",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R3",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R4",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              5
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R1",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R3",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R4",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "A",
+            "cell": "R6",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L1",
+            "removed": [
+              2,
+              3
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R1",
+            "removed": [
+              2,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L2",
+            "removed": [
+              3,
+              4,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L3",
+            "removed": [
+              2,
+              3
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R3",
+            "removed": [
+              2,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R4",
+            "removed": [
+              1,
+              3,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "L5",
+            "removed": [
+              2,
+              4,
+              6
+            ]
+          },
+          {
+            "rule": "B",
+            "cell": "R6",
+            "removed": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L1",
+            "removed": [
+              4
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "L3",
+            "removed": [
+              6
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R1",
+            "removed": [
+              3
+            ]
+          },
+          {
+            "rule": "C",
+            "cell": "R3",
+            "removed": [
+              1
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

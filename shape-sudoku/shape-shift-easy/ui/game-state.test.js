@@ -10,6 +10,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const S = require('../solver/shape-shift.js');
+const SM = require('../solver/shape-shift-medium.js');
 const manifest = require('../generator/manifest.js');
 const GS = require('./game-state.js');
 
@@ -27,7 +28,22 @@ function samplePuzzle() {
   };
 }
 
+/** The same, on the 16-cell Medium board (wing 1..8, fold 9, eight pairs). */
+function mediumPuzzle() {
+  const entry = manifest.buildManifest({ startDate: '2026-12-07', days: 1, difficulty: 'medium' }).entries[0];
+  const solution = SM.solve(entry.givens)[0];
+  return {
+    id: entry.id,
+    dateKey: entry.dateKey,
+    difficulty: entry.difficulty,
+    ruleVersion: entry.ruleVersion,
+    givens: entry.givens,
+    solution,
+  };
+}
+
 const emptyCells = (puzzle) => S.CELL_IDS.filter((id) => puzzle.givens[id] == null);
+const mediumEmptyCells = (puzzle) => SM.CELL_IDS.filter((id) => puzzle.givens[id] == null);
 
 test('a new game shows the clues and leaves the rest empty', () => {
   const puzzle = samplePuzzle();
@@ -309,4 +325,84 @@ test('todayKey follows the challenge calendar, not UTC', () => {
   const instant = new Date('2026-12-06T16:00:00Z');
   assert.equal(GS.todayKey('Asia/Tokyo', instant), '2026-12-07');
   assert.equal(GS.todayKey('UTC', instant), '2026-12-06');
+});
+
+/* ------------------------ Medium plays on its own 16-cell board ------------------------ */
+
+test('a Medium game is created on the 16-cell model: values 1..8, fold sum 9, eight pairs', () => {
+  const puzzle = mediumPuzzle();
+  const game = GS.createGame(puzzle);
+  assert.equal(game.model, SM, 'the game is bound to the Medium model, not the Easy one');
+  assert.equal(game.model.CELL_IDS.length, 16);
+  assert.equal(game.model.WING_VALUES.length, 8);
+  assert.equal(game.model.FOLD_SUM, 9);
+  assert.equal(GS.foldPairs(game).length, 8);
+  assert.equal(GS.progress(game).total, 16);
+  for (const id of SM.CELL_IDS) {
+    if (puzzle.givens[id] != null) assert.equal(game.values[id], puzzle.givens[id], `${id} clue`);
+    else assert.equal(game.values[id], null, `${id} empty`);
+  }
+});
+
+test('a Medium puzzle is played to a valid 16-cell solution, and its hint is real', () => {
+  const puzzle = mediumPuzzle();
+  const game = GS.createGame(puzzle);
+  for (const cell of mediumEmptyCells(puzzle)) {
+    GS.selectCell(game, cell);
+    GS.input(game, puzzle.solution[cell]);
+  }
+  assert.equal(game.completed, true);
+  assert.equal(SM.isValidSolution(game.values), true);
+  assert.equal(GS.progress(game).conflicts, 0);
+
+  const hinted = GS.createGame(puzzle);
+  const h = GS.hint(hinted);
+  assert.ok(h, 'a hint is available');
+  assert.equal(h.value, puzzle.solution[h.cell]);
+  assert.match(h.cell, /^[LR][1-8]$/, 'the hinted cell is a Medium cell');
+});
+
+test('Easy and Medium saves live in separate slots and cannot cross levels', () => {
+  const easy = GS.createGame(samplePuzzle());
+  const medium = GS.createGame(mediumPuzzle());
+  assert.notEqual(GS.storageKey(easy), GS.storageKey(medium));
+  assert.match(GS.storageKey(medium), /^shapeshift-medium:save:shape-shift-medium-2026-12-07@shape-shift-medium-rules-v1$/);
+  // The same day on the two levels is two ids, so neither save can ever land on the other's board.
+  const mediumSave = JSON.parse(JSON.stringify(GS.toSave(medium)));
+  mediumSave.elapsedMs = 9999;
+  const ontoEasy = GS.applySave(GS.createGame(samplePuzzle()), mediumSave);
+  assert.equal(ontoEasy.elapsedMs, 0, 'a Medium save is ignored on the Easy board');
+  const easySave = JSON.parse(JSON.stringify(GS.toSave(GS.createGame(samplePuzzle()))));
+  easySave.elapsedMs = 9999;
+  const ontoMedium = GS.applySave(GS.createGame(mediumPuzzle()), easySave);
+  assert.equal(ontoMedium.elapsedMs, 0, 'an Easy save is ignored on the Medium board');
+});
+
+test('a pre-6.1 twelve-cell Medium save is refused by the sixteen-cell board', () => {
+  const puzzle = mediumPuzzle();
+  // The old Medium ran on the shared Easy rules, so its save carries that version and twelve cells.
+  const staleSave = {
+    id: puzzle.id, // same day, same level name - only the rules moved
+    dateKey: puzzle.dateKey,
+    difficulty: 'medium',
+    ruleVersion: 'shape-shift-easy-rules-v3',
+    values: { L1: 1, L2: 2, L3: 3, L4: 4, L5: 5, L6: 6, R1: 6, R2: 5, R3: 4, R4: 3, R5: 2, R6: 1 },
+    notes: {},
+    foldView: 'open',
+    mode: 'value',
+    elapsedMs: 12345,
+    completed: false,
+    completedAt: null,
+  };
+  const restored = GS.applySave(GS.createGame(puzzle), staleSave);
+  assert.equal(restored.ruleVersion, 'shape-shift-medium-rules-v1', 'the fresh board keeps its own rule version');
+  assert.equal(restored.foldView, 'open');
+  assert.equal(restored.elapsedMs, 0, 'nothing was restored from the twelve-cell board');
+  for (const id of SM.CELL_IDS) {
+    if (puzzle.givens[id] != null) assert.equal(restored.values[id], puzzle.givens[id], `${id} keeps only its clue`);
+    else assert.equal(restored.values[id], null, `${id} was not written from the stale save`);
+  }
+  // An Easy save from the same day cannot land on the Medium board either.
+  const easyOnMedium = GS.applySave(GS.createGame(puzzle), { ...GS.toSave(GS.createGame(samplePuzzle())) });
+  assert.equal(easyOnMedium.elapsedMs, 0, 'a foreign level save is ignored');
 });

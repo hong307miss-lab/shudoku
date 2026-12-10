@@ -3,8 +3,8 @@
 - Time zone: `Asia/Tokyo`
 - Difficulty: `medium`
 - ID template: `shape-shift-medium-YYYY-MM-DD`
-- Rule version: `shape-shift-easy-rules-v3`
-- Difficulty floor (min recorded deductions): 30
+- Rule version: `shape-shift-medium-rules-v1`
+- Difficulty floor (min recorded deductions): 24
 - Span: 2026-12-07 → 2027-01-05 (30 days)
 
 ## Summary
@@ -18,29 +18,28 @@
 | dual-necessity pass rate | 100.00% |
 | human-logic (no guessing) pass rate | 100.00% |
 | same-day stability rate | 100.00% |
-| total rejected candidates | 260 |
-| max attempts in one day | 26 |
-| average attempts per day | 9.67 |
+| total rejected candidates | 43 |
+| max attempts in one day | 8 |
+| average attempts per day | 2.43 |
 | days that needed the deterministic fallback | 0 |
-| generation time (total / avg / max) | 886 ms / 14.9 ms / 59 ms |
-| average logic steps | 31.6 |
-| givens range | 3–4 |
+| generation time (total / avg / max) | 700 ms / 16.53 ms / 391 ms |
+| average logic steps | 46.5 |
+| givens range | 4–5 |
 
 ## Duplication
 
 | metric | value |
 | --- | --- |
-| distinct payloads | 29 / 30 |
-| duplicate payload days | 1 |
-| distinct up to mirror symmetry (round-2 metric) | 28 / 30 |
-| mirror-equivalent days (round-2 metric) | 2 |
-| distinct up to the FULL symmetry group | 28 / 30 |
-| days equivalent to an earlier day (full group) | 2 |
+| distinct payloads | 30 / 30 |
+| duplicate payload days | 0 |
+| distinct up to mirror symmetry (round-2 metric) | 30 / 30 |
+| mirror-equivalent days (round-2 metric) | 0 |
+| distinct up to the FULL symmetry group | 30 / 30 |
+| days equivalent to an earlier day (full group) | 0 |
 
 Equivalence kinds (a day equivalent to an earlier day, by transform):
 
-- `mirror+complement`: 1
-- `identity`: 1
+- none
 
 ## Strict release run (canonical dedup, rule version in identity)
 
@@ -56,33 +55,33 @@ No failures: every day generated a legal, unique, gate-passing, guess-free puzzl
 
 | # | date | puzzle id | givens | noFold | noVein | gate | logic | usedB | usedC | attempts | rej | ms | ok |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 2026-12-07 | shape-shift-medium-2026-12-07 | 3 | 16 | 6 | true | true | true | true | 11 | 10 | 59 | ✅ |
-| 2 | 2026-12-08 | shape-shift-medium-2026-12-08 | 4 | 8 | 6 | true | true | true | true | 4 | 3 | 6 | ✅ |
-| 3 | 2026-12-09 | shape-shift-medium-2026-12-09 | 3 | 20 | 6 | true | true | true | true | 1 | 0 | 2 | ✅ |
-| 4 | 2026-12-10 | shape-shift-medium-2026-12-10 | 4 | 8 | 6 | true | true | true | true | 8 | 7 | 9 | ✅ |
-| 5 | 2026-12-11 | shape-shift-medium-2026-12-11 | 3 | 48 | 6 | true | true | true | true | 1 | 0 | 2 | ✅ |
-| 6 | 2026-12-12 | shape-shift-medium-2026-12-12 | 3 | 20 | 6 | true | true | true | true | 3 | 2 | 6 | ✅ |
-| 7 | 2026-12-13 | shape-shift-medium-2026-12-13 | 3 | 48 | 6 | true | true | true | true | 19 | 18 | 30 | ✅ |
-| 8 | 2026-12-14 | shape-shift-medium-2026-12-14 | 3 | 36 | 6 | true | true | true | true | 7 | 6 | 12 | ✅ |
-| 9 | 2026-12-15 | shape-shift-medium-2026-12-15 | 3 | 40 | 6 | true | true | true | true | 7 | 6 | 16 | ✅ |
-| 10 | 2026-12-16 | shape-shift-medium-2026-12-16 | 3 | 24 | 6 | true | true | true | true | 3 | 2 | 4 | ✅ |
-| 11 | 2026-12-17 | shape-shift-medium-2026-12-17 | 3 | 60 | 6 | true | true | true | true | 19 | 18 | 30 | ✅ |
-| 12 | 2026-12-18 | shape-shift-medium-2026-12-18 | 3 | 48 | 6 | true | true | true | true | 11 | 10 | 17 | ✅ |
-| 13 | 2026-12-19 | shape-shift-medium-2026-12-19 | 4 | 12 | 6 | true | true | true | true | 6 | 5 | 9 | ✅ |
-| 14 | 2026-12-20 | shape-shift-medium-2026-12-20 | 4 | 4 | 6 | true | true | true | true | 26 | 25 | 35 | ✅ |
-| 15 | 2026-12-21 | shape-shift-medium-2026-12-21 | 4 | 4 | 6 | true | true | true | true | 4 | 3 | 5 | ✅ |
-| 16 | 2026-12-22 | shape-shift-medium-2026-12-22 | 4 | 20 | 6 | true | true | true | true | 8 | 7 | 11 | ✅ |
-| 17 | 2026-12-23 | shape-shift-medium-2026-12-23 | 3 | 48 | 6 | true | true | true | true | 1 | 0 | 1 | ✅ |
-| 18 | 2026-12-24 | shape-shift-medium-2026-12-24 | 3 | 80 | 6 | true | true | true | true | 3 | 2 | 4 | ✅ |
-| 19 | 2026-12-25 | shape-shift-medium-2026-12-25 | 3 | 24 | 6 | true | true | true | true | 11 | 10 | 14 | ✅ |
-| 20 | 2026-12-26 | shape-shift-medium-2026-12-26 | 3 | 48 | 6 | true | true | true | true | 13 | 12 | 15 | ✅ |
-| 21 | 2026-12-27 | shape-shift-medium-2026-12-27 | 3 | 32 | 6 | true | true | true | true | 13 | 12 | 17 | ✅ |
-| 22 | 2026-12-28 | shape-shift-medium-2026-12-28 | 3 | 16 | 6 | true | true | true | true | 23 | 22 | 33 | ✅ |
-| 23 | 2026-12-29 | shape-shift-medium-2026-12-29 | 4 | 4 | 6 | true | true | true | true | 22 | 21 | 29 | ✅ |
-| 24 | 2026-12-30 | shape-shift-medium-2026-12-30 | 3 | 20 | 6 | true | true | true | true | 5 | 4 | 5 | ✅ |
-| 25 | 2026-12-31 | shape-shift-medium-2026-12-31 | 4 | 4 | 6 | true | true | true | true | 10 | 9 | 13 | ✅ |
-| 26 | 2027-01-01 | shape-shift-medium-2027-01-01 | 4 | 18 | 6 | true | true | true | true | 20 | 19 | 27 | ✅ |
-| 27 | 2027-01-02 | shape-shift-medium-2027-01-02 | 3 | 48 | 6 | true | true | true | true | 1 | 0 | 1 | ✅ |
-| 28 | 2027-01-03 | shape-shift-medium-2027-01-03 | 4 | 8 | 6 | true | true | true | true | 6 | 5 | 7 | ✅ |
-| 29 | 2027-01-04 | shape-shift-medium-2027-01-04 | 3 | 64 | 6 | true | true | true | true | 5 | 4 | 6 | ✅ |
-| 30 | 2027-01-05 | shape-shift-medium-2027-01-05 | 3 | 48 | 6 | true | true | true | true | 19 | 18 | 22 | ✅ |
+| 1 | 2026-12-07 | shape-shift-medium-2026-12-07 | 4 | 96 | 24 | true | true | true | true | 3 | 2 | 391 | ✅ |
+| 2 | 2026-12-08 | shape-shift-medium-2026-12-08 | 4 | 210 | 24 | true | true | true | true | 3 | 2 | 5 | ✅ |
+| 3 | 2026-12-09 | shape-shift-medium-2026-12-09 | 4 | 120 | 24 | true | true | true | true | 1 | 0 | 3 | ✅ |
+| 4 | 2026-12-10 | shape-shift-medium-2026-12-10 | 5 | 12 | 24 | true | true | true | true | 4 | 3 | 3 | ✅ |
+| 5 | 2026-12-11 | shape-shift-medium-2026-12-11 | 5 | 60 | 6 | true | true | true | true | 6 | 5 | 5 | ✅ |
+| 6 | 2026-12-12 | shape-shift-medium-2026-12-12 | 5 | 24 | 6 | true | true | true | true | 4 | 3 | 7 | ✅ |
+| 7 | 2026-12-13 | shape-shift-medium-2026-12-13 | 5 | 24 | 6 | true | true | true | true | 2 | 1 | 3 | ✅ |
+| 8 | 2026-12-14 | shape-shift-medium-2026-12-14 | 5 | 120 | 6 | true | true | true | true | 8 | 7 | 8 | ✅ |
+| 9 | 2026-12-15 | shape-shift-medium-2026-12-15 | 4 | 150 | 24 | true | true | true | true | 1 | 0 | 2 | ✅ |
+| 10 | 2026-12-16 | shape-shift-medium-2026-12-16 | 5 | 60 | 24 | true | true | true | true | 2 | 1 | 4 | ✅ |
+| 11 | 2026-12-17 | shape-shift-medium-2026-12-17 | 5 | 90 | 6 | true | true | true | true | 2 | 1 | 3 | ✅ |
+| 12 | 2026-12-18 | shape-shift-medium-2026-12-18 | 4 | 180 | 24 | true | true | true | true | 1 | 0 | 1 | ✅ |
+| 13 | 2026-12-19 | shape-shift-medium-2026-12-19 | 4 | 120 | 24 | true | true | true | true | 5 | 4 | 5 | ✅ |
+| 14 | 2026-12-20 | shape-shift-medium-2026-12-20 | 5 | 20 | 6 | true | true | true | true | 2 | 1 | 2 | ✅ |
+| 15 | 2026-12-21 | shape-shift-medium-2026-12-21 | 4 | 70 | 24 | true | true | true | true | 1 | 0 | 2 | ✅ |
+| 16 | 2026-12-22 | shape-shift-medium-2026-12-22 | 5 | 15 | 6 | true | true | true | true | 2 | 1 | 3 | ✅ |
+| 17 | 2026-12-23 | shape-shift-medium-2026-12-23 | 5 | 36 | 6 | true | true | true | true | 2 | 1 | 6 | ✅ |
+| 18 | 2026-12-24 | shape-shift-medium-2026-12-24 | 5 | 8 | 24 | true | true | true | true | 2 | 1 | 3 | ✅ |
+| 19 | 2026-12-25 | shape-shift-medium-2026-12-25 | 4 | 40 | 120 | true | true | true | true | 1 | 0 | 2 | ✅ |
+| 20 | 2026-12-26 | shape-shift-medium-2026-12-26 | 4 | 40 | 24 | true | true | true | true | 1 | 0 | 3 | ✅ |
+| 21 | 2026-12-27 | shape-shift-medium-2026-12-27 | 5 | 20 | 6 | true | true | true | true | 2 | 1 | 3 | ✅ |
+| 22 | 2026-12-28 | shape-shift-medium-2026-12-28 | 5 | 4 | 24 | true | true | true | true | 2 | 1 | 2 | ✅ |
+| 23 | 2026-12-29 | shape-shift-medium-2026-12-29 | 5 | 120 | 6 | true | true | true | true | 2 | 1 | 7 | ✅ |
+| 24 | 2026-12-30 | shape-shift-medium-2026-12-30 | 4 | 60 | 24 | true | true | true | true | 1 | 0 | 2 | ✅ |
+| 25 | 2026-12-31 | shape-shift-medium-2026-12-31 | 5 | 10 | 6 | true | true | true | true | 2 | 1 | 4 | ✅ |
+| 26 | 2027-01-01 | shape-shift-medium-2027-01-01 | 5 | 60 | 6 | true | true | true | true | 2 | 1 | 3 | ✅ |
+| 27 | 2027-01-02 | shape-shift-medium-2027-01-02 | 5 | 24 | 24 | true | true | true | true | 2 | 1 | 6 | ✅ |
+| 28 | 2027-01-03 | shape-shift-medium-2027-01-03 | 4 | 150 | 24 | true | true | true | true | 3 | 2 | 3 | ✅ |
+| 29 | 2027-01-04 | shape-shift-medium-2027-01-04 | 5 | 4 | 120 | true | true | true | true | 2 | 1 | 3 | ✅ |
+| 30 | 2027-01-05 | shape-shift-medium-2027-01-05 | 5 | 60 | 24 | true | true | true | true | 2 | 1 | 2 | ✅ |

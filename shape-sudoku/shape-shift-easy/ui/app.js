@@ -105,18 +105,18 @@
           <div class="seg shift-view-switch" role="group" aria-label="Board view">
             <button type="button" class="shift-open-button" id="openBtn" aria-pressed="true">
               <span class="seg-title">OPEN</span>
-              <span class="seg-sub">Wing rule: each wing uses 1&ndash;6 once.</span>
+              <span class="seg-sub" data-role="open-sub">Wing rule: each wing uses 1&ndash;6 once.</span>
             </button>
             <button type="button" class="shift-fold-button" id="foldBtn" aria-pressed="false">
               <span class="seg-title">FOLD</span>
-              <span class="seg-sub">Mirror rule: each left/right pair sums to 7.</span>
+              <span class="seg-sub" data-role="fold-sub">Mirror rule: each left/right pair sums to 7.</span>
             </button>
           </div>
           <div class="board-hintline shift-fold-hint" id="foldHint">Solve each wing on its own. A three-cell stroke must keep rising or falling.</div>
         </div>
 
         <div class="views-guide shift-views-guide" id="viewsGuide" hidden>
-          <p class="views-guide-title">Same 12 cells, two views</p>
+          <p class="views-guide-title" data-role="views-title">Same 12 cells, two views</p>
           <ul class="views-guide-list">
             <li><b>OPEN</b> &mdash; solve each wing.</li>
             <li><b>FOLD</b> &mdash; check the mirrored pairs.</li>
@@ -139,7 +139,7 @@
           </div>
 
           <div class="fold-guide shift-fold-guide" id="foldGuide" hidden>
-            <p class="fold-guide-text">
+            <p class="fold-guide-text" data-role="fold-guide-text">
               The butterfly folds along its body, so the two wings meet: left and right at the same
               spot become a <em>pair</em>, and every pair adds up to <strong>7</strong>. For example,
               a left cell showing <strong>3</strong> is paired with a right cell showing <strong>4</strong>
@@ -187,25 +187,25 @@
     <div class="modal shift-rules-modal" id="rulesModal" role="dialog" aria-modal="true" aria-labelledby="shape-shift-rules-title">
       <div class="modal-card">
         <h2 id="shape-shift-rules-title">How the butterfly works</h2>
-        <p class="note">A butterfly of 12 cells: two wings of six, meeting at a non-numbered body. A clue is already printed; the rest is yours to fill.</p>
+        <p class="note" data-role="rules-intro">A butterfly of 12 cells: two wings of six, meeting at a non-numbered body. A clue is already printed; the rest is yours to fill.</p>
 
-        <h3>1 &mdash; Each wing is 1 to 6</h3>
-        <p>Every wing uses the digits 1&ndash;6 exactly once. A digit already used in a wing cannot appear again in that same wing.</p>
+        <h3 data-role="rules-wing-h">1 &mdash; Each wing is 1 to 6</h3>
+        <p data-role="rules-wing-p">Every wing uses the digits 1&ndash;6 exactly once. A digit already used in a wing cannot appear again in that same wing.</p>
 
         <h3>2 &mdash; The fold</h3>
-        <p>Let the two wings fold together: mirrored cells meet and their digits sum to 7. The first cell on the left pairs with the first on the right, and so on.</p>
+        <p data-role="rules-fold-p">Let the two wings fold together: mirrored cells meet and their digits sum to 7. The first cell on the left pairs with the first on the right, and so on.</p>
 
         <h3>3 &mdash; The veins</h3>
-        <p>Each wing has two long veins of three cells. Reading along a vein the digits must strictly increase or strictly decrease &mdash; they may not repeat and may not turn back. The direction is not fixed in advance.</p>
-        <p class="note">The two short strokes in each wing are decoration only &mdash; they add no rule.</p>
+        <p data-role="rules-vein-p">Each wing has two long veins of three cells. Reading along a vein the digits must strictly increase or strictly decrease &mdash; they may not repeat and may not turn back. The direction is not fixed in advance.</p>
+        <p class="note" data-role="rules-vein-note">The two short strokes in each wing are decoration only &mdash; they add no rule.</p>
 
         <h3>OPEN and FOLD</h3>
         <p>These change how you <em>look</em> at the board, never the puzzle. The clues, your entries, the answer and the rules are identical in both views.</p>
         <ul class="rules-view-list">
-          <li><strong>OPEN</strong> &mdash; wing rule: each wing uses 1&ndash;6 once. Read the left wing and the right wing as two separate sets.</li>
-          <li><strong>FOLD</strong> &mdash; mirror rule: each left/right pair sums to 7. Read the board as six pairs instead.</li>
+          <li data-role="rules-open-li"><strong>OPEN</strong> &mdash; wing rule: each wing uses 1&ndash;6 once. Read the left wing and the right wing as two separate sets.</li>
+          <li data-role="rules-fold-li"><strong>FOLD</strong> &mdash; mirror rule: each left/right pair sums to 7. Read the board as six pairs instead.</li>
         </ul>
-        <p class="note">Both views show the same twelve cells; only the rule the board is showing you changes.</p>
+        <p class="note" data-role="rules-tail-note">Both views show the same twelve cells; only the rule the board is showing you changes.</p>
 
         <div class="modal-close">
           <button class="btn shift-rules-intro-button" id="rulesShowIntro" type="button">Show the two-view intro</button>
@@ -252,8 +252,17 @@
   const LEFT_HINDWING = [
     [304, 252], [150, 244], [-46, 270], [-70, 372], [40, 480], [196, 456], [268, 372], [304, 320],
   ];
+  // Medium's wing carries two cells more than Easy's, reaching one row further down (L7, L8). The
+  // forewing is unchanged, so the upper wing - and the whole upper silhouette - is identical; only
+  // the hindwing lobe is drawn longer and deeper so the two new cells are still *inside* the wing
+  // they belong to. Without this the extra cells would sit on empty background and the butterfly
+  // would stop holding its own board.
+  const MEDIUM_HINDWING = [
+    [318, 250], [150, 242], [-48, 272], [-74, 376], [40, 494], [200, 500], [304, 486], [326, 330],
+  ];
   const LEFT_PATH_FORE = smoothClosedPath(LEFT_FOREWING);
   const LEFT_PATH_HIND = smoothClosedPath(LEFT_HINDWING);
+  const MEDIUM_PATH_HIND = smoothClosedPath(MEDIUM_HINDWING);
 
   /* ------------------------------ storage ------------------------------ */
 
@@ -297,7 +306,10 @@
     const opts = options || {};
     const E = window.ShapeShiftEngine;
     if (!E) throw new Error('Shape Shift: the engine is not loaded');
-    const S = E.ShapeShift;
+    // The level's rule model is picked per level, never hard-coded: Easy keeps the 12-cell butterfly
+    // (wing 1..6, fold 7) and Medium is the 16-cell butterfly (wing 1..8, fold 9). `S` below is the
+    // live model of the active level and is rebound whenever the level changes.
+    const MODEL = E.Model;
     const GS = E.GameState;
     const M = E.Manifest;
 
@@ -383,6 +395,20 @@
       hintBtn: pick('.shift-hint-button'),
       restartBtn: pick('.shift-restart-button'),
       toast: pick('.shift-toast'),
+      // Copy nodes: every sentence that names a wing size, fold constant, pair count or cell count.
+      openSub: pick('[data-role="open-sub"]'),
+      foldSub: pick('[data-role="fold-sub"]'),
+      viewsTitle: pick('[data-role="views-title"]'),
+      foldGuideText: pick('[data-role="fold-guide-text"]'),
+      rulesIntro: pick('[data-role="rules-intro"]'),
+      rulesWingH: pick('[data-role="rules-wing-h"]'),
+      rulesWingP: pick('[data-role="rules-wing-p"]'),
+      rulesFoldP: pick('[data-role="rules-fold-p"]'),
+      rulesVeinP: pick('[data-role="rules-vein-p"]'),
+      rulesVeinNote: pick('[data-role="rules-vein-note"]'),
+      rulesOpenLi: pick('[data-role="rules-open-li"]'),
+      rulesFoldLi: pick('[data-role="rules-fold-li"]'),
+      rulesTailNote: pick('[data-role="rules-tail-note"]'),
     };
 
     /* ------------------------------ puzzle ------------------------------ */
@@ -393,13 +419,17 @@
 
     /** Snapshot first (the immutable daily list), engine as the fallback for dates outside it. */
     function puzzleFor(dayKey, difficulty) {
-      const snap = window.ShapeShiftDailyManifest;
-      // The shipped snapshot is the Easy calendar only, so it answers for Easy; every other level
-      // resolves through the engine — the one authority on which levels exist — and each level's
-      // puzzle id and rule version stay its own.
-      if (difficulty === 'easy' && snap && snap.ruleVersion === M.RULE_VERSION) {
+      // Each level ships its OWN frozen daily list, so a Medium day is drawn from the Medium
+      // snapshot on the Medium rule version and an Easy day from the Easy snapshot on the Easy rule
+      // version. A snapshot is only trusted when its rule version matches the level's, so bumping
+      // the rules cannot silently serve a stale calendar. Anything outside the window (or a level
+      // with no snapshot) resolves live through the engine, the one authority on which levels exist.
+      const snap = difficulty === 'medium'
+        ? window.ShapeShiftDailyManifestMedium
+        : window.ShapeShiftDailyManifest;
+      if (snap && snap.ruleVersion === M.ruleVersionFor(difficulty)) {
         const hit = snap.entries.find((e) => e.dateKey === dayKey);
-        if (hit) return { ...hit, difficulty: 'easy', source: 'snapshot' };
+        if (hit) return { ...hit, difficulty, source: 'snapshot' };
       }
       const entry = M.resolveEntry(dayKey, difficulty, new Set());
       if (!entry) return null;
@@ -444,6 +474,9 @@
     // board that does not exist; anything else falls back to the default level.
     const requested = DIFFICULTY_BY_ID[opts.initialDifficulty];
     let currentDifficulty = requested && requested.playable ? requested.id : DEFAULT_DIFFICULTY;
+    // The live rule model of the active level. Rebound by `activateSession`, so every draw and every
+    // render below always reads the geometry and the value domain of the level on screen.
+    let S = MODEL.modelFor(currentDifficulty);
     // The live view of the active level. These are the *same* objects the session map holds, so
     // progress is never copied — it is simply the level's own record, shown while it is active.
     let game = null;
@@ -455,6 +488,8 @@
 
     /** Load a level's session (building it on first visit) and make it the live one. */
     function activateSession(difficulty) {
+      // Rebind the rule model first: `buildSession` resolves this level's board against it.
+      S = MODEL.modelFor(difficulty);
       if (!sessions.has(difficulty)) {
         sessions.set(difficulty, buildSession(difficulty));
       }
@@ -480,10 +515,32 @@
 
     activateSession(currentDifficulty);
 
-    const cellById = Object.fromEntries(S.CELLS.map((c) => [c.id, c]));
-    const cellCenter = (id) => [cx(cellById[id].col), cy(cellById[id].row)];
+    // Cell geometry is read from the active model every time rather than cached, so a level switch
+    // that swaps the board from 12 to 16 cells can never read a stale coordinate.
+    const cellCenter = (id) => {
+      const cell = S.CELLS.find((c) => c.id === id);
+      return [cx(cell.col), cy(cell.row)];
+    };
 
     const refs = { cells: {}, notes: {}, veins: [], wingFaces: [] };
+
+    /* ------------------------------ level copy ------------------------------ */
+
+    /**
+     * Everything the surface *says* about board size is derived from the active model, so switching
+     * levels can never leave a sentence claiming the wrong wing size, fold constant, pair count or
+     * cell count. Easy: wing 1..6, fold 7, 12 cells, six pairs, three-cell veins. Medium: wing 1..8,
+     * fold 9, 16 cells, eight pairs, four-cell veins.
+     */
+    function levelCopy(model = S) {
+      const n = model.WING_VALUES.length;
+      const foldSum = model.FOLD_SUM;
+      const cells = model.CELL_IDS.length;
+      const pairs = model.MIRROR_PAIRS.length;
+      const veinLen = Math.max(...model.VEINS.map((v) => v.cells.length));
+      const half = Math.floor(foldSum / 2);
+      return { n, foldSum, cells, pairs, veinLen, half, other: foldSum - half, digits: `1\u2013${n}` };
+    }
 
     /* ------------------------------ build board ------------------------------ */
 
@@ -504,9 +561,12 @@
 
     function wingFaces(wing) {
       const grad = wing === 'left' ? 'grad-l' : 'grad-r';
+      // The hindwing lobe is the one thing that grows with the wing: a 1..8 wing needs the longer
+      // lobe to hold L7/L8, a 1..6 wing keeps the silhouette it shipped with.
+      const hind = S.WING_VALUES.length > 6 ? MEDIUM_PATH_HIND : LEFT_PATH_HIND;
       return [
         el('path', { class: `wing-face wing-fore ${grad}`, d: LEFT_PATH_FORE }),
-        el('path', { class: `wing-face wing-hind ${grad}`, d: LEFT_PATH_HIND }),
+        el('path', { class: `wing-face wing-hind ${grad}`, d: hind }),
       ];
     }
 
@@ -564,7 +624,9 @@
       g.appendChild(el('rect', { class: 'cell-face', x: x - CELL_HALF, y: y - CELL_HALF, width: CELL_HALF * 2, height: CELL_HALF * 2, rx: 18 }));
       g.appendChild(el('text', { class: 'cell-value', x, y, 'data-role': 'value', style: `font-size:${VALUE_FONT}px` }));
       const notes = {};
-      for (let d = 1; d <= 6; d += 1) {
+      // One pencil mark per legal digit of the level: 1..6 on Easy, 1..8 on Medium. Laid out in a
+      // three-column grid, so a 1..8 domain simply gains a third row inside the same box.
+      for (let d = 1; d <= S.WING_VALUES.length; d += 1) {
         const col = (d - 1) % 3;
         const row = Math.floor((d - 1) / 3);
         const t = el('text', { class: 'note', x: x + (col - 1) * 25, y: y + (row - 1) * 21, 'data-note': d });
@@ -640,7 +702,7 @@
         g.classList.toggle('conflict', bad.has(id));
         g.classList.toggle('solved', game.completed);
         g.querySelector('[data-role="value"]').textContent = value == null ? '' : String(value);
-        for (let d = 1; d <= 6; d += 1) {
+        for (let d = 1; d <= S.WING_VALUES.length; d += 1) {
           const noteNode = refs.notes[id][d];
           noteNode.textContent = value == null && (game.notes[id] || []).includes(d) ? String(d) : '';
         }
@@ -664,9 +726,10 @@
       }
       nodes.openBtn.setAttribute('aria-pressed', String(!folded));
       nodes.foldBtn.setAttribute('aria-pressed', String(folded));
+      const c = levelCopy();
       nodes.foldHint.textContent = folded
-        ? 'Check the six pairs: pick either cell of a pair and enter its digit. The pair line below tells you what the two cells still need to add up to.'
-        : 'Solve each wing on its own: the left wing and the right wing are two separate 1\u20136 sets. A three-cell stroke must keep rising or falling.';
+        ? `Check the ${c.pairs} pairs: pick either cell of a pair and enter its digit. The pair line below tells you what the two cells still need to add up to.`
+        : `Solve each wing on its own: the left wing and the right wing are two separate ${c.digits} sets. A ${c.veinLen}-cell stroke must keep rising or falling.`;
 
       // The one-off explanation is a note inside the workspace, never a dialog: it must not cover
       // the very cells it is describing, and it must never sit between the player and the board.
@@ -677,6 +740,11 @@
       if (!nodes.foldPairs) {
         return;
       }
+
+      // Eight pairs need a wider card grid than six, so the workspace stays readable on every
+      // viewport (see `.pairs-8` in styles.css). The grid columns stay a CSS concern; the app only
+      // says how many pairs the active level has.
+      nodes.foldPairs.classList.toggle('pairs-8', S.MIRROR_PAIRS.length > 6);
 
       // A re-render rebuilds every slot, so the focused slot would lose focus mid-typing. Remember
       // which one it was and hand focus straight back.
@@ -712,14 +780,15 @@
       const tone = !complete ? 'pending' : pair.satisfied ? 'ok' : 'bad';
       // The pair line is the whole point of FOLD, so it states the relation in full rather than
       // showing a bare number: "3 + 4 = 7 ✓" when both cells are filled, "4 + ? = 7" while only one
-      // is, and "? + ? = 7" before either. Every term is the player's own entry, and the target 7 is
-      // the published rule — nothing here reaches for the answer.
+      // is, and "? + ? = 7" before either (the target is the level's own fold sum). Every term is
+      // the player's own entry, and the target is the published rule — nothing here reaches for the
+      // answer.
       const readout = complete
         ? `${pair.a} + ${pair.b} = ${pair.sum} ${pair.satisfied ? '\u2713' : '\u2717'}`
-        : `${pair.a == null ? '?' : pair.a} + ${pair.b == null ? '?' : pair.b} = 7`;
+        : `${pair.a == null ? '?' : pair.a} + ${pair.b == null ? '?' : pair.b} = ${S.FOLD_SUM}`;
       const aria = complete
-        ? `Pair ${index + 1}: ${pair.a} plus ${pair.b} equals ${pair.sum}, ${pair.satisfied ? 'sums to 7' : 'does not sum to 7'}`
-        : `Pair ${index + 1}: ${pair.a == null ? 'the left cell' : pair.a} and ${pair.b == null ? 'the right cell' : pair.b} must add up to 7`;
+        ? `Pair ${index + 1}: ${pair.a} plus ${pair.b} equals ${pair.sum}, ${pair.satisfied ? `sums to ${S.FOLD_SUM}` : `does not sum to ${S.FOLD_SUM}`}`
+        : `Pair ${index + 1}: ${pair.a == null ? 'the left cell' : pair.a} and ${pair.b == null ? 'the right cell' : pair.b} must add up to ${S.FOLD_SUM}`;
 
       const slot = (id, side) => {
         const value = game.values[id];
@@ -804,6 +873,43 @@
       nodes.viewsGuide.hidden = viewsGuideSeen;
     }
 
+    /**
+     * Rewrite every sentence that names a board size from the active model. Called on mount and on a
+     * level switch (never on a keystroke), so the player never sees a line claiming 12 cells while a
+     * 16-cell board is on screen.
+     */
+    function renderCopy() {
+      const c = levelCopy();
+      const setText = (node, text) => { if (node) node.textContent = text; };
+      setText(nodes.openSub, `Wing rule: each wing uses ${c.digits} once.`);
+      setText(nodes.foldSub, `Mirror rule: each left/right pair sums to ${c.foldSum}.`);
+      setText(nodes.foldStripNote, `Folded, the board reads as ${c.pairs} pairs: left and right at the same spot, each pair adding up to ${c.foldSum}. Pick either cell of a pair and enter its digit.`);
+      setText(nodes.viewsTitle, `Same ${c.cells} cells, two views`);
+      if (nodes.foldGuideText) {
+        nodes.foldGuideText.innerHTML = 'The butterfly folds along its body, so the two wings meet: left and right at the same spot become a <em>pair</em>, '
+          + `and every pair adds up to <strong>${c.foldSum}</strong>. For example, a left cell showing <strong>${c.half}</strong> is paired with a right cell showing `
+          + `<strong>${c.other}</strong> &mdash; ${c.half} + ${c.other} = ${c.foldSum}. It is the same board and the same entries as OPEN; folding only changes `
+          + 'which rule the view is showing you.';
+      }
+      setText(nodes.rulesIntro, `A butterfly of ${c.cells} cells: two wings of ${c.n}, meeting at a non-numbered body. A clue is already printed; the rest is yours to fill.`);
+      setText(nodes.rulesWingH, `1 \u2014 Each wing is 1 to ${c.n}`);
+      setText(nodes.rulesWingP, `Every wing uses the digits ${c.digits} exactly once. A digit already used in a wing cannot appear again in that same wing.`);
+      setText(nodes.rulesFoldP, `Let the two wings fold together: mirrored cells meet and their digits sum to ${c.foldSum}. The first cell on the left pairs with the first on the right, and so on.`);
+      setText(nodes.rulesVeinP, `Each wing has two long veins of ${c.veinLen} cells. Reading along a vein the digits must strictly increase or strictly decrease \u2014 they may not repeat and may not turn back. The direction is not fixed in advance.`);
+      // Easy has two tautological two-cell strokes; Medium's ribs are all four cells, so nothing in a
+      // Medium wing is decoration. Saying so keeps the panel honest for the level on screen.
+      setText(nodes.rulesVeinNote, S.decorativeVeins().length === 0
+        ? 'Every stroke in each wing is a rule \u2014 none of them is decoration.'
+        : 'The two short strokes in each wing are decoration only \u2014 they add no rule.');
+      if (nodes.rulesOpenLi) {
+        nodes.rulesOpenLi.innerHTML = `<strong>OPEN</strong> &mdash; wing rule: each wing uses ${c.digits} once. Read the left wing and the right wing as two separate sets.`;
+      }
+      if (nodes.rulesFoldLi) {
+        nodes.rulesFoldLi.innerHTML = `<strong>FOLD</strong> &mdash; mirror rule: each left/right pair sums to ${c.foldSum}. Read the board as ${c.pairs} pairs instead.`;
+      }
+      setText(nodes.rulesTailNote, `Both views show the same ${c.cells} cells; only the rule the board is showing you changes.`);
+    }
+
     function renderAll() {
       renderHeader();
       renderCells();
@@ -886,14 +992,35 @@
         toast('That level has no puzzle for today.');
         return;
       }
+      // The two levels are physically different butterflies: Easy is 12 cells (wing 1..6, fold 7),
+      // Medium is 16 (wing 1..8, fold 9). So a switch rebuilds the board geometry, the pencil-mark
+      // grid, the number pad and the copy against the new model — while the same mounted surface,
+      // the same listeners and the same per-level saves are kept, so the level left behind is intact.
+      rebuildBoard();
+      buildNumpad();
+      renderCopy();
       renderAll();
       renderDifficultySwitch();
+    }
+
+    /** Re-draw the butterfly from scratch for the active model (used only when the level changes). */
+    function rebuildBoard() {
+      nodes.board.innerHTML = '';
+      refs.cells = {};
+      refs.notes = {};
+      refs.veins = [];
+      refs.wingFaces = [];
+      buildBoard();
     }
 
     function buildNumpad() {
       const pad = nodes.numpad;
       pad.innerHTML = '';
-      for (let d = 1; d <= 6; d += 1) {
+      // An 8-value level gets a wider 4-column pad, so 1..8 still fills two clean rows and the
+      // Erase key spans the full width underneath either way (see `.pad-8` in styles.css).
+      pad.classList.toggle('pad-8', S.WING_VALUES.length > 6);
+      // One key per legal digit of the level, so the pad shows 1..6 on Easy and 1..8 on Medium.
+      for (let d = 1; d <= S.WING_VALUES.length; d += 1) {
         const b = document.createElement('button');
         b.type = 'button';
         b.dataset.digit = String(d);
@@ -907,7 +1034,6 @@
       erase.className = 'pad-erase';
       erase.id = 'padErase';
       erase.textContent = 'Erase cell';
-      erase.style.gridColumn = 'span 3';
       erase.addEventListener('click', () => act(() => GS.erase(game)));
       pad.appendChild(erase);
     }
@@ -936,7 +1062,12 @@
         return;
       }
       if (event.target.closest && event.target.closest('.shift-rules-modal')) return;
-      if (event.key >= '1' && event.key <= '6') { event.preventDefault(); act(() => GS.input(game, Number(event.key))); return; }
+      // Digit keys follow the level's own domain: 1..6 on Easy, 1..8 on Medium.
+      if (/^[1-9]$/.test(event.key) && Number(event.key) <= S.WING_VALUES.length) {
+        event.preventDefault();
+        act(() => GS.input(game, Number(event.key)));
+        return;
+      }
       if (event.key === 'Backspace' || event.key === 'Delete') { event.preventDefault(); act(() => GS.erase(game)); return; }
       if (event.key.toLowerCase() === 'n') { act(() => GS.setMode(game, game.mode === 'notes' ? 'value' : 'notes')); return; }
       if (event.key.toLowerCase() === 'f') { setFoldView(game.foldView === 'fold' ? 'open' : 'fold'); return; }
@@ -1040,7 +1171,8 @@
         if (!h) { toast('No hint available: there is no unique deduction from here.'); return; }
         GS.selectCell(game, h.cell);
         act(() => GS.input(game, h.value));
-        const names = { A: 'A wing already uses 1\u20136', B: 'the fold sums to 7', C: 'the vein must keep rising or falling', unique: 'only one answer fits' };
+        const c = levelCopy();
+        const names = { A: `A wing already uses ${c.digits}`, B: `the fold sums to ${c.foldSum}`, C: `the vein must keep rising or falling`, unique: 'only one answer fits' };
         toast(`<span class="rule">${names[h.rule] || h.rule}</span> \u2014 ${h.detail}.`, true);
       });
 
@@ -1085,6 +1217,7 @@
 
     buildBoard();
     buildNumpad();
+    renderCopy();
     renderDifficultySwitch();
     wire();
 

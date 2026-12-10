@@ -127,19 +127,21 @@
       }
     },
     "medium": {
-      "givens": [3, 4],
-      "givensNote": "Medium keeps Easy's 3-4 clue band. The clue count is not the difficulty lever - the amount of reasoning is: an extra gate rejects any candidate the recorded logic solver can finish in fewer than MEDIUM_MIN_STEPS deductions.",
-      "minSteps": 30,
-      "difficultyCriterion": "logicSolve(givens).stepCount >= 30, on top of the same unique + dual-necessity + no-guessing gate every level must pass.",
-      "logicSolver": "solver/logic-solver.js :: logicSolve(givens)",
+      "model": "solver/shape-shift-medium.js (independent rule model, not a parameterisation of Easy)",
+      "cellCount": 16,
+      "givens": [4, 5],
+      "givensNote": "Medium reveals 4-5 of its 16 cells. Round 6.1 made Medium a genuinely larger board - 8 cells per wing (16 total), values 1..8, fold sum 9 and four 4-cell ribs - so the clue band widened with the board and no longer matches Easy's.",
+      "minSteps": 24,
+      "difficultyCriterion": "logicSolve(givens, mediumModel).stepCount >= 24, on top of the same unique + dual-necessity + no-guessing gate every level must pass.",
+      "logicSolver": "solver/logic-solver.js :: logicSolve(givens, model)",
       "noGuessing": "Every Medium puzzle must be solved to a fixpoint by Rules A, B and C alone, with no trial and error.",
       "mustUseBothRules": "Every Medium puzzle must require BOTH the fold rule (B) and the vein rule (C) in its recorded solution steps.",
-      "separation": "Over a 60-day calibration span Easy averaged ~27.4 logic steps (min 18); the 30-step floor puts Medium at ~31.5 (min 30), so the two levels separate on a quantity the player can feel."
+      "separation": "Difficulty is separated on board size and reasoning volume, not on the step count alone. Medium is a 16-cell / 1..8 board whose A+B+C space is 280 (vs Easy's 12-cell / 1..6 / 72), with a rule-preserving symmetry group of order 32 (vs 8). Over the 365-day span Medium averages ~45.4 recorded deductions with 4-5 clues, against Easy's ~29.2 with 3-4 clues; see reports/medium-difficulty-evidence.md for the per-rule breakdown (cross-wing, fold-dropped and rib-dropped coverage)."
     }
   },
   "task": {
     "generateSolution": "Pick an admissible left-wing permutation and extend it through Rule B.",
-    "generatePuzzle": "Choose a 3-4 clue subset of the solution that passes BOTH gates: (1) the dual-necessity gate (unique only under A+B+C, and not unique under A+B or under A+C), and (2) the human-logic gate (logicSolve finishes with no guessing and uses both Rules B and C).",
+    "generatePuzzle": "Choose a clue subset of the solution (3-4 cells for Easy / 4-5 cells for Medium) that passes BOTH gates: (1) the dual-necessity gate (unique only under A+B+C, and not unique under A+B or under A+C), and (2) the human-logic gate (logicSolve finishes with no guessing, uses both Rules B and C, and meets the level's step floor).",
     "verify": "dualNecessity + logicSolve from solver modules; isLegalClues, countSolutions and validatePuzzle from solver/shape-shift.js.",
     "bounded": "Search is bounded (DEFAULT_MAX_ATTEMPTS) and falls back to a deterministic finite enumeration; generation always terminates with either a gated puzzle or an explicit failure."
   },

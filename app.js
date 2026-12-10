@@ -2586,13 +2586,15 @@ function handleUniverseHomeClick(event) {
 // real daily board; Hard and Hell are catalogue entries only, so no path may ever enter them.
 const SHAPE_SHIFT_PLAYABLE_DIFFICULTIES = new Set(["easy", "medium"]);
 const SHAPE_SHIFT_ASSET_BASE = "./shape-sudoku/shape-shift-easy/ui/";
-const SHAPE_SHIFT_ASSET_VERSION = "20261210-shape-shift-round52-medium";
+const SHAPE_SHIFT_ASSET_VERSION = "20261210-shape-shift-round61-medium16";
 const SHAPE_SHIFT_STYLESHEET = `${SHAPE_SHIFT_ASSET_BASE}styles.css?v=${SHAPE_SHIFT_ASSET_VERSION}`;
-// Order matters: the engine defines `window.ShapeShiftEngine`, the manifest is read by the UI at its
-// own load time, and `app.js` defines `window.ShapeShiftUI`.
+// Order matters: the engine defines `window.ShapeShiftEngine`, the frozen daily manifests are read
+// by the UI at its own load time (Easy under `ShapeShiftDailyManifest`, Medium — the 16-cell board
+// on fold 9 — under `ShapeShiftDailyManifestMedium`), and `app.js` defines `window.ShapeShiftUI`.
 const SHAPE_SHIFT_SCRIPTS = [
   `${SHAPE_SHIFT_ASSET_BASE}engine.js?v=${SHAPE_SHIFT_ASSET_VERSION}`,
   `${SHAPE_SHIFT_ASSET_BASE}daily-manifest.js?v=${SHAPE_SHIFT_ASSET_VERSION}`,
+  `${SHAPE_SHIFT_ASSET_BASE}daily-manifest-medium.js?v=${SHAPE_SHIFT_ASSET_VERSION}`,
   `${SHAPE_SHIFT_ASSET_BASE}app.js?v=${SHAPE_SHIFT_ASSET_VERSION}`,
 ];
 

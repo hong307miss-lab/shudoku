@@ -1,32 +1,39 @@
 'use strict';
 
 /**
- * Shape Shift - Easy : playable game state.
+ * Shape Shift : playable game state.
  *
  * Pure logic, no DOM. It owns everything a player can do to a puzzle - select, enter, note, undo,
  * erase, restart, hint - plus autosave and the per-day completion history. The browser UI and the
- * node tests drive exactly this module, and it consumes the one rules engine
- * (`../solver/shape-shift.js` + `../solver/logic-solver.js`), so the OPEN / FOLD view is only a
- * presentation switch: it never regenerates a puzzle, never moves a clue and can never turn a wrong
- * entry into a legal one.
+ * node tests drive exactly this module.
+ *
+ * The rule set comes from the puzzle's own difficulty through `solver/model.js`, so the same code
+ * runs the 12-cell Easy wing and the 16-cell Medium wing. Nothing here is hard-coded to a size:
+ * the cell list, the value domain, the fold constant and the ribs are all read off the model. The
+ * OPEN / FOLD view stays a presentation switch for either size: it never regenerates a puzzle,
+ * never moves a clue and can never turn a wrong entry into a legal one.
  */
 
-const S = require('../solver/shape-shift.js');
+const DEFAULT_MODEL = require('../solver/shape-shift.js');
 const L = require('../solver/logic-solver.js');
+const { modelFor } = require('../solver/model.js');
 
-const TOTAL_CELLS = S.CELL_IDS.length;
+const TOTAL_CELLS = DEFAULT_MODEL.CELL_IDS.length;
+
+/** The model a game state plays under, from the difficulty it was created with. */
+const modelOf = (state) => state.model || DEFAULT_MODEL;
 
 /* ------------------------------ helpers ------------------------------ */
 
-const filledOf = (values) => Object.fromEntries(S.CELL_IDS.filter((id) => values[id] != null).map((id) => [id, values[id]]));
+const filledOf = (values, model) => Object.fromEntries(model.CELL_IDS.filter((id) => values[id] != null).map((id) => [id, values[id]]));
 
 const isGiven = (state, id) => state.givens[id] != null;
 
-const inBounds = (v) => Number.isInteger(v) && v >= 1 && v <= 6;
+const inBounds = (value, model) => Number.isInteger(value) && model.WING_VALUES.includes(value);
 
-function emptyNotes() {
+function emptyNotes(model) {
   const notes = {};
-  for (const id of S.CELL_IDS) notes[id] = [];
+  for (const id of model.CELL_IDS) notes[id] = [];
   return notes;
 }
 
@@ -35,19 +42,22 @@ function emptyNotes() {
 /**
  * `puzzle` is `{ id, dateKey, difficulty, ruleVersion, givens, solution? }`. The solution is
  * optional: when absent the engine derives it from the givens, so a snapshot without answers still
- * plays exactly the same.
+ * plays exactly the same. The difficulty also selects the rule model, so a Medium puzzle is played
+ * on the 16-cell geometry and an Easy puzzle on the 12-cell one.
  */
 function createGame(puzzle) {
-  const values = S.emptyBoard();
+  const model = modelFor(puzzle.difficulty);
+  const values = model.emptyBoard();
   for (const [id, v] of Object.entries(puzzle.givens)) values[id] = v;
   return {
     id: puzzle.id,
     dateKey: puzzle.dateKey,
     difficulty: puzzle.difficulty || 'easy',
     ruleVersion: puzzle.ruleVersion || null,
+    model,
     givens: { ...puzzle.givens },
     values,
-    notes: emptyNotes(),
+    notes: emptyNotes(model),
     selected: null,
     mode: 'value',
     foldView: 'open',
@@ -63,14 +73,14 @@ function createGame(puzzle) {
 
 /** The unique rule-valid solution for this puzzle's givens, or null. */
 function solutionOf(state) {
-  const found = S.solve(state.givens);
+  const found = modelOf(state).solve(state.givens);
   return found.length === 1 ? found[0] : null;
 }
 
 /* ------------------------------ selection ------------------------------ */
 
 function selectCell(state, id) {
-  if (!S.CELL_IDS.includes(id)) return state;
+  if (!modelOf(state).CELL_IDS.includes(id)) return state;
   state.selected = id;
   return state;
 }
@@ -88,7 +98,8 @@ function pushHistory(state) {
 }
 
 function recomputeCompletion(state) {
-  const complete = S.CELL_IDS.every((id) => state.values[id] != null) && S.isValidSolution(state.values);
+  const model = modelOf(state);
+  const complete = model.CELL_IDS.every((id) => state.values[id] != null) && model.isValidSolution(state.values);
   state.completed = complete;
   if (complete && state.completedAt == null) state.completedAt = Date.now();
   if (!complete) state.completedAt = null;
@@ -100,7 +111,7 @@ function input(state, value) {
   const id = state.selected;
   if (!id || isGiven(state, id)) return state;
   if (state.mode === 'notes') return toggleNote(state, value);
-  if (!inBounds(value)) return state;
+  if (!inBounds(value, modelOf(state))) return state;
   pushHistory(state);
   state.values[id] = value;
   state.notes[id] = [];
@@ -113,7 +124,7 @@ function input(state, value) {
 /** Toggle `value` in the selected cell's notes. Notes are ignored on filled cells. */
 function toggleNote(state, value) {
   const id = state.selected;
-  if (!id || isGiven(state, id) || !inBounds(value)) return state;
+  if (!id || isGiven(state, id) || !inBounds(value, modelOf(state))) return state;
   if (state.values[id] != null) return state;
   pushHistory(state);
   const list = state.notes[id] || (state.notes[id] = []);
@@ -154,10 +165,11 @@ function undo(state) {
 
 /** Back to the starting position: clues only, no notes, no history, timer reset. */
 function restart(state) {
-  const values = S.emptyBoard();
+  const model = modelOf(state);
+  const values = model.emptyBoard();
   for (const [id, v] of Object.entries(state.givens)) values[id] = v;
   state.values = values;
-  state.notes = emptyNotes();
+  state.notes = emptyNotes(model);
   state.history = [];
   state.hint = null;
   state.completed = false;
@@ -170,10 +182,11 @@ function restart(state) {
 
 /* ------------------------------ analysis ------------------------------ */
 
-/** Cells currently breaking a rule given the entries so far (duplicate in wing, fold sum, vein). */
+/** Cells currently breaking a rule given the entries so far (duplicate in wing, fold sum, rib). */
 function conflicts(state) {
+  const model = modelOf(state);
   const bad = new Set();
-  for (const wing of [S.LEFT_IDS, S.RIGHT_IDS]) {
+  for (const wing of [model.LEFT_IDS, model.RIGHT_IDS]) {
     const seen = new Map();
     for (const id of wing) {
       const v = state.values[id];
@@ -181,23 +194,24 @@ function conflicts(state) {
       if (seen.has(v)) { bad.add(id); bad.add(seen.get(v)); } else seen.set(v, id);
     }
   }
-  for (const [l, r] of S.MIRROR_PAIRS) {
+  for (const [l, r] of model.MIRROR_PAIRS) {
     const a = state.values[l];
     const b = state.values[r];
-    if (a != null && b != null && a + b !== S.FOLD_SUM) { bad.add(l); bad.add(r); }
+    if (a != null && b != null && a + b !== model.FOLD_SUM) { bad.add(l); bad.add(r); }
   }
-  for (const vein of S.effectiveVeins()) {
+  for (const vein of model.effectiveVeins()) {
     const vals = vein.cells.map((id) => state.values[id]);
     if (vals.some((v) => v == null)) continue;
-    if (!S.strictlyMonotonic(vals)) for (const id of vein.cells) bad.add(id);
+    if (!model.strictlyMonotonic(vals)) for (const id of vein.cells) bad.add(id);
   }
   return bad;
 }
 
 /** `{ filled, total, conflicts, complete }` for the progress read-out. */
 function progress(state) {
-  const filled = S.CELL_IDS.filter((id) => state.values[id] != null).length;
-  return { filled, total: TOTAL_CELLS, conflicts: conflicts(state).size, complete: state.completed };
+  const model = modelOf(state);
+  const filled = model.CELL_IDS.filter((id) => state.values[id] != null).length;
+  return { filled, total: model.CELL_IDS.length, conflicts: conflicts(state).size, complete: state.completed };
 }
 
 /**
@@ -210,16 +224,17 @@ function progress(state) {
  * so the UI shows "no hint" instead of guessing.
  */
 function hint(state) {
+  const model = modelOf(state);
   // A contradictory board has no well-defined "next" value, so never invent one for it. conflicts()
-  // covers the wing permutation, the fold sum and the veins, so this keeps the promise in the
-  // comment above. Lean 3-clue Easy puzzles make this reachable: two clashing entries in one wing
-  // can still leave a cell with a single propagated candidate, which is not a safe hint.
+  // covers the wing permutation, the fold sum and the ribs, so this keeps the promise in the
+  // comment above. Lean clue sets make this reachable: two clashing entries in one wing can still
+  // leave a cell with a single propagated candidate, which is not a safe hint.
   if (conflicts(state).size > 0) return null;
-  const givens = filledOf(state.values);
-  const slots = S.CELL_IDS.filter((id) => state.values[id] == null);
+  const givens = filledOf(state.values, model);
+  const slots = model.CELL_IDS.filter((id) => state.values[id] == null);
   if (slots.length === 0) return null;
 
-  const logic = L.logicSolve(givens);
+  const logic = L.logicSolve(givens, model);
   const byCell = new Map(logic.steps.map((step) => [step.cell, step]));
   for (const id of slots) {
     const domain = logic.domains[id];
@@ -230,24 +245,25 @@ function hint(state) {
     }
   }
 
-  const found = S.solve(givens);
+  const found = model.solve(givens);
   if (found.length !== 1) return null;
   const cell = slots[0];
   return { cell, value: found[0][cell], rule: 'unique', detail: 'a single solution remains, so this cell is forced', source: 'unique-solution' };
 }
 
-/** The six fold pairs with their current values and whether each already sums to 7. */
+/** The mirror fold pairs with their current values and whether each already sums to FOLD_SUM. */
 function foldPairs(state) {
-  return S.MIRROR_PAIRS.map(([left, right]) => {
+  const model = modelOf(state);
+  return model.MIRROR_PAIRS.map(([left, right]) => {
     const a = state.values[left];
     const b = state.values[right];
-    return { left, right, a, b, sum: a != null && b != null ? a + b : null, satisfied: a != null && b != null && a + b === S.FOLD_SUM };
+    return { left, right, a, b, sum: a != null && b != null ? a + b : null, satisfied: a != null && b != null && a + b === model.FOLD_SUM };
   });
 }
 
 /** The fold partner of the selected cell, for the highlight. */
 function partnerOf(state) {
-  return state.selected ? S.mirrorOf(state.selected) : null;
+  return state.selected ? modelOf(state).mirrorOf(state.selected) : null;
 }
 
 /* ------------------------------ view ------------------------------ */
@@ -283,17 +299,20 @@ function toSave(state) {
 
 /**
  * Restore a saved position onto a freshly created game. Saves are keyed by puzzle identity, so a
- * save from another day's puzzle is ignored rather than partially applied.
+ * save from another day's puzzle is ignored rather than partially applied. A 12-cell Medium save
+ * from before round 6.1 carries the old rule version, so it can never be restored onto the 16-cell
+ * board: the identity check rejects it. Only cells the model knows about are read.
  */
 function applySave(state, saved) {
   if (!saved || saved.id !== state.id || saved.ruleVersion !== state.ruleVersion) return state;
-  for (const id of S.CELL_IDS) {
+  const model = modelOf(state);
+  for (const id of model.CELL_IDS) {
     const v = saved.values ? saved.values[id] : null;
     if (v == null) state.values[id] = isGiven(state, id) ? state.values[id] : null;
     else state.values[id] = v;
   }
-  const notes = emptyNotes();
-  if (saved.notes) for (const id of S.CELL_IDS) if (Array.isArray(saved.notes[id])) notes[id] = saved.notes[id].slice();
+  const notes = emptyNotes(model);
+  if (saved.notes) for (const id of model.CELL_IDS) if (Array.isArray(saved.notes[id])) notes[id] = saved.notes[id].slice();
   state.notes = notes;
   state.foldView = saved.foldView === 'fold' ? 'fold' : 'open';
   state.mode = saved.mode === 'notes' ? 'notes' : 'value';
@@ -303,8 +322,12 @@ function applySave(state, saved) {
   return state;
 }
 
-/** Save key: puzzle identity plus rule version, so re-deploying rules cannot resume a stale board. */
-const storageKey = (state) => `shapeshift-easy:save:${state.id}@${state.ruleVersion || 'v0'}`;
+/**
+ * Save key: difficulty + puzzle identity + rule version. The difficulty keeps Easy and Medium
+ * progress in separate slots, and the rule version keeps a re-deploy from resuming a stale board
+ * (a pre-6.1 twelve-cell Medium save has a different version and is therefore ignored).
+ */
+const storageKey = (state) => `shapeshift-${state.difficulty || 'easy'}:save:${state.id}@${state.ruleVersion || 'v0'}`;
 
 /* ------------------------------ history / daily ------------------------------ */
 

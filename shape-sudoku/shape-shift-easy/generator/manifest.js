@@ -26,16 +26,36 @@
 const G = require('./shape-shift-generator.js');
 const S = require('../solver/shape-shift.js');
 const daily = require('./daily.js');
+const { modelFor } = require('../solver/model.js');
 
-/** Bump when the geometry, the rules or the gate change. Part of the puzzle identity. */
-const RULE_VERSION = 'shape-shift-easy-rules-v3';
+/**
+ * Bump when the geometry, the rules or the gate of a level change. Part of that level's identity.
+ *
+ * Round 6.1 gives each level its OWN rule version: Medium moved from the shared 12-cell Easy rules
+ * to a 16-cell wing, so its version is bumped from the shared v3 to its own `-medium-rules-v1`. The
+ * version rides in the seed, so the new Medium last runs on a different stream than the old one,
+ * and it rides in every save key, so a pre-6.1 twelve-cell Medium save can never be restored onto
+ * the sixteen-cell board. Easy is untouched: its dates and puzzles are byte-for-byte the same.
+ */
+const RULE_VERSIONS = {
+  easy: 'shape-shift-easy-rules-v3',
+  medium: 'shape-shift-medium-rules-v1',
+};
+
+/** The Easy rule version, kept as the default export for the shared release-layer contract. */
+const RULE_VERSION = RULE_VERSIONS.easy;
+
+/** A level's rule version, falling back to Easy for an unknown name. */
+function ruleVersionFor(difficulty) {
+  return RULE_VERSIONS[difficulty] || RULE_VERSIONS.easy;
+}
 
 /** How many salted retries a single day may use before it is reported as unfillable. */
 const MAX_SALTS = 64;
 
 /** The puzzle identity for a day: date + difficulty + rule version. */
 function puzzleIdentity(dateKey, difficulty = 'easy') {
-  return `${daily.puzzleIdForDate(dateKey, difficulty)}@${RULE_VERSION}`;
+  return `${daily.puzzleIdForDate(dateKey, difficulty)}@${ruleVersionFor(difficulty)}`;
 }
 
 /**
@@ -44,7 +64,8 @@ function puzzleIdentity(dateKey, difficulty = 'easy') {
  */
 function resolveEntry(dateKey, difficulty, avoid) {
   const id = daily.puzzleIdForDate(dateKey, difficulty);
-  const identity = `${id}@${RULE_VERSION}`;
+  const ruleVersion = ruleVersionFor(difficulty);
+  const identity = `${id}@${ruleVersion}`;
   // The level's own generation parameters ride with every salt, so a Medium day is filled from the
   // Medium profile and no Easy-only default can leak into it.
   const profile = G.profileFor(difficulty);
@@ -57,7 +78,7 @@ function resolveEntry(dateKey, difficulty, avoid) {
         identity,
         dateKey,
         difficulty,
-        ruleVersion: RULE_VERSION,
+        ruleVersion,
         seed,
         salt,
         givens: puzzle.givens,
@@ -82,6 +103,8 @@ function buildManifest({ startDate, days, difficulty = 'easy' } = {}) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(startDate))) throw new Error(`Invalid startDate: ${startDate}`);
   if (!Number.isInteger(days) || days < 1) throw new Error(`Invalid days: ${days}`);
 
+  const model = modelFor(difficulty);
+  const ruleVersion = ruleVersionFor(difficulty);
   const seen = new Set();
   const entries = [];
   const failures = [];
@@ -95,9 +118,9 @@ function buildManifest({ startDate, days, difficulty = 'easy' } = {}) {
     if (!entry) {
       failures.push({ dateKey, reason: 'pool-exhausted' });
     } else {
-      const plain = G.generatePuzzle(G.hashSeed(`${entry.id}@${RULE_VERSION}`), { ...G.profileFor(difficulty) });
+      const plain = G.generatePuzzle(G.hashSeed(entry.identity), { ...G.profileFor(difficulty) });
       if (plain) {
-        const kind = equivalenceAgainst(plain.givens, entries.map((e) => e.givens));
+        const kind = equivalenceAgainst(plain.givens, entries.map((e) => e.givens), model);
         if (kind !== null) equivalence[kind] = (equivalence[kind] || 0) + 1;
       }
       seen.add(entry.canonical);
@@ -107,7 +130,7 @@ function buildManifest({ startDate, days, difficulty = 'easy' } = {}) {
   }
 
   return {
-    ruleVersion: RULE_VERSION,
+    ruleVersion,
     difficulty,
     startDate,
     days,
@@ -120,9 +143,9 @@ function buildManifest({ startDate, days, difficulty = 'easy' } = {}) {
 }
 
 /** The transform that maps `givens` onto some earlier puzzle, or null if it is genuinely new. */
-function equivalenceAgainst(givens, earlierList) {
+function equivalenceAgainst(givens, earlierList, model = S) {
   for (const earlier of earlierList) {
-    const kind = S.equivalenceKind(givens, earlier);
+    const kind = model.equivalenceKind(givens, earlier);
     if (kind !== null) return kind;
   }
   return null;
@@ -140,6 +163,7 @@ function isCollisionFree(manifest) {
 
 /** Structural verification used by the reports and the tests. */
 function verifyManifest(manifest) {
+  const model = modelFor(manifest.difficulty);
   const problems = [];
   if (!isCollisionFree(manifest)) problems.push('duplicate canonical signature');
   const dateKeys = new Set();
@@ -149,7 +173,7 @@ function verifyManifest(manifest) {
     if (entry.gate.pass !== true) problems.push(`${entry.dateKey} failed the gate`);
     if (entry.unique !== true) problems.push(`${entry.dateKey} not unique`);
     if (entry.logic.solved !== true) problems.push(`${entry.dateKey} needs guessing`);
-    if (entry.canonical !== S.canonicalSignature(entry.givens)) problems.push(`${entry.dateKey} canonical mismatch`);
+    if (entry.canonical !== model.canonicalSignature(entry.givens)) problems.push(`${entry.dateKey} canonical mismatch`);
   }
   return { ok: problems.length === 0, problems };
 }
@@ -169,6 +193,8 @@ function parseManifest(text) {
 
 module.exports = {
   RULE_VERSION,
+  RULE_VERSIONS,
+  ruleVersionFor,
   MAX_SALTS,
   puzzleIdentity,
   resolveEntry,
