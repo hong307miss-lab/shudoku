@@ -1737,7 +1737,6 @@ const roomHubMeta = document.querySelector(".room-hub-meta");
 const roomHubNav = document.querySelector("#room-hub-nav");
 const roomHubBackButton = document.querySelector("#room-hub-back-button");
 const roomHubEntryPane = document.querySelector("#room-hub-entry-pane");
-const roomHubJoinPane = document.querySelector("#room-hub-join-pane");
 const roomHubCreatePane = document.querySelector("#room-hub-create-pane");
 const roomHubJoinEntryCopy = document.querySelector("#room-hub-join-entry-copy");
 const roomHubAutoJoinCopy = document.querySelector("#room-hub-auto-join-copy");
@@ -1750,8 +1749,11 @@ const roomInviteBlock = document.querySelector(".room-invite-block");
 const roomInviteField = document.querySelector("#room-invite-field");
 const copyRoomLinkInlineButton = document.querySelector("#copy-room-link-inline-button");
 const enterCreatedRoomButton = document.querySelector("#enter-created-room-button");
-const roomHubEnterJoinButton = document.querySelector("#room-hub-enter-join-button");
 const roomHubEnterCreateButton = document.querySelector("#room-hub-enter-create-button");
+const roomJoinTabCodeButton = document.querySelector("#room-join-tab-code");
+const roomJoinTabLinkButton = document.querySelector("#room-join-tab-link");
+const roomJoinFormCode = document.querySelector("#room-join-form-code");
+const roomJoinFormLink = document.querySelector("#room-join-form-link");
 const roomJoinAutoButton = document.querySelector("#room-join-auto-button");
 const roomJoinCodeInput = document.querySelector("#room-join-code-input");
 const roomJoinPasswordInput = document.querySelector("#room-join-password-input");
@@ -3226,20 +3228,10 @@ function getRoomSummaryCopy() {
 }
 
 function getRoomHubHeading() {
-  return state.roomHubView === "join"
-    ? "Join Room"
-    : state.roomHubView === "create"
-      ? "Create Room"
-    : "Choose Room Action";
+  return state.roomHubView === "create" ? "Create Room" : "Choose Room Action";
 }
 
 function getRoomHubIntroCopy() {
-  if (state.roomHubView === "join") {
-    return isDiscordVoiceChannelContext()
-      ? "Choose how to join: auto-join this Discord voice channel, enter a room name, or paste a room link."
-      : "Choose how to join: auto-join a waiting room, enter a room name, or paste a room link.";
-  }
-
   if (state.roomHubView === "create") {
     if (state.roomCreateLinkReady) {
       return "Invite link is ready. Copy it, then tap Enter Room to start playing in the room you just created.";
@@ -3252,7 +3244,35 @@ function getRoomHubIntroCopy() {
 }
 
 function setRoomHubView(view) {
-  state.roomHubView = view === "join" || view === "create" ? view : "entry";
+  state.roomHubView = view === "create" ? "create" : "entry";
+}
+
+/**
+ * Switch the Join Room card between its two forms.
+ *
+ * Both forms stay in the document, so a room name typed under one tab is still there when the
+ * player looks at the other one and comes back — only `hidden` moves.
+ */
+function setRoomHubJoinTab(tab) {
+  const showLink = tab === "link";
+
+  if (roomJoinTabCodeButton) {
+    roomJoinTabCodeButton.classList.toggle("is-active", !showLink);
+    roomJoinTabCodeButton.setAttribute("aria-selected", String(!showLink));
+  }
+
+  if (roomJoinTabLinkButton) {
+    roomJoinTabLinkButton.classList.toggle("is-active", showLink);
+    roomJoinTabLinkButton.setAttribute("aria-selected", String(showLink));
+  }
+
+  if (roomJoinFormCode) {
+    roomJoinFormCode.hidden = showLink;
+  }
+
+  if (roomJoinFormLink) {
+    roomJoinFormLink.hidden = !showLink;
+  }
 }
 
 function syncRuntimeSurface() {
@@ -3297,10 +3317,6 @@ function syncRuntimeSurface() {
 
   if (roomHubEntryPane) {
     roomHubEntryPane.hidden = state.roomHubView !== "entry";
-  }
-
-  if (roomHubJoinPane) {
-    roomHubJoinPane.hidden = state.roomHubView !== "join";
   }
 
   if (roomHubCreatePane) {
@@ -3548,7 +3564,8 @@ function renderRoomHub() {
     enterCreatedRoomButton.toggleAttribute("disabled", !canEnterCreatedRoom);
   }
   openRoomHubButton?.toggleAttribute("disabled", !isRoomMultiplayerMode());
-  roomHubEnterJoinButton?.toggleAttribute("disabled", !isRoomMultiplayerMode());
+  roomJoinTabCodeButton?.toggleAttribute("disabled", !isRoomMultiplayerMode());
+  roomJoinTabLinkButton?.toggleAttribute("disabled", !isRoomMultiplayerMode());
   roomHubEnterCreateButton?.toggleAttribute("disabled", !isRoomMultiplayerMode());
   roomJoinAutoButton?.toggleAttribute("disabled", !isRoomMultiplayerMode());
   roomJoinByCodeButton?.toggleAttribute("disabled", !isRoomMultiplayerMode());
@@ -8349,6 +8366,7 @@ async function runRoomAction(action) {
 function handleOpenRoomHubClick() {
   state.roomCreateLinkReady = false;
   setRoomHubView("entry");
+  setRoomHubJoinTab("code");
   openRoomHubModal();
   renderRoomHub();
 }
@@ -8363,13 +8381,7 @@ async function handleCopyRoomLinkClick() {
 function handleRoomHubBackClick() {
   state.roomCreateLinkReady = false;
   setRoomHubView("entry");
-  renderRoomHub();
-}
-
-function handleRoomHubEnterJoinClick() {
-  state.lastRoomError = "";
-  state.roomCreateLinkReady = false;
-  setRoomHubView("join");
+  setRoomHubJoinTab("code");
   renderRoomHub();
 }
 
@@ -8775,8 +8787,9 @@ function bindAppEvents() {
   copyRoomLinkInlineButton?.addEventListener("click", () => {
     void handleCopyRoomLinkClick();
   });
-  roomHubEnterJoinButton?.addEventListener("click", handleRoomHubEnterJoinClick);
   roomHubEnterCreateButton?.addEventListener("click", handleRoomHubEnterCreateClick);
+  roomJoinTabCodeButton?.addEventListener("click", () => setRoomHubJoinTab("code"));
+  roomJoinTabLinkButton?.addEventListener("click", () => setRoomHubJoinTab("link"));
   roomJoinAutoButton?.addEventListener("click", handleRoomJoinAutoClick);
   roomJoinByCodeButton?.addEventListener("click", handleRoomJoinByCodeClick);
   roomJoinByLinkButton?.addEventListener("click", handleRoomJoinByLinkClick);

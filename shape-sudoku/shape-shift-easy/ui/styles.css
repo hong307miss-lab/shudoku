@@ -251,7 +251,14 @@
   overflow: hidden;
 }
 
-.shiftshift-app .board { display: block; width: 100%; height: auto; max-height: 74vh; }
+/* The board is width-driven, so its height is whatever its own aspect ratio wants; the tall-frame
+   cap is a plain share of the viewport. The short-landscape blocks below add the second cap — the
+   viewport minus everything the workspace stacks above the board — which is what stops a short
+   panel from pushing the number pad off the frame. */
+.shiftshift-app .board {
+  display: block; width: 100%; height: auto;
+  max-height: 74vh;
+}
 
 .shiftshift-app .board text { pointer-events: none; user-select: none; -webkit-user-select: none; }
 .shiftshift-app .board .deco { pointer-events: none; }
@@ -545,14 +552,37 @@
 
 /* ------------------------------- responsive ------------------------------- */
 
-/* Short landscape (e.g. the Discord activity panel 1226x560): keep everything reachable. */
-@media (max-height: 700px) and (min-width: 760px) {
-  .shiftshift-app { padding: 10px 16px 14px; gap: 10px; }
+/* Narrow panels: one column of workspace, with the two side cards sharing a row underneath. This
+   sits *before* the short-landscape block on purpose — a short landscape panel as narrow as 760px
+   keeps the 268px number rail beside the board, and the later block wins that case. */
+@media (max-width: 999px) {
+  .shiftshift-app .layout { grid-template-columns: minmax(0, 1fr); }
+  .shiftshift-app .board { max-height: 56vh; }
+  .shiftshift-app.fold-view .board { max-height: 48vh; }
+  .shiftshift-app .side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+}
+
+/* Short landscape (the Discord activity panel 1226x560, and a 1280x720 laptop window): the board and
+   the number pad have to share one frame, so the workspace gives up what it can spare before it
+   gives up either of them, in this order —
+     * the layer's own padding and gaps tighten;
+     * the one-off "same cells, two views" note is hidden. It explains a control the board toolbar
+       already labels, and the Rules panel brings it back on demand (`#rulesShowIntro`), so nothing
+       is lost for good;
+     * the five pad actions keep their size but go three across, which is one row fewer;
+     * the board takes a smaller share of the viewport, capped by the space the frame really has;
+     * the narrow rule above is restated, because a short panel keeps the rail below 1000px too. */
+@media (max-height: 800px) and (min-width: 760px) {
+  .shiftshift-app { --board-chrome: 240px; padding: 10px 16px 14px; gap: 10px; }
+  .shiftshift-app .side { display: flex; flex-direction: column; gap: 12px; }
+  .shiftshift-app .views-guide { display: none; }
+  .shiftshift-app .pad-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .shiftshift-app .brand-mark { width: 32px; height: 32px; }
   .shiftshift-app .brand-title { font-size: 15px; }
   .shiftshift-app .layout { grid-template-columns: minmax(0, 1fr) 268px; gap: 12px; }
-  .shiftshift-app .board { max-height: 58vh; }
-  .shiftshift-app.fold-view .board { max-height: 44vh; }
+  .shiftshift-app .board { max-height: min(58vh, max(180px, calc(100dvh - var(--board-chrome)))); }
+  /* FOLD adds the pair strip under the board, so that view gives the strip the same treatment. */
+  .shiftshift-app.fold-view .board { max-height: min(44vh, max(170px, calc(100dvh - 320px))); }
   .shiftshift-app .board-panel { padding: 8px 10px; }
   .shiftshift-app .card { padding: 11px; }
   .shiftshift-app .numpad button { padding: 10px 0; font-size: 20px; }
@@ -569,11 +599,34 @@
   .shiftshift-app .shift-nav .btn { padding: 7px 12px; font-size: 12px; }
 }
 
-@media (max-width: 999px) {
-  .shiftshift-app .layout { grid-template-columns: minmax(0, 1fr); }
-  .shiftshift-app .board { max-height: 56vh; }
-  .shiftshift-app.fold-view .board { max-height: 48vh; }
-  .shiftshift-app .side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+/* Very short landscape (a 500–640px tall activity panel, e.g. 1226x560 and 1000x520): the frame is
+   now shorter than what the two columns want, so the workspace spends its last slack in this order —
+     * the layer's own padding and gaps tighten once more;
+     * the board toolbar's hint line is hidden. It restates, in a sentence, the rule each OPEN / FOLD
+       button already subtitles, and the Rules panel keeps the full text, so nothing unique is lost.
+       Hiding it also stops the toolbar from wrapping onto a second row on a ~1000px panel, which by
+       itself cost 45px of board height;
+     * the number pad, the pad actions, the progress card and the FOLD pair strip shed padding and
+       gaps. Every key keeps its tap size (the digits stay a full three-across row);
+     * `--board-chrome` is raised so the board takes exactly what is left, which is what keeps the
+       board and the whole number rail inside the frame together — the one thing this layout exists
+       to guarantee.
+   The digits are a full 3-across grid here on purpose: squeezing them to 6-across would still save
+   nothing once the board is the taller stack, and it would drop the keys under their tap size. */
+@media (max-height: 640px) and (min-width: 760px) {
+  .shiftshift-app { --board-chrome: 236px; padding: 8px 14px 10px; gap: 8px; }
+  .shiftshift-app .board-hintline { display: none; }
+  .shiftshift-app .board-panel { padding: 8px; }
+  .shiftshift-app .board-toolbar { margin-bottom: 8px; }
+  .shiftshift-app .card { padding: 9px; }
+  .shiftshift-app .card-title { margin: 0 0 7px; }
+  .shiftshift-app .progress-bar { height: 6px; }
+  .shiftshift-app .progress-meta { margin-top: 5px; font-size: 11px; }
+  .shiftshift-app .numpad { gap: 6px; }
+  .shiftshift-app .numpad button { padding: 9px 0; font-size: 19px; }
+  .shiftshift-app .pad-actions { gap: 6px; margin-top: 8px; }
+  .shiftshift-app .fold-pairs { gap: 6px; }
+  .shiftshift-app .fold-pair { padding: 6px; gap: 5px; }
 }
 
 @media (max-width: 620px) {
@@ -600,4 +653,100 @@
 @media (prefers-reduced-motion: reduce) {
   .shiftshift-app * { animation-duration: 0.001ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
   .shiftshift-app .board .wing { transition: none; }
+}
+
+/* ==========================================================================
+   Host reset — the Sudoku Universe's own `styles.css` shares this document
+   ==========================================================================
+
+   The butterfly is mounted into the Universe app's document, so the Classic
+   stylesheet is always present next to this one. Three of its selectors are
+   keyed on class names this game also uses — `.topbar`, `.board-panel` and
+   `.board` — and inside a Discord Activity they are written as
+
+     body[data-runtime-kind="discord"] .board-panel { grid-area: board; ... }
+
+   which is *more specific* than this stylesheet's `.shiftshift-app .board-panel`
+   (an attribute selector outranks a class). The Classic shell therefore
+   reclaimed the butterfly's own elements:
+
+     * `.board-panel` was moved out of the butterfly's two-column grid into the
+       Classic shell's named `board` line, which created two extra implicit grid
+       columns and collapsed the butterfly's board column to 0px — the number pad
+       and the status card were crushed to zero width and the board was clipped;
+     * `.topbar` was repainted with the Classic glass surface
+       (`background-image: var(--panel-surface)`), which is a light theme token —
+       the dark-on-light title block in the host screenshot;
+     * `.board` was given the Classic board's `width`, `aspect-ratio`,
+       `container-type`, border and light board surface.
+
+   Every rule below restates this game's own intent with a selector that
+   out-ranks the host's, so the butterfly keeps its own workspace and the three
+   Classic shell rules stay exactly as they are for Classic / VIP / VVIP. The
+   whole block is scoped to `.shiftshift-app`, which only exists inside this
+   game's layer, so no rule here can reach the Classic board. On the standalone
+   demo page the `body[data-runtime-kind="discord"]` half simply never matches,
+   and the plain half re-states values the demo already has. */
+
+body[data-runtime-kind="discord"] .shiftshift-app .topbar,
+body[data-runtime-kind="discord"] .shiftshift-app .board-panel,
+body[data-runtime-kind="discord"] .shiftshift-app .board {
+  /* Undo the Classic shell's named-line placement: inside the butterfly grid both
+     elements are ordinary items of `.layout`. */
+  grid-area: auto;
+}
+
+body[data-runtime-kind="discord"] .shiftshift-app .topbar {
+  /* The header is the butterfly's own compact row, not the Classic glass rail. */
+  display: flex;
+  grid-template-columns: none;
+  grid-template-areas: none;
+  max-width: none;
+  overflow: visible;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+body[data-runtime-kind="discord"] .shiftshift-app .board-panel {
+  /* The board panel is the butterfly grid's first column, so it fills its track
+     instead of shrinking to `fit-content` and being centred into a named line. */
+  display: block;
+  align-items: normal;
+  justify-content: normal;
+  justify-self: stretch;
+  align-self: auto;
+  width: auto;
+  max-width: none;
+  min-height: auto;
+  padding: clamp(8px, 1.4vw, 16px);
+}
+
+body[data-runtime-kind="discord"] .shiftshift-app .board,
+.shiftshift-app .board {
+  /* The butterfly's board is its own SVG: the Classic board's width cap, square
+     aspect ratio, size container, frame border and light board surface are not
+     part of it. */
+  width: 100%;
+  max-width: none;
+  aspect-ratio: auto;
+  container-type: normal;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: none;
+  background-image: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* The Classic shell's short-landscape paddings for `.board-panel` re-apply inside
+   its media query, so the butterfly re-states its own there too. */
+@media (max-height: 700px) and (min-width: 760px) {
+  body[data-runtime-kind="discord"] .shiftshift-app .board-panel { padding: 8px 10px; }
 }

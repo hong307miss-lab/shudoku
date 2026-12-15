@@ -3546,6 +3546,69 @@ body.universe-home-open {
   justify-content: flex-start;
 }
 
+/* The lobby is three actions — Create / Quick Match / Join — instead of four cards, which used to
+   leave the invite-link entry alone on a second row. The two join routes share one card behind a
+   two-tab switch. Only the selected form is shown; the other stays in the document, so a room name
+   typed under one tab is still there when the player switches to the other one and back. */
+#universe-room-pane #room-hub-entry-pane > .room-hub-option {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Every entry card puts its action on the card foot — the single buttons and the join switcher —
+   so the three cards line up along one edge however long their copy runs. */
+#universe-room-pane #room-hub-entry-pane > .room-hub-option > .chip-button,
+#universe-room-pane #room-hub-entry-pane > .room-hub-option > .room-join-panel {
+  margin-top: auto;
+}
+
+#universe-room-pane .room-join-panel {
+  display: grid;
+  gap: 10px;
+}
+
+#universe-room-pane .room-join-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-self: start;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  border: 1px solid var(--arena-border);
+  background: rgba(13, 21, 36, 0.6);
+}
+
+#universe-room-pane .room-join-tab {
+  appearance: none;
+  margin: 0;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--arena-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+#universe-room-pane .room-join-tab.is-active {
+  background: rgba(101, 215, 232, 0.18);
+  color: var(--arena-ink);
+}
+
+#universe-room-pane .room-join-tab:focus-visible {
+  outline: 2px solid var(--arena-accent);
+  outline-offset: 2px;
+}
+
+#universe-room-pane .room-join-form {
+  display: grid;
+  gap: 10px;
+}
+
 /* The Classic mode grid is fixed at two columns — a clean 2x2 for the four modes instead of the
    auto-fit rhythm that could leave a lone fourth card on its own row. Only the Classic mode
    catalogue carries `data-grid="modes"`, so the three-series home grid and the planned-series

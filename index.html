@@ -291,42 +291,35 @@
               <button type="button" class="chip-button" id="room-join-auto-button">Quick Match</button>
             </div>
 
-            <div class="room-hub-option room-hub-form">
+            <div class="room-hub-option room-hub-form room-hub-join-card">
               <div>
-                <strong>Join by Code</strong>
-                <p>Enter the room name and password your friend shared with you.</p>
+                <strong>Join Room</strong>
+                <p>Enter the room name and password a friend shared, or paste a room invite link.</p>
               </div>
-              <label class="room-form-field">
-                <span>Room name</span>
-                <input id="room-join-code-input" type="text" maxlength="24" placeholder="Example: 7, a7, b12" />
-              </label>
-              <label class="room-form-field">
-                <span>Password</span>
-                <input id="room-join-password-input" type="text" maxlength="32" placeholder="Room password" />
-              </label>
-              <button type="button" class="chip-button" id="room-join-by-code-button">Join By Name</button>
-            </div>
-
-            <div class="room-hub-option">
-              <div>
-                <strong>Join by Invite Link</strong>
-                <p>Paste a room invite link. The password inside the link is used automatically.</p>
+              <div class="room-join-panel">
+                <div class="room-join-tabs" role="tablist" aria-label="Choose how to join">
+                  <button type="button" class="room-join-tab is-active" id="room-join-tab-code" role="tab" aria-selected="true" aria-controls="room-join-form-code">Room Name / Password</button>
+                  <button type="button" class="room-join-tab" id="room-join-tab-link" role="tab" aria-selected="false" aria-controls="room-join-form-link">Invite Link</button>
+                </div>
+                <div class="room-join-form" id="room-join-form-code" role="tabpanel" aria-labelledby="room-join-tab-code">
+                  <label class="room-form-field">
+                    <span>Room name</span>
+                    <input id="room-join-code-input" type="text" maxlength="24" placeholder="Example: 7, a7, b12" />
+                  </label>
+                  <label class="room-form-field">
+                    <span>Password</span>
+                    <input id="room-join-password-input" type="text" maxlength="32" placeholder="Room password" />
+                  </label>
+                  <button type="button" class="chip-button" id="room-join-by-code-button">Join By Name</button>
+                </div>
+                <div class="room-join-form" id="room-join-form-link" role="tabpanel" aria-labelledby="room-join-tab-link" hidden>
+                  <label class="room-form-field">
+                    <span>Invite link</span>
+                    <input id="room-join-link-input" type="text" maxlength="512" placeholder="Paste invite link" />
+                  </label>
+                  <button type="button" class="chip-button" id="room-join-by-link-button">Join By Link</button>
+                </div>
               </div>
-              <button type="button" class="chip-button secondary-chip-button" id="room-hub-enter-join-button">Join by Link</button>
-            </div>
-          </section>
-
-          <section class="room-hub-pane" id="room-hub-join-pane" hidden>
-            <div class="room-hub-option room-hub-form">
-              <div>
-                <strong>Join With Invite Link</strong>
-                <p>Paste a room invite link. The password inside the link will be used automatically.</p>
-              </div>
-              <label class="room-form-field">
-                <span>Invite link</span>
-                <input id="room-join-link-input" type="text" maxlength="512" placeholder="Paste invite link" />
-              </label>
-              <button type="button" class="chip-button" id="room-join-by-link-button">Join By Link</button>
             </div>
           </section>
 
