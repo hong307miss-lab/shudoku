@@ -505,8 +505,11 @@ async function runMediumSuite(page, shotPrefix) {
     const E = window.__shapeShift.engine;
     const game = window.__shapeShift.game();
     const active = document.querySelector('#shape-shift-view .difficulty-option[data-difficulty="medium"]');
-    const gate = E.ShapeShift.dualNecessity(game.givens);
-    const logic = E.LogicSolver.logicSolve(game.givens);
+    // Medium is its own sixteen-cell model, so the gate and the logic solver have to be asked for the
+    // model the board is actually on — the Easy model reports a Medium grid as non-unique.
+    const model = E.Model.modelFor(window.__shapeShift.difficulty());
+    const gate = model.dualNecessity(game.givens);
+    const logic = E.LogicSolver.logicSolve(game.givens, model);
     return {
       difficulty: window.__shapeShift.difficulty(),
       id: game.id,

@@ -588,6 +588,57 @@ async function runShapeHostSuite(browser, viewport, hostKind, opts = {}) {
       JSON.stringify({ first: fold.first, last: fold.last }));
     await page.screenshot({ path: path.join(SHOT_DIR, `${viewport.name}-${hostKind}-fold.png`) });
 
+    // Switching level inside Shape Shift has to stay *inside* Shape Shift: it may not reopen the
+    // Discord handshake, create or leave a room, or disturb the Classic shell the layer sits over.
+    // The fake SDK counts every authorize/authenticate/subscribe, so an unchanged count across the
+    // swap is the proof; the room-hub pane and the Shape layer's own visibility are the second half.
+    const callsBefore = await target.evaluate(() => ({ ...(window.__fakeSdkCalls || {}) }));
+    const easyState = await target.evaluate(async () => {
+      const wait = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      window.__shapeShift.actions.setFold('open');
+      await wait();
+      return { id: window.__shapeShift.game().id, cells: document.querySelectorAll('#board .cell').length };
+    });
+    const mediumState = await target.evaluate(async () => {
+      const wait = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const shape = window.__shapeShift;
+      shape.actions.setDifficulty('medium');
+      await wait();
+      return {
+        id: shape.game().id,
+        difficulty: shape.difficulty(),
+        cells: document.querySelectorAll('#board .cell').length,
+        digits: [...document.querySelectorAll('#shape-shift-view .numpad button[data-digit]')].map((b) => b.dataset.digit),
+      };
+    });
+    await page.screenshot({ path: path.join(SHOT_DIR, `${viewport.name}-${hostKind}-medium.png`) });
+    const backState = await target.evaluate(async () => {
+      const wait = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const shape = window.__shapeShift;
+      shape.actions.setDifficulty('easy');
+      await wait();
+      const hub = document.querySelector('#universe-room-pane');
+      return {
+        id: shape.game().id,
+        difficulty: shape.difficulty(),
+        cells: document.querySelectorAll('#board .cell').length,
+        roomHidden: !hub || hub.classList.contains('hidden') || hub.offsetParent === null,
+        shapeVisible: !document.querySelector('#shape-shift-view').classList.contains('hidden'),
+      };
+    });
+    const callsAfter = await target.evaluate(() => ({ ...(window.__fakeSdkCalls || {}) }));
+    check(area, 'switching level swaps Easy <-> the sixteen-cell Medium in place and returns to Easy',
+      easyState.cells === 12
+        && /-medium-/.test(mediumState.id) && mediumState.difficulty === 'medium' && mediumState.cells === 16
+        && JSON.stringify(mediumState.digits) === JSON.stringify(['1', '2', '3', '4', '5', '6', '7', '8'])
+        && backState.id === easyState.id && backState.cells === 12,
+      JSON.stringify({ easy: easyState, medium: mediumState, back: backState }));
+    check(area, 'switching level opens no second Discord handshake and touches no room',
+      JSON.stringify(callsBefore) === JSON.stringify(callsAfter)
+        && (callsAfter.authorize || 0) === 0 && (callsAfter.authenticate || 0) === 0 && (callsAfter.subscribe || 0) === 0
+        && backState.roomHidden && backState.shapeVisible,
+      JSON.stringify({ callsBefore, callsAfter, roomHidden: backState.roomHidden, shapeVisible: backState.shapeVisible }));
+
     if (opts.negativeControl) {
       // Inject an intentionally opaque white surface and re-run the very same detector: a detector
       // that cannot see this decoy would also fail to see the real bug, so a green run would mean

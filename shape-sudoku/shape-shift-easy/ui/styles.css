@@ -790,6 +790,18 @@ body[data-runtime-kind="discord"] .shiftshift-app .board,
   backdrop-filter: none;
 }
 
+/* Inside the Activity the frame's own promise is that the board and the whole number rail share the
+   first screen, so the one-off two-view note is compressed here instead of pushing the board down.
+   It keeps its title, its one-line reminder and its dismiss button, and drops only the bullet list
+   that OPEN / FOLD's own subtitles already restate; the read marker is written the same way, so
+   `#rulesShowIntro` still recalls the full note. The short-landscape block above hides the note
+   outright, which is what already covers 1280x720 and the shorter panels. */
+body[data-runtime-kind="discord"] .shiftshift-app .views-guide { margin-bottom: 8px; padding: 8px 12px; }
+body[data-runtime-kind="discord"] .shiftshift-app .views-guide-title { margin: 0 0 5px; }
+body[data-runtime-kind="discord"] .shiftshift-app .views-guide-list { display: none; }
+body[data-runtime-kind="discord"] .shiftshift-app .views-guide-note { margin: 0 0 8px; font-size: 11px; line-height: 1.4; }
+body[data-runtime-kind="discord"] .shiftshift-app .views-guide .btn { padding: 5px 14px; font-size: 11px; }
+
 /* The Classic shell's short-landscape paddings for `.board-panel` re-apply inside
    its media query, so the butterfly re-states its own there too. */
 @media (max-height: 700px) and (min-width: 760px) {

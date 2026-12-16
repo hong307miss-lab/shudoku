@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-10T14:47:53.782Z",
+  "generatedAt": "2026-12-16T11:34:40.874Z",
   "engine": "webkit",
-  "base": "http://127.0.0.1:52245/index.html",
+  "base": "http://127.0.0.1:59486/index.html",
   "viewports": [
     "1440x900",
     "1280x720",
@@ -289,7 +289,7 @@
       "area": "layout/laptop-1280x720",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=false scrolledTo=160 scrollHeight=880 clientHeight=720"
+      "detail": "fits=true scrolledTo=0 scrollHeight=720 clientHeight=720"
     },
     {
       "area": "layout/laptop-1280x720",
@@ -397,7 +397,7 @@
       "area": "layout-medium/laptop-1280x720",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=false scrolledTo=160"
+      "detail": "fits=true scrolledTo=0"
     },
     {
       "area": "layout-medium/laptop-1280x720",
@@ -553,7 +553,7 @@
       "area": "layout/discord-1226x560",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=false scrolledTo=124 scrollHeight=684 clientHeight=560"
+      "detail": "fits=true scrolledTo=0 scrollHeight=560 clientHeight=560"
     },
     {
       "area": "layout/discord-1226x560",
@@ -661,7 +661,7 @@
       "area": "layout-medium/discord-1226x560",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=false scrolledTo=124"
+      "detail": "fits=true scrolledTo=0"
     },
     {
       "area": "layout-medium/discord-1226x560",
@@ -811,25 +811,25 @@
       "area": "fold/discord-1226x560",
       "name": "left wing folds toward the body",
       "ok": true,
-      "detail": "shift=45.5 cell=44.1"
+      "detail": "shift=46.7 cell=44.0"
     },
     {
       "area": "fold/discord-1226x560",
       "name": "right wing folds toward the body",
       "ok": true,
-      "detail": "shift=45.5 cell=44.1"
+      "detail": "shift=46.7 cell=44.0"
     },
     {
       "area": "fold/discord-1226x560",
       "name": "fold brings L1 and R1 closer",
       "ok": true,
-      "detail": "open gap=200.5 fold gap=109.5"
+      "detail": "open gap=200.0 fold gap=106.7"
     },
     {
       "area": "fold/discord-1226x560",
       "name": "fold keeps the cells readable (no full overlap)",
       "ok": true,
-      "detail": "L1 right=430.3 R1 left=515.7"
+      "detail": "L1 right=431.4 R1 left=514.6"
     },
     {
       "area": "fold/discord-1226x560",
@@ -841,7 +841,7 @@
       "area": "fold/discord-1226x560",
       "name": "every folded pair states its sum",
       "ok": true,
-      "detail": "? + ? = 7 | ? + 3 = 7 | ? + ? = 7 | ? + 1 = 7 | 2 + ? = 7 | 1 + ? = 7"
+      "detail": "? + ? = 7 | ? + 6 = 7 | ? + ? = 7 | ? + ? = 7 | 3 + ? = 7 | ? + 1 = 7"
     },
     {
       "area": "fold/discord-1226x560",
@@ -865,7 +865,7 @@
       "area": "fold/discord-1226x560",
       "name": "the pair workspace sits below the butterfly, never over its body",
       "ok": true,
-      "detail": "stripTop=592.7 boardBottom=582.7"
+      "detail": "stripTop=423.8 boardBottom=413.8"
     },
     {
       "area": "fold/discord-1226x560",
@@ -955,7 +955,7 @@
       "area": "fold/discord-1226x560",
       "name": "a clue slot cannot be overwritten",
       "ok": true,
-      "detail": "value=2 clue=2"
+      "detail": "value=3 clue=3"
     },
     {
       "area": "fold/discord-1226x560",
@@ -979,7 +979,7 @@
       "area": "fold/discord-1226x560",
       "name": "switching view keeps the puzzle id",
       "ok": true,
-      "detail": "shape-shift-easy-2026-12-10"
+      "detail": "shape-shift-easy-2026-12-16"
     },
     {
       "area": "fold/discord-1226x560",
@@ -1003,7 +1003,7 @@
       "area": "fold/discord-1226x560",
       "name": "open position differs from folded position",
       "ok": true,
-      "detail": "open=372.8 fold=418.2"
+      "detail": "open=373.0 fold=419.7"
     },
     {
       "area": "fold/discord-1226x560",
@@ -1075,7 +1075,7 @@
       "area": "fold-medium/discord-1226x560",
       "name": "every pair readout states the sum relation",
       "ok": true,
-      "detail": "? + 2 = 9 | ? + 4 = 9"
+      "detail": "6 + 3 = 9 ✓ | 4 + ? = 9"
     },
     {
       "area": "fold-medium/discord-1226x560",
@@ -1093,7 +1093,7 @@
       "area": "fold-medium/discord-1226x560",
       "name": "a value typed in the FOLD workspace lands on the board",
       "ok": true,
-      "detail": "R3 = 6 from the fold workspace"
+      "detail": "R3 = 7 from the fold workspace"
     },
     {
       "area": "viewport/1226x560",
@@ -1111,7 +1111,7 @@
       "area": "layout/mini-1000x520",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=false scrolledTo=186 scrollHeight=706 clientHeight=520"
+      "detail": "fits=true scrolledTo=0 scrollHeight=520 clientHeight=520"
     },
     {
       "area": "layout/mini-1000x520",
@@ -1219,7 +1219,7 @@
       "area": "layout-medium/mini-1000x520",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=false scrolledTo=186"
+      "detail": "fits=true scrolledTo=0"
     },
     {
       "area": "layout-medium/mini-1000x520",
@@ -1927,7 +1927,7 @@
       "area": "fold/desktop-1440x900",
       "name": "every folded pair states its sum",
       "ok": true,
-      "detail": "? + ? = 7 | ? + 3 = 7 | ? + ? = 7 | ? + 1 = 7 | 2 + ? = 7 | 1 + ? = 7"
+      "detail": "? + ? = 7 | ? + 6 = 7 | ? + ? = 7 | ? + ? = 7 | 3 + ? = 7 | ? + 1 = 7"
     },
     {
       "area": "fold/desktop-1440x900",
@@ -2041,7 +2041,7 @@
       "area": "fold/desktop-1440x900",
       "name": "a clue slot cannot be overwritten",
       "ok": true,
-      "detail": "value=2 clue=2"
+      "detail": "value=3 clue=3"
     },
     {
       "area": "fold/desktop-1440x900",
@@ -2065,7 +2065,7 @@
       "area": "fold/desktop-1440x900",
       "name": "switching view keeps the puzzle id",
       "ok": true,
-      "detail": "shape-shift-easy-2026-12-10"
+      "detail": "shape-shift-easy-2026-12-16"
     },
     {
       "area": "fold/desktop-1440x900",
@@ -2161,7 +2161,7 @@
       "area": "fold-medium/desktop-1440x900",
       "name": "every pair readout states the sum relation",
       "ok": true,
-      "detail": "? + 2 = 9 | ? + 4 = 9"
+      "detail": "6 + 3 = 9 ✓ | 4 + ? = 9"
     },
     {
       "area": "fold-medium/desktop-1440x900",
@@ -2179,7 +2179,7 @@
       "area": "fold-medium/desktop-1440x900",
       "name": "a value typed in the FOLD workspace lands on the board",
       "ok": true,
-      "detail": "R3 = 6 from the fold workspace"
+      "detail": "R3 = 7 from the fold workspace"
     },
     {
       "area": "viewport/1440x900",
@@ -2191,7 +2191,7 @@
       "area": "interaction",
       "name": "given cell rejects input",
       "ok": true,
-      "detail": "R4 stays 1"
+      "detail": "R2 stays 6"
     },
     {
       "area": "interaction",
@@ -2239,7 +2239,7 @@
       "area": "interaction",
       "name": "correct completion is detected",
       "ok": true,
-      "detail": "recorded 2026-12-10|easy"
+      "detail": "recorded 2026-12-16|easy"
     },
     {
       "area": "interaction",
@@ -2257,13 +2257,13 @@
       "area": "interaction",
       "name": "history is per date and is not overwritten",
       "ok": true,
-      "detail": "2026-12-10|easy, 2026-12-08|easy"
+      "detail": "2026-12-16|easy, 2026-12-08|easy"
     },
     {
       "area": "interaction",
       "name": "same date always loads the same puzzle",
       "ok": true,
-      "detail": "shape-shift-easy-2026-12-10, and 2026-12-08 -> shape-shift-easy-2026-12-08"
+      "detail": "shape-shift-easy-2026-12-16, and 2026-12-08 -> shape-shift-easy-2026-12-08"
     },
     {
       "area": "viewport/1440x900",
@@ -2305,7 +2305,7 @@
       "area": "fold/phone-390x844",
       "name": "every folded pair states its sum",
       "ok": true,
-      "detail": "? + ? = 7 | ? + 3 = 7 | ? + ? = 7 | ? + 1 = 7 | 2 + ? = 7 | 1 + ? = 7"
+      "detail": "? + ? = 7 | ? + 6 = 7 | ? + ? = 7 | ? + ? = 7 | 3 + ? = 7 | ? + 1 = 7"
     },
     {
       "area": "fold/phone-390x844",
@@ -2419,7 +2419,7 @@
       "area": "fold/phone-390x844",
       "name": "a clue slot cannot be overwritten",
       "ok": true,
-      "detail": "value=2 clue=2"
+      "detail": "value=3 clue=3"
     },
     {
       "area": "fold/phone-390x844",
@@ -2443,7 +2443,7 @@
       "area": "fold/phone-390x844",
       "name": "switching view keeps the puzzle id",
       "ok": true,
-      "detail": "shape-shift-easy-2026-12-10"
+      "detail": "shape-shift-easy-2026-12-16"
     },
     {
       "area": "fold/phone-390x844",
@@ -2515,7 +2515,7 @@
       "area": "player",
       "name": "normal play shows today on the Asia/Tokyo calendar",
       "ok": true,
-      "detail": "shown=2026-12-10 tokyo=2026-12-10"
+      "detail": "shown=2026-12-16 tokyo=2026-12-16"
     },
     {
       "area": "player",
@@ -2689,7 +2689,7 @@
       "area": "difficulty",
       "name": "clicking Medium switches in place to Medium's own 16-cell board",
       "ok": true,
-      "detail": "shape-shift-medium-2026-12-10 · 5 clues · 16 cells · 8 pairs"
+      "detail": "shape-shift-medium-2026-12-16 · 5 clues · 16 cells · 8 pairs"
     },
     {
       "area": "difficulty",
@@ -2779,7 +2779,7 @@
       "area": "debug-mode",
       "name": "debug info carries the puzzle id and rule version",
       "ok": true,
-      "detail": "shape-shift-easy-2026-12-10 · rule shape-shift-easy-rules-v3 · 4 clues"
+      "detail": "shape-shift-easy-2026-12-16 · rule shape-shift-easy-rules-v3 · 3 clues"
     },
     {
       "area": "debug-mode",
@@ -2827,7 +2827,7 @@
       "area": "reduced-motion",
       "name": "fold still applies without animation",
       "ok": true,
-      "detail": "open=372.8 fold=418.2"
+      "detail": "open=373.0 fold=419.7"
     },
     {
       "area": "reduced-motion",
