@@ -2153,6 +2153,118 @@ function renderUniverseSeriesGrid(registry) {
   });
 }
 
+// The Shape catalogue is a three-tier reading list — one featured game, the two nearest roadmap
+// entries, then the rest as a compact index — rather than a flat grid of equal tiles. The tiering is
+// a catalogue-presentation decision, so it lives here rather than in the registry data; every entry
+// the registry holds still appears somewhere below, so no future gameplay is dropped.
+const SHAPE_CATALOG_COMING_NEXT_IDS = ["shape-echo", "shape-path"];
+// Short, catalogue-sized copy for the three named Shape entries. Each variant keeps its longer
+// registry description for the variant detail pane; only the catalogue tile reads this line.
+const SHAPE_CATALOG_COPY = {
+  butterfly: "Fold butterfly wings. Solve mirrored pairs.",
+  "shape-echo": "Patterns repeat across scales.",
+  "shape-path": "Follow the path to solve.",
+};
+
+/** The one-line "Easy · Medium" chip for a variant whose levels are playable today, else null. */
+function getAvailableDifficultyLabel(variant) {
+  const levels = Array.isArray(variant.difficulties) ? variant.difficulties : [];
+  const names = levels
+    .filter((level) => level.status === "available" && SHAPE_SHIFT_PLAYABLE_DIFFICULTIES.has(level.difficultyId))
+    .map((level) => level.displayName);
+
+  return names.length > 0 ? names.join(" · ") : null;
+}
+
+/**
+ * The Shape series' catalogue, laid out as three tiers instead of one grid: the shipped game as a
+ * single horizontal feature card, the two nearest entries as compact "Coming Next" cards, and every
+ * other registered shape as a small locked tile. It is deliberately Shape-only — the Dimension
+ * catalogue keeps its flat `data-grid="catalog"` rhythm.
+ */
+function renderShapeCatalog(registry, series) {
+  const accent = series.accent || "amethyst";
+  const variants = registry.getVariantsForSeries(series.seriesId);
+  const featured = variants.find((entry) => entry.featured) || null;
+  const comingNext = SHAPE_CATALOG_COMING_NEXT_IDS
+    .map((variantId) => variants.find((entry) => entry.variantId === variantId))
+    .filter(Boolean);
+  const more = variants.filter((entry) => entry !== featured && comingNext.indexOf(entry) === -1);
+
+  universeVariantGrid.dataset.grid = "shape";
+
+  if (featured) {
+    universeVariantGrid.appendChild(createUniverseCard({
+      // It keeps the shared `universe-variant-card` class — it is still one entry of the Shape
+      // catalogue — and only the layout modifier differs.
+      className: "universe-card universe-variant-card universe-featured-card",
+      dataset: {
+        // The feature card enters through the same variant pane the flat catalogue used, so the
+        // player still picks a shipped level there. No second entry path is introduced.
+        universeAction: "open-variant",
+        variantId: featured.variantId,
+        accent,
+      },
+      tone: "available",
+      iconKey: featured.iconKey,
+      title: featured.displayName,
+      copy: SHAPE_CATALOG_COPY[featured.variantId] || featured.description,
+      statusLabel: getAvailableDifficultyLabel(featured),
+      actionLabel: "PLAY",
+    }));
+  }
+
+  if (comingNext.length > 0) {
+    universeVariantGrid.appendChild(createShapeCatalogSection(
+      "Coming Next",
+      "universe-coming-grid",
+      comingNext.map((variant) => createUniverseCard({
+        className: "universe-card universe-variant-card universe-coming-card",
+        dataset: { universeAction: "open-variant", variantId: variant.variantId, accent },
+        tone: "locked",
+        iconKey: variant.iconKey,
+        title: variant.displayName,
+        copy: SHAPE_CATALOG_COPY[variant.variantId] || variant.description,
+        statusLabel: getImplementationStatusLabel(variant.implementationStatus),
+      })),
+    ));
+  }
+
+  if (more.length > 0) {
+    universeVariantGrid.appendChild(createShapeCatalogSection(
+      "More Shapes",
+      "universe-more-grid",
+      more.map((variant) => createUniverseCard({
+        className: "universe-card universe-variant-card universe-more-tile",
+        dataset: { universeAction: "open-variant", variantId: variant.variantId, accent },
+        tone: "locked",
+        iconKey: variant.iconKey,
+        title: variant.displayName,
+        copy: "",
+        statusLabel: getImplementationStatusLabel(variant.implementationStatus),
+      })),
+    ));
+  }
+}
+
+/** One titled tier of the Shape catalogue: a small section heading over a grid of cards. */
+function createShapeCatalogSection(title, gridClassName, cards) {
+  const section = document.createElement("section");
+  section.className = "universe-catalog-section";
+
+  const heading = document.createElement("h4");
+  heading.className = "universe-catalog-section-title";
+  heading.textContent = title;
+  section.appendChild(heading);
+
+  const grid = document.createElement("div");
+  grid.className = gridClassName;
+  cards.forEach((card) => grid.appendChild(card));
+  section.appendChild(grid);
+
+  return section;
+}
+
 function renderUniverseCardsGrid(registry, series) {
   if (!universeVariantGrid) {
     return;
@@ -2160,13 +2272,11 @@ function renderUniverseCardsGrid(registry, series) {
 
   universeVariantGrid.innerHTML = "";
 
-  // The Classic series opens its four live modes; every other series opens its catalogue. The two
-  // grids hold different things and size differently — the four modes must read as one 2x2 block
-  // rather than the ragged 3+1 an auto-fit track produced at some widths — so the container is told
-  // which of the two it is currently holding.
-  universeVariantGrid.dataset.grid = series.seriesId === "classic" ? "modes" : "catalog";
-
   if (series.seriesId === "classic") {
+    // The Classic series opens its four live modes as a fixed 2x2 block — the four modes must read as
+    // one block rather than the ragged 3+1 an auto-fit track produced at some widths.
+    universeVariantGrid.dataset.grid = "modes";
+
     // Classic ships exactly one implemented variant and all four of its modes are live, so the
     // series card opens those modes directly rather than adding a catalogue step in front of a game
     // that already works.
@@ -2205,6 +2315,15 @@ function renderUniverseCardsGrid(registry, series) {
 
     return;
   }
+
+  // The Shape series gets its own three-tier layout; the Dimension catalogue and any future series
+  // keep the flat rhythm.
+  if (series.seriesId === "shape") {
+    renderShapeCatalog(registry, series);
+    return;
+  }
+
+  universeVariantGrid.dataset.grid = "catalog";
 
   registry.getVariantsForSeries(series.seriesId).forEach((variant) => {
     // A shipped variant invites play and opens its own detail pane — which, for Shape Shift, is

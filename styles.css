@@ -3431,6 +3431,149 @@ body.universe-home-open {
   text-transform: uppercase;
 }
 
+/* ----------------------------------------------------------------- *
+ * The Shape catalogue's three tiers
+ *
+ * The Shape page is not a flat grid of equal tiles: it reads top-down as one featured game, the two
+ * nearest roadmap entries and a compact index of everything else. A single column of sections
+ * replaces the catalogue's 3/2/1 grid rhythm, so each tier can lay itself out on its own.
+ * ----------------------------------------------------------------- */
+.universe-variant-grid[data-grid="shape"] {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(16px, 2vw, 24px);
+}
+
+.universe-catalog-section {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 1.4vw, 14px);
+}
+
+.universe-catalog-section-title {
+  margin: 0;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--arena-accent-2);
+}
+
+/* The featured game: one horizontal card — mark, name and a one-line description, a level chip and
+   a Play action on the right. The height stays in the 130-160px band on a desktop and grows freely
+   when the card stacks. */
+.universe-featured-card {
+  flex-direction: row;
+  align-items: center;
+  gap: clamp(16px, 2.2vw, 28px);
+  padding: clamp(18px, 2.2vw, 26px);
+  min-height: 132px;
+  border-color: var(--accent);
+  background: linear-gradient(120deg, rgba(52, 72, 97, 0.94), rgba(23, 37, 59, 0.9));
+  box-shadow: 0 18px 44px rgba(4, 9, 18, 0.5), 0 0 42px -18px var(--accent);
+}
+
+.universe-featured-card .universe-card-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  background: rgba(13, 21, 36, 0.7);
+}
+
+.universe-featured-card .universe-card-icon svg {
+  width: 34px;
+  height: 34px;
+}
+
+.universe-featured-card .universe-card-body {
+  flex: 1 1 auto;
+  gap: 6px;
+}
+
+.universe-featured-card .universe-card-title {
+  font-size: clamp(1.3rem, 2.2vw, 1.7rem);
+}
+
+.universe-featured-card .universe-card-copy {
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+/* The level chip is a quiet, full-line badge under the copy — never a squeezed side column. */
+.universe-featured-card .universe-card-status {
+  margin-top: 4px;
+  align-self: flex-start;
+  font-size: 0.68rem;
+}
+
+.universe-featured-card .universe-card-action {
+  margin-top: 0;
+  align-self: center;
+  padding: 12px 32px;
+  font-size: 0.82rem;
+}
+
+/* Coming Next: two compact cards side by side, each with a full-width one-line description. */
+.universe-coming-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(12px, 1.6vw, 18px);
+}
+
+.universe-coming-card {
+  gap: clamp(8px, 1vw, 12px);
+}
+
+/* More Shapes: a compact index of small tiles — a mark, then the name with its lock state beneath. */
+.universe-more-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 8px;
+}
+
+.universe-more-tile {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+}
+
+.universe-more-tile .universe-card-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+}
+
+.universe-more-tile .universe-card-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.universe-more-tile .universe-card-body {
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.universe-more-tile .universe-card-title {
+  font-size: 0.86rem;
+}
+
+/* The lock state reads as a quiet caption rather than a pill, so a long name can never be squeezed
+   out of the tile. */
+.universe-more-tile .universe-card-status {
+  margin-top: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--arena-muted);
+  font-size: 0.58rem;
+  letter-spacing: 0.12em;
+}
+
 .universe-variant-series {
   margin: 0;
   font-size: 0.72rem;
@@ -3741,6 +3884,52 @@ body.universe-home-open {
 
 @media (max-width: 640px) {
   .universe-variant-grid[data-grid="catalog"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Below a phone width the Shape feature card stacks — mark, body, then a full-width Play — the
+   Coming Next pair falls to one column, and the more-shapes index already wraps itself. Both the
+   lobby's own width (container query) and the window width are checked so an engine without
+   container queries still stacks. */
+@container (max-width: 640px) {
+  .universe-variant-grid[data-grid="shape"] {
+    gap: clamp(14px, 4vw, 20px);
+  }
+
+  .universe-featured-card {
+    flex-direction: column;
+    align-items: flex-start;
+    min-height: 0;
+  }
+
+  .universe-featured-card .universe-card-action {
+    align-self: stretch;
+    justify-content: center;
+  }
+
+  .universe-coming-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .universe-variant-grid[data-grid="shape"] {
+    gap: clamp(14px, 4vw, 20px);
+  }
+
+  .universe-featured-card {
+    flex-direction: column;
+    align-items: flex-start;
+    min-height: 0;
+  }
+
+  .universe-featured-card .universe-card-action {
+    align-self: stretch;
+    justify-content: center;
+  }
+
+  .universe-coming-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }
