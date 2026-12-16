@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-16T11:34:40.874Z",
+  "generatedAt": "2026-12-16T14:28:55.576Z",
   "engine": "webkit",
-  "base": "http://127.0.0.1:59486/index.html",
+  "base": "http://127.0.0.1:63876/index.html",
   "viewports": [
     "1440x900",
     "1280x720",
@@ -10,8 +10,8 @@
     "390x844",
     "360x800"
   ],
-  "total": 471,
-  "passed": 471,
+  "total": 498,
+  "passed": 498,
   "failed": 0,
   "ok": true,
   "results": [
@@ -72,6 +72,12 @@
     {
       "area": "layout/desktop-1440x900",
       "name": "hittable #rulesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/desktop-1440x900",
+      "name": "hittable #soundBtn",
       "ok": true,
       "detail": "ok"
     },
@@ -341,6 +347,12 @@
     },
     {
       "area": "layout/laptop-1280x720",
+      "name": "hittable #soundBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/laptop-1280x720",
       "name": "hittable #numpad button[data-digit=\"1\"]",
       "ok": true,
       "detail": "ok"
@@ -600,6 +612,12 @@
     {
       "area": "layout/discord-1226x560",
       "name": "hittable #rulesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/discord-1226x560",
+      "name": "hittable #soundBtn",
       "ok": true,
       "detail": "ok"
     },
@@ -1163,6 +1181,12 @@
     },
     {
       "area": "layout/mini-1000x520",
+      "name": "hittable #soundBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/mini-1000x520",
       "name": "hittable #numpad button[data-digit=\"1\"]",
       "ok": true,
       "detail": "ok"
@@ -1375,7 +1399,7 @@
       "area": "layout/phone-390x844",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=false scrolledTo=330 scrollHeight=1174 clientHeight=844"
+      "detail": "fits=false scrolledTo=367 scrollHeight=1211 clientHeight=844"
     },
     {
       "area": "layout/phone-390x844",
@@ -1422,6 +1446,12 @@
     {
       "area": "layout/phone-390x844",
       "name": "hittable #rulesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/phone-390x844",
+      "name": "hittable #soundBtn",
       "ok": true,
       "detail": "ok"
     },
@@ -1483,7 +1513,7 @@
       "area": "layout-medium/phone-390x844",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=false scrolledTo=386"
+      "detail": "fits=false scrolledTo=423"
     },
     {
       "area": "layout-medium/phone-390x844",
@@ -1639,7 +1669,7 @@
       "area": "layout/phone-360x800",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=false scrolledTo=372 scrollHeight=1172 clientHeight=800"
+      "detail": "fits=false scrolledTo=409 scrollHeight=1209 clientHeight=800"
     },
     {
       "area": "layout/phone-360x800",
@@ -1686,6 +1716,12 @@
     {
       "area": "layout/phone-360x800",
       "name": "hittable #rulesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout/phone-360x800",
+      "name": "hittable #soundBtn",
       "ok": true,
       "detail": "ok"
     },
@@ -1747,7 +1783,7 @@
       "area": "layout-medium/phone-360x800",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=false scrolledTo=428"
+      "detail": "fits=false scrolledTo=465"
     },
     {
       "area": "layout-medium/phone-360x800",
@@ -2329,7 +2365,7 @@
       "area": "fold/phone-390x844",
       "name": "the pair workspace sits below the butterfly, never over its body",
       "ok": true,
-      "detail": "stripTop=748.2 boardBottom=738.2"
+      "detail": "stripTop=785.2 boardBottom=775.2"
     },
     {
       "area": "fold/phone-390x844",
@@ -2822,6 +2858,132 @@
       "name": "?date= uses the immutable published givens",
       "ok": true,
       "detail": "matches the manifest snapshot"
+    },
+    {
+      "area": "game-feel/sound",
+      "name": "a standing daily reminder sits by the level switch",
+      "ok": true,
+      "detail": "Daily Challenge · New puzzle every day"
+    },
+    {
+      "area": "game-feel/sound",
+      "name": "sound starts on",
+      "ok": true,
+      "detail": "{\"label\":\"Sound On\",\"on\":true,\"available\":true}"
+    },
+    {
+      "area": "game-feel/sound",
+      "name": "Sound Off is stated, exposed and remembered",
+      "ok": true,
+      "detail": "{\"label\":\"Sound Off\",\"on\":false,\"stored\":\"0\",\"pressed\":\"false\"}"
+    },
+    {
+      "area": "game-feel/sound",
+      "name": "the sound choice survives a reload",
+      "ok": true,
+      "detail": "{\"label\":\"Sound Off\",\"on\":false}"
+    },
+    {
+      "area": "game-feel/sound",
+      "name": "the sound choice is player-wide, not per level",
+      "ok": true,
+      "detail": "{\"on\":true,\"label\":\"Sound On\"}"
+    },
+    {
+      "area": "game-feel/sound",
+      "name": "no page errors around the sound switch",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "game-feel/completion",
+      "name": "completing a board starts the butterfly flight",
+      "ok": true,
+      "detail": "{\"active\":true,\"layer\":true}"
+    },
+    {
+      "area": "game-feel/completion",
+      "name": "the flight retires the moment the card arrives",
+      "ok": true,
+      "detail": "{\"active\":false,\"layer\":false}"
+    },
+    {
+      "area": "game-feel/completion",
+      "name": "the card names the level and the real time",
+      "ok": true,
+      "detail": "{\"visible\":true,\"difficulty\":\"Easy\",\"time\":\"Time 00:00\",\"solved\":\"You solved today's challenge!\",\"next\":\"A new puzzle arrives every day.\",\"eta\":\"Next challenge at 00:00 Japan Time.\",\"back\":\"Back to Shape Sudoku\"}"
+    },
+    {
+      "area": "game-feel/completion",
+      "name": "the card carries the daily lines",
+      "ok": true,
+      "detail": "{\"visible\":true,\"difficulty\":\"Easy\",\"time\":\"Time 00:00\",\"solved\":\"You solved today's challenge!\",\"next\":\"A new puzzle arrives every day.\",\"eta\":\"Next challenge at 00:00 Japan Time.\",\"back\":\"Back to Shape Sudoku\"}"
+    },
+    {
+      "area": "game-feel/completion",
+      "name": "the card offers the way back",
+      "ok": true,
+      "detail": "Back to Shape Sudoku"
+    },
+    {
+      "area": "game-feel/completion",
+      "name": "the solved day is recorded exactly once",
+      "ok": true,
+      "detail": "2026-12-16|easy"
+    },
+    {
+      "area": "game-feel/completion",
+      "name": "reloading an already-solved day replays neither the flight nor the card",
+      "ok": true,
+      "detail": "{\"modal\":false,\"flying\":false,\"banner\":true,\"bannerTitle\":\"Completed Today\",\"bannerSub\":\"Next puzzle Dec 17 at 00:00 Japan Time.\",\"completed\":true}"
+    },
+    {
+      "area": "game-feel/completion",
+      "name": "the solved day reads Completed Today with the next reset",
+      "ok": true,
+      "detail": "Completed Today / Next puzzle Dec 17 at 00:00 Japan Time."
+    },
+    {
+      "area": "game-feel/completion",
+      "name": "reloading never records the day a second time",
+      "ok": true,
+      "detail": "2026-12-16|easy"
+    },
+    {
+      "area": "game-feel/completion",
+      "name": "no page errors through completion and reload",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "game-feel/responsive",
+      "name": "the card fits a phone without sideways scroll or a cut-off button",
+      "ok": true,
+      "detail": "{\"w\":342,\"h\":329,\"vw\":390,\"vh\":844,\"backBottom\":577,\"overflowX\":false}"
+    },
+    {
+      "area": "game-feel/responsive",
+      "name": "Medium completes and the card says Medium",
+      "ok": true,
+      "detail": "{\"visible\":true,\"difficulty\":\"Medium\",\"time\":\"Time 00:00\",\"solved\":\"You solved today's challenge!\",\"next\":\"A new puzzle arrives every day.\",\"eta\":\"Next challenge at 00:00 Japan Time.\",\"back\":\"Back to Shape Sudoku\"}"
+    },
+    {
+      "area": "game-feel/responsive",
+      "name": "Medium records its own day",
+      "ok": true,
+      "detail": "2026-12-16|medium"
+    },
+    {
+      "area": "game-feel/reduced-motion",
+      "name": "reduced motion slides straight to the card, leaving no flight behind",
+      "ok": true,
+      "detail": "{\"active\":false,\"layer\":false}"
+    },
+    {
+      "area": "game-feel/reduced-motion",
+      "name": "no page errors under reduced motion",
+      "ok": true,
+      "detail": ""
     },
     {
       "area": "reduced-motion",

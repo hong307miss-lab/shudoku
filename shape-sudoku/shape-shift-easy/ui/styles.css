@@ -695,9 +695,213 @@
   .shiftshift-app .shift-nav .btn { padding: 8px 12px; font-size: 12px; }
 }
 
+/* ==========================================================================
+   Round 7.2 — game feel
+   ==========================================================================
+
+   Four small surfaces layered on top of the board, none of which changes a
+   single rule of the puzzle:
+     * the standing `Daily Challenge` reminder beside the level switch;
+     * the Sound On / Off switch in the header;
+     * the result card that a completed day earns;
+     * the Butterfly Awakening & Flight that carries the board into that card.
+   Everything below is still scoped to `.shiftshift-app`, so none of it can
+   reach Classic. */
+
+/* --- 1. standing daily reminder ---------------------------------------- */
+
+.shiftshift-app .daily-reminder {
+  margin-left: auto;
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--stroke);
+  background: linear-gradient(135deg, rgba(56, 225, 255, 0.12), rgba(168, 121, 255, 0.12));
+  color: #cfe0ff;
+  font-size: 11.5px; font-weight: 600; letter-spacing: 0.3px;
+  white-space: nowrap;
+}
+/* A small pulsing dot is the whole icon: it reads as "daily" without one more word. */
+.shiftshift-app .daily-reminder::before {
+  content: "";
+  width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%;
+  background: linear-gradient(135deg, var(--cyan), var(--violet));
+  box-shadow: 0 0 8px rgba(90, 200, 255, 0.8);
+}
+
+/* --- 2. sound switch ---------------------------------------------------- */
+
+.shiftshift-app .shift-sound-button { flex: 0 0 auto; padding: 9px 14px; white-space: nowrap; letter-spacing: 0.3px; }
+/* Off is stated, not hidden: a dashed, quiet button so the player can always see the state. */
+.shiftshift-app .shift-sound-button.muted {
+  color: var(--muted);
+  border-style: dashed;
+  background: rgba(14, 22, 40, 0.92);
+}
+
+/* --- 3. result card ----------------------------------------------------- */
+
+.shiftshift-app .shift-complete-modal {
+  z-index: 45;
+  background:
+    radial-gradient(62% 58% at 50% 28%, rgba(168, 121, 255, 0.22), transparent 70%),
+    rgba(3, 6, 14, 0.78);
+}
+.shiftshift-app .shift-complete-card {
+  position: relative;
+  width: min(460px, 100%);
+  max-height: 92vh; overflow: auto;
+  text-align: center;
+  padding: 26px 24px 22px;
+  border-radius: 22px;
+  border: 1px solid var(--stroke-strong);
+  background:
+    radial-gradient(120% 88% at 50% -12%, rgba(168, 121, 255, 0.30), transparent 62%),
+    linear-gradient(180deg, #17233f, #0c1322);
+  box-shadow: 0 26px 70px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(140, 190, 255, 0.08);
+  animation: completeCardIn 420ms cubic-bezier(0.22, 0.84, 0.28, 1) both;
+}
+@keyframes completeCardIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+.shiftshift-app .complete-emblem {
+  width: 68px; height: 68px; margin: 0 auto 12px;
+  border-radius: 50%;
+  display: grid; place-items: center;
+  color: #06121f;
+  background: linear-gradient(140deg, var(--cyan), var(--violet) 55%, var(--magenta));
+  box-shadow: 0 10px 30px rgba(120, 140, 255, 0.5), 0 0 0 8px rgba(140, 160, 255, 0.10);
+}
+.shiftshift-app .complete-emblem svg { width: 38px; height: 38px; display: block; }
+.shiftshift-app .complete-title {
+  margin: 0 0 12px;
+  font-size: 24px; font-weight: 800; letter-spacing: 0.2px;
+  color: var(--text);
+}
+.shiftshift-app .complete-meta { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.shiftshift-app .complete-chip {
+  padding: 6px 14px; border-radius: 999px;
+  font-size: 12.5px; font-weight: 700; letter-spacing: 0.3px;
+  font-variant-numeric: tabular-nums;
+  background: rgba(20, 32, 58, 0.9);
+  border: 1px solid var(--stroke-strong);
+}
+.shiftshift-app .shift-complete-difficulty { color: var(--cyan); }
+.shiftshift-app .shift-complete-time { color: var(--violet); }
+.shiftshift-app .complete-line { margin: 0 0 6px; font-size: 13.5px; line-height: 1.5; color: #dbe6ff; }
+.shiftshift-app .shift-complete-next { color: var(--muted); }
+.shiftshift-app .complete-sub { margin: 10px 0 18px; font-size: 12px; color: var(--muted); }
+.shiftshift-app .shift-complete-actions { position: static; margin-top: 4px; justify-content: center; }
+.shiftshift-app .shift-complete-back {
+  padding: 11px 22px; font-size: 13.5px; font-weight: 700;
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--cyan), var(--violet));
+  color: #06121f;
+}
+.shiftshift-app .shift-complete-back:hover { background: linear-gradient(135deg, #51e8ff, #b78cff); }
+
+/* --- 4. Butterfly Awakening & Flight ------------------------------------
+   The layer rides inside `.board-wrap`, so it inherits the board's own frame
+   and can never spill into the side rail or off the Activity panel. It holds
+   three pieces: the light gathering at the centre, a light canvas for the few
+   motes, and the butterfly itself. The whole motion is driven from JS through
+   the Web Animations API — the CSS here only supplies the stage, the palette
+   and the axis every wing folds around. */
+
+.shiftshift-app .shift-flight-layer {
+  position: absolute; inset: 0; z-index: 20;
+  display: grid; place-items: center;
+  pointer-events: none;
+  overflow: hidden;
+  perspective: 1000px;
+  perspective-origin: 50% 50%;
+}
+/* The frame warms while the butterfly is in flight, so the board it left reads as a stage. */
+.shiftshift-app.is-flighting .board-wrap { box-shadow: 0 0 42px rgba(140, 180, 255, 0.26); }
+
+.shiftshift-app .shift-flight-converge {
+  position: absolute; left: 50%; top: 48%;
+  width: 60%; height: 60%;
+  transform: translate(-50%, -50%) scale(0.45);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(circle,
+    rgba(232, 220, 255, 0.85) 0%,
+    rgba(150, 178, 255, 0.34) 38%,
+    rgba(120, 150, 255, 0) 70%);
+}
+
+.shiftshift-app .shift-flight-particles { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+.shiftshift-app .shift-flight-butterfly {
+  width: 70%;
+  transform-origin: 50% 46%;
+  transform-style: preserve-3d;
+  backface-visibility: visible;
+  will-change: transform, opacity;
+  opacity: 0;
+}
+.shiftshift-app .shift-flight-butterfly .flight-svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+/* Each wing is its own group so it can fold about the *body axis*, not about
+   its own centre: the left wing pivots on its right edge (the seam), the right
+   wing on its left edge. That is what makes a beat read as a wing folding in
+   toward the body instead of the whole picture tilting. */
+.shiftshift-app .flight-wing-left,
+.shiftshift-app .flight-wing-right {
+  transform-box: fill-box;
+  transform-style: preserve-3d;
+  backface-visibility: visible;
+}
+.shiftshift-app .flight-wing-left { transform-origin: right center; }
+.shiftshift-app .flight-wing-right { transform-origin: left center; }
+
+.shiftshift-app .flight-face { stroke: rgba(170, 205, 255, 0.5); stroke-width: 2; stroke-linejoin: round; }
+
+/* The board waking: its veins light in sequence (JS staggers each by 70ms) and
+   the last cell placed gives one short flare before the butterfly lifts off. */
+.shiftshift-app .board.is-awakening .vein:not(.decor) { animation: veinAwaken 520ms ease-out both; }
+@keyframes veinAwaken {
+  0%   { stroke: rgba(150, 215, 255, 0.58); filter: drop-shadow(0 0 0 transparent); }
+  45%  { stroke: rgba(234, 246, 255, 1); filter: drop-shadow(0 0 7px rgba(140, 200, 255, 0.95)); }
+  100% { stroke: rgba(150, 215, 255, 0.58); filter: drop-shadow(0 0 0 transparent); }
+}
+.shiftshift-app .board .cell.flight-last .cell-face { animation: flightLastCell 620ms ease-out both; }
+@keyframes flightLastCell {
+  0%   { filter: drop-shadow(0 0 0 transparent); }
+  35%  { filter: drop-shadow(0 0 12px rgba(186, 232, 255, 0.95)); }
+  100% { filter: drop-shadow(0 0 0 transparent); }
+}
+
+/* --- 5. small input feedback -------------------------------------------
+   Contextual only: the selected cell and its partner glow a little while they
+   matter, and every entry keeps its short transition. No cell glows at rest. */
+
+.shiftshift-app .board .cell.selected .cell-face { filter: drop-shadow(0 0 7px rgba(56, 225, 255, 0.55)); }
+.shiftshift-app .board .cell.partner .cell-face { filter: drop-shadow(0 0 6px rgba(168, 121, 255, 0.45)); }
+.shiftshift-app .board .cell-value { transition: fill 160ms ease; }
+
+/* --- 6. responsive ------------------------------------------------------ */
+
+@media (max-width: 999px) {
+  /* On a phone the standing reminder drops to its own right-aligned line rather than squeezing the
+     level row. */
+  .shiftshift-app .daily-reminder { margin-left: 0; }
+}
+@media (max-height: 800px) and (min-width: 760px) {
+  .shiftshift-app .daily-reminder { padding: 5px 11px; font-size: 11px; }
+  .shiftshift-app .shift-sound-button { padding: 7px 12px; font-size: 12px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .shiftshift-app * { animation-duration: 0.001ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
   .shiftshift-app .board .wing { transition: none; }
+  /* The flight itself is skipped in JS under reduced motion; should any part of its stage ever be
+     mounted, it stays a single still glow and the motes never draw. */
+  .shiftshift-app .shift-flight-converge { display: none; }
+  .shiftshift-app .shift-flight-particles { display: none; }
 }
 
 /* ==========================================================================

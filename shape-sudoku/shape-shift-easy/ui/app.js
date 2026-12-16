@@ -58,6 +58,17 @@
   const foldGuideKeyFor = (difficulty) => `shapeshift-${difficulty}:fold-guide`;
   // Remembers, per level, that the one-off two-view introduction has been read.
   const viewsGuideKeyFor = (difficulty) => `shapeshift-${difficulty}:views-guide`;
+  // The sound preference is one player-wide switch, not a per-level one: turning it off on Medium
+  // must keep it off on Easy, across a reload and across a level switch.
+  const SOUND_KEY = 'shapeshift:sound';
+
+  // The completion flight, in milliseconds. Four beats sum to ~2.9s, the band this round asks for:
+  // the board's veins light (awaken), the butterfly opens and starts to flap (unfold), it leaves the
+  // board and comes toward the player (flight), then it dissolves into the result card. Reduced
+  // motion keeps only one short glow and hands straight over to the card.
+  const FLIGHT = { awaken: 620, unfold: 560, flight: 1180, dissolve: 520 };
+  const FLIGHT_TOTAL = FLIGHT.awaken + FLIGHT.unfold + FLIGHT.flight + FLIGHT.dissolve;
+  const FLIGHT_REDUCED = 650;
 
   /* ------------------------------ markup ------------------------------ */
 
@@ -84,6 +95,7 @@
         <span class="chip date"><span class="k">Today</span><span class="v" data-role="date-label" id="dateLabel">&mdash;</span></span>
         <span class="chip timer"><span class="k">Time</span><span class="v" data-role="timer-label" id="timerLabel">00:00</span></span>
         <span class="chip test shift-test-badge" id="testBadge" hidden><span class="k">Test date</span></span>
+        <button class="btn shift-sound-button" id="soundBtn" type="button" aria-pressed="true">Sound On</button>
         <button class="btn shift-rules-button" id="rulesBtn" type="button">Rules</button>
       </div>
     </header>
@@ -91,6 +103,7 @@
     <div class="difficulty-bar shift-difficulty-bar">
       <span class="difficulty-bar-label" id="difficultyBarLabel">Difficulty</span>
       <div class="difficulty-switch shift-difficulty-switch" id="difficultySwitch" role="group" aria-labelledby="difficultyBarLabel"></div>
+      <span class="daily-reminder shift-daily-reminder">Daily Challenge &middot; New puzzle every day</span>
     </div>
 
     <div class="debug-bar shift-debug-bar" id="debugBar" hidden>
@@ -164,7 +177,7 @@
           <div class="banner shift-done-banner" id="doneBanner" role="status" aria-live="polite">
             <span aria-hidden="true">&#129419;</span>
             <span>
-              <span class="big">Puzzle complete</span><br />
+              <span class="big shift-done-title" id="doneTitle">Completed Today</span><br />
               <span class="sub shift-done-sub" id="doneSub"></span>
             </span>
           </div>
@@ -210,6 +223,30 @@
         <div class="modal-close">
           <button class="btn shift-rules-intro-button" id="rulesShowIntro" type="button">Show the two-view intro</button>
           <button class="btn shift-rules-close-button" id="rulesClose" type="button">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal shift-complete-modal" id="completeModal" role="dialog" aria-modal="true" aria-labelledby="shift-complete-title">
+      <div class="modal-card shift-complete-card">
+        <div class="complete-emblem" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M12 5.4v13.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            <path d="M11.2 11c-1-3.9-3.4-6.4-5.9-6.4C2.3 4.6 2.2 9.2 5.1 11.3c-2 1-2.2 3.9.4 4.5 2.3.6 4.5-1.1 5.7-2.7Z" fill="currentColor" opacity=".9" />
+            <path d="M12.8 11c1-3.9 3.4-6.4 5.9-6.4 3 .0 3.1 4.6.2 6.7 2 1 2.2 3.9-.4 4.5-2.3.6-4.5-1.1-5.7-2.7Z" fill="currentColor" opacity=".9" />
+            <path d="M11.4 4.4 9 2.1m3.6 2.3L15 2.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+          </svg>
+        </div>
+        <h2 class="complete-title" id="shift-complete-title">Butterfly Complete!</h2>
+        <div class="complete-meta">
+          <span class="complete-chip shift-complete-difficulty" id="completeDifficulty">Easy</span>
+          <span class="complete-chip shift-complete-time" id="completeTime">Time 00:00</span>
+        </div>
+        <p class="complete-line shift-complete-solved">You solved today's challenge!</p>
+        <p class="complete-line shift-complete-next">A new puzzle arrives every day.</p>
+        <p class="complete-sub shift-complete-eta">Next challenge at 00:00 Japan Time.</p>
+        <div class="modal-close shift-complete-actions">
+          <button class="btn shift-complete-back" id="completeBack" type="button">Back to Shape Sudoku</button>
         </div>
       </div>
     </div>
@@ -282,6 +319,116 @@
     };
   }
 
+  /* ------------------------------ sound ------------------------------ */
+
+  /**
+   * A tiny synthesised sound layer. Every cue is a short Web Audio envelope built on the fly, so the
+   * game ships no audio files — nothing to license, nothing to download — and mute is one boolean
+   * read from, and written to, one player-wide key. The context is created and resumed inside the
+   * gesture that asks for a sound, which is what the browser autoplay policy and the Discord
+   * Activity both require before any audio may start; a cue asked for with no gesture simply stays
+   * silent rather than throwing.
+   */
+  function createSound(store) {
+    const lastAt = {};
+    let enabled = store.read(SOUND_KEY) !== '0';
+    let ctx = null;
+    let master = null;
+    const live = new Set();
+
+    function ensure() {
+      if (ctx) return ctx;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      try {
+        ctx = new AC();
+        master = ctx.createGain();
+        master.gain.value = 0.5;
+        master.connect(ctx.destination);
+      } catch (err) { ctx = null; master = null; }
+      return ctx;
+    }
+
+    /** Create-or-resume, always from inside a user gesture. A no-op when audio is unavailable. */
+    function unlock() {
+      const c = ensure();
+      if (c && c.state === 'suspended') { try { c.resume(); } catch (err) { /* ignore */ } }
+    }
+
+    function voice(freq, dur, { type = 'sine', gain = 0.14, at = 0, glide = 0 } = {}) {
+      const c = ensure();
+      if (!c) return;
+      const t0 = c.currentTime + at;
+      const osc = c.createOscillator();
+      const g = c.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t0);
+      if (glide) osc.frequency.exponentialRampToValueAtTime(Math.max(1, glide), t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(gain, t0 + Math.min(0.02, dur / 2));
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(g);
+      g.connect(master);
+      live.add(osc);
+      osc.onended = () => live.delete(osc);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.03);
+    }
+
+    function play(kind) {
+      if (!enabled) return;
+      const now = (window.performance && window.performance.now) ? window.performance.now() : Date.now();
+      // A single operation plays a single cue; the short floor only stops a key held down from
+      // stacking one tick on top of the last, never a different cue on top of a different one.
+      if (kind !== 'win') {
+        if (now - (lastAt[kind] || 0) < 45) return;
+        lastAt[kind] = now;
+      }
+      unlock();
+      switch (kind) {
+        case 'digit': voice(523.25, 0.085, { gain: 0.09 }); break;
+        case 'fold': voice(392.0, 0.16, { type: 'triangle', gain: 0.07, glide: 587.33 }); break;
+        case 'pair': voice(659.25, 0.09, { gain: 0.11 }); voice(987.77, 0.12, { at: 0.055, gain: 0.09 }); break;
+        case 'error': voice(155.56, 0.2, { gain: 0.11, glide: 130.81 }); break;
+        case 'win':
+          voice(523.25, 0.26, { at: 0.0, gain: 0.12 });
+          voice(659.25, 0.26, { at: 0.11, gain: 0.12 });
+          voice(783.99, 0.3, { at: 0.22, gain: 0.12 });
+          voice(1046.5, 0.6, { at: 0.36, gain: 0.14 });
+          break;
+        default: break;
+      }
+    }
+
+    /** Cut every sounding voice and park the context, e.g. when the page is hidden or left. */
+    function stopAll() {
+      for (const osc of live) { try { osc.stop(); } catch (err) { /* already stopped */ } }
+      live.clear();
+      if (ctx && ctx.state === 'running') { try { ctx.suspend(); } catch (err) { /* ignore */ } }
+    }
+
+    return {
+      play,
+      unlock,
+      stopAll,
+      available() { return Boolean(window.AudioContext || window.webkitAudioContext); },
+      get enabled() { return enabled; },
+      setEnabled(next) {
+        const wasOn = enabled;
+        enabled = Boolean(next);
+        store.write(SOUND_KEY, enabled ? '1' : '0');
+        if (enabled) { unlock(); if (!wasOn) play('digit'); }
+        else stopAll();
+      },
+      close() {
+        stopAll();
+        if (ctx) { try { ctx.close(); } catch (err) { /* ignore */ } }
+        ctx = null;
+        master = null;
+      },
+    };
+  }
+
   /* ------------------------------ mount ------------------------------ */
 
   /**
@@ -314,6 +461,8 @@
     const M = E.Manifest;
 
     const store = makeStore();
+    // One player-wide sound switch, shared by every level and remembered across reloads.
+    const sound = createSound(store);
     const DEBUG = opts.debug === true;
     const TEST_DATE = typeof opts.date === 'string' && opts.date ? opts.date : null;
     const DAILY_DATE = typeof opts.dailyDate === 'string' && opts.dailyDate ? opts.dailyDate : null;
@@ -372,6 +521,14 @@
       rulesModal: pick('.shift-rules-modal'),
       rulesClose: pick('.shift-rules-close-button'),
       rulesShowIntro: pick('.shift-rules-intro-button'),
+      soundBtn: pick('.shift-sound-button'),
+      dailyReminder: pick('.shift-daily-reminder'),
+      // The completion card: the level, the real time, and the way back out.
+      completeModal: pick('.shift-complete-modal'),
+      completeDifficulty: pick('.shift-complete-difficulty'),
+      completeTime: pick('.shift-complete-time'),
+      completeBack: pick('.shift-complete-back'),
+      completeEta: pick('.shift-complete-eta'),
       openBtn: pick('.shift-open-button'),
       foldBtn: pick('.shift-fold-button'),
       foldHint: pick('.shift-fold-hint'),
@@ -465,6 +622,11 @@
         history: sessionHistory,
         foldGuideSeen: store.read(foldGuideKeyFor(difficulty)) === '1',
         viewsGuideSeen: store.read(viewsGuideKeyFor(difficulty)) === '1',
+        // Set the first time this level's board is finished by real play. It is what keeps a restore,
+        // a reload or a step away and back from re-recording the result or replaying the celebration.
+        // A board restored already finished — a reload of a solved day, or a step back into it — must
+        // never celebrate again, so a completed save seeds this flag as already announced.
+        completionAnnounced: Boolean(sessionGame && sessionGame.completed),
       };
     }
 
@@ -483,7 +645,9 @@
     let history = {};
     let foldGuideSeen = false;
     let viewsGuideSeen = false;
+    let completionAnnounced = false;
     let toastTimer = null;
+    let flightStop = null;
     let destroyed = false;
 
     /** Load a level's session (building it on first visit) and make it the live one. */
@@ -499,6 +663,7 @@
       history = session.history;
       foldGuideSeen = session.foldGuideSeen;
       viewsGuideSeen = session.viewsGuideSeen;
+      completionAnnounced = session.completionAnnounced;
       return session;
     }
 
@@ -511,6 +676,7 @@
       session.history = history;
       session.foldGuideSeen = foldGuideSeen;
       session.viewsGuideSeen = viewsGuideSeen;
+      session.completionAnnounced = completionAnnounced;
     }
 
     activateSession(currentDifficulty);
@@ -556,6 +722,13 @@
       addGradient('gradBody', [['0%', 'rgba(206,176,255,0.96)'], ['100%', 'rgba(126,150,255,0.86)']], '0%', '0%', '0%', '100%');
       addGradient('gradThorax', [['0%', 'rgba(224,204,255,0.98)'], ['100%', 'rgba(150,170,255,0.9)']], '0%', '0%', '0%', '100%');
       addGradient('gradGiven', [['0%', 'rgba(74,120,196,0.98)'], ['100%', 'rgba(46,76,142,0.98)']], '0%', '0%', '0%', '100%');
+      // The soft halo the flight butterfly carries while it lifts off the board. A radial fall-off,
+      // not a flat disc, so the light reads as a glow rather than a grey circle.
+      const glow = el('radialGradient', { id: 'gradFlightGlow' });
+      glow.appendChild(el('stop', { offset: '0%', 'stop-color': 'rgba(220,240,255,0.60)' }));
+      glow.appendChild(el('stop', { offset: '45%', 'stop-color': 'rgba(150,195,255,0.30)' }));
+      glow.appendChild(el('stop', { offset: '100%', 'stop-color': 'rgba(150,120,255,0)' }));
+      defs.appendChild(glow);
       nodes.board.appendChild(defs);
     }
 
@@ -668,6 +841,18 @@
       const m = String(Math.floor(total / 60)).padStart(2, '0');
       const s = String(total % 60).padStart(2, '0');
       return `${m}:${s}`;
+    }
+
+    /**
+     * The calendar day the current challenge rolls over to, named in English so it matches the rest
+     * of the copy. `dateKey` is already an Asia/Tokyo day key (the one authority on "today"), so the
+     * next day is one UTC step from it — no local clock, no timezone guesswork.
+     */
+    function nextDailyLabel(dateKey) {
+      const parts = String(dateKey || '').split('-').map(Number);
+      if (parts.length !== 3 || !parts[0]) return 'tomorrow';
+      const next = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + 1));
+      return next.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
     }
 
     function renderHeader() {
@@ -835,9 +1020,9 @@
       nodes.notesBtn.setAttribute('aria-pressed', String(game.mode === 'notes'));
       nodes.doneBanner.classList.toggle('show', game.completed);
       if (game.completed) {
-        const record = GS.completionFor(history, game.dateKey, game.difficulty);
-        const best = record ? fmtTime(record.elapsedMs) : fmtTime(game.elapsedMs);
-        nodes.doneSub.textContent = `Solved in ${fmtTime(game.elapsedMs)}. Best today ${best}.`;
+        // The banner says the day is done and when the next one lands — never the answer, never an
+        // internal id. The finished board stays exactly as the player left it, so it can be studied.
+        nodes.doneSub.textContent = `Next puzzle ${nextDailyLabel(game.dateKey)} at 00:00 Japan Time.`;
       }
     }
 
@@ -941,8 +1126,21 @@
       store.write(saveKeyFor(currentDifficulty), JSON.stringify({ ...GS.toSave(game), savedAt: now }));
     }
 
+    /**
+     * The one-shot completion path. Records the day's result the first time the board is finished by
+     * real play, then fires the celebration — the signature flight, the win cue and the result card.
+     * Every later act on the same finished board is a no-op: the flag is per level, so a restore, a
+     * reload, a step away and back, or a second look at the solved board never records or celebrates
+     * twice. Leaving the finished state (Restart, or Undo) re-arms it, so a genuine re-solve tells
+     * the story again.
+     */
     function maybeFinish() {
-      if (!game || !game.completed) return;
+      if (!game) return;
+      if (!game.completed) { completionAnnounced = false; return; }
+      if (completionAnnounced) return;
+      completionAnnounced = true;
+      const session = sessions.get(currentDifficulty);
+      if (session) session.completionAnnounced = true;
       history = GS.recordCompletion(history, {
         dateKey: game.dateKey,
         difficulty: game.difficulty,
@@ -951,15 +1149,59 @@
         completedAt: game.completedAt || Date.now(),
       });
       store.write(historyKeyFor(currentDifficulty), JSON.stringify(history));
-      toast('Solved. Your time is saved for today.');
       renderStatus();
+      celebrate();
+    }
+
+    /** The win moment: the butterfly flight plays, and the melody carries it when sound is on. */
+    function celebrate() {
+      playCompletionFlight();
+      sound.play('win');
+    }
+
+    /**
+     * One operation, one cue. Sound is keyed off the transition the game state actually recorded, so
+     * it can never fire for an action that changed nothing: a rejected clue, an out-of-domain digit
+     * and a Notes toggle all stay quiet. A digit that lands a valid mirror pair plays the bright pair
+     * cue instead of the plain keystroke, and a digit that conflicts plays the soft error tone — never
+     * both, and never a success tone on a wrong entry.
+     */
+    function announceAction(action) {
+      if (!action || !sound.enabled) return;
+      if (action.type === 'value') {
+        const bad = GS.conflicts(game);
+        if (action.id && bad.has(action.id)) { sound.play('error'); return; }
+        if (action.id && pairSatisfied(action.id)) { sound.play('pair'); return; }
+        sound.play('digit');
+        return;
+      }
+      if (action.type === 'note') { sound.play('digit'); return; }
+      // erase / undo / restart change the board without a single-cell keystroke; they stay silent.
+    }
+
+    /** True when `id` and its mirror partner now both hold digits summing to the fold constant. */
+    function pairSatisfied(id) {
+      if (!S.mirrorOf) return false;
+      const mirror = S.mirrorOf(id);
+      if (!mirror || mirror === id) return false;
+      const a = game.values[id];
+      const b = game.values[mirror];
+      return a != null && b != null && a + b === S.FOLD_SUM;
     }
 
     function act(fn) {
+      // `lastAction` is a fresh object every time the state actually changes and is left untouched by
+      // a no-op, so identity is the honest "did this operation do anything" signal for the sound.
+      const prevAction = game ? game.lastAction : null;
       fn();
       renderAll();
       persist(true);
+      // Was this the move that finished the board? If so the celebration, which plays the win cue,
+      // owns the sound; otherwise the action gets its own single cue.
+      const finishedNow = Boolean(game && game.completed && !completionAnnounced);
+      const action = game && game.lastAction !== prevAction ? game.lastAction : null;
       maybeFinish();
+      if (!finishedNow) announceAction(action);
     }
 
     /* ------------------------------ interaction ------------------------------ */
@@ -983,6 +1225,10 @@
       if (!level || !level.playable || difficulty === currentDifficulty) {
         return;
       }
+      // Leaving a level tears down anything its win moment had on screen, so a flight or a result
+      // card never bleeds into the board being entered.
+      stopFlight();
+      if (nodes.completeModal) nodes.completeModal.classList.remove('show');
       captureSession();
       const previous = currentDifficulty;
       activateSession(difficulty);
@@ -1039,7 +1285,11 @@
     }
 
     function setFoldView(view) {
+      // Only a real switch makes a sound: clicking the view already showing changes nothing, so it
+      // stays silent, the same rule the entry cues follow.
+      const changed = Boolean(game) && game.foldView !== view;
       GS.setFoldView(game, view);
+      if (changed) sound.play('fold');
       renderFold();
       persist(true);
     }
@@ -1071,10 +1321,16 @@
       if (event.key === 'Backspace' || event.key === 'Delete') { event.preventDefault(); act(() => GS.erase(game)); return; }
       if (event.key.toLowerCase() === 'n') { act(() => GS.setMode(game, game.mode === 'notes' ? 'value' : 'notes')); return; }
       if (event.key.toLowerCase() === 'f') { setFoldView(game.foldView === 'fold' ? 'open' : 'fold'); return; }
-      if (event.key === 'Escape') nodes.rulesModal.classList.remove('show');
+      if (event.key === 'Escape') {
+        nodes.rulesModal.classList.remove('show');
+        if (nodes.completeModal) nodes.completeModal.classList.remove('show');
+      }
     }
 
-    function onHidePersist() { if (document.hidden) persist(true); }
+    // A hidden tab must not keep sounding, and must not keep animating off screen either.
+    function onHidePersist() {
+      if (document.hidden) { persist(true); sound.stopAll(); }
+    }
     function onUnload() { persist(true); }
 
     function wire() {
@@ -1180,6 +1436,29 @@
       nodes.rulesClose.addEventListener('click', () => nodes.rulesModal.classList.remove('show'));
       nodes.rulesModal.addEventListener('click', (event) => { if (event.target === nodes.rulesModal) nodes.rulesModal.classList.remove('show'); });
 
+      // The one switch for the whole player, not one per level. Its label is the visible state and
+      // `aria-pressed` carries it to a screen reader; the choice is written to storage on every flip
+      // and read back on the next mount, so it survives a reload and a level change.
+      if (nodes.soundBtn) {
+        const syncSoundButton = () => {
+          const on = sound.enabled;
+          nodes.soundBtn.textContent = on ? 'Sound On' : 'Sound Off';
+          nodes.soundBtn.setAttribute('aria-pressed', String(on));
+          nodes.soundBtn.classList.toggle('muted', !on);
+        };
+        nodes.soundBtn.addEventListener('click', () => { sound.setEnabled(!sound.enabled); syncSoundButton(); });
+        syncSoundButton();
+      }
+
+      // The result card's only exit. In the Universe it steps up to the Shape catalogue, the same way
+      // the "Back to Shape" control does; in the standalone demo it simply closes the card.
+      if (nodes.completeBack) {
+        nodes.completeBack.addEventListener('click', () => {
+          if (nodes.completeModal) nodes.completeModal.classList.remove('show');
+          if (typeof opts.onBack === 'function') opts.onBack();
+        });
+      }
+
       if (DEBUG && nodes.debugReveal) {
         nodes.debugReveal.addEventListener('click', () => {
           const sol = GS.solutionOf(game);
@@ -1197,6 +1476,256 @@
       document.addEventListener('keydown', onDocumentKeydown);
       window.addEventListener('beforeunload', onUnload);
       document.addEventListener('visibilitychange', onHidePersist);
+    }
+
+    /* ------------------------------ completion flight ------------------------------ */
+
+    /** True when the player asked the system to keep motion to a minimum. */
+    function prefersReducedMotion() {
+      return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+
+    /** The result card: the level, the real time, the daily line and the way back out. */
+    function showCompleteModal() {
+      if (!nodes.completeModal) return;
+      const level = (DIFFICULTY_BY_ID[currentDifficulty] || {}).label || currentDifficulty;
+      if (nodes.completeDifficulty) nodes.completeDifficulty.textContent = level;
+      if (nodes.completeTime) nodes.completeTime.textContent = `Time ${fmtTime(game ? game.elapsedMs : 0)}`;
+      if (nodes.completeEta) nodes.completeEta.textContent = 'Next challenge at 00:00 Japan Time.';
+      nodes.completeModal.classList.add('show');
+      if (nodes.completeBack && nodes.completeBack.focus) nodes.completeBack.focus();
+    }
+
+    /** The full butterfly the flight carries: the same geometry and colours as the board it left. */
+    function flightButterflyMarkup() {
+      const hind = S.WING_VALUES.length > 6 ? MEDIUM_PATH_HIND : LEFT_PATH_HIND;
+      const bx = BODY_X;
+      return `
+        <svg class="flight-svg" viewBox="-100 -120 1140 648" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="flightGradL" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="rgba(56,225,255,0.92)"></stop>
+              <stop offset="70%" stop-color="rgba(96,140,255,0.74)"></stop>
+              <stop offset="100%" stop-color="rgba(150,110,255,0.56)"></stop>
+            </linearGradient>
+            <linearGradient id="flightGradR" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="rgba(168,121,255,0.90)"></stop>
+              <stop offset="70%" stop-color="rgba(96,160,255,0.74)"></stop>
+              <stop offset="100%" stop-color="rgba(56,225,255,0.56)"></stop>
+            </linearGradient>
+            <radialGradient id="flightGradBody" cx="50%" cy="28%" r="82%">
+              <stop offset="0%" stop-color="rgba(232,216,255,0.99)"></stop>
+              <stop offset="100%" stop-color="rgba(126,150,255,0.94)"></stop>
+            </radialGradient>
+          </defs>
+          <g class="flight-wing-left">
+            <path class="flight-face" fill="url(#flightGradL)" d="${LEFT_PATH_FORE}"></path>
+            <path class="flight-face" fill="url(#flightGradL)" d="${hind}"></path>
+          </g>
+          <g class="flight-wing-right">
+            <g transform="translate(${2 * bx} 0) scale(-1 1)">
+              <path class="flight-face" fill="url(#flightGradR)" d="${LEFT_PATH_FORE}"></path>
+              <path class="flight-face" fill="url(#flightGradR)" d="${hind}"></path>
+            </g>
+          </g>
+          <g class="flight-body-group">
+            <path class="flight-abdomen" fill="url(#flightGradBody)" d="M ${bx} 148 C ${bx + 28} 148, ${bx + 32} 198, ${bx + 27} 248 C ${bx + 21} 300, ${bx + 28} 356, ${bx + 20} 406 C ${bx + 14} 444, ${bx + 7} 468, ${bx} 468 C ${bx - 7} 468, ${bx - 14} 444, ${bx - 20} 406 C ${bx - 28} 356, ${bx - 21} 300, ${bx - 27} 248 C ${bx - 32} 198, ${bx - 28} 148, ${bx} 148 Z"></path>
+            <path class="flight-thorax" fill="url(#flightGradBody)" d="M ${bx} 60 C ${bx + 28} 60, ${bx + 37} 92, ${bx + 35} 124 C ${bx + 33} 150, ${bx + 20} 160, ${bx} 160 C ${bx - 20} 160, ${bx - 33} 150, ${bx - 35} 124 C ${bx - 37} 92, ${bx - 28} 60, ${bx} 60 Z"></path>
+            <circle class="flight-head" fill="url(#flightGradBody)" cx="${bx}" cy="38" r="15"></circle>
+            <path class="flight-antenna" d="M ${bx - 8} 28 C ${bx - 38} -6, ${bx - 62} -40, ${bx - 94} -74" fill="none" stroke="rgba(226,214,255,0.92)" stroke-width="4" stroke-linecap="round"></path>
+            <path class="flight-antenna" d="M ${bx + 8} 28 C ${bx + 38} -6, ${bx + 62} -40, ${bx + 94} -74" fill="none" stroke="rgba(226,214,255,0.92)" stroke-width="4" stroke-linecap="round"></path>
+          </g>
+        </svg>`;
+    }
+
+    function buildFlightLayer() {
+      const layerEl = document.createElement('div');
+      layerEl.className = 'shift-flight-layer';
+      layerEl.setAttribute('aria-hidden', 'true');
+
+      const converge = document.createElement('div');
+      converge.className = 'shift-flight-converge';
+      layerEl.appendChild(converge);
+
+      const canvas = document.createElement('canvas');
+      canvas.className = 'shift-flight-particles';
+      layerEl.appendChild(canvas);
+
+      const butterfly = document.createElement('div');
+      butterfly.className = 'shift-flight-butterfly';
+      butterfly.innerHTML = flightButterflyMarkup();
+      layerEl.appendChild(butterfly);
+
+      return {
+        root: layerEl,
+        converge,
+        canvas,
+        butterfly,
+        wingLeft: butterfly.querySelector('.flight-wing-left'),
+        wingRight: butterfly.querySelector('.flight-wing-right'),
+      };
+    }
+
+    /** Light the board's own veins in sequence — the butterfly waking on the board it just filled. */
+    function awakenBoard(reduce) {
+      const touched = [];
+      if (!nodes.board || reduce) return touched;
+      const lastId = game && game.lastAction && game.lastAction.type === 'value' ? game.lastAction.id : null;
+      if (lastId && refs.cells[lastId]) { refs.cells[lastId].classList.add('flight-last'); touched.push(refs.cells[lastId]); }
+      nodes.board.classList.add('is-awakening');
+      (refs.veins || []).forEach((vein, i) => { vein.style.animationDelay = `${i * 70}ms`; touched.push(vein); });
+      return touched;
+    }
+
+    /** Undo everything the flight added to the board, so a switch or a teardown leaves it clean. */
+    function clearAwaken(touched) {
+      if (nodes.board) nodes.board.classList.remove('is-awakening');
+      for (const node of touched || []) {
+        node.classList.remove('flight-last');
+        if (node.style) node.style.animationDelay = '';
+      }
+    }
+
+    /** A few drifting light motes for the flight; the cap keeps it sparkle, never confetti. */
+    function runParticles(canvas, startDelay, duration) {
+      const context2d = canvas.getContext('2d');
+      if (!context2d) return () => {};
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const w = canvas.clientWidth || 420;
+      const h = canvas.clientHeight || 420;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      context2d.scale(dpr, dpr);
+      const parts = [];
+      let raf = 0;
+      let t0 = 0;
+      let stopped = false;
+      const spawn = () => {
+        parts.push({
+          x: w / 2 + (Math.random() - 0.5) * w * 0.55,
+          y: h / 2 + (Math.random() - 0.5) * h * 0.45,
+          vx: (Math.random() - 0.5) * 0.35,
+          vy: -0.25 - Math.random() * 0.5,
+          r: 0.9 + Math.random() * 2.1,
+          life: 1,
+          decay: 0.008 + Math.random() * 0.01,
+        });
+      };
+      const frame = (ts) => {
+        if (stopped) return;
+        if (!t0) t0 = ts;
+        const elapsed = ts - t0;
+        if (elapsed >= startDelay && parts.length < 18 && Math.random() < 0.55) spawn();
+        context2d.clearRect(0, 0, w, h);
+        for (const p of parts) {
+          p.x += p.vx; p.y += p.vy; p.life -= p.decay;
+          if (p.life <= 0) continue;
+          context2d.globalAlpha = Math.max(0, p.life) * 0.75;
+          context2d.beginPath();
+          context2d.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          context2d.fillStyle = 'rgba(205,228,255,1)';
+          context2d.fill();
+        }
+        context2d.globalAlpha = 1;
+        for (let i = parts.length - 1; i >= 0; i -= 1) if (parts[i].life <= 0) parts.splice(i, 1);
+        if (elapsed < startDelay + duration + 420) raf = requestAnimationFrame(frame);
+        else context2d.clearRect(0, 0, w, h);
+      };
+      raf = requestAnimationFrame(frame);
+      return () => { stopped = true; if (raf) cancelAnimationFrame(raf); };
+    }
+
+    /** Stop and dismantle whatever flight is in progress. Safe to call when nothing is playing. */
+    function stopFlight() {
+      if (!flightStop) return;
+      const stop = flightStop;
+      flightStop = null;
+      try { stop(); } catch (err) { /* teardown must never throw */ }
+    }
+
+    /**
+     * Butterfly Awakening & Flight. Four beats over ~2.9s — the board's veins wake and light gathers
+     * at the centre, the butterfly opens and flaps, it lifts off and swoops toward the player through
+     * perspective and scale while the wings keep beating, then it dissolves into light and the result
+     * card arrives. Every moving part is one declarative Web Animations API timeline on an SVG layer,
+     * so teardown is just cancelling it. Reduced motion collapses the whole thing to one short glow
+     * and hands straight over to the card.
+     */
+    function playCompletionFlight() {
+      stopFlight();
+      const wrapEl = nodes.board && nodes.board.closest ? nodes.board.closest('.board-wrap') : null;
+      if (!wrapEl) { showCompleteModal(); return; }
+
+      const reduce = prefersReducedMotion();
+      const layer = buildFlightLayer();
+      root.classList.add('is-flighting');
+      wrapEl.appendChild(layer.root);
+
+      const anims = [];
+      const timers = [];
+      const wa = (node, keyframes, options) => {
+        if (!node || !node.animate) return null;
+        const anim = node.animate(keyframes, options);
+        anims.push(anim);
+        return anim;
+      };
+      let rafStop = null;
+      let touched = [];
+      // The card arrives when the ride ends, and the layer is retired in the same breath so nothing
+      // is left hovering over the board (and `is-flighting` stops holding the board-wrap open).
+      const finish = () => { showCompleteModal(); stopFlight(); };
+
+      if (reduce) {
+        wa(layer.butterfly, [
+          { opacity: 0, transform: 'scale(0.94)' },
+          { opacity: 1, transform: 'scale(1)', offset: 0.45 },
+          { opacity: 1, transform: 'scale(1)', offset: 0.72 },
+          { opacity: 0, transform: 'scale(1.04)' },
+        ], { duration: FLIGHT_REDUCED, easing: 'ease-out', fill: 'both' });
+        timers.push(setTimeout(finish, FLIGHT_REDUCED));
+      } else {
+        touched = awakenBoard(false);
+
+        wa(layer.converge, [
+          { opacity: 0, transform: 'translate(-50%, -50%) scale(0.45)' },
+          { opacity: 0.9, transform: 'translate(-50%, -50%) scale(1.05)', offset: 0.45 },
+          { opacity: 0.45, transform: 'translate(-50%, -50%) scale(1.28)', offset: 0.72 },
+          { opacity: 0, transform: 'translate(-50%, -50%) scale(1.5)' },
+        ], { duration: FLIGHT.awaken + FLIGHT.unfold, easing: 'ease-out', fill: 'both' });
+
+        // One continuous timeline: gather, open, swoop toward the viewer, dissolve. The curve leans
+        // up and away before it comes back down and in, so the path never reads as a straight lift.
+        // The scale tops out where the butterfly still fits the board's own frame — it fills the
+        // stage and dissolves rather than growing into a hard edge.
+        wa(layer.butterfly, [
+          { opacity: 0, transform: 'translate3d(0, 0, 0) scale(0.36) rotateY(0deg) rotateZ(0deg)', offset: 0 },
+          { opacity: 0.5, transform: 'translate3d(0, 3%, -60px) scale(0.52) rotateY(0deg) rotateZ(0deg)', offset: 0.13, easing: 'ease-out' },
+          { opacity: 1, transform: 'translate3d(0, 0, 0) scale(0.82) rotateY(0deg) rotateZ(0deg)', offset: 0.41, easing: 'ease-out' },
+          { transform: 'translate3d(7%, -6%, 90px) scale(1.02) rotateY(-12deg) rotateZ(-4deg)', offset: 0.56, easing: 'ease-in-out' },
+          { transform: 'translate3d(-6%, -2%, 170px) scale(1.24) rotateY(9deg) rotateZ(5deg)', offset: 0.7, easing: 'ease-in-out' },
+          { opacity: 1, transform: 'translate3d(3%, 6%, 260px) scale(1.48) rotateY(-5deg) rotateZ(-3deg)', offset: 0.82, easing: 'ease-in' },
+          { opacity: 0.4, transform: 'translate3d(-3%, -4%, 330px) scale(1.66) rotateY(20deg) rotateZ(3deg)', offset: 0.92, easing: 'ease-in' },
+          { opacity: 0, transform: 'translate3d(-9%, -18%, 420px) scale(1.9) rotateY(46deg) rotateZ(6deg)', offset: 1 },
+        ], { duration: FLIGHT_TOTAL, easing: 'linear', fill: 'both' });
+
+        // Wings beat for the whole ride: a real flap about the body axis, not a wobble of the whole
+        // image. The right wing runs a touch off-phase so the two never beat in perfect lockstep.
+        const flap = { transform: ['scaleX(1)', 'scaleX(0.42)', 'scaleX(1)'] };
+        wa(layer.wingLeft, flap, { duration: 440, iterations: Math.max(1, Math.round(FLIGHT_TOTAL / 440)), easing: 'ease-in-out' });
+        wa(layer.wingRight, flap, { duration: 470, iterations: Math.max(1, Math.round(FLIGHT_TOTAL / 470)), easing: 'ease-in-out' });
+
+        rafStop = runParticles(layer.canvas, FLIGHT.awaken + FLIGHT.unfold, FLIGHT.flight + FLIGHT.dissolve);
+        timers.push(setTimeout(finish, FLIGHT_TOTAL));
+      }
+
+      flightStop = () => {
+        for (const anim of anims) { try { anim.cancel(); } catch (err) { /* already gone */ } }
+        if (rafStop) rafStop();
+        for (const id of timers) clearTimeout(id);
+        clearAwaken(touched);
+        if (layer.root.parentNode) layer.root.parentNode.removeChild(layer.root);
+        root.classList.remove('is-flighting');
+      };
     }
 
     /* ------------------------------ clock ------------------------------ */
@@ -1261,6 +1790,15 @@
         return session ? session.puzzle : null;
       },
       saveNow: () => persist(true),
+      // The game-feel surface this round adds, exposed on the same handle so acceptance can assert on
+      // the very state the UI renders: the sound switch, the result card and whether a flight is up.
+      sound: {
+        enabled: () => sound.enabled,
+        setEnabled: (value) => sound.setEnabled(value),
+        available: () => sound.available(),
+      },
+      completeModalVisible: () => Boolean(nodes.completeModal && nodes.completeModal.classList.contains('show')),
+      flightActive: () => Boolean(flightStop),
     };
 
     return {
@@ -1270,6 +1808,10 @@
         if (destroyed) return;
         destroyed = true;
         persist(true);
+        // Tear the game-feel layer down completely: no animation left running, no sound context left
+        // alive, so leaving Shape Shift can never keep playing into Classic or another view.
+        stopFlight();
+        sound.close();
         if (clockId) clearInterval(clockId);
         if (saveId) clearInterval(saveId);
         if (toastTimer) clearTimeout(toastTimer);
@@ -1277,7 +1819,7 @@
         window.removeEventListener('beforeunload', onUnload);
         document.removeEventListener('visibilitychange', onHidePersist);
         if (window.__shapeShift && window.__shapeShift.engine === E) delete window.__shapeShift;
-        root.classList.remove('shiftshift-app', 'debug', 'fold-view');
+        root.classList.remove('shiftshift-app', 'debug', 'fold-view', 'is-flighting');
         root.innerHTML = '';
       },
     };

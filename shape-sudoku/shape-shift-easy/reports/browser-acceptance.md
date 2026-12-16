@@ -2,10 +2,10 @@
 
 - Engine: `webkit`
 - Viewports: 1440×900, 1280×720, 1226×560, 1000×520, 390×844, 360×800
-- Result: **471/471 checks passed**
+- Result: **498/498 checks passed**
 - Screenshots: `screenshots/shape-shift-easy-ui/`
 
-## layout/desktop-1440x900 — 17/17
+## layout/desktop-1440x900 — 18/18
 
 | check | result | detail |
 | --- | --- | --- |
@@ -19,6 +19,7 @@
 | hittable #hintBtn | ✅ | ok |
 | hittable #restartBtn | ✅ | ok |
 | hittable #rulesBtn | ✅ | ok |
+| hittable #soundBtn | ✅ | ok |
 | hittable #numpad button[data-digit="1"] | ✅ | ok |
 | hittable #numpad button[data-digit="6"] | ✅ | ok |
 | hittable #padErase | ✅ | ok |
@@ -72,7 +73,7 @@
 | hittable cell R5 | ✅ | ok |
 | hittable cell R8 | ✅ | ok |
 
-## layout/laptop-1280x720 — 17/17
+## layout/laptop-1280x720 — 18/18
 
 | check | result | detail |
 | --- | --- | --- |
@@ -86,6 +87,7 @@
 | hittable #hintBtn | ✅ | ok |
 | hittable #restartBtn | ✅ | ok |
 | hittable #rulesBtn | ✅ | ok |
+| hittable #soundBtn | ✅ | ok |
 | hittable #numpad button[data-digit="1"] | ✅ | ok |
 | hittable #numpad button[data-digit="6"] | ✅ | ok |
 | hittable #padErase | ✅ | ok |
@@ -131,7 +133,7 @@
 | hittable cell R5 | ✅ | ok |
 | hittable cell R8 | ✅ | ok |
 
-## layout/discord-1226x560 — 17/17
+## layout/discord-1226x560 — 18/18
 
 | check | result | detail |
 | --- | --- | --- |
@@ -145,6 +147,7 @@
 | hittable #hintBtn | ✅ | ok |
 | hittable #restartBtn | ✅ | ok |
 | hittable #rulesBtn | ✅ | ok |
+| hittable #soundBtn | ✅ | ok |
 | hittable #numpad button[data-digit="1"] | ✅ | ok |
 | hittable #numpad button[data-digit="6"] | ✅ | ok |
 | hittable #padErase | ✅ | ok |
@@ -249,7 +252,7 @@
 | every Medium pair slot is a hittable target | ✅ | all hittable |
 | a value typed in the FOLD workspace lands on the board | ✅ | R3 = 7 from the fold workspace |
 
-## layout/mini-1000x520 — 17/17
+## layout/mini-1000x520 — 18/18
 
 | check | result | detail |
 | --- | --- | --- |
@@ -263,6 +266,7 @@
 | hittable #hintBtn | ✅ | ok |
 | hittable #restartBtn | ✅ | ok |
 | hittable #rulesBtn | ✅ | ok |
+| hittable #soundBtn | ✅ | ok |
 | hittable #numpad button[data-digit="1"] | ✅ | ok |
 | hittable #numpad button[data-digit="6"] | ✅ | ok |
 | hittable #padErase | ✅ | ok |
@@ -308,12 +312,12 @@
 | hittable cell R5 | ✅ | ok |
 | hittable cell R8 | ✅ | ok |
 
-## layout/phone-390x844 — 17/17
+## layout/phone-390x844 — 18/18
 
 | check | result | detail |
 | --- | --- | --- |
 | no horizontal overflow | ✅ | doc=390 body=390 window=390 |
-| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=330 scrollHeight=1174 clientHeight=844 |
+| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=367 scrollHeight=1211 clientHeight=844 |
 | hittable #openBtn | ✅ | ok |
 | hittable #foldBtn | ✅ | ok |
 | hittable #notesBtn | ✅ | ok |
@@ -322,6 +326,7 @@
 | hittable #hintBtn | ✅ | ok |
 | hittable #restartBtn | ✅ | ok |
 | hittable #rulesBtn | ✅ | ok |
+| hittable #soundBtn | ✅ | ok |
 | hittable #numpad button[data-digit="1"] | ✅ | ok |
 | hittable #numpad button[data-digit="6"] | ✅ | ok |
 | hittable #padErase | ✅ | ok |
@@ -343,7 +348,7 @@
 | check | result | detail |
 | --- | --- | --- |
 | no horizontal overflow | ✅ | doc=390 body=390 window=390 |
-| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=386 |
+| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=423 |
 | hittable #openBtn | ✅ | ok |
 | hittable #foldBtn | ✅ | ok |
 | hittable #notesBtn | ✅ | ok |
@@ -368,12 +373,12 @@
 | hittable cell R5 | ✅ | ok |
 | hittable cell R8 | ✅ | ok |
 
-## layout/phone-360x800 — 17/17
+## layout/phone-360x800 — 18/18
 
 | check | result | detail |
 | --- | --- | --- |
 | no horizontal overflow | ✅ | doc=360 body=360 window=360 |
-| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=372 scrollHeight=1172 clientHeight=800 |
+| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=409 scrollHeight=1209 clientHeight=800 |
 | hittable #openBtn | ✅ | ok |
 | hittable #foldBtn | ✅ | ok |
 | hittable #notesBtn | ✅ | ok |
@@ -382,6 +387,7 @@
 | hittable #hintBtn | ✅ | ok |
 | hittable #restartBtn | ✅ | ok |
 | hittable #rulesBtn | ✅ | ok |
+| hittable #soundBtn | ✅ | ok |
 | hittable #numpad button[data-digit="1"] | ✅ | ok |
 | hittable #numpad button[data-digit="6"] | ✅ | ok |
 | hittable #padErase | ✅ | ok |
@@ -402,7 +408,7 @@
 | check | result | detail |
 | --- | --- | --- |
 | no horizontal overflow | ✅ | doc=360 body=360 window=360 |
-| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=428 |
+| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=465 |
 | hittable #openBtn | ✅ | ok |
 | hittable #foldBtn | ✅ | ok |
 | hittable #notesBtn | ✅ | ok |
@@ -515,7 +521,7 @@
 | every pair holds exactly two editable slots | ✅ | [["L1","R1"],["L2","R2"],["L3","R3"],["L4","R4"],["L5","R5"],["L6","R6"]] |
 | the twelve slots cover every cell exactly once | ✅ | L1,R1,L2,R2,L3,R3,L4,R4,L5,R5,L6,R6 |
 | each pair links a left cell to its mirror | ✅ | [["L1","R1"],["L2","R2"],["L3","R3"],["L4","R4"],["L5","R5"],["L6","R6"]] |
-| the pair workspace sits below the butterfly, never over its body | ✅ | stripTop=748.2 boardBottom=738.2 |
+| the pair workspace sits below the butterfly, never over its body | ✅ | stripTop=785.2 boardBottom=775.2 |
 | the first fold explains the pairing | ✅ | The butterfly folds along its body, so the two wings meet: left and right at the same spot |
 | dismissing the explanation remembers the choice | ✅ | {"hidden":true,"stored":"1"} |
 | the explanation does not return on later folds | ✅ | hidden=true |
@@ -627,6 +633,47 @@
 | ?date= does not switch on debug | ✅ | true |
 | ?date= resolves the published puzzle id | ✅ | shape-shift-easy-2026-12-07 |
 | ?date= uses the immutable published givens | ✅ | matches the manifest snapshot |
+
+## game-feel/sound — 6/6
+
+| check | result | detail |
+| --- | --- | --- |
+| a standing daily reminder sits by the level switch | ✅ | Daily Challenge · New puzzle every day |
+| sound starts on | ✅ | {"label":"Sound On","on":true,"available":true} |
+| Sound Off is stated, exposed and remembered | ✅ | {"label":"Sound Off","on":false,"stored":"0","pressed":"false"} |
+| the sound choice survives a reload | ✅ | {"label":"Sound Off","on":false} |
+| the sound choice is player-wide, not per level | ✅ | {"on":true,"label":"Sound On"} |
+| no page errors around the sound switch | ✅ |  |
+
+## game-feel/completion — 10/10
+
+| check | result | detail |
+| --- | --- | --- |
+| completing a board starts the butterfly flight | ✅ | {"active":true,"layer":true} |
+| the flight retires the moment the card arrives | ✅ | {"active":false,"layer":false} |
+| the card names the level and the real time | ✅ | {"visible":true,"difficulty":"Easy","time":"Time 00:00","solved":"You solved today's challenge!","next":"A new puzzle arrives every day.","eta":"Next challenge at 00:00 Japan Time.","back":"Back to Shape Sudoku"} |
+| the card carries the daily lines | ✅ | {"visible":true,"difficulty":"Easy","time":"Time 00:00","solved":"You solved today's challenge!","next":"A new puzzle arrives every day.","eta":"Next challenge at 00:00 Japan Time.","back":"Back to Shape Sudoku"} |
+| the card offers the way back | ✅ | Back to Shape Sudoku |
+| the solved day is recorded exactly once | ✅ | 2026-12-16\|easy |
+| reloading an already-solved day replays neither the flight nor the card | ✅ | {"modal":false,"flying":false,"banner":true,"bannerTitle":"Completed Today","bannerSub":"Next puzzle Dec 17 at 00:00 Japan Time.","completed":true} |
+| the solved day reads Completed Today with the next reset | ✅ | Completed Today / Next puzzle Dec 17 at 00:00 Japan Time. |
+| reloading never records the day a second time | ✅ | 2026-12-16\|easy |
+| no page errors through completion and reload | ✅ |  |
+
+## game-feel/responsive — 3/3
+
+| check | result | detail |
+| --- | --- | --- |
+| the card fits a phone without sideways scroll or a cut-off button | ✅ | {"w":342,"h":329,"vw":390,"vh":844,"backBottom":577,"overflowX":false} |
+| Medium completes and the card says Medium | ✅ | {"visible":true,"difficulty":"Medium","time":"Time 00:00","solved":"You solved today's challenge!","next":"A new puzzle arrives every day.","eta":"Next challenge at 00:00 Japan Time.","back":"Back to Shape Sudoku"} |
+| Medium records its own day | ✅ | 2026-12-16\|medium |
+
+## game-feel/reduced-motion — 2/2
+
+| check | result | detail |
+| --- | --- | --- |
+| reduced motion slides straight to the card, leaving no flight behind | ✅ | {"active":false,"layer":false} |
+| no page errors under reduced motion | ✅ |  |
 
 ## reduced-motion — 3/3
 

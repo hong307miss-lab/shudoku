@@ -58,7 +58,7 @@ const VIEWPORTS = [
 
 const CONTROLS = [
   '#openBtn', '#foldBtn', '#notesBtn', '#eraseBtn', '#undoBtn', '#hintBtn',
-  '#restartBtn', '#rulesBtn', '#numpad button[data-digit="1"]', '#numpad button[data-digit="6"]',
+  '#restartBtn', '#rulesBtn', '#soundBtn', '#numpad button[data-digit="1"]', '#numpad button[data-digit="6"]',
   '#padErase',
 ];
 
@@ -1408,6 +1408,200 @@ async function runReducedMotionSuite(browser, base) {
   await context.close();
 }
 
+/* --------------------- Round 7.2 : game feel --------------------- */
+
+/** Fill every editable cell with the solved digit; the last entry trips the completion event. */
+async function solveBoard(page) {
+  const solution = await page.evaluate(() => {
+    const api = window.__shapeShift;
+    const model = api.engine.Model.modelFor(api.game().difficulty);
+    return model.solve(api.game().givens)[0];
+  });
+  await page.evaluate((sol) => {
+    const api = window.__shapeShift;
+    const model = api.engine.Model.modelFor(api.game().difficulty);
+    const g = api.game();
+    for (const id of model.CELL_IDS.filter((c) => g.givens[c] == null)) { api.actions.select(id); api.actions.input(sol[id]); }
+  }, solution);
+  return solution;
+}
+
+const dayHistory = (page, difficulty) => page.evaluate(
+  (d) => JSON.parse(window.localStorage.getItem(`shapeshift-${d}:history`) || '{}'), difficulty);
+
+const readCard = (page) => page.evaluate(() => ({
+  visible: document.getElementById('completeModal').classList.contains('show'),
+  difficulty: document.getElementById('completeDifficulty').textContent,
+  time: document.getElementById('completeTime').textContent,
+  solved: document.querySelector('.shift-complete-solved').textContent,
+  next: document.querySelector('.shift-complete-next').textContent,
+  eta: document.querySelector('.shift-complete-eta').textContent,
+  back: document.getElementById('completeBack').textContent,
+}));
+
+const mountedFlight = (page) => page.evaluate(() => ({
+  active: window.__shapeShift.flightActive(),
+  layer: Boolean(document.querySelector('.shift-flight-layer')),
+}));
+
+/** The daily reminder, the Sound On/Off switch and its persistence across reload and level change. */
+async function runGameFeelSwitchSuite(browser, base) {
+  const area = 'game-feel/sound';
+  const { context, page, errors } = await openGame(browser, base, { width: 1440, height: 900 });
+  try {
+    const reminder = await page.evaluate(() => {
+      const el = document.querySelector('.shift-daily-reminder');
+      return { exists: Boolean(el), text: el ? el.textContent.trim() : '', visible: el ? getComputedStyle(el).display !== 'none' : false };
+    });
+    check(area, 'a standing daily reminder sits by the level switch',
+      reminder.exists && reminder.visible && /Daily Challenge/.test(reminder.text) && /New puzzle every day/.test(reminder.text),
+      reminder.text || 'missing');
+
+    const initial = await page.evaluate(() => ({ label: document.getElementById('soundBtn').textContent, on: window.__shapeShift.sound.enabled(), available: window.__shapeShift.sound.available() }));
+    check(area, 'sound starts on', initial.label === 'Sound On' && initial.on === true, JSON.stringify(initial));
+
+    await page.click('#soundBtn');
+    const off = await page.evaluate(() => ({
+      label: document.getElementById('soundBtn').textContent,
+      on: window.__shapeShift.sound.enabled(),
+      stored: window.localStorage.getItem('shapeshift:sound'),
+      pressed: document.getElementById('soundBtn').getAttribute('aria-pressed'),
+    }));
+    check(area, 'Sound Off is stated, exposed and remembered',
+      off.label === 'Sound Off' && off.on === false && off.stored === '0' && off.pressed === 'false', JSON.stringify(off));
+
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForFunction(() => window.__shapeShift && window.__shapeShift.game(), null, { timeout: 15000 });
+    const afterReload = await page.evaluate(() => ({ label: document.getElementById('soundBtn').textContent, on: window.__shapeShift.sound.enabled() }));
+    check(area, 'the sound choice survives a reload', afterReload.label === 'Sound Off' && afterReload.on === false, JSON.stringify(afterReload));
+
+    await page.click('#soundBtn');
+    await page.evaluate(() => window.__shapeShift.actions.setDifficulty('medium'));
+    await page.waitForTimeout(60);
+    const onMedium = await page.evaluate(() => ({ on: window.__shapeShift.sound.enabled(), label: document.getElementById('soundBtn').textContent }));
+    check(area, 'the sound choice is player-wide, not per level', onMedium.on === true && onMedium.label === 'Sound On', JSON.stringify(onMedium));
+
+    check(area, 'no page errors around the sound switch', errors.length === 0, errors.join(' | '));
+  } finally {
+    await context.close().catch(() => {});
+  }
+}
+
+/** A real completion: the flight plays once, the card arrives once, the day records once. */
+async function runGameFeelCompletionSuite(browser, base) {
+  const area = 'game-feel/completion';
+  const { context, page, errors } = await openGame(browser, base, { width: 1226, height: 560 });
+  try {
+    await page.evaluate(() => { window.localStorage.clear(); window.__shapeShift.actions.restart(); });
+    await page.waitForTimeout(80);
+    await solveBoard(page);
+
+    const flying = await mountedFlight(page);
+    check(area, 'completing a board starts the butterfly flight', flying.active && flying.layer, JSON.stringify(flying));
+
+    await page.waitForTimeout(1300);
+    await page.screenshot({ path: path.join(SHOT_DIR, 'discord-1226x560-flight.png') });
+
+    await page.waitForFunction(() => window.__shapeShift.completeModalVisible(), null, { timeout: 8000 });
+    const settled = await mountedFlight(page);
+    check(area, 'the flight retires the moment the card arrives', settled.active === false && settled.layer === false, JSON.stringify(settled));
+
+    const card = await readCard(page);
+    check(area, 'the card names the level and the real time', card.visible && card.difficulty === 'Easy' && /^Time \d\d:\d\d$/.test(card.time), JSON.stringify(card));
+    check(area, 'the card carries the daily lines',
+      card.solved === "You solved today's challenge!" && card.next === 'A new puzzle arrives every day.' && card.eta === 'Next challenge at 00:00 Japan Time.',
+      JSON.stringify(card));
+    check(area, 'the card offers the way back', /Back to Shape Sudoku/.test(card.back), card.back);
+
+    await page.screenshot({ path: path.join(SHOT_DIR, 'discord-1226x560-complete.png') });
+
+    const day = await page.evaluate(() => window.__shapeShift.game().dateKey);
+    const keys = Object.keys(await dayHistory(page, 'easy'));
+    check(area, 'the solved day is recorded exactly once', keys.length === 1 && keys[0] === `${day}|easy`, keys.join(', ') || 'none');
+
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForFunction(() => window.__shapeShift && window.__shapeShift.game(), null, { timeout: 15000 });
+    const after = await page.evaluate(() => ({
+      modal: window.__shapeShift.completeModalVisible(),
+      flying: window.__shapeShift.flightActive(),
+      banner: document.getElementById('doneBanner').classList.contains('show'),
+      bannerTitle: document.getElementById('doneTitle').textContent,
+      bannerSub: document.getElementById('doneSub').textContent,
+      completed: window.__shapeShift.game().completed,
+    }));
+    check(area, 'reloading an already-solved day replays neither the flight nor the card',
+      after.modal === false && after.flying === false && after.completed === true, JSON.stringify(after));
+    check(area, 'the solved day reads Completed Today with the next reset',
+      after.banner === true && after.bannerTitle === 'Completed Today' && /Next puzzle .+ at 00:00 Japan Time\./.test(after.bannerSub),
+      `${after.bannerTitle} / ${after.bannerSub}`);
+
+    const keys2 = Object.keys(await dayHistory(page, 'easy'));
+    check(area, 'reloading never records the day a second time', keys2.length === 1, keys2.join(', ') || 'none');
+    check(area, 'no page errors through completion and reload', errors.length === 0, errors.join(' | '));
+  } finally {
+    await context.close().catch(() => {});
+  }
+}
+
+/** The card has to fit a phone, and Medium has to name itself on it. */
+async function runGameFeelResponsiveSuite(browser, base) {
+  const area = 'game-feel/responsive';
+  {
+    const { context, page } = await openGame(browser, base, { width: 390, height: 844 });
+    try {
+      await page.evaluate(() => { window.localStorage.clear(); window.__shapeShift.actions.restart(); });
+      await solveBoard(page);
+      await page.waitForFunction(() => window.__shapeShift.completeModalVisible(), null, { timeout: 8000 });
+      const fits = await page.evaluate(() => {
+        const r = document.querySelector('.shift-complete-card').getBoundingClientRect();
+        const back = document.getElementById('completeBack').getBoundingClientRect();
+        return {
+          w: Math.round(r.width), h: Math.round(r.height),
+          vw: window.innerWidth, vh: window.innerHeight,
+          backBottom: Math.round(back.bottom),
+          overflowX: document.documentElement.scrollWidth > window.innerWidth + 1,
+        };
+      });
+      check(area, 'the card fits a phone without sideways scroll or a cut-off button',
+        fits.w <= fits.vw && fits.h <= fits.vh && fits.backBottom <= fits.vh && !fits.overflowX, JSON.stringify(fits));
+      await page.screenshot({ path: path.join(SHOT_DIR, 'phone-390x844-complete.png') });
+    } finally {
+      await context.close().catch(() => {});
+    }
+  }
+  {
+    const { context, page } = await openGame(browser, base, { width: 1440, height: 900 });
+    try {
+      await page.evaluate(() => { window.localStorage.clear(); window.__shapeShift.actions.setDifficulty('medium'); });
+      await page.waitForFunction(() => window.__shapeShift.difficulty() === 'medium' && window.__shapeShift.game(), null, { timeout: 8000 });
+      await solveBoard(page);
+      await page.waitForFunction(() => window.__shapeShift.completeModalVisible(), null, { timeout: 8000 });
+      const card = await readCard(page);
+      check(area, 'Medium completes and the card says Medium', card.visible && card.difficulty === 'Medium', JSON.stringify(card));
+      const keys = Object.keys(await dayHistory(page, 'medium'));
+      check(area, 'Medium records its own day', keys.length === 1 && /medium$/.test(keys[0]), keys.join(', ') || 'none');
+    } finally {
+      await context.close().catch(() => {});
+    }
+  }
+}
+
+/** Reduced motion skips the ride but still delivers the card. */
+async function runGameFeelReducedSuite(browser, base) {
+  const area = 'game-feel/reduced-motion';
+  const { context, page, errors } = await openGame(browser, base, { width: 1226, height: 560 }, { reducedMotion: 'reduce' });
+  try {
+    await page.evaluate(() => { window.localStorage.clear(); window.__shapeShift.actions.restart(); });
+    await solveBoard(page);
+    await page.waitForFunction(() => window.__shapeShift.completeModalVisible(), null, { timeout: 4000 });
+    const r = await mountedFlight(page);
+    check(area, 'reduced motion slides straight to the card, leaving no flight behind', r.active === false && r.layer === false, JSON.stringify(r));
+    check(area, 'no page errors under reduced motion', errors.length === 0, errors.join(' | '));
+  } finally {
+    await context.close().catch(() => {});
+  }
+}
+
 /* ------------------------------ report ------------------------------ */
 
 function writeReport(meta) {
@@ -1498,6 +1692,11 @@ async function main() {
     await suite('views-guide', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runViewsGuideSuite(page)));
     await suite('debug-mode', () => runDebugSuite(browser, base));
     await suite('test-mode', () => runTestModeSuite(browser, base));
+
+    await suite('game-feel/sound', () => runGameFeelSwitchSuite(browser, base));
+    await suite('game-feel/completion', () => runGameFeelCompletionSuite(browser, base));
+    await suite('game-feel/responsive', () => runGameFeelResponsiveSuite(browser, base));
+    await suite('game-feel/reduced-motion', () => runGameFeelReducedSuite(browser, base));
 
     await suite('reduced-motion', () => runReducedMotionSuite(browser, base));
   } finally {
