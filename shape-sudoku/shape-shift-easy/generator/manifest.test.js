@@ -8,9 +8,13 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
 
 const S = require('../solver/shape-shift.js');
 const SM = require('../solver/shape-shift-medium.js');
+const L = require('../solver/logic-solver.js');
 const G = require('./shape-shift-generator.js');
 const daily = require('./daily.js');
 const M = require('./manifest.js');
@@ -204,6 +208,61 @@ test('deep into the production span the Medium list stays collision free, not on
   assert.equal(manifest.failures.length, 0);
   assert.equal(manifest.uniqueCanonicals, 400);
   assert.equal(M.verifyManifest(manifest).ok, true);
+});
+
+/* --------------------------- shipped snapshot (round 7.1) --------------------------- */
+
+// The committed browser snapshot is the artifact the UI actually serves (`ui/app.js` reads it
+// first). Nothing above reads it, so it gets its own independent check: every entry is re-derived
+// from its clues, not from the generator, and the shipped list must be strictly canonical-unique
+// and fully gated. This is the evidence that backs the published 365/365 distinct figure.
+function loadSnapshot(file, globalName) {
+  const code = fs.readFileSync(path.join(__dirname, '..', 'ui', file), 'utf8');
+  const sandbox = { window: {} };
+  vm.runInNewContext(code, sandbox);
+  return sandbox.window[globalName];
+}
+
+test('the committed Medium snapshot is strictly canonical-unique and every entry passes the gate', () => {
+  const snapshot = loadSnapshot('daily-manifest-medium.js', 'ShapeShiftDailyManifestMedium');
+  assert.equal(snapshot.ruleVersion, 'shape-shift-medium-rules-v1');
+  assert.equal(snapshot.failures.length, 0);
+  assert.equal(snapshot.entries.length, snapshot.entryCount);
+
+  const canonicals = new Set();
+  for (const entry of snapshot.entries) {
+    const verdict = SM.validatePuzzle(entry.givens);
+    assert.equal(verdict.legal, true, `${entry.dateKey} illegal clues`);
+    assert.equal(verdict.unique, true, `${entry.dateKey} not a unique solution`);
+    assert.equal(SM.dualNecessity(entry.givens).pass, true, `${entry.dateKey} fails dual necessity`);
+    assert.equal(L.logicSolve(entry.givens, SM).solved, true, `${entry.dateKey} needs guessing`);
+    const canonical = SM.canonicalSignature(entry.givens);
+    assert.equal(canonicals.has(canonical), false, `${entry.dateKey} repeats a canonical signature`);
+    canonicals.add(canonical);
+  }
+  assert.equal(canonicals.size, snapshot.entries.length);
+});
+
+test('the shipped snapshot covers a full 365-day window with 365 distinct canonical signatures', () => {
+  const snapshot = loadSnapshot('daily-manifest-medium.js', 'ShapeShiftDailyManifestMedium');
+  const year = snapshot.entries.filter((e) => e.dateKey >= '2026-12-07' && e.dateKey <= '2027-12-06');
+  assert.equal(year.length, 365);
+  assert.equal(new Set(year.map((e) => SM.canonicalSignature(e.givens))).size, 365);
+});
+
+test('the days the raw single-salt stream repeated are de-duplicated in the shipped snapshot', () => {
+  const snapshot = loadSnapshot('daily-manifest-medium.js', 'ShapeShiftDailyManifestMedium');
+  const byDate = new Map(snapshot.entries.map((e) => [e.dateKey, e]));
+  // The un-deduplicated stream paired these days; the published list must not.
+  const pairs = [
+    ['2027-09-21', '2027-02-24'],
+    ['2027-11-02', '2027-06-04'],
+    ['2027-05-21', '2027-03-25'],
+  ];
+  for (const [later, earlier] of pairs) {
+    assert.ok(byDate.has(later) && byDate.has(earlier), `${later}/${earlier} missing from the snapshot`);
+    assert.equal(SM.equivalenceKind(byDate.get(later).givens, byDate.get(earlier).givens), null, `${later} is still equivalent to ${earlier}`);
+  }
 });
 
 /* --------------------------- already-published Easy days are frozen --------------------------- */

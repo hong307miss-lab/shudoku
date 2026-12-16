@@ -223,7 +223,12 @@ function toMarkdown(report) {
   lines.push(`| average logic steps | ${report.avgSteps} |`);
   lines.push(`| givens range | ${report.givenCountMin}\u2013${report.givenCountMax} |`);
   lines.push('');
-  lines.push('## Duplication');
+  lines.push('## Duplication (raw single-salt day stream, before cross-day dedup)');
+  lines.push('');
+  lines.push('These counts describe `daily.dailyPuzzle` taken **one day at a time, in isolation** (a single');
+  lines.push('salt, no memory of earlier days). They are diagnostics for the generator, not the published');
+  lines.push('calendar: the list a player actually receives is de-duplicated (see the strict release run');
+  lines.push('below), which is the figure that has to clear the "no repeat" bar.');
   lines.push('');
   lines.push('| metric | value |');
   lines.push('| --- | --- |');
@@ -240,7 +245,11 @@ function toMarkdown(report) {
   if (kinds.length === 0) lines.push('- none');
   else for (const [kind, count] of kinds) lines.push(`- \`${kind}\`: ${count}`);
   lines.push('');
-  lines.push('## Strict release run (canonical dedup, rule version in identity)');
+  lines.push('## Strict release run (the published, de-duplicated calendar)');
+  lines.push('');
+  lines.push('This is the caliber the UI serves, through the frozen `ui/daily-manifest*.js` snapshot. The same');
+  lines.push('canonical-deduped list, one entry per day, no repeat; a day that cannot be filled without');
+  lines.push('repeating is reported, never silently duplicated.');
   lines.push('');
   lines.push('| metric | value |');
   lines.push('| --- | --- |');

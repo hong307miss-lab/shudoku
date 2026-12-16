@@ -130,6 +130,8 @@ HEAD     91fbb6560c033cea4849e321e846f514b0587a80
 
 **365 天每日题去重验证**
 
+两个口径务必区分：**原始单盐每日流**（`daily.dailyPuzzle` 逐日独立取题，单盐、无跨日记忆）与**发布清单**（`generator/manifest.js` 跨日 canonical 去重后冻结进 `ui/daily-manifest*.js` 快照——即玩家实际收到的列表）。下表分列二者。
+
 | 指标 | Easy | Medium |
 | --- | --- | --- |
 | 窗口 | 2026-12-07…2027-12-06 | 同左 |
@@ -138,8 +140,11 @@ HEAD     91fbb6560c033cea4849e321e846f514b0587a80
 | publishable | 365 | 365 |
 | fallbackDays | 0 | 0 |
 | rejectionsTotal / maxAttempts | 797 / 15 | 1014 / 36 |
-| distinctPayloads / distinctUpToMirror / distinctStrictCanonicals | 362 / 354 / 336 | **363 / 363 / 362** |
+| 原始单盐流：distinctPayloads / distinctUpToMirror / distinctStrictCanonicals | 362 / 354 / 336 | 363 / 363 / 362 |
+| **发布清单（去重后）：distinct canonical / failures** | **365 / 0** | **365 / 0** |
 | avgSteps | 27.9 | 45.4 |
+
+> `distinctStrictCanonicals`（Easy 336、Medium 362）只描述**未去重的原始单盐流**，不是发布结果。发布清单经 `buildManifest` 跨日 canonical 去重，两档均为 **365/365 严格唯一、0 失败**；玩家侧读取的是该快照，因此不会遇到重复题。Round 6.1 报告本已同时给出这两个口径（见 `reports/round6-1-delivery.md` §4：同段既列 `distinct(payload)=363/365, distinct(full group)=362/365`，又写明 "the strict release run publishes 365/365 distinct canonical signatures with 0 unfillable days"）。本表补齐此前遗漏的发布口径，避免与 Round 6.1 看起来矛盾。
 
 - Medium 每日清单 `ui/daily-manifest-medium.js`：400 条，`2026-12-01 … 2028-01-04`，`difficulty:"medium"`、`ruleVersion:"shape-shift-medium-rules-v1"`、`failures:[]`。
 - Easy 与 Medium 各自独立每日题，独立存档。
