@@ -352,7 +352,9 @@
     /** Create-or-resume, always from inside a user gesture. A no-op when audio is unavailable. */
     function unlock() {
       const c = ensure();
-      if (c && c.state === 'suspended') { try { c.resume(); } catch (err) { /* ignore */ } }
+      // `resume()` returns a promise: a context that is closing or has no audio device rejects it,
+      // and an uncaught rejection would surface as a page error for no user-visible reason.
+      if (c && c.state === 'suspended') { try { const p = c.resume(); if (p && p.catch) p.catch(() => {}); } catch (err) { /* ignore */ } }
     }
 
     function voice(freq, dur, { type = 'sine', gain = 0.14, at = 0, glide = 0 } = {}) {
@@ -404,7 +406,7 @@
     function stopAll() {
       for (const osc of live) { try { osc.stop(); } catch (err) { /* already stopped */ } }
       live.clear();
-      if (ctx && ctx.state === 'running') { try { ctx.suspend(); } catch (err) { /* ignore */ } }
+      if (ctx && ctx.state === 'running') { try { const p = ctx.suspend(); if (p && p.catch) p.catch(() => {}); } catch (err) { /* ignore */ } }
     }
 
     return {
@@ -422,7 +424,7 @@
       },
       close() {
         stopAll();
-        if (ctx) { try { ctx.close(); } catch (err) { /* ignore */ } }
+        if (ctx) { try { const p = ctx.close(); if (p && p.catch) p.catch(() => {}); } catch (err) { /* ignore */ } }
         ctx = null;
         master = null;
       },
