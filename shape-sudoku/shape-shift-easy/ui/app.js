@@ -272,7 +272,7 @@
         <p class="complete-sub shift-complete-eta">Next challenge at 00:00 Japan Time.</p>
         <p class="complete-sub shift-complete-stats" id="completeStats" hidden></p>
         <div class="modal-close shift-complete-actions">
-          <button class="btn shift-complete-play-again" id="completePlayAgain" type="button" hidden>Play Again</button>
+          <button class="btn shift-complete-play-again" id="completePlayAgain" type="button" aria-label="Next Puzzle" hidden>Next Puzzle</button>
           <button class="btn shift-complete-back" id="completeBack" type="button">Back to Shape Sudoku</button>
         </div>
       </div>
@@ -1572,8 +1572,8 @@
      * Generation is synchronous and bounded, so nothing here can interleave; `canDrawNow` gates the
      * draw itself and claims the floor, and the modal is dismissed in the same breath so a
      * result card can never float over the new board. Used by New Puzzle (after its confirmation)
-     * and by Play Again — both start a brand-new puzzle without leaving Shape Shift and without
-     * waiting for a calendar day. Daily is untouched: this only runs in free play.
+     * and by the result card's Next Puzzle — both start a brand-new puzzle without leaving Shape
+     * Shift and without waiting for a calendar day. Daily is untouched: this only runs in free play.
      */
     function startNewPuzzle() {
       if (currentMode !== 'freeplay') return;
@@ -1616,7 +1616,7 @@
       startNewPuzzle();
     }
 
-    /** Play Again on the free-play result card: an immediate fresh board, never a wait for a day. */
+    /** The result card's Next Puzzle: an immediate fresh board, never a wait for a day. */
     function playAgain() {
       if (currentMode !== 'freeplay') {
         if (nodes.completeModal) nodes.completeModal.classList.remove('show');
@@ -1897,7 +1897,7 @@
       if (nodes.completeTime) nodes.completeTime.textContent = `Time ${fmtTime(game ? game.elapsedMs : 0)}`;
       const freePlay = currentMode === 'freeplay';
       // Free Play keeps no daily line and always offers another draw on the spot; the Daily card
-      // keeps the Tokyo-midnight notice and no Play Again, because tomorrow is the next puzzle.
+      // keeps the Tokyo-midnight notice and no Next Puzzle, because tomorrow is the next puzzle.
       if (nodes.completeSolved) nodes.completeSolved.textContent = freePlay ? 'Free Play Completed' : "You solved today's challenge!";
       if (nodes.completeNext) nodes.completeNext.hidden = freePlay;
       if (nodes.completeEta) nodes.completeEta.hidden = freePlay;

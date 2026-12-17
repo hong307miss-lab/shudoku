@@ -916,7 +916,7 @@
        reads at a glance without a word of explanation;
      * the New Puzzle control, which only Free Play needs (hidden in Daily, so
        it takes no space there);
-     * the Free Play result card's extra footer — a Play Again button and the
+     * the Free Play result card's extra footer — a Next Puzzle button and the
        level's own tally line — plus the light confirm card that guards an
        unfinished board from a stray New Puzzle.
    Everything is scoped to `.shiftshift-app`, so Classic is untouched. */
