@@ -2701,19 +2701,21 @@ function handleUniverseHomeClick(event) {
  * first paint that "Playability First" puts ahead of everything else.
  * ----------------------------------------------------------------- */
 
-// The butterfly levels that have been generated, verified and wired to play. Easy and Medium ship a
-// real daily board; Hard and Hell are catalogue entries only, so no path may ever enter them.
-const SHAPE_SHIFT_PLAYABLE_DIFFICULTIES = new Set(["easy", "medium"]);
+// The butterfly levels that have been generated, verified and wired to play. Easy, Medium and Hard
+// ship a real daily board; Hell is a catalogue entry only, so no path may ever enter it.
+const SHAPE_SHIFT_PLAYABLE_DIFFICULTIES = new Set(["easy", "medium", "hard"]);
 const SHAPE_SHIFT_ASSET_BASE = "./shape-sudoku/shape-shift-easy/ui/";
-const SHAPE_SHIFT_ASSET_VERSION = "20261210-shape-shift-round61-medium16";
+const SHAPE_SHIFT_ASSET_VERSION = "20261217-shape-shift-round91-hard20";
 const SHAPE_SHIFT_STYLESHEET = `${SHAPE_SHIFT_ASSET_BASE}styles.css?v=${SHAPE_SHIFT_ASSET_VERSION}`;
 // Order matters: the engine defines `window.ShapeShiftEngine`, the frozen daily manifests are read
 // by the UI at its own load time (Easy under `ShapeShiftDailyManifest`, Medium — the 16-cell board
-// on fold 9 — under `ShapeShiftDailyManifestMedium`), and `app.js` defines `window.ShapeShiftUI`.
+// on fold 9 — under `ShapeShiftDailyManifestMedium`, Hard — the 20-cell board on fold 11 — under
+// `ShapeShiftDailyManifestHard`), and `app.js` defines `window.ShapeShiftUI`.
 const SHAPE_SHIFT_SCRIPTS = [
   `${SHAPE_SHIFT_ASSET_BASE}engine.js?v=${SHAPE_SHIFT_ASSET_VERSION}`,
   `${SHAPE_SHIFT_ASSET_BASE}daily-manifest.js?v=${SHAPE_SHIFT_ASSET_VERSION}`,
   `${SHAPE_SHIFT_ASSET_BASE}daily-manifest-medium.js?v=${SHAPE_SHIFT_ASSET_VERSION}`,
+  `${SHAPE_SHIFT_ASSET_BASE}daily-manifest-hard.js?v=${SHAPE_SHIFT_ASSET_VERSION}`,
   `${SHAPE_SHIFT_ASSET_BASE}app.js?v=${SHAPE_SHIFT_ASSET_VERSION}`,
 ];
 

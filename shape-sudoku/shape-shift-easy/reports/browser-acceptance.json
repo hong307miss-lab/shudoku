@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-16T16:52:31.102Z",
+  "generatedAt": "2026-12-17T16:04:53.872Z",
   "engine": "webkit",
-  "base": "http://127.0.0.1:52207/index.html",
+  "base": "http://127.0.0.1:60321/index.html",
   "viewports": [
     "1440x900",
     "1280x720",
@@ -10,8 +10,8 @@
     "390x844",
     "360x800"
   ],
-  "total": 557,
-  "passed": 557,
+  "total": 762,
+  "passed": 762,
   "failed": 0,
   "ok": true,
   "results": [
@@ -276,6 +276,174 @@
     {
       "area": "layout-medium/desktop-1440x900",
       "name": "hittable cell R8",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "viewport/1440x900",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "layout-hard/desktop-1440x900",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=1440 body=1440 window=1440"
+    },
+    {
+      "area": "layout-hard/desktop-1440x900",
+      "name": "content reachable (fits or scrolls)",
+      "ok": true,
+      "detail": "fits=false scrolledTo=25"
+    },
+    {
+      "area": "layout-hard/desktop-1440x900",
+      "name": "hittable #openBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/desktop-1440x900",
+      "name": "hittable #foldBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/desktop-1440x900",
+      "name": "hittable #notesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/desktop-1440x900",
+      "name": "hittable #eraseBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/desktop-1440x900",
+      "name": "hittable #undoBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/desktop-1440x900",
+      "name": "hittable #hintBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/desktop-1440x900",
+      "name": "hittable #restartBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/desktop-1440x900",
+      "name": "hittable #rulesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/desktop-1440x900",
+      "name": "hittable #numpad button[data-digit=\"1\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/desktop-1440x900",
+      "name": "hittable #numpad button[data-digit=\"2\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/desktop-1440x900",
+      "name": "hittable #numpad button[data-digit=\"3\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/desktop-1440x900",
+      "name": "hittable #numpad button[data-digit=\"4\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/desktop-1440x900",
+      "name": "hittable #numpad button[data-digit=\"5\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/desktop-1440x900",
+      "name": "hittable #numpad button[data-digit=\"6\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/desktop-1440x900",
+      "name": "hittable #numpad button[data-digit=\"7\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/desktop-1440x900",
+      "name": "hittable #numpad button[data-digit=\"8\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/desktop-1440x900",
+      "name": "hittable #numpad button[data-digit=\"9\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/desktop-1440x900",
+      "name": "hittable #numpad button[data-digit=\"10\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/desktop-1440x900",
+      "name": "hittable #padErase",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/desktop-1440x900",
+      "name": "hittable cell L1",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/desktop-1440x900",
+      "name": "hittable cell L5",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/desktop-1440x900",
+      "name": "hittable cell L10",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/desktop-1440x900",
+      "name": "hittable cell R1",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/desktop-1440x900",
+      "name": "hittable cell R5",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/desktop-1440x900",
+      "name": "hittable cell R10",
       "ok": true,
       "detail": "ok"
     },
@@ -556,6 +724,174 @@
       "detail": ""
     },
     {
+      "area": "layout-hard/laptop-1280x720",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=1280 body=1280 window=1280"
+    },
+    {
+      "area": "layout-hard/laptop-1280x720",
+      "name": "content reachable (fits or scrolls)",
+      "ok": true,
+      "detail": "fits=true scrolledTo=0"
+    },
+    {
+      "area": "layout-hard/laptop-1280x720",
+      "name": "hittable #openBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/laptop-1280x720",
+      "name": "hittable #foldBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/laptop-1280x720",
+      "name": "hittable #notesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/laptop-1280x720",
+      "name": "hittable #eraseBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/laptop-1280x720",
+      "name": "hittable #undoBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/laptop-1280x720",
+      "name": "hittable #hintBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/laptop-1280x720",
+      "name": "hittable #restartBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/laptop-1280x720",
+      "name": "hittable #rulesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/laptop-1280x720",
+      "name": "hittable #numpad button[data-digit=\"1\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/laptop-1280x720",
+      "name": "hittable #numpad button[data-digit=\"2\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/laptop-1280x720",
+      "name": "hittable #numpad button[data-digit=\"3\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/laptop-1280x720",
+      "name": "hittable #numpad button[data-digit=\"4\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/laptop-1280x720",
+      "name": "hittable #numpad button[data-digit=\"5\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/laptop-1280x720",
+      "name": "hittable #numpad button[data-digit=\"6\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/laptop-1280x720",
+      "name": "hittable #numpad button[data-digit=\"7\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/laptop-1280x720",
+      "name": "hittable #numpad button[data-digit=\"8\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/laptop-1280x720",
+      "name": "hittable #numpad button[data-digit=\"9\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/laptop-1280x720",
+      "name": "hittable #numpad button[data-digit=\"10\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/laptop-1280x720",
+      "name": "hittable #padErase",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/laptop-1280x720",
+      "name": "hittable cell L1",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/laptop-1280x720",
+      "name": "hittable cell L5",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/laptop-1280x720",
+      "name": "hittable cell L10",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/laptop-1280x720",
+      "name": "hittable cell R1",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/laptop-1280x720",
+      "name": "hittable cell R5",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/laptop-1280x720",
+      "name": "hittable cell R10",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "viewport/1280x720",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "area": "layout/discord-1226x560",
       "name": "no horizontal overflow",
       "ok": true,
@@ -826,6 +1162,174 @@
       "detail": ""
     },
     {
+      "area": "layout-hard/discord-1226x560",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=1226 body=1226 window=1226"
+    },
+    {
+      "area": "layout-hard/discord-1226x560",
+      "name": "content reachable (fits or scrolls)",
+      "ok": true,
+      "detail": "fits=true scrolledTo=0"
+    },
+    {
+      "area": "layout-hard/discord-1226x560",
+      "name": "hittable #openBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/discord-1226x560",
+      "name": "hittable #foldBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/discord-1226x560",
+      "name": "hittable #notesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/discord-1226x560",
+      "name": "hittable #eraseBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/discord-1226x560",
+      "name": "hittable #undoBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/discord-1226x560",
+      "name": "hittable #hintBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/discord-1226x560",
+      "name": "hittable #restartBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/discord-1226x560",
+      "name": "hittable #rulesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/discord-1226x560",
+      "name": "hittable #numpad button[data-digit=\"1\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/discord-1226x560",
+      "name": "hittable #numpad button[data-digit=\"2\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/discord-1226x560",
+      "name": "hittable #numpad button[data-digit=\"3\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/discord-1226x560",
+      "name": "hittable #numpad button[data-digit=\"4\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/discord-1226x560",
+      "name": "hittable #numpad button[data-digit=\"5\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/discord-1226x560",
+      "name": "hittable #numpad button[data-digit=\"6\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/discord-1226x560",
+      "name": "hittable #numpad button[data-digit=\"7\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/discord-1226x560",
+      "name": "hittable #numpad button[data-digit=\"8\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/discord-1226x560",
+      "name": "hittable #numpad button[data-digit=\"9\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/discord-1226x560",
+      "name": "hittable #numpad button[data-digit=\"10\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/discord-1226x560",
+      "name": "hittable #padErase",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/discord-1226x560",
+      "name": "hittable cell L1",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/discord-1226x560",
+      "name": "hittable cell L5",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/discord-1226x560",
+      "name": "hittable cell L10",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/discord-1226x560",
+      "name": "hittable cell R1",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/discord-1226x560",
+      "name": "hittable cell R5",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/discord-1226x560",
+      "name": "hittable cell R10",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "viewport/1226x560",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "area": "fold/discord-1226x560",
       "name": "left wing folds toward the body",
       "ok": true,
@@ -859,7 +1363,7 @@
       "area": "fold/discord-1226x560",
       "name": "every folded pair states its sum",
       "ok": true,
-      "detail": "6 + ? = 7 | ? + 2 = 7 | ? + 4 = 7 | ? + ? = 7 | ? + ? = 7 | 4 + ? = 7"
+      "detail": "? + 1 = 7 | ? + ? = 7 | ? + 4 = 7 | ? + ? = 7 | ? + ? = 7 | ? + 3 = 7"
     },
     {
       "area": "fold/discord-1226x560",
@@ -913,19 +1417,19 @@
       "area": "fold/discord-1226x560",
       "name": "clicking a folded slot selects that cell",
       "ok": true,
-      "detail": "L2"
+      "detail": "L1"
     },
     {
       "area": "fold/discord-1226x560",
       "name": "the board marks the same cell as selected",
       "ok": true,
-      "detail": "[\"L2\"]"
+      "detail": "[\"L1\"]"
     },
     {
       "area": "fold/discord-1226x560",
       "name": "the board marks the mirror partner",
       "ok": true,
-      "detail": "[\"R2\"]"
+      "detail": "[\"R1\"]"
     },
     {
       "area": "fold/discord-1226x560",
@@ -973,7 +1477,7 @@
       "area": "fold/discord-1226x560",
       "name": "a clue slot cannot be overwritten",
       "ok": true,
-      "detail": "value=6 clue=6"
+      "detail": "value=1 clue=1"
     },
     {
       "area": "fold/discord-1226x560",
@@ -997,7 +1501,7 @@
       "area": "fold/discord-1226x560",
       "name": "switching view keeps the puzzle id",
       "ok": true,
-      "detail": "shape-shift-easy-2026-12-17"
+      "detail": "shape-shift-easy-2026-12-18"
     },
     {
       "area": "fold/discord-1226x560",
@@ -1033,19 +1537,19 @@
       "area": "fold/discord-1226x560",
       "name": "the broken pair reads as bad while folded",
       "ok": true,
-      "detail": "ok,bad,ok,ok,ok,ok"
+      "detail": "bad,ok,ok,ok,ok,ok"
     },
     {
       "area": "fold/discord-1226x560",
       "name": "the intact pairs read as good while folded",
       "ok": true,
-      "detail": "ok,bad,ok,ok,ok,ok"
+      "detail": "bad,ok,ok,ok,ok,ok"
     },
     {
       "area": "fold/discord-1226x560",
       "name": "a wrong entry stays wrong through the view switch",
       "ok": true,
-      "detail": "conflicts=3/3"
+      "detail": "conflicts=5/5"
     },
     {
       "area": "fold/discord-1226x560",
@@ -1093,7 +1597,7 @@
       "area": "fold-medium/discord-1226x560",
       "name": "every pair readout states the sum relation",
       "ok": true,
-      "detail": "? + ? = 9 | ? + 4 = 9"
+      "detail": "? + ? = 9 | 5 + ? = 9"
     },
     {
       "area": "fold-medium/discord-1226x560",
@@ -1109,6 +1613,66 @@
     },
     {
       "area": "fold-medium/discord-1226x560",
+      "name": "a value typed in the FOLD workspace lands on the board",
+      "ok": true,
+      "detail": "R3 = 2 from the fold workspace"
+    },
+    {
+      "area": "viewport/1226x560",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "fold-hard/discord-1226x560",
+      "name": "FOLD renders ten pair cards",
+      "ok": true,
+      "detail": "10"
+    },
+    {
+      "area": "fold-hard/discord-1226x560",
+      "name": "each pair card holds two real cells (20 slots)",
+      "ok": true,
+      "detail": "20"
+    },
+    {
+      "area": "fold-hard/discord-1226x560",
+      "name": "the pair cards are laid out in the widest grid",
+      "ok": true,
+      "detail": "columns=5"
+    },
+    {
+      "area": "fold-hard/discord-1226x560",
+      "name": "the FOLD copy names the Hard rule (pairs summing to 11)",
+      "ok": true,
+      "detail": "Folded, the board reads as 10 pairs: left and right at the same spot, each pair adding up to 11. Pick either cell of a pair and enter its digit."
+    },
+    {
+      "area": "fold-hard/discord-1226x560",
+      "name": "the one-off guide also names the fold target 11",
+      "ok": true,
+      "detail": "The butterfly folds along its body, so the two wings meet: left and right at the same spot become a pair, and every pair adds up to 11. For example, a left cell"
+    },
+    {
+      "area": "fold-hard/discord-1226x560",
+      "name": "every pair readout states the sum relation",
+      "ok": true,
+      "detail": "? + ? = 11 | ? + 2 = 11"
+    },
+    {
+      "area": "fold-hard/discord-1226x560",
+      "name": "folding the Hard board causes no horizontal overflow",
+      "ok": true,
+      "detail": "true"
+    },
+    {
+      "area": "fold-hard/discord-1226x560",
+      "name": "every Hard pair slot is a hittable target",
+      "ok": true,
+      "detail": "all hittable"
+    },
+    {
+      "area": "fold-hard/discord-1226x560",
       "name": "a value typed in the FOLD workspace lands on the board",
       "ok": true,
       "detail": "R3 = 7 from the fold workspace"
@@ -1390,6 +1954,174 @@
       "detail": ""
     },
     {
+      "area": "layout-hard/mini-1000x520",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=1000 body=1000 window=1000"
+    },
+    {
+      "area": "layout-hard/mini-1000x520",
+      "name": "content reachable (fits or scrolls)",
+      "ok": true,
+      "detail": "fits=true scrolledTo=0"
+    },
+    {
+      "area": "layout-hard/mini-1000x520",
+      "name": "hittable #openBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/mini-1000x520",
+      "name": "hittable #foldBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/mini-1000x520",
+      "name": "hittable #notesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/mini-1000x520",
+      "name": "hittable #eraseBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/mini-1000x520",
+      "name": "hittable #undoBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/mini-1000x520",
+      "name": "hittable #hintBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/mini-1000x520",
+      "name": "hittable #restartBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/mini-1000x520",
+      "name": "hittable #rulesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/mini-1000x520",
+      "name": "hittable #numpad button[data-digit=\"1\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/mini-1000x520",
+      "name": "hittable #numpad button[data-digit=\"2\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/mini-1000x520",
+      "name": "hittable #numpad button[data-digit=\"3\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/mini-1000x520",
+      "name": "hittable #numpad button[data-digit=\"4\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/mini-1000x520",
+      "name": "hittable #numpad button[data-digit=\"5\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/mini-1000x520",
+      "name": "hittable #numpad button[data-digit=\"6\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/mini-1000x520",
+      "name": "hittable #numpad button[data-digit=\"7\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/mini-1000x520",
+      "name": "hittable #numpad button[data-digit=\"8\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/mini-1000x520",
+      "name": "hittable #numpad button[data-digit=\"9\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/mini-1000x520",
+      "name": "hittable #numpad button[data-digit=\"10\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/mini-1000x520",
+      "name": "hittable #padErase",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/mini-1000x520",
+      "name": "hittable cell L1",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/mini-1000x520",
+      "name": "hittable cell L5",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/mini-1000x520",
+      "name": "hittable cell L10",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/mini-1000x520",
+      "name": "hittable cell R1",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/mini-1000x520",
+      "name": "hittable cell R5",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/mini-1000x520",
+      "name": "hittable cell R10",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "viewport/1000x520",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "area": "layout/phone-390x844",
       "name": "no horizontal overflow",
       "ok": true,
@@ -1650,6 +2382,174 @@
     {
       "area": "layout-medium/phone-390x844",
       "name": "hittable cell R8",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "viewport/390x844",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "layout-hard/phone-390x844",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=390 body=390 window=390"
+    },
+    {
+      "area": "layout-hard/phone-390x844",
+      "name": "content reachable (fits or scrolls)",
+      "ok": true,
+      "detail": "fits=false scrolledTo=476"
+    },
+    {
+      "area": "layout-hard/phone-390x844",
+      "name": "hittable #openBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-390x844",
+      "name": "hittable #foldBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-390x844",
+      "name": "hittable #notesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-390x844",
+      "name": "hittable #eraseBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-390x844",
+      "name": "hittable #undoBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-390x844",
+      "name": "hittable #hintBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-390x844",
+      "name": "hittable #restartBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-390x844",
+      "name": "hittable #rulesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-390x844",
+      "name": "hittable #numpad button[data-digit=\"1\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-390x844",
+      "name": "hittable #numpad button[data-digit=\"2\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-390x844",
+      "name": "hittable #numpad button[data-digit=\"3\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-390x844",
+      "name": "hittable #numpad button[data-digit=\"4\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-390x844",
+      "name": "hittable #numpad button[data-digit=\"5\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-390x844",
+      "name": "hittable #numpad button[data-digit=\"6\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-390x844",
+      "name": "hittable #numpad button[data-digit=\"7\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-390x844",
+      "name": "hittable #numpad button[data-digit=\"8\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-390x844",
+      "name": "hittable #numpad button[data-digit=\"9\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-390x844",
+      "name": "hittable #numpad button[data-digit=\"10\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-390x844",
+      "name": "hittable #padErase",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-390x844",
+      "name": "hittable cell L1",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-390x844",
+      "name": "hittable cell L5",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-390x844",
+      "name": "hittable cell L10",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-390x844",
+      "name": "hittable cell R1",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-390x844",
+      "name": "hittable cell R5",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-390x844",
+      "name": "hittable cell R10",
       "ok": true,
       "detail": "ok"
     },
@@ -1930,6 +2830,174 @@
       "detail": ""
     },
     {
+      "area": "layout-hard/phone-360x800",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=360 body=360 window=360"
+    },
+    {
+      "area": "layout-hard/phone-360x800",
+      "name": "content reachable (fits or scrolls)",
+      "ok": true,
+      "detail": "fits=false scrolledTo=518"
+    },
+    {
+      "area": "layout-hard/phone-360x800",
+      "name": "hittable #openBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-360x800",
+      "name": "hittable #foldBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-360x800",
+      "name": "hittable #notesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-360x800",
+      "name": "hittable #eraseBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-360x800",
+      "name": "hittable #undoBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-360x800",
+      "name": "hittable #hintBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-360x800",
+      "name": "hittable #restartBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-360x800",
+      "name": "hittable #rulesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-360x800",
+      "name": "hittable #numpad button[data-digit=\"1\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-360x800",
+      "name": "hittable #numpad button[data-digit=\"2\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-360x800",
+      "name": "hittable #numpad button[data-digit=\"3\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-360x800",
+      "name": "hittable #numpad button[data-digit=\"4\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-360x800",
+      "name": "hittable #numpad button[data-digit=\"5\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-360x800",
+      "name": "hittable #numpad button[data-digit=\"6\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-360x800",
+      "name": "hittable #numpad button[data-digit=\"7\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-360x800",
+      "name": "hittable #numpad button[data-digit=\"8\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-360x800",
+      "name": "hittable #numpad button[data-digit=\"9\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-360x800",
+      "name": "hittable #numpad button[data-digit=\"10\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-360x800",
+      "name": "hittable #padErase",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-360x800",
+      "name": "hittable cell L1",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-360x800",
+      "name": "hittable cell L5",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-360x800",
+      "name": "hittable cell L10",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-360x800",
+      "name": "hittable cell R1",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-360x800",
+      "name": "hittable cell R5",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hard/phone-360x800",
+      "name": "hittable cell R10",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "viewport/360x800",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "area": "fold/desktop-1440x900",
       "name": "left wing folds toward the body",
       "ok": true,
@@ -1963,7 +3031,7 @@
       "area": "fold/desktop-1440x900",
       "name": "every folded pair states its sum",
       "ok": true,
-      "detail": "6 + ? = 7 | ? + 2 = 7 | ? + 4 = 7 | ? + ? = 7 | ? + ? = 7 | 4 + ? = 7"
+      "detail": "? + 1 = 7 | ? + ? = 7 | ? + 4 = 7 | ? + ? = 7 | ? + ? = 7 | ? + 3 = 7"
     },
     {
       "area": "fold/desktop-1440x900",
@@ -2017,19 +3085,19 @@
       "area": "fold/desktop-1440x900",
       "name": "clicking a folded slot selects that cell",
       "ok": true,
-      "detail": "L2"
+      "detail": "L1"
     },
     {
       "area": "fold/desktop-1440x900",
       "name": "the board marks the same cell as selected",
       "ok": true,
-      "detail": "[\"L2\"]"
+      "detail": "[\"L1\"]"
     },
     {
       "area": "fold/desktop-1440x900",
       "name": "the board marks the mirror partner",
       "ok": true,
-      "detail": "[\"R2\"]"
+      "detail": "[\"R1\"]"
     },
     {
       "area": "fold/desktop-1440x900",
@@ -2077,7 +3145,7 @@
       "area": "fold/desktop-1440x900",
       "name": "a clue slot cannot be overwritten",
       "ok": true,
-      "detail": "value=6 clue=6"
+      "detail": "value=1 clue=1"
     },
     {
       "area": "fold/desktop-1440x900",
@@ -2101,7 +3169,7 @@
       "area": "fold/desktop-1440x900",
       "name": "switching view keeps the puzzle id",
       "ok": true,
-      "detail": "shape-shift-easy-2026-12-17"
+      "detail": "shape-shift-easy-2026-12-18"
     },
     {
       "area": "fold/desktop-1440x900",
@@ -2137,19 +3205,19 @@
       "area": "fold/desktop-1440x900",
       "name": "the broken pair reads as bad while folded",
       "ok": true,
-      "detail": "ok,bad,ok,ok,ok,ok"
+      "detail": "bad,ok,ok,ok,ok,ok"
     },
     {
       "area": "fold/desktop-1440x900",
       "name": "the intact pairs read as good while folded",
       "ok": true,
-      "detail": "ok,bad,ok,ok,ok,ok"
+      "detail": "bad,ok,ok,ok,ok,ok"
     },
     {
       "area": "fold/desktop-1440x900",
       "name": "a wrong entry stays wrong through the view switch",
       "ok": true,
-      "detail": "conflicts=3/3"
+      "detail": "conflicts=5/5"
     },
     {
       "area": "fold/desktop-1440x900",
@@ -2197,7 +3265,7 @@
       "area": "fold-medium/desktop-1440x900",
       "name": "every pair readout states the sum relation",
       "ok": true,
-      "detail": "? + ? = 9 | ? + 4 = 9"
+      "detail": "? + ? = 9 | 5 + ? = 9"
     },
     {
       "area": "fold-medium/desktop-1440x900",
@@ -2215,6 +3283,66 @@
       "area": "fold-medium/desktop-1440x900",
       "name": "a value typed in the FOLD workspace lands on the board",
       "ok": true,
+      "detail": "R3 = 2 from the fold workspace"
+    },
+    {
+      "area": "viewport/1440x900",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "fold-hard/desktop-1440x900",
+      "name": "FOLD renders ten pair cards",
+      "ok": true,
+      "detail": "10"
+    },
+    {
+      "area": "fold-hard/desktop-1440x900",
+      "name": "each pair card holds two real cells (20 slots)",
+      "ok": true,
+      "detail": "20"
+    },
+    {
+      "area": "fold-hard/desktop-1440x900",
+      "name": "the pair cards are laid out in the widest grid",
+      "ok": true,
+      "detail": "columns=5"
+    },
+    {
+      "area": "fold-hard/desktop-1440x900",
+      "name": "the FOLD copy names the Hard rule (pairs summing to 11)",
+      "ok": true,
+      "detail": "Folded, the board reads as 10 pairs: left and right at the same spot, each pair adding up to 11. Pick either cell of a pair and enter its digit."
+    },
+    {
+      "area": "fold-hard/desktop-1440x900",
+      "name": "the one-off guide also names the fold target 11",
+      "ok": true,
+      "detail": "The butterfly folds along its body, so the two wings meet: left and right at the same spot become a pair, and every pair adds up to 11. For example, a left cell"
+    },
+    {
+      "area": "fold-hard/desktop-1440x900",
+      "name": "every pair readout states the sum relation",
+      "ok": true,
+      "detail": "? + ? = 11 | ? + 2 = 11"
+    },
+    {
+      "area": "fold-hard/desktop-1440x900",
+      "name": "folding the Hard board causes no horizontal overflow",
+      "ok": true,
+      "detail": "true"
+    },
+    {
+      "area": "fold-hard/desktop-1440x900",
+      "name": "every Hard pair slot is a hittable target",
+      "ok": true,
+      "detail": "all hittable"
+    },
+    {
+      "area": "fold-hard/desktop-1440x900",
+      "name": "a value typed in the FOLD workspace lands on the board",
+      "ok": true,
       "detail": "R3 = 7 from the fold workspace"
     },
     {
@@ -2227,13 +3355,13 @@
       "area": "interaction",
       "name": "given cell rejects input",
       "ok": true,
-      "detail": "L1 stays 6"
+      "detail": "R3 stays 4"
     },
     {
       "area": "interaction",
       "name": "entry then undo restores the cell",
       "ok": true,
-      "detail": "L2: 5 -> null"
+      "detail": "L1: 6 -> null"
     },
     {
       "area": "interaction",
@@ -2269,13 +3397,13 @@
       "area": "interaction",
       "name": "reload restores the saved position",
       "ok": true,
-      "detail": "L2=5 survived"
+      "detail": "L1=6 survived"
     },
     {
       "area": "interaction",
       "name": "correct completion is detected",
       "ok": true,
-      "detail": "recorded 2026-12-17|easy"
+      "detail": "recorded 2026-12-18|easy"
     },
     {
       "area": "interaction",
@@ -2287,19 +3415,19 @@
       "area": "interaction",
       "name": "a wrong full board is not reported complete",
       "ok": true,
-      "detail": "filled=12 conflicts=3"
+      "detail": "filled=12 conflicts=5"
     },
     {
       "area": "interaction",
       "name": "history is per date and is not overwritten",
       "ok": true,
-      "detail": "2026-12-17|easy, 2026-12-08|easy"
+      "detail": "2026-12-18|easy, 2026-12-08|easy"
     },
     {
       "area": "interaction",
       "name": "same date always loads the same puzzle",
       "ok": true,
-      "detail": "shape-shift-easy-2026-12-17, and 2026-12-08 -> shape-shift-easy-2026-12-08"
+      "detail": "shape-shift-easy-2026-12-18, and 2026-12-08 -> shape-shift-easy-2026-12-08"
     },
     {
       "area": "viewport/1440x900",
@@ -2341,7 +3469,7 @@
       "area": "fold/phone-390x844",
       "name": "every folded pair states its sum",
       "ok": true,
-      "detail": "6 + ? = 7 | ? + 2 = 7 | ? + 4 = 7 | ? + ? = 7 | ? + ? = 7 | 4 + ? = 7"
+      "detail": "? + 1 = 7 | ? + ? = 7 | ? + 4 = 7 | ? + ? = 7 | ? + ? = 7 | ? + 3 = 7"
     },
     {
       "area": "fold/phone-390x844",
@@ -2395,19 +3523,19 @@
       "area": "fold/phone-390x844",
       "name": "clicking a folded slot selects that cell",
       "ok": true,
-      "detail": "L2"
+      "detail": "L1"
     },
     {
       "area": "fold/phone-390x844",
       "name": "the board marks the same cell as selected",
       "ok": true,
-      "detail": "[\"L2\"]"
+      "detail": "[\"L1\"]"
     },
     {
       "area": "fold/phone-390x844",
       "name": "the board marks the mirror partner",
       "ok": true,
-      "detail": "[\"R2\"]"
+      "detail": "[\"R1\"]"
     },
     {
       "area": "fold/phone-390x844",
@@ -2455,7 +3583,7 @@
       "area": "fold/phone-390x844",
       "name": "a clue slot cannot be overwritten",
       "ok": true,
-      "detail": "value=6 clue=6"
+      "detail": "value=1 clue=1"
     },
     {
       "area": "fold/phone-390x844",
@@ -2479,7 +3607,7 @@
       "area": "fold/phone-390x844",
       "name": "switching view keeps the puzzle id",
       "ok": true,
-      "detail": "shape-shift-easy-2026-12-17"
+      "detail": "shape-shift-easy-2026-12-18"
     },
     {
       "area": "fold/phone-390x844",
@@ -2515,19 +3643,19 @@
       "area": "fold/phone-390x844",
       "name": "the broken pair reads as bad while folded",
       "ok": true,
-      "detail": "ok,bad,ok,ok,ok,ok"
+      "detail": "bad,ok,ok,ok,ok,ok"
     },
     {
       "area": "fold/phone-390x844",
       "name": "the intact pairs read as good while folded",
       "ok": true,
-      "detail": "ok,bad,ok,ok,ok,ok"
+      "detail": "bad,ok,ok,ok,ok,ok"
     },
     {
       "area": "fold/phone-390x844",
       "name": "a wrong entry stays wrong through the view switch",
       "ok": true,
-      "detail": "conflicts=3/3"
+      "detail": "conflicts=5/5"
     },
     {
       "area": "fold/phone-390x844",
@@ -2551,7 +3679,7 @@
       "area": "player",
       "name": "normal play shows today on the Asia/Tokyo calendar",
       "ok": true,
-      "detail": "shown=2026-12-17 tokyo=2026-12-17"
+      "detail": "shown=2026-12-18 tokyo=2026-12-18"
     },
     {
       "area": "player",
@@ -2677,7 +3805,61 @@
       "area": "geometry/medium",
       "name": "a Medium-only cell can be clicked and filled",
       "ok": true,
-      "detail": "L8 selected and filled (3)"
+      "detail": "L8 selected and filled (6)"
+    },
+    {
+      "area": "viewport/1440x900",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "geometry/hard",
+      "name": "all 20 Hard number cells sit inside their wing silhouette",
+      "ok": true,
+      "detail": "all inside"
+    },
+    {
+      "area": "geometry/hard",
+      "name": "no Hard number cell covers the butterfly body",
+      "ok": true,
+      "detail": "clear of the body"
+    },
+    {
+      "area": "geometry/hard",
+      "name": "the four Hard-only cells (L9, L10, R9, R10) are drawn",
+      "ok": true,
+      "detail": "all present"
+    },
+    {
+      "area": "geometry/hard",
+      "name": "folding really moves the Hard wing cells",
+      "ok": true,
+      "detail": "moved"
+    },
+    {
+      "area": "geometry/hard",
+      "name": "folded Hard cells never overlap each other",
+      "ok": true,
+      "detail": "no overlap"
+    },
+    {
+      "area": "geometry/hard",
+      "name": "folded Hard cells never sit on the body",
+      "ok": true,
+      "detail": "clear"
+    },
+    {
+      "area": "geometry/hard",
+      "name": "the Hard cell targets are all hittable",
+      "ok": true,
+      "detail": "all hittable"
+    },
+    {
+      "area": "geometry/hard",
+      "name": "a Hard-only cell can be clicked and filled",
+      "ok": true,
+      "detail": "L10 selected and filled (1)"
     },
     {
       "area": "viewport/1440x900",
@@ -2699,21 +3881,21 @@
     },
     {
       "area": "difficulty",
-      "name": "Easy and Medium are playable; Hard and Hell are disabled, not hidden",
+      "name": "Easy, Medium and Hard are playable; Hell is disabled, not hidden",
       "ok": true,
-      "detail": "disabled=[false,false,true,true] aria=[null,null,\"true\",\"true\"]"
+      "detail": "disabled=[false,false,false,true] aria=[null,null,null,\"true\"]"
     },
     {
       "area": "difficulty",
-      "name": "Easy and Medium read as available; Hard and Hell read as coming soon",
+      "name": "Easy, Medium and Hard read as available; Hell reads as coming soon",
       "ok": true,
-      "detail": "[\"Easy\",\"Medium\",\"Hard Soon\",\"Hell Soon\"]"
+      "detail": "[\"Easy\",\"Medium\",\"Hard\",\"Hell Soon\"]"
     },
     {
       "area": "difficulty",
-      "name": "clicking a disabled level changes nothing at all",
+      "name": "clicking the disabled level changes nothing at all",
       "ok": true,
-      "detail": "hard / hell are inert"
+      "detail": "hell is inert"
     },
     {
       "area": "difficulty",
@@ -2725,13 +3907,19 @@
       "area": "difficulty",
       "name": "clicking Medium switches in place to Medium's own 16-cell board",
       "ok": true,
-      "detail": "shape-shift-medium-2026-12-17 · 5 clues · 16 cells · 8 pairs"
+      "detail": "shape-shift-medium-2026-12-18 · 5 clues · 16 cells · 8 pairs"
+    },
+    {
+      "area": "difficulty",
+      "name": "clicking Hard switches in place to Hard's own 20-cell butterfly",
+      "ok": true,
+      "detail": "shape-shift-hard-2026-12-18 · 6 clues · 20 cells · 10 pairs"
     },
     {
       "area": "difficulty",
       "name": "each level keeps its own board and its own storage",
       "ok": true,
-      "detail": "shapeshift-easy:save, shapeshift-medium:save"
+      "detail": "shapeshift-easy:save, shapeshift-hard:save, shapeshift-medium:save"
     },
     {
       "area": "difficulty",
@@ -2815,7 +4003,7 @@
       "area": "debug-mode",
       "name": "debug info carries the puzzle id and rule version",
       "ok": true,
-      "detail": "shape-shift-easy-2026-12-17 · rule shape-shift-easy-rules-v3 · 4 clues"
+      "detail": "shape-shift-easy-2026-12-18 · rule shape-shift-easy-rules-v3 · 3 clues"
     },
     {
       "area": "debug-mode",
@@ -2929,25 +4117,25 @@
       "area": "game-feel/completion",
       "name": "the solved day is recorded exactly once",
       "ok": true,
-      "detail": "2026-12-17|easy"
+      "detail": "2026-12-18|easy"
     },
     {
       "area": "game-feel/completion",
       "name": "reloading an already-solved day replays neither the flight nor the card",
       "ok": true,
-      "detail": "{\"modal\":false,\"flying\":false,\"banner\":true,\"bannerTitle\":\"Completed Today\",\"bannerSub\":\"Next puzzle Dec 18 at 00:00 Japan Time.\",\"completed\":true}"
+      "detail": "{\"modal\":false,\"flying\":false,\"banner\":true,\"bannerTitle\":\"Completed Today\",\"bannerSub\":\"Next puzzle Dec 19 at 00:00 Japan Time.\",\"completed\":true}"
     },
     {
       "area": "game-feel/completion",
       "name": "the solved day reads Completed Today with the next reset",
       "ok": true,
-      "detail": "Completed Today / Next puzzle Dec 18 at 00:00 Japan Time."
+      "detail": "Completed Today / Next puzzle Dec 19 at 00:00 Japan Time."
     },
     {
       "area": "game-feel/completion",
       "name": "reloading never records the day a second time",
       "ok": true,
-      "detail": "2026-12-17|easy"
+      "detail": "2026-12-18|easy"
     },
     {
       "area": "game-feel/completion",
@@ -2959,7 +4147,7 @@
       "area": "game-feel/responsive",
       "name": "the card fits a phone without sideways scroll or a cut-off button",
       "ok": true,
-      "detail": "{\"w\":340,\"h\":343,\"vw\":390,\"vh\":844,\"backBottom\":585,\"overflowX\":false}"
+      "detail": "{\"w\":342,\"h\":345,\"vw\":390,\"vh\":844,\"backBottom\":584,\"overflowX\":false}"
     },
     {
       "area": "game-feel/responsive",
@@ -2971,7 +4159,7 @@
       "area": "game-feel/responsive",
       "name": "Medium records its own day",
       "ok": true,
-      "detail": "2026-12-17|medium"
+      "detail": "2026-12-18|medium"
     },
     {
       "area": "game-feel/reduced-motion",
@@ -2995,49 +4183,49 @@
       "area": "free-play",
       "name": "Free Play switches on the same screen and is clearly marked",
       "ok": true,
-      "detail": "{\"mode\":\"freeplay\",\"id\":\"shape-shift-easy-free-3333553107\",\"newHidden\":false,\"reminder\":\"Free Play · Unlimited puzzles\",\"active\":\"Free Play ∞\"}"
+      "detail": "{\"mode\":\"freeplay\",\"id\":\"shape-shift-easy-free-2005129149\",\"newHidden\":false,\"reminder\":\"Free Play · Unlimited puzzles\",\"active\":\"Free Play ∞\"}"
     },
     {
       "area": "free-play",
       "name": "the Free Play draw is a fresh, distinct puzzle",
       "ok": true,
-      "detail": "shape-shift-easy-free-3333553107"
+      "detail": "shape-shift-easy-free-2005129149"
     },
     {
       "area": "free-play",
       "name": "Easy Free Play clears the full math gate (unique + fold + vein + no-guess)",
       "ok": true,
-      "detail": "{\"id\":\"shape-shift-easy-free-3333553107\",\"difficulty\":\"easy\",\"givenCount\":4,\"domain\":6,\"completed\":false,\"unique\":true,\"foldsNecessary\":true,\"veinsNecessary\":true,\"legal\":true,\"logicSolved\":true,\"canonical\":\"L1=1,L4=6,R3=4,R6=3\",\"collision\":false}"
+      "detail": "{\"id\":\"shape-shift-easy-free-2005129149\",\"difficulty\":\"easy\",\"givenCount\":4,\"domain\":6,\"completed\":false,\"unique\":true,\"foldsNecessary\":true,\"veinsNecessary\":true,\"legal\":true,\"logicSolved\":true,\"canonical\":\"L1=1,L2=4,L3=2,L4=3\",\"collision\":false}"
     },
     {
       "area": "free-play",
       "name": "an Easy Free Play board never collides with the Daily manifest",
       "ok": true,
-      "detail": "L1=1,L4=6,R3=4,R6=3"
+      "detail": "L1=1,L2=4,L3=2,L4=3"
     },
     {
       "area": "free-play",
       "name": "Daily keeps its own board while Free Play is live",
       "ok": true,
-      "detail": "shape-shift-easy-2026-12-17"
+      "detail": "shape-shift-easy-2026-12-18"
     },
     {
       "area": "free-play",
       "name": "returning to Daily restores the untouched original board",
       "ok": true,
-      "detail": "{\"mode\":\"daily\",\"id\":\"shape-shift-easy-2026-12-17\",\"value\":6}"
+      "detail": "{\"mode\":\"daily\",\"id\":\"shape-shift-easy-2026-12-18\",\"value\":6}"
     },
     {
       "area": "free-play",
       "name": "re-entering Free Play resumes the same board",
       "ok": true,
-      "detail": "shape-shift-easy-free-3333553107 vs shape-shift-easy-free-3333553107"
+      "detail": "shape-shift-easy-free-2005129149 vs shape-shift-easy-free-2005129149"
     },
     {
       "area": "free-play",
       "name": "a reload comes back to the very same Free Play board",
       "ok": true,
-      "detail": "{\"mode\":\"freeplay\",\"id\":\"shape-shift-easy-free-3333553107\"}"
+      "detail": "{\"mode\":\"freeplay\",\"id\":\"shape-shift-easy-free-2005129149\"}"
     },
     {
       "area": "free-play",
@@ -3049,13 +4237,13 @@
       "area": "free-play",
       "name": "declining the confirm keeps the board",
       "ok": true,
-      "detail": "{\"modal\":false,\"id\":\"shape-shift-easy-free-3333553107\"}"
+      "detail": "{\"modal\":false,\"id\":\"shape-shift-easy-free-2005129149\"}"
     },
     {
       "area": "free-play",
       "name": "confirming New Puzzle draws a brand-new board that still clears the gate",
       "ok": true,
-      "detail": "{\"id\":\"shape-shift-easy-free-3332136911\",\"difficulty\":\"easy\",\"givenCount\":4,\"domain\":6,\"completed\":false,\"unique\":true,\"foldsNecessary\":true,\"veinsNecessary\":true,\"legal\":true,\"logicSolved\":true,\"canonical\":\"L1=3,L3=4,R2=5,R4=1\",\"collision\":false}"
+      "detail": "{\"id\":\"shape-shift-easy-free-2132286385\",\"difficulty\":\"easy\",\"givenCount\":4,\"domain\":6,\"completed\":false,\"unique\":true,\"foldsNecessary\":true,\"veinsNecessary\":true,\"legal\":true,\"logicSolved\":true,\"canonical\":\"L1=1,L2=5,L4=3,R1=6\",\"collision\":false}"
     },
     {
       "area": "free-play",
@@ -3067,25 +4255,25 @@
       "area": "free-play",
       "name": "the Free Play card shows Butterfly Complete! with level and time",
       "ok": true,
-      "detail": "{\"visible\":true,\"difficulty\":\"Easy\",\"time\":\"Time 00:01\",\"solved\":\"Free Play Completed\",\"next\":\"A new puzzle arrives every day.\",\"eta\":\"Next challenge at 00:00 Japan Time.\",\"back\":\"Back to Shape Sudoku\"}"
+      "detail": "{\"visible\":true,\"difficulty\":\"Easy\",\"time\":\"Time 00:00\",\"solved\":\"Free Play Completed\",\"next\":\"A new puzzle arrives every day.\",\"eta\":\"Next challenge at 00:00 Japan Time.\",\"back\":\"Back to Shape Sudoku\"}"
     },
     {
       "area": "free-play",
       "name": "the Free Play card says Free Play Completed and drops the daily lines",
       "ok": true,
-      "detail": "{\"solved\":\"Free Play Completed\",\"nextHidden\":true,\"etaHidden\":true,\"statsHidden\":false,\"stats\":\"1 completed · Best 00:01\",\"playAgainHidden\":false}"
+      "detail": "{\"solved\":\"Free Play Completed\",\"nextHidden\":true,\"etaHidden\":true,\"statsHidden\":false,\"stats\":\"1 completed · Best 00:00\",\"playAgainHidden\":false}"
     },
     {
       "area": "free-play",
       "name": "the Free Play card offers Play Again and a tally line",
       "ok": true,
-      "detail": "{\"nextHidden\":true,\"etaHidden\":true,\"statsHidden\":false,\"stats\":\"1 completed · Best 00:01\",\"playAgainHidden\":false}"
+      "detail": "{\"nextHidden\":true,\"etaHidden\":true,\"statsHidden\":false,\"stats\":\"1 completed · Best 00:00\",\"playAgainHidden\":false}"
     },
     {
       "area": "free-play",
       "name": "one completion is recorded exactly once",
       "ok": true,
-      "detail": "{\"completed\":1,\"bestMs\":1000,\"lastMs\":1000}"
+      "detail": "{\"completed\":1,\"bestMs\":0,\"lastMs\":0}"
     },
     {
       "area": "free-play",
@@ -3097,7 +4285,7 @@
       "area": "free-play",
       "name": "Play Again starts another board at once on the same screen",
       "ok": true,
-      "detail": "{\"id\":\"shape-shift-easy-free-572808127\",\"modal\":false,\"completed\":false}"
+      "detail": "{\"id\":\"shape-shift-easy-free-2790864062\",\"modal\":false,\"completed\":false}"
     },
     {
       "area": "free-play",
@@ -3115,7 +4303,7 @@
       "area": "free-play",
       "name": "a rapid burst of New Puzzle requests draws exactly one board",
       "ok": true,
-      "detail": "{\"before\":\"shape-shift-easy-free-237248322\",\"changed\":1,\"last\":\"shape-shift-easy-free-1227631482\",\"recentBefore\":4,\"recentAfter\":5}"
+      "detail": "{\"before\":\"shape-shift-easy-free-4141389509\",\"changed\":1,\"last\":\"shape-shift-easy-free-3143179608\",\"recentBefore\":4,\"recentAfter\":5}"
     },
     {
       "area": "free-play",
@@ -3133,37 +4321,37 @@
       "area": "free-play",
       "name": "Medium Free Play clears the full math gate (16 cells, 1-8, fold 9)",
       "ok": true,
-      "detail": "{\"id\":\"shape-shift-medium-free-4236219490\",\"difficulty\":\"medium\",\"givenCount\":5,\"domain\":8,\"completed\":false,\"unique\":true,\"foldsNecessary\":true,\"veinsNecessary\":true,\"legal\":true,\"logicSolved\":true,\"canonical\":\"L1=2,L4=6,L6=4,L7=7,R4=3\",\"collision\":false}"
+      "detail": "{\"id\":\"shape-shift-medium-free-1485905226\",\"difficulty\":\"medium\",\"givenCount\":4,\"domain\":8,\"completed\":false,\"unique\":true,\"foldsNecessary\":true,\"veinsNecessary\":true,\"legal\":true,\"logicSolved\":true,\"canonical\":\"L1=1,L5=3,R3=4,R7=2\",\"collision\":false}"
     },
     {
       "area": "free-play",
       "name": "a Medium Free Play board never collides with the Daily manifest",
       "ok": true,
-      "detail": "L1=2,L4=6,L6=4,L7=7,R4=3"
+      "detail": "L1=1,L5=3,R3=4,R7=2"
     },
     {
       "area": "free-play",
       "name": "each level draws its own Free Play board",
       "ok": true,
-      "detail": "{\"id\":\"shape-shift-easy-free-1394459335\",\"mode\":\"freeplay\"}"
+      "detail": "{\"id\":\"shape-shift-easy-free-3475787748\",\"mode\":\"freeplay\"}"
     },
     {
       "area": "free-play",
       "name": "switching level and back resumes the same Medium Free Play board with its move",
       "ok": true,
-      "detail": "{\"medBack\":\"shape-shift-medium-free-4236219490\",\"medFilled\":6}"
+      "detail": "{\"medBack\":\"shape-shift-medium-free-1485905226\",\"medFilled\":5}"
     },
     {
       "area": "free-play",
       "name": "Medium Daily keeps its original board, untouched by Free Play",
       "ok": true,
-      "detail": "{\"mode\":\"daily\",\"id\":\"shape-shift-medium-2026-12-17\",\"value\":8}"
+      "detail": "{\"mode\":\"daily\",\"id\":\"shape-shift-medium-2026-12-18\",\"value\":4}"
     },
     {
       "area": "free-play",
       "name": "each level owns its own Free Play save, keyed and labelled apart",
       "ok": true,
-      "detail": "{\"easy\":\"shape-shift-easy-free-1394459335\",\"medium\":\"shape-shift-medium-free-4236219490\"}"
+      "detail": "{\"easy\":\"shape-shift-easy-free-3475787748\",\"medium\":\"shape-shift-medium-free-1485905226\"}"
     },
     {
       "area": "free-play",
@@ -3173,9 +4361,51 @@
     },
     {
       "area": "free-play",
+      "name": "Hard Free Play clears the full math gate (20 cells, 1-10, fold 11)",
+      "ok": true,
+      "detail": "{\"id\":\"shape-shift-hard-free-2284739463\",\"difficulty\":\"hard\",\"givenCount\":6,\"domain\":10,\"completed\":false,\"unique\":true,\"foldsNecessary\":true,\"veinsNecessary\":true,\"legal\":true,\"logicSolved\":true,\"canonical\":\"L10=1,L1=8,L4=3,L8=9,R10=10,R3=5\",\"collision\":false}"
+    },
+    {
+      "area": "free-play",
+      "name": "a Hard Free Play board never collides with the Daily manifest",
+      "ok": true,
+      "detail": "L10=1,L1=8,L4=3,L8=9,R10=10,R3=5"
+    },
+    {
+      "area": "free-play",
+      "name": "the Hard Free Play draw is a fresh, distinct puzzle",
+      "ok": true,
+      "detail": "shape-shift-hard-free-2284739463"
+    },
+    {
+      "area": "free-play",
+      "name": "the Hard Free Play card names the Hard level",
+      "ok": true,
+      "detail": "{\"visible\":true,\"difficulty\":\"Hard\",\"time\":\"Time 00:00\",\"solved\":\"Free Play Completed\",\"next\":\"A new puzzle arrives every day.\",\"eta\":\"Next challenge at 00:00 Japan Time.\",\"back\":\"Back to Shape Sudoku\"}"
+    },
+    {
+      "area": "free-play",
+      "name": "three Hard Free Play games complete back-to-back, each recorded once",
+      "ok": true,
+      "detail": "{\"completed\":3,\"bestMs\":0,\"lastMs\":0}"
+    },
+    {
+      "area": "free-play",
+      "name": "Hard Free Play never writes the Daily result",
+      "ok": true,
+      "detail": "daily keys=(none)"
+    },
+    {
+      "area": "free-play",
+      "name": "no page errors through the Hard Free Play flow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "free-play",
       "name": "the Tokyo day rolling over leaves the Free Play board exactly as it was",
       "ok": true,
-      "detail": "{\"mode\":\"freeplay\",\"id\":\"shape-shift-easy-free-1296911746\",\"completed\":false}"
+      "detail": "{\"mode\":\"freeplay\",\"id\":\"shape-shift-easy-free-3874531181\",\"completed\":false}"
     },
     {
       "area": "free-play",
@@ -3187,7 +4417,7 @@
       "area": "free-play",
       "name": "the Free Play board is still there on the far side of midnight",
       "ok": true,
-      "detail": "shape-shift-easy-free-1296911746"
+      "detail": "shape-shift-easy-free-3874531181"
     },
     {
       "area": "free-play",
@@ -3343,7 +4573,7 @@
       "area": "reduced-motion",
       "name": "fold still applies without animation",
       "ok": true,
-      "detail": "open=373.0 fold=401.0"
+      "detail": "open=373.0 fold=419.7"
     },
     {
       "area": "reduced-motion",

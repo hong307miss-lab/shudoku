@@ -14,6 +14,7 @@ const vm = require('node:vm');
 
 const S = require('../solver/shape-shift.js');
 const SM = require('../solver/shape-shift-medium.js');
+const SH = require('../solver/shape-shift-hard.js');
 const L = require('../solver/logic-solver.js');
 const G = require('./shape-shift-generator.js');
 const daily = require('./daily.js');
@@ -148,8 +149,12 @@ test('each level carries its own rule version, and Easy keeps the one it already
   // version - which is what keeps a pre-6.1 twelve-cell Medium save out of the sixteen-cell board.
   assert.equal(M.ruleVersionFor('medium'), 'shape-shift-medium-rules-v1');
   assert.notEqual(M.ruleVersionFor('easy'), M.ruleVersionFor('medium'));
-  // An unknown name falls back to Easy rather than inventing a version.
-  assert.equal(M.ruleVersionFor('hard'), 'shape-shift-easy-rules-v3');
+  // Hard shipped in round 9.1 as a 20-cell butterfly, so it carries its own version too.
+  assert.equal(M.ruleVersionFor('hard'), 'shape-shift-hard-rules-v1');
+  assert.notEqual(M.ruleVersionFor('hard'), M.ruleVersionFor('easy'));
+  assert.notEqual(M.ruleVersionFor('hard'), M.ruleVersionFor('medium'));
+  // An unknown, unshipped name (Hell) still falls back to Easy rather than inventing a version.
+  assert.equal(M.ruleVersionFor('hell'), 'shape-shift-easy-rules-v3');
 });
 
 test('a Medium day has a Medium identity, and its own seed stream', () => {
@@ -263,6 +268,51 @@ test('the days the raw single-salt stream repeated are de-duplicated in the ship
     assert.ok(byDate.has(later) && byDate.has(earlier), `${later}/${earlier} missing from the snapshot`);
     assert.equal(SM.equivalenceKind(byDate.get(later).givens, byDate.get(earlier).givens), null, `${later} is still equivalent to ${earlier}`);
   }
+});
+
+/* --------------------------- shipped Hard snapshot (round 9.1) --------------------------- */
+
+test('the committed Hard snapshot is strictly canonical-unique and every entry passes the gate', () => {
+  const snapshot = loadSnapshot('daily-manifest-hard.js', 'ShapeShiftDailyManifestHard');
+  assert.equal(snapshot.ruleVersion, 'shape-shift-hard-rules-v1');
+  assert.equal(snapshot.difficulty, 'hard');
+  assert.equal(snapshot.failures.length, 0);
+  assert.equal(snapshot.entries.length, snapshot.entryCount);
+
+  const canonicals = new Set();
+  for (const entry of snapshot.entries) {
+    const verdict = SH.validatePuzzle(entry.givens);
+    assert.equal(verdict.legal, true, `${entry.dateKey} illegal clues`);
+    assert.equal(verdict.unique, true, `${entry.dateKey} not a unique solution`);
+    assert.equal(SH.dualNecessity(entry.givens).pass, true, `${entry.dateKey} fails dual necessity`);
+    assert.equal(L.logicSolve(entry.givens, SH).solved, true, `${entry.dateKey} needs guessing`);
+    const canonical = SH.canonicalSignature(entry.givens);
+    assert.equal(canonicals.has(canonical), false, `${entry.dateKey} repeats a canonical signature`);
+    canonicals.add(canonical);
+  }
+  assert.equal(canonicals.size, snapshot.entries.length);
+});
+
+test('the shipped Hard snapshot is exactly what the generator rebuilds, 400 days with no failure', () => {
+  const snapshot = loadSnapshot('daily-manifest-hard.js', 'ShapeShiftDailyManifestHard');
+  assert.equal(snapshot.generatedDays, 400);
+  assert.equal(snapshot.entries.length, 400);
+  assert.equal(snapshot.entries[0].dateKey, snapshot.startDate);
+  assert.equal(snapshot.entries[snapshot.entries.length - 1].dateKey, snapshot.endDate);
+  assert.equal(new Set(snapshot.entries.map((e) => SH.canonicalSignature(e.givens))).size, 400);
+
+  // Rebuild the same window live: the committed artifact must not be hand-tuned, and the gate the
+  // manifest enforces (unique + dual necessity + no guessing + canonical-unique) must re-hold.
+  const rebuilt = M.buildManifest({ startDate: snapshot.startDate, days: 400, difficulty: 'hard' });
+  assert.equal(rebuilt.failures.length, 0, 'a Hard day could not be filled');
+  assert.equal(rebuilt.uniqueCanonicals, 400);
+  assert.deepEqual(M.verifyManifest(rebuilt), { ok: true, problems: [] });
+  // Compare as a JSON string: the snapshot's arrays come from a vm realm, so a structural deepEqual
+  // would trip on prototype identity rather than on the data.
+  assert.equal(
+    JSON.stringify(rebuilt.entries.map((e) => [e.dateKey, e.id, e.ruleVersion, SH.canonicalSignature(e.givens)])),
+    JSON.stringify(snapshot.entries.map((e) => [e.dateKey, e.id, e.ruleVersion, SH.canonicalSignature(e.givens)])),
+  );
 });
 
 /* --------------------------- already-published Easy days are frozen --------------------------- */

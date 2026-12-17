@@ -8,7 +8,7 @@
  *   - the same calendar day always maps to the same puzzle id and the same puzzle,
  *   - a refresh can never surface a second puzzle,
  *   - the id is `shape-shift-<difficulty>-YYYY-MM-DD` on the Asia/Tokyo calendar day,
- *   - Easy and Medium are generated; Hard / Hell expose naming and interface only.
+ *   - Easy, Medium and Hard are generated; Hell exposes naming and interface only.
  *
  * The puzzle for a date is a pure function of the date, so "resume the same day's progress" and
  * "never get a second puzzle on refresh" fall out of determinism rather than of stored state.
@@ -17,8 +17,8 @@
 const { hashSeed, generatePuzzle, profileFor } = require('./shape-shift-generator.js');
 
 const TIME_ZONE = 'Asia/Tokyo';
-const IMPLEMENTED_DIFFICULTIES = ['easy', 'medium'];
-const PLANNED_DIFFICULTIES = ['hard', 'hell'];
+const IMPLEMENTED_DIFFICULTIES = ['easy', 'medium', 'hard'];
+const PLANNED_DIFFICULTIES = ['hell'];
 
 /** Calendar day in a specific IANA time zone, as YYYY-MM-DD. */
 function dateKeyInTimeZone(date, timeZone = TIME_ZONE) {

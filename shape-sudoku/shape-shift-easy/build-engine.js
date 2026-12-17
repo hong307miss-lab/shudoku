@@ -20,6 +20,7 @@ const OUT = path.join(ROOT, 'ui', 'engine.js');
 const ENTRIES = [
   'solver/shape-shift.js',
   'solver/shape-shift-medium.js',
+  'solver/shape-shift-hard.js',
   'solver/model.js',
   'solver/logic-solver.js',
   'generator/shape-shift-generator.js',
@@ -31,6 +32,7 @@ const ENTRIES = [
 const GLOBAL_EXPORTS = {
   ShapeShift: 'solver/shape-shift.js',
   ShapeShiftMedium: 'solver/shape-shift-medium.js',
+  ShapeShiftHard: 'solver/shape-shift-hard.js',
   Model: 'solver/model.js',
   LogicSolver: 'solver/logic-solver.js',
   Generator: 'generator/shape-shift-generator.js',

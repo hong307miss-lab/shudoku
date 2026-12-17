@@ -11,6 +11,7 @@ const assert = require('node:assert/strict');
 
 const S = require('../solver/shape-shift.js');
 const SM = require('../solver/shape-shift-medium.js');
+const SH = require('../solver/shape-shift-hard.js');
 const manifest = require('../generator/manifest.js');
 const GS = require('./game-state.js');
 
@@ -42,8 +43,23 @@ function mediumPuzzle() {
   };
 }
 
+/** The same, on the 20-cell Hard butterfly (wing 1..10, fold 11, ten pairs). */
+function hardPuzzle() {
+  const entry = manifest.buildManifest({ startDate: '2026-12-01', days: 1, difficulty: 'hard' }).entries[0];
+  const solution = SH.solve(entry.givens)[0];
+  return {
+    id: entry.id,
+    dateKey: entry.dateKey,
+    difficulty: entry.difficulty,
+    ruleVersion: entry.ruleVersion,
+    givens: entry.givens,
+    solution,
+  };
+}
+
 const emptyCells = (puzzle) => S.CELL_IDS.filter((id) => puzzle.givens[id] == null);
 const mediumEmptyCells = (puzzle) => SM.CELL_IDS.filter((id) => puzzle.givens[id] == null);
+const hardEmptyCells = (puzzle) => SH.CELL_IDS.filter((id) => puzzle.givens[id] == null);
 
 test('a new game shows the clues and leaves the rest empty', () => {
   const puzzle = samplePuzzle();
@@ -405,4 +421,122 @@ test('a pre-6.1 twelve-cell Medium save is refused by the sixteen-cell board', (
   // An Easy save from the same day cannot land on the Medium board either.
   const easyOnMedium = GS.applySave(GS.createGame(puzzle), { ...GS.toSave(GS.createGame(samplePuzzle())) });
   assert.equal(easyOnMedium.elapsedMs, 0, 'a foreign level save is ignored');
+});
+
+/* ------------------------ Hard plays on its own 20-cell butterfly ------------------------ */
+
+test('a Hard game is created on the 20-cell model: values 1..10, fold sum 11, ten pairs', () => {
+  const puzzle = hardPuzzle();
+  const game = GS.createGame(puzzle);
+  assert.equal(game.model, SH, 'the game is bound to the Hard model, not Easy or Medium');
+  assert.equal(game.model.CELL_IDS.length, 20);
+  assert.equal(game.model.WING_VALUES.length, 10);
+  assert.equal(game.model.FOLD_SUM, 11);
+  assert.equal(GS.foldPairs(game).length, 10);
+  assert.equal(GS.progress(game).total, 20);
+  for (const id of SH.CELL_IDS) {
+    if (puzzle.givens[id] != null) assert.equal(game.values[id], puzzle.givens[id], `${id} clue`);
+    else assert.equal(game.values[id], null, `${id} empty`);
+  }
+});
+
+test('ten is one legal value on the Hard board: input, notes, undo and erase', () => {
+  const puzzle = hardPuzzle();
+  // Find an empty cell whose only correct value is ten, so the digit is exercised on its own.
+  const cell = hardEmptyCells(puzzle).find((id) => puzzle.solution[id] === 10);
+  assert.ok(cell, 'the daily Hard board has an empty cell whose answer is ten');
+
+  const game = GS.createGame(puzzle);
+  GS.selectCell(game, cell);
+  GS.input(game, 10);
+  assert.equal(game.values[cell], 10, 'ten is stored as a single value, never split into 1 and 0');
+  assert.deepEqual(game.notes[cell], []);
+
+  GS.undo(game);
+  assert.equal(game.values[cell], null, 'undo removes the ten cleanly');
+
+  // Notes record, show and erase ten without leaving a stray 0.
+  GS.setMode(game, 'notes');
+  GS.input(game, 10);
+  assert.deepEqual(game.notes[cell], [10], 'ten is a single pencil mark');
+  GS.input(game, 10);
+  assert.deepEqual(game.notes[cell], [], 'ten toggles off as one mark, not two');
+  GS.setMode(game, 'value');
+
+  GS.input(game, 10);
+  GS.erase(game);
+  assert.equal(game.values[cell], null, 'erase clears the ten');
+  assert.deepEqual(game.notes[cell], [], 'erase leaves no pencil marks behind');
+});
+
+test('a Hard puzzle is played to a valid 20-cell solution, and its hint is real', () => {
+  const puzzle = hardPuzzle();
+  const game = GS.createGame(puzzle);
+  for (const cell of hardEmptyCells(puzzle)) {
+    GS.selectCell(game, cell);
+    GS.input(game, puzzle.solution[cell]);
+  }
+  assert.equal(game.completed, true);
+  assert.equal(SH.isValidSolution(game.values), true);
+  assert.equal(GS.progress(game).conflicts, 0);
+
+  const hinted = GS.createGame(puzzle);
+  const h = GS.hint(hinted);
+  assert.ok(h, 'a hint is available');
+  assert.equal(h.value, puzzle.solution[h.cell]);
+  assert.match(h.cell, /^[LR]([1-9]|10)$/, 'the hinted cell is a Hard cell');
+});
+
+test('a Hard restart returns to the clues and clears the ten', () => {
+  const puzzle = hardPuzzle();
+  const game = GS.createGame(puzzle);
+  const cell = hardEmptyCells(puzzle).find((id) => puzzle.solution[id] === 10);
+  GS.selectCell(game, cell);
+  GS.input(game, 10);
+  GS.restart(game);
+  for (const id of SH.CELL_IDS) {
+    if (puzzle.givens[id] != null) assert.equal(game.values[id], puzzle.givens[id], `${id} clue`);
+    else assert.equal(game.values[id], null, `${id} cleared`);
+  }
+  assert.equal(game.history.length, 0);
+  assert.equal(game.completed, false);
+});
+
+test('Easy, Medium and Hard saves live in separate slots and cannot cross levels', () => {
+  const easy = GS.createGame(samplePuzzle());
+  const medium = GS.createGame(mediumPuzzle());
+  const hard = GS.createGame(hardPuzzle());
+  assert.notEqual(GS.storageKey(hard), GS.storageKey(easy));
+  assert.notEqual(GS.storageKey(hard), GS.storageKey(medium));
+  assert.match(GS.storageKey(hard), /^shapeshift-hard:save:shape-shift-hard-2026-12-01@shape-shift-hard-rules-v1$/);
+
+  const hardSave = JSON.parse(JSON.stringify(GS.toSave(hard)));
+  hardSave.elapsedMs = 9999;
+  assert.equal(GS.applySave(GS.createGame(samplePuzzle()), hardSave).elapsedMs, 0, 'a Hard save is ignored on the Easy board');
+  assert.equal(GS.applySave(GS.createGame(mediumPuzzle()), hardSave).elapsedMs, 0, 'a Hard save is ignored on the Medium board');
+  const easySave = JSON.parse(JSON.stringify(GS.toSave(GS.createGame(samplePuzzle()))));
+  easySave.elapsedMs = 9999;
+  assert.equal(GS.applySave(GS.createGame(hardPuzzle()), easySave).elapsedMs, 0, 'an Easy save is ignored on the Hard board');
+});
+
+test('the save key includes the Hard rule version so a redeploy cannot resume a stale board', () => {
+  const game = GS.createGame(hardPuzzle());
+  assert.match(GS.storageKey(game), /@shape-shift-hard-rules-v1$/);
+});
+
+test('a save that carries a ten round-trips through the Hard board', () => {
+  const puzzle = hardPuzzle();
+  const game = GS.createGame(puzzle);
+  const cell = hardEmptyCells(puzzle).find((id) => puzzle.solution[id] === 10);
+  GS.selectCell(game, cell);
+  GS.input(game, 10);
+  GS.toggleFoldView(game);
+  const save = JSON.parse(JSON.stringify(GS.toSave(game)));
+
+  const restored = GS.applySave(GS.createGame(puzzle), save);
+  assert.equal(restored.values[cell], 10, 'the ten survives save / restore as one value');
+  assert.equal(restored.foldView, 'fold');
+
+  const staleRules = { ...save, ruleVersion: 'shape-shift-medium-rules-v1' };
+  assert.equal(GS.applySave(GS.createGame(puzzle), staleRules).values[cell], null, 'a save from another level is ignored');
 });

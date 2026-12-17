@@ -378,6 +378,9 @@
   font-size: 18px; font-weight: 600; text-anchor: middle; dominant-baseline: central;
   fill: #9fb4d8;
 }
+/* A ten-value board packs its pencil marks into a 4x3 grid, so the two-character "10" needs a touch
+   less type than a lone digit to keep every mark inside the box and clear of its neighbours. */
+.shiftshift-app.ten-value .board .note { font-size: 15px; }
 
 /* cell ids exist only so the debug tooling can point at a cell */
 .shiftshift-app .board .cell-id { display: none; font-size: 13px; font-weight: 700; text-anchor: start; fill: rgba(206, 224, 255, 0.5); }
@@ -430,6 +433,9 @@
 /* An 8-pair level (Medium): four pairs across keeps each pair card wide enough for two readable
    slots, instead of the six-pair 3-column layout that would leave the last row half empty. */
 .shiftshift-app .fold-pairs.pairs-8 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* A 10-pair level (Hard): five pairs across makes the ten cards two tidy rows of five and keeps
+   every pair card at roughly the Medium width. */
+.shiftshift-app .fold-pairs.pairs-10 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 /* The pairs settle in as the wings meet; the wing fold itself is the 620ms transform above. */
 .shiftshift-app.fold-view .fold-pairs { animation: foldPairsIn 340ms ease both; }
 @keyframes foldPairsIn {
@@ -534,6 +540,12 @@
    the full width. `.pad-8` outranks the responsive `.numpad` column rules, so one declaration
    covers every breakpoint; the Erase key spans all columns on its own row at any width. */
 .shiftshift-app .numpad.pad-8 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* A 10-value level (Hard) uses a 5-column pad: 1..10 fills two clean rows of five (the "10" key is
+   one control, not a 1 and a 0) and Erase still spans the full width underneath. */
+.shiftshift-app .numpad.pad-10 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+/* The two-character "10" key and its neighbours need a touch less type than a lone digit so the key
+   stays comfortable at the Discord landscape size without shrinking anything else. */
+.shiftshift-app .numpad.pad-10 button { font-size: 21px; }
 
 .shiftshift-app .pad-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
 .shiftshift-app .btn {
@@ -633,6 +645,9 @@
   .shiftshift-app .fold-pairs { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
   /* Medium keeps all eight pairs on the one row too, so the workspace never pushes the board out. */
   .shiftshift-app .fold-pairs.pairs-8 { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  /* Hard's ten pairs would be too narrow on one row, so they stay a tidy two rows of five - the
+     strip grows a little taller, but every card keeps a full-size pair and two tappable slots. */
+  .shiftshift-app .fold-pairs.pairs-10 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .shiftshift-app .fold-pair { padding: 7px; gap: 6px; }
   .shiftshift-app .fold-slot { min-height: 46px; font-size: 21px; padding: 6px 4px; }
   .shiftshift-app .fold-slot-side { font-size: 8.5px; left: 5px; }
@@ -687,6 +702,7 @@
   /* Two pairs across, so each slot keeps a thumb-sized target on a phone. */
   .shiftshift-app .fold-pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .shiftshift-app .fold-pairs.pairs-8 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .shiftshift-app .fold-pairs.pairs-10 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .shiftshift-app .fold-slot { min-height: 56px; font-size: 24px; }
   /* The level row wraps to as many lines as it needs rather than scrolling sideways. */
   .shiftshift-app .difficulty-switch { padding: 2px; gap: 2px; }

@@ -164,7 +164,32 @@ test('Medium and Easy are different boards from the same day', () => {
   assert.notDeepEqual(easy.puzzle.givens, medium.puzzle.givens);
 });
 
-test('hard / hell keep the interface but refuse to generate', () => {
+test('Hard generates its own gated, guess-free twenty-cell butterfly', () => {
+  const day = daily.dailyPuzzle('2026-12-07', { difficulty: 'hard' });
+  assert.equal(day.ok, true);
+  assert.equal(day.id, 'shape-shift-hard-2026-12-07');
+  assert.equal(day.puzzle.legal, true);
+  assert.equal(day.puzzle.unique, true);
+  assert.equal(day.puzzle.gate.pass, true);
+  assert.equal(day.puzzle.gate.noFolds >= 2, true, 'fold rule necessary');
+  assert.equal(day.puzzle.gate.noVeins >= 2, true, 'vein rule necessary');
+  assert.equal(day.puzzle.logic.solved, true);
+  assert.ok(G.HARD_SIZES.includes(day.puzzle.givenCount), `givens ${day.puzzle.givenCount} in the Hard band`);
+  assert.ok(day.puzzle.logic.stepCount >= G.HARD_MIN_STEPS,
+    `Hard needs at least ${G.HARD_MIN_STEPS} deductions, got ${day.puzzle.logic.stepCount}`);
+});
+
+test('Hard, Medium and Easy are different boards from the same day', () => {
+  const easy = daily.dailyPuzzle('2026-12-07', { difficulty: 'easy' });
+  const medium = daily.dailyPuzzle('2026-12-07', { difficulty: 'medium' });
+  const hard = daily.dailyPuzzle('2026-12-07', { difficulty: 'hard' });
+  assert.notEqual(hard.id, easy.id);
+  assert.notEqual(hard.id, medium.id);
+  assert.notDeepEqual(hard.puzzle.givens, medium.puzzle.givens);
+  assert.notDeepEqual(hard.puzzle.givens, easy.puzzle.givens);
+});
+
+test('hell keeps the interface but refuses to generate', () => {
   for (const difficulty of daily.PLANNED_DIFFICULTIES) {
     assert.throws(() => daily.puzzleIdForDate('2026-12-07', difficulty), /not implemented/);
   }

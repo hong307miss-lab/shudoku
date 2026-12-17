@@ -1066,6 +1066,219 @@ async function runMediumFoldSuite(page, label, shotName) {
   await page.screenshot({ path: path.join(SHOT_DIR, shotName) });
 }
 
+async function switchToHard(page) {
+  await page.evaluate(() => window.__shapeShift.actions.setDifficulty('hard'));
+  await page.waitForFunction(() => window.__shapeShift.difficulty() === 'hard'
+    && document.querySelectorAll('#board .cell').length === 20, null, { timeout: 5000 });
+}
+
+/**
+ * Round 9.1 : the Hard 20-cell butterfly, on the real silhouettes.
+ *
+ * Hard's ten-cell wing reaches one column further out and one row deeper than Medium's, so the same
+ * three questions are asked again: does the wing outline still hold every one of the twenty cells,
+ * do the four new cells (L9, L10, R9, R10) exist as real hit targets, and does folding really move
+ * the wing without piling cells on top of each other or onto the body.
+ */
+async function runHardGeometrySuite(page) {
+  const area = 'geometry/hard';
+  await switchToHard(page);
+
+  const geo = await page.evaluate(() => {
+    const E = window.__shapeShift.engine;
+    const SH = E.Model.modelFor('hard');
+    const board = document.getElementById('board');
+    const faces = Array.from(board.querySelectorAll('.wing-face'));
+    const body = Array.from(board.querySelectorAll('.body-abdomen, .body-thorax, .body-head'));
+    const inFill = (node, pt) => node.isPointInFill(new DOMPoint(pt.x, pt.y));
+    const centreOf = (id) => { const c = SH.CELLS.find((x) => x.id === id); return { x: 70 + (c.col - 1) * 100, y: 70 + (c.row - 1) * 100 }; };
+    const axis = (() => {
+      const [l, r] = SH.MIRROR_PAIRS[0];
+      return (centreOf(l).x + centreOf(r).x) / 2;
+    })();
+    const localOf = (id) => { const p = centreOf(id); return SH.wingOf(id) === 'left' ? p : { x: 2 * axis - p.x, y: p.y }; };
+    const lobesOf = (wing) => faces.filter((f) => f.classList.contains(wing === 'left' ? 'grad-l' : 'grad-r'));
+
+    const outside = [];
+    const onBody = [];
+    for (const id of SH.CELL_IDS) {
+      const pt = localOf(id);
+      if (!lobesOf(SH.wingOf(id)).some((f) => inFill(f, pt))) outside.push(id);
+      if (body.some((b) => inFill(b, pt))) onBody.push(id);
+    }
+
+    const boxes = () => SH.CELL_IDS.map((id) => {
+      const r = board.querySelector(`.cell[data-cell="${id}"] .cell-face`).getBoundingClientRect();
+      return { id, x: r.left, y: r.top, w: r.width, h: r.height };
+    });
+    const openBoxes = boxes();
+
+    const kill = document.createElement('style');
+    kill.textContent = '.board .wing{transition:none !important}';
+    document.head.appendChild(kill);
+    board.classList.add('is-fold');
+    void board.getBoundingClientRect();
+    const foldBoxes = boxes();
+    const bodyRects = Array.from(board.querySelectorAll('.body-abdomen, .body-thorax')).map((b) => b.getBoundingClientRect());
+    board.classList.remove('is-fold');
+    kill.remove();
+
+    const overlap = [];
+    for (let i = 0; i < foldBoxes.length; i += 1) {
+      for (let j = i + 1; j < foldBoxes.length; j += 1) {
+        const a = foldBoxes[i];
+        const d = foldBoxes[j];
+        if (a.x < d.x + d.w - 1 && d.x < a.x + a.w - 1 && a.y < d.y + d.h - 1 && d.y < a.y + a.h - 1) overlap.push(`${a.id}/${d.id}`);
+      }
+    }
+    const onBodyFolded = foldBoxes.filter((c) => {
+      const cx = c.x + c.w / 2;
+      const cy = c.y + c.h / 2;
+      return bodyRects.some((r) => cx > r.left && cx < r.right && cy > r.top && cy < r.bottom);
+    }).map((c) => c.id);
+    const notMoved = ['L1', 'R1'].filter((id) => {
+      const o = openBoxes.find((x) => x.id === id);
+      const f = foldBoxes.find((x) => x.id === id);
+      return Math.abs(o.x - f.x) < 1;
+    });
+    // The four cells that only Hard has must exist in the DOM like any other.
+    const hardOnly = ['L9', 'L10', 'R9', 'R10'].filter((id) => !board.querySelector(`.cell[data-cell="${id}"]`));
+    return { outside, onBody, overlap, onBodyFolded, notMoved, hardOnly };
+  });
+
+  check(area, 'all 20 Hard number cells sit inside their wing silhouette', geo.outside.length === 0,
+    geo.outside.join(',') || 'all inside');
+  check(area, 'no Hard number cell covers the butterfly body', geo.onBody.length === 0,
+    geo.onBody.join(',') || 'clear of the body');
+  check(area, 'the four Hard-only cells (L9, L10, R9, R10) are drawn', geo.hardOnly.length === 0,
+    geo.hardOnly.join(',') || 'all present');
+  check(area, 'folding really moves the Hard wing cells', geo.notMoved.length === 0, geo.notMoved.join(',') || 'moved');
+  check(area, 'folded Hard cells never overlap each other', geo.overlap.length === 0, geo.overlap.join(',') || 'no overlap');
+  check(area, 'folded Hard cells never sit on the body', geo.onBodyFolded.length === 0, geo.onBodyFolded.join(',') || 'clear');
+
+  const unhittable = [];
+  for (const id of ['L1', 'L5', 'L10', 'R1', 'R5', 'R10']) {
+    const hit = await hitTest(page, `#board .cell[data-cell="${id}"]`);
+    if (!hit.ok) unhittable.push(`${id}:${hit.reason}`);
+  }
+  check(area, 'the Hard cell targets are all hittable', unhittable.length === 0, unhittable.join(', ') || 'all hittable');
+
+  // A real click on a Hard-only cell selects it and takes a digit from the 1..10 pad.
+  await guarded(area, 'a Hard-only cell can be clicked and filled', async () => {
+    const filled = await page.evaluate(() => {
+      const api = window.__shapeShift;
+      api.actions.restart();
+      const doll = document.querySelector('#board .cell[data-cell="L10"] .cell-hit');
+      const r = doll.getBoundingClientRect();
+      doll.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
+      const selected = api.game().selected;
+      const g = api.game();
+      const SH = api.engine.Model.modelFor('hard');
+      if (g.givens.L10 == null) api.actions.input(SH.solve(g.givens)[0].L10);
+      return { selected, value: api.game().values.L10 };
+    });
+    assert.strictEqual(filled.selected, 'L10', 'clicking L10 did not select it');
+    assert.ok(filled.value != null, 'L10 did not take a value from the pad');
+    return `L10 selected and filled (${filled.value})`;
+  });
+
+  await page.screenshot({ path: path.join(SHOT_DIR, 'hard-20cell-board.png') });
+}
+
+/** The Hard board's layout: no overflow, every new control reachable, at each key viewport. */
+async function runHardLayoutSuite(page, viewport) {
+  const area = `layout-hard/${viewport.name}`;
+  await switchToHard(page);
+  const o = await overflow(page);
+  check(area, 'no horizontal overflow', o.docScrollWidth <= o.winWidth + 1 && o.bodyScrollWidth <= o.winWidth + 1,
+    `doc=${o.docScrollWidth} body=${o.bodyScrollWidth} window=${o.winWidth}`);
+
+  const scroll = await canScroll(page);
+  check(area, 'content reachable (fits or scrolls)', scroll.fits || scroll.reached > 0,
+    `fits=${scroll.fits} scrolledTo=${scroll.reached}`);
+
+  const controls = ['#openBtn', '#foldBtn', '#notesBtn', '#eraseBtn', '#undoBtn', '#hintBtn', '#restartBtn', '#rulesBtn'];
+  for (let d = 1; d <= 10; d += 1) controls.push(`#numpad button[data-digit="${d}"]`);
+  controls.push('#padErase');
+  for (const sel of controls) {
+    const hit = await hitTest(page, sel);
+    check(area, `hittable ${sel}`, hit.ok, hit.reason);
+  }
+
+  for (const id of ['L1', 'L5', 'L10', 'R1', 'R5', 'R10']) {
+    const hit = await hitTest(page, `#board .cell[data-cell="${id}"]`);
+    check(area, `hittable cell ${id}`, hit.ok, hit.reason);
+  }
+
+  fs.mkdirSync(SHOT_DIR, { recursive: true });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: path.join(SHOT_DIR, `hard-${viewport.name}.png`) });
+}
+
+/** The Hard FOLD workspace: ten pair cards, each summing to 11, each a working two-cell control. */
+async function runHardFoldSuite(page, label, shotName) {
+  const area = `fold-hard/${label}`;
+  await switchToHard(page);
+  await page.evaluate(() => {
+    window.localStorage.removeItem('shapeshift-hard:fold-guide');
+    window.__shapeShift.actions.setFold('fold');
+  });
+  await page.waitForTimeout(650);
+
+  const fold = await page.evaluate(() => {
+    const cards = Array.from(document.querySelectorAll('#foldPairs .fold-pair'));
+    const text = document.getElementById('foldStripNote').textContent.replace(/\s+/g, ' ').trim();
+    const guide = document.getElementById('foldGuide').textContent.replace(/\s+/g, ' ').trim();
+    return {
+      count: cards.length,
+      slots: document.querySelectorAll('#foldPairs .fold-slot').length,
+      readouts: cards.map((c) => c.querySelector('.fold-pair-sum').textContent.trim()),
+      cols: getComputedStyle(document.getElementById('foldPairs')).gridTemplateColumns.split(' ').length,
+      text,
+      guide,
+      overflow: document.documentElement.scrollWidth <= window.innerWidth + 1,
+    };
+  });
+  check(area, 'FOLD renders ten pair cards', fold.count === 10, String(fold.count));
+  check(area, 'each pair card holds two real cells (20 slots)', fold.slots === 20, String(fold.slots));
+  check(area, 'the pair cards are laid out in the widest grid', fold.cols >= 5, `columns=${fold.cols}`);
+  check(area, 'the FOLD copy names the Hard rule (pairs summing to 11)',
+    /\b10 pairs\b/i.test(fold.text) && /adding up to 11/.test(fold.text), fold.text.slice(0, 160));
+  check(area, 'the one-off guide also names the fold target 11',
+    /adds up to 11/.test(fold.guide), fold.guide.slice(0, 160));
+  const sample = fold.readouts.slice(0, 2).join(' | ');
+  check(area, 'every pair readout states the sum relation', fold.readouts.every((r) => /= 11/.test(r)), sample);
+  check(area, 'folding the Hard board causes no horizontal overflow', fold.overflow, String(fold.overflow));
+
+  const unhittable = [];
+  for (const id of ['L1', 'L5', 'L10', 'R1', 'R5', 'R10']) {
+    const hit = await hitTest(page, `#foldPairs .fold-slot[data-cell="${id}"]`);
+    if (!hit.ok) unhittable.push(`${id}:${hit.reason}`);
+  }
+  check(area, 'every Hard pair slot is a hittable target', unhittable.length === 0, unhittable.join(', ') || 'all hittable');
+
+  await guarded(area, 'a value typed in the FOLD workspace lands on the board', async () => {
+    const linked = await page.evaluate(() => {
+      const api = window.__shapeShift;
+      api.actions.restart();
+      const slot = document.querySelector('#foldPairs .fold-slot[data-cell="R3"]');
+      const r = slot.getBoundingClientRect();
+      slot.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
+      const selected = api.game().selected;
+      const g = api.game();
+      const SH = api.engine.Model.modelFor('hard');
+      if (g.givens.R3 == null) api.actions.input(SH.solve(g.givens)[0].R3);
+      return { selected, board: api.game().values.R3, foldView: api.game().foldView };
+    });
+    assert.strictEqual(linked.selected, 'R3', 'the fold slot did not select its cell');
+    assert.ok(linked.board != null, 'the entry did not reach the board');
+    assert.strictEqual(linked.foldView, 'fold', 'folding was silently left');
+    return `R3 = ${linked.board} from the fold workspace`;
+  });
+
+  await page.screenshot({ path: path.join(SHOT_DIR, shotName) });
+}
+
 /**
  * Round 5.4 : the in-page difficulty switch.
  *
@@ -1097,14 +1310,14 @@ async function runDifficultySuite(page) {
   check(area, 'Easy is the selected level of the four',
     bar.activeDifficulty === 'easy' && bar.active[0] === true && bar.pressed[0] === 'true',
     `active=${JSON.stringify(bar.active)} pressed=${JSON.stringify(bar.pressed)}`);
-  check(area, 'Easy and Medium are playable; Hard and Hell are disabled, not hidden',
-    bar.disabled[0] === false && bar.disabled[1] === false
-      && bar.disabled[2] === true && bar.disabled[3] === true
-      && bar.ariaDisabled[2] === 'true' && bar.ariaDisabled[3] === 'true',
+  check(area, 'Easy, Medium and Hard are playable; Hell is disabled, not hidden',
+    bar.disabled[0] === false && bar.disabled[1] === false && bar.disabled[2] === false
+      && bar.disabled[3] === true
+      && bar.ariaDisabled[3] === 'true',
     `disabled=${JSON.stringify(bar.disabled)} aria=${JSON.stringify(bar.ariaDisabled)}`);
-  check(area, 'Easy and Medium read as available; Hard and Hell read as coming soon',
-    bar.labels[0] === 'Easy' && bar.labels[1] === 'Medium'
-      && bar.labels[2].includes('Soon') && bar.labels[3].includes('Soon'),
+  check(area, 'Easy, Medium and Hard read as available; Hell reads as coming soon',
+    bar.labels[0] === 'Easy' && bar.labels[1] === 'Medium' && bar.labels[2] === 'Hard'
+      && bar.labels[3].includes('Soon'),
     JSON.stringify(bar.labels));
 
   // A real, in-progress Easy position that a rejected switch must leave byte-for-byte intact.
@@ -1119,8 +1332,8 @@ async function runDifficultySuite(page) {
     return { values: JSON.stringify(api.game().values), puzzleId: api.puzzle.id, difficulty: api.difficulty() };
   });
 
-  await guarded(area, 'clicking a disabled level changes nothing at all', async () => {
-    for (const id of ['hard', 'hell']) {
+  await guarded(area, 'clicking the disabled level changes nothing at all', async () => {
+    for (const id of ['hell']) {
       await page.evaluate((d) => {
         document.querySelector(`#difficultySwitch .difficulty-option[data-difficulty="${d}"]`).click();
       }, id);
@@ -1135,9 +1348,9 @@ async function runDifficultySuite(page) {
     assert.strictEqual(after.difficulty, 'easy', 'a disabled level stole the selection');
     assert.strictEqual(after.values, before.values, 'a disabled level changed the board');
     assert.strictEqual(after.puzzleId, before.puzzleId, 'a disabled level changed the daily puzzle');
-    const strays = after.keys.filter((k) => /^shapeshift-(hard|hell)/.test(k));
+    const strays = after.keys.filter((k) => /^shapeshift-hell/.test(k));
     assert.strictEqual(strays.length, 0, `a disabled level wrote storage: ${strays.join(', ')}`);
-    return 'hard / hell are inert';
+    return 'hell is inert';
   });
 
   await guarded(area, 'the direct switch entry point refuses a disabled level too', async () => {
@@ -1202,6 +1415,62 @@ async function runDifficultySuite(page) {
     assert.strictEqual(medium.veinsNecessary, true, 'Medium puzzle does not need the vein rule');
     assert.strictEqual(medium.solved, true, 'Medium puzzle needs guessing');
     return `${medium.id} · ${medium.givenCount} clues · 16 cells · 8 pairs`;
+  });
+
+  await guarded(area, "clicking Hard switches in place to Hard's own 20-cell butterfly", async () => {
+    await page.evaluate(() => {
+      document.querySelector('#difficultySwitch .difficulty-option[data-difficulty="hard"]').click();
+    });
+    await page.waitForTimeout(150);
+    const hard = await page.evaluate(() => {
+      const E = window.__shapeShift.engine;
+      const SH = E.Model.modelFor('hard');
+      const g = window.__shapeShift.game();
+      const active = document.querySelector('#difficultySwitch .difficulty-option[data-difficulty="hard"]');
+      const gate = SH.dualNecessity(g.givens);
+      const logic = E.LogicSolver.logicSolve(g.givens, SH);
+      return {
+        difficulty: window.__shapeShift.difficulty(),
+        id: window.__shapeShift.puzzle.id,
+        puzzleDifficulty: window.__shapeShift.puzzle.difficulty,
+        label: document.getElementById('difficultyLabel').textContent.trim(),
+        active: active ? active.classList.contains('active') : false,
+        ruleVersion: g.ruleVersion,
+        unique: gate.unique,
+        foldsNecessary: gate.foldsNecessary,
+        veinsNecessary: gate.veinsNecessary,
+        solved: logic.solved,
+        cells: SH.CELL_IDS.length,
+        wing: SH.WING_VALUES.length,
+        foldSum: SH.FOLD_SUM,
+        pairs: E.GameState.foldPairs(g).length,
+        domCells: document.querySelectorAll('#board .cell').length,
+        padDigits: document.querySelectorAll('#numpad button[data-digit]').length,
+        tenKey: document.querySelector('#numpad button[data-digit="10"]') ? 'yes' : 'no',
+        notesPerCell: document.querySelectorAll('#board .cell[data-cell="L1"] .note').length,
+        givenCount: Object.keys(g.givens).length,
+      };
+    });
+    assert.strictEqual(hard.difficulty, 'hard', 'Hard did not become the active level');
+    assert.strictEqual(hard.active, true, 'the Hard button is not marked active');
+    assert.ok(/-hard-/.test(hard.id), `puzzle id is not a Hard id: ${hard.id}`);
+    assert.strictEqual(hard.puzzleDifficulty, 'hard', 'the payload disagrees with the active level');
+    assert.strictEqual(hard.ruleVersion, 'shape-shift-hard-rules-v1', 'Hard is not on its own rule version');
+    // The 20-cell geometry: ten cells per wing, values 1..10, fold sum 11, ten pairs.
+    assert.strictEqual(hard.cells, 20, 'Hard is not a 20-cell board');
+    assert.strictEqual(hard.domCells, 20, 'the board did not draw all 20 cells');
+    assert.strictEqual(hard.wing, 10, 'Hard is not a 10-value wing');
+    assert.strictEqual(hard.foldSum, 11, 'Hard fold sum is not 11');
+    assert.strictEqual(hard.pairs, 10, 'Hard does not have ten fold pairs');
+    assert.strictEqual(hard.padDigits, 10, 'the number pad does not show the 1..10 domain');
+    assert.strictEqual(hard.tenKey, 'yes', 'the number pad is missing the ten key');
+    assert.strictEqual(hard.notesPerCell, 10, 'the pencil-mark grid is not the 1..10 domain');
+    assert.ok(hard.givenCount >= 5 && hard.givenCount <= 6, `Hard clue count is out of band: ${hard.givenCount}`);
+    assert.strictEqual(hard.unique, true, 'Hard puzzle is not unique');
+    assert.strictEqual(hard.foldsNecessary, true, 'Hard puzzle does not need the fold rule');
+    assert.strictEqual(hard.veinsNecessary, true, 'Hard puzzle does not need the vein rule');
+    assert.strictEqual(hard.solved, true, 'Hard puzzle needs guessing');
+    return `${hard.id} · ${hard.givenCount} clues · 20 cells · 10 pairs`;
   });
 
   await guarded(area, 'each level keeps its own board and its own storage', async () => {
@@ -1638,7 +1907,9 @@ const freePlayGate = (page) => page.evaluate(() => {
   const gate = model.dualNecessity(g.givens);
   const logic = api.engine.LogicSolver.logicSolve(g.givens, model);
   const canonical = model.canonicalSignature(g.givens);
-  const snap = g.difficulty === 'medium' ? window.ShapeShiftDailyManifestMedium : window.ShapeShiftDailyManifest;
+  const snap = g.difficulty === 'hard' ? window.ShapeShiftDailyManifestHard
+    : g.difficulty === 'medium' ? window.ShapeShiftDailyManifestMedium
+      : window.ShapeShiftDailyManifest;
   let collision = false;
   if (snap) for (const e of snap.entries) { if (model.canonicalSignature(e.givens) === canonical) { collision = true; break; } }
   return {
@@ -1930,6 +2201,52 @@ async function runFreePlaySuite(browser, base) {
     }
   }
 
+  /* --- Hard: the 20-cell butterfly draws, gates and completes three in a row --- */
+  {
+    const { context, page, errors } = await openGame(browser, base, { width: 1440, height: 900 });
+    try {
+      await page.evaluate(() => window.localStorage.clear());
+      await page.reload({ waitUntil: 'load' });
+      await waitGame(page);
+
+      await page.evaluate(() => window.__shapeShift.actions.setDifficulty('hard'));
+      await page.waitForTimeout(80);
+      await page.click('.mode-option[data-mode="freeplay"]');
+      await page.waitForTimeout(80);
+
+      const gateHard = await freePlayGate(page);
+      // Hard draws 5-6 clues on a 20-cell board over a 1..10 domain, fold sum 11 (HARD_SIZES).
+      check(area, 'Hard Free Play clears the full math gate (20 cells, 1-10, fold 11)',
+        gateHard.givenCount >= 5 && gateHard.givenCount <= 6 && gateHard.domain === 10 && gateHard.unique && gateHard.foldsNecessary && gateHard.veinsNecessary && gateHard.legal && gateHard.logicSolved === true,
+        JSON.stringify(gateHard));
+      check(area, 'a Hard Free Play board never collides with the Daily manifest', gateHard.collision === false, gateHard.canonical);
+      check(area, 'the Hard Free Play draw is a fresh, distinct puzzle', /-hard-free-/.test(gateHard.id), gateHard.id);
+
+      await solveBoard(page);
+      await page.waitForFunction(() => window.__shapeShift.completeModalVisible(), null, { timeout: 8000 });
+      const cardHard = await readCard(page);
+      check(area, 'the Hard Free Play card names the Hard level', cardHard.visible && cardHard.difficulty === 'Hard', JSON.stringify(cardHard));
+
+      await page.click('#completePlayAgain');
+      await page.waitForTimeout(80);
+      await solveBoard(page);
+      await page.waitForFunction(() => window.__shapeShift.completeModalVisible(), null, { timeout: 8000 });
+      await page.click('#completePlayAgain');
+      await page.waitForTimeout(80);
+      await solveBoard(page);
+      await page.waitForFunction(() => window.__shapeShift.completeModalVisible(), null, { timeout: 8000 });
+      const statsHard = await page.evaluate(() => window.__shapeShift.freePlayStats('hard'));
+      check(area, 'three Hard Free Play games complete back-to-back, each recorded once',
+        statsHard.completed === 3 && statsHard.bestMs != null && statsHard.lastMs != null && statsHard.bestMs <= statsHard.lastMs, JSON.stringify(statsHard));
+      const dailyHistHard = Object.keys(await dayHistory(page, 'hard'));
+      check(area, 'Hard Free Play never writes the Daily result', dailyHistHard.length === 0, `daily keys=${dailyHistHard.join(',') || '(none)'}`);
+
+      check(area, 'no page errors through the Hard Free Play flow', errors.length === 0, errors.join(' | '));
+    } finally {
+      await context.close().catch(() => {});
+    }
+  }
+
   /* --- Tokyo midnight rollover must not touch an open Free Play board --- */
   {
     const { context, page, errors } = await openGame(browser, `${base}?date=2026-12-07`, { width: 1440, height: 900 });
@@ -2069,14 +2386,17 @@ async function main() {
     for (const viewport of VIEWPORTS) {
       await suite(`layout/${viewport.name}`, () => openAndRun(viewport, (page) => runLayoutSuite(page, viewport, base)));
       await suite(`layout-medium/${viewport.name}`, () => openAndRun(viewport, (page) => runMediumLayoutSuite(page, viewport)));
+      await suite(`layout-hard/${viewport.name}`, () => openAndRun(viewport, (page) => runHardLayoutSuite(page, viewport)));
       if (viewport.name === 'discord-1226x560') {
         await suite(`fold/${viewport.name}`, () => openAndRun(viewport, (page) => runFoldSuite(page, viewport.name, 'discord-1226x560-fold.png')));
         await suite(`fold-medium/${viewport.name}`, () => openAndRun(viewport, (page) => runMediumFoldSuite(page, viewport.name, 'medium-discord-1226x560-fold.png')));
+        await suite(`fold-hard/${viewport.name}`, () => openAndRun(viewport, (page) => runHardFoldSuite(page, viewport.name, 'hard-discord-1226x560-fold.png')));
       }
     }
 
     await suite('fold/desktop-1440x900', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runFoldSuite(page, 'desktop-1440x900', 'desktop-1440x900-fold.png')));
     await suite('fold-medium/desktop-1440x900', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runMediumFoldSuite(page, 'desktop-1440x900', 'medium-desktop-1440x900-fold.png')));
+    await suite('fold-hard/desktop-1440x900', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runHardFoldSuite(page, 'desktop-1440x900', 'hard-desktop-1440x900-fold.png')));
 
     await suite('interaction', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, async (page) => {
       await runInteractionSuite(page);
@@ -2088,6 +2408,7 @@ async function main() {
     await suite('player', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runPlayerSuite(page)));
     await suite('geometry', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runGeometrySuite(page)));
     await suite('geometry/medium', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runMediumGeometrySuite(page)));
+    await suite('geometry/hard', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runHardGeometrySuite(page)));
     await suite('difficulty', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runDifficultySuite(page)));
     await suite('views-guide', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runViewsGuideSuite(page)));
     await suite('debug-mode', () => runDebugSuite(browser, base));

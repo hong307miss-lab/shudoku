@@ -113,7 +113,7 @@
       difficulties: [
         { difficultyId: "easy", displayName: "Easy", status: "available" },
         { difficultyId: "medium", displayName: "Medium", status: "available" },
-        { difficultyId: "hard", displayName: "Hard", status: "planned" },
+        { difficultyId: "hard", displayName: "Hard", status: "available" },
         { difficultyId: "hell", displayName: "Hell", status: "planned" },
       ],
       requirements: [],

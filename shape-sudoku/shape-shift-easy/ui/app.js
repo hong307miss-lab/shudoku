@@ -35,15 +35,15 @@
   const BODY_X = cx(5);
   const svgNS = 'http://www.w3.org/2000/svg';
 
-  // The four levels Shape Shift offers. Easy and Medium are generated, verified and wired to play;
-  // the two above them are named so the level bar reads as the product's roadmap, and each is
-  // *disabled* rather than hidden, so a player sees what is coming without being able to start a
-  // board that does not exist. `playable` is the single source of that truth: no click path may
-  // enter a level it does not mark playable, and the UI never dresses one level's board as another.
+  // The four levels Shape Shift offers. Easy, Medium and Hard are generated, verified and wired to
+  // play; Hell is named so the level bar reads as the product's roadmap, and it is *disabled* rather
+  // than hidden, so a player sees what is coming without being able to start a board that does not
+  // exist. `playable` is the single source of that truth: no click path may enter a level it does
+  // not mark playable, and the UI never dresses one level's board as another.
   const DIFFICULTIES = [
     { id: 'easy', label: 'Easy', playable: true },
     { id: 'medium', label: 'Medium', playable: true },
-    { id: 'hard', label: 'Hard', playable: false },
+    { id: 'hard', label: 'Hard', playable: true },
     { id: 'hell', label: 'Hell', playable: false },
   ];
   const DIFFICULTY_BY_ID = Object.fromEntries(DIFFICULTIES.map((d) => [d.id, d]));
@@ -335,9 +335,26 @@
   const MEDIUM_HINDWING = [
     [318, 250], [150, 242], [-48, 272], [-74, 376], [40, 494], [200, 500], [304, 486], [326, 330],
   ];
+  // Hard's wing carries ten cells, and its extra pair sits on the bottom row's outer column (L9/L10
+  // at col 3/4, row 5). The Medium lobe's right edge tops out near x326, so that outermost bottom
+  // cell would hang on empty background. The Hard lobe keeps the same top and left silhouette as
+  // Medium - so the two boards read as one family - and only widens/deepens its right flank so every
+  // one of the ten cells still sits inside the wing it belongs to. The forewing is unchanged: Hard's
+  // upper cells all fall inside the region Medium's fore already covers.
+  const HARD_HINDWING = [
+    [320, 250], [150, 242], [-48, 272], [-74, 378], [40, 498], [212, 514], [352, 508], [410, 442], [396, 348], [330, 288],
+  ];
   const LEFT_PATH_FORE = smoothClosedPath(LEFT_FOREWING);
   const LEFT_PATH_HIND = smoothClosedPath(LEFT_HINDWING);
   const MEDIUM_PATH_HIND = smoothClosedPath(MEDIUM_HINDWING);
+  const HARD_PATH_HIND = smoothClosedPath(HARD_HINDWING);
+
+  /** The hindwing lobe for a level: it grows with the wing, one lobe per value domain. */
+  function hindPathFor(model) {
+    const n = model.WING_VALUES.length;
+    if (n >= 10) return HARD_PATH_HIND;
+    return n > 6 ? MEDIUM_PATH_HIND : LEFT_PATH_HIND;
+  }
 
   /* ------------------------------ storage ------------------------------ */
 
@@ -626,16 +643,22 @@
     // elsewhere, `date` is an explicit test override. Both pin the day; only `date` flags a test.
     const dateKey = TEST_DATE || DAILY_DATE || GS.todayKey('Asia/Tokyo');
 
+    /**
+     * Each level ships its OWN frozen daily list, so a Hard day is drawn from the Hard snapshot on
+     * the Hard rule version, a Medium day from the Medium snapshot, an Easy day from the Easy
+     * snapshot. A snapshot is only trusted when its rule version matches the level's, so bumping the
+     * rules cannot silently serve a stale calendar. Anything outside the window (or a level with no
+     * snapshot) resolves live through the engine, the one authority on which levels exist.
+     */
+    function dailySnapshotFor(difficulty) {
+      if (difficulty === 'hard') return window.ShapeShiftDailyManifestHard;
+      if (difficulty === 'medium') return window.ShapeShiftDailyManifestMedium;
+      return window.ShapeShiftDailyManifest;
+    }
+
     /** Snapshot first (the immutable daily list), engine as the fallback for dates outside it. */
     function puzzleFor(dayKey, difficulty) {
-      // Each level ships its OWN frozen daily list, so a Medium day is drawn from the Medium
-      // snapshot on the Medium rule version and an Easy day from the Easy snapshot on the Easy rule
-      // version. A snapshot is only trusted when its rule version matches the level's, so bumping
-      // the rules cannot silently serve a stale calendar. Anything outside the window (or a level
-      // with no snapshot) resolves live through the engine, the one authority on which levels exist.
-      const snap = difficulty === 'medium'
-        ? window.ShapeShiftDailyManifestMedium
-        : window.ShapeShiftDailyManifest;
+      const snap = dailySnapshotFor(difficulty);
       if (snap && snap.ruleVersion === M.ruleVersionFor(difficulty)) {
         const hit = snap.entries.find((e) => e.dateKey === dayKey);
         if (hit) return { ...hit, difficulty, source: 'snapshot' };
@@ -657,7 +680,7 @@
       if (dailyCanonicalCache.has(difficulty)) return dailyCanonicalCache.get(difficulty);
       const set = new Set();
       const model = MODEL.modelFor(difficulty);
-      const snap = difficulty === 'medium' ? window.ShapeShiftDailyManifestMedium : window.ShapeShiftDailyManifest;
+      const snap = dailySnapshotFor(difficulty);
       if (snap && snap.ruleVersion === M.ruleVersionFor(difficulty)) {
         for (const entry of snap.entries) {
           if (entry && entry.givens) set.add(model.canonicalSignature(entry.givens));
@@ -910,7 +933,8 @@
      * Everything the surface *says* about board size is derived from the active model, so switching
      * levels can never leave a sentence claiming the wrong wing size, fold constant, pair count or
      * cell count. Easy: wing 1..6, fold 7, 12 cells, six pairs, three-cell veins. Medium: wing 1..8,
-     * fold 9, 16 cells, eight pairs, four-cell veins.
+     * fold 9, 16 cells, eight pairs, four-cell veins. Hard: wing 1..10, fold 11, 20 cells, ten pairs,
+     * four-cell veins.
      */
     function levelCopy(model = S) {
       const n = model.WING_VALUES.length;
@@ -918,8 +942,10 @@
       const cells = model.CELL_IDS.length;
       const pairs = model.MIRROR_PAIRS.length;
       const veinLen = Math.max(...model.VEINS.map((v) => v.cells.length));
+      // Long (rule-bearing) veins per wing: Easy and Medium have two, Hard three.
+      const veins = model.effectiveVeins().filter((v) => v.wing === 'left').length;
       const half = Math.floor(foldSum / 2);
-      return { n, foldSum, cells, pairs, veinLen, half, other: foldSum - half, digits: `1\u2013${n}` };
+      return { n, foldSum, cells, pairs, veinLen, veins, half, other: foldSum - half, digits: `1\u2013${n}` };
     }
 
     /* ------------------------------ build board ------------------------------ */
@@ -948,9 +974,10 @@
 
     function wingFaces(wing) {
       const grad = wing === 'left' ? 'grad-l' : 'grad-r';
-      // The hindwing lobe is the one thing that grows with the wing: a 1..8 wing needs the longer
-      // lobe to hold L7/L8, a 1..6 wing keeps the silhouette it shipped with.
-      const hind = S.WING_VALUES.length > 6 ? MEDIUM_PATH_HIND : LEFT_PATH_HIND;
+      // The hindwing lobe is the one thing that grows with the wing: a 1..10 wing needs the deepest
+      // lobe to hold L9/L10, a 1..8 wing the longer Medium lobe, a 1..6 wing keeps the silhouette it
+      // shipped with.
+      const hind = hindPathFor(S);
       return [
         el('path', { class: `wing-face wing-fore ${grad}`, d: LEFT_PATH_FORE }),
         el('path', { class: `wing-face wing-hind ${grad}`, d: hind }),
@@ -1011,12 +1038,18 @@
       g.appendChild(el('rect', { class: 'cell-face', x: x - CELL_HALF, y: y - CELL_HALF, width: CELL_HALF * 2, height: CELL_HALF * 2, rx: 18 }));
       g.appendChild(el('text', { class: 'cell-value', x, y, 'data-role': 'value', style: `font-size:${VALUE_FONT}px` }));
       const notes = {};
-      // One pencil mark per legal digit of the level: 1..6 on Easy, 1..8 on Medium. Laid out in a
-      // three-column grid, so a 1..8 domain simply gains a third row inside the same box.
-      for (let d = 1; d <= S.WING_VALUES.length; d += 1) {
-        const col = (d - 1) % 3;
-        const row = Math.floor((d - 1) / 3);
-        const t = el('text', { class: 'note', x: x + (col - 1) * 25, y: y + (row - 1) * 21, 'data-note': d });
+      // One pencil mark per legal digit of the level: 1..6 on Easy, 1..8 on Medium, 1..10 on Hard.
+      // Up to eight digits keep the original three-column grid (a 1..8 domain simply gains a third
+      // row inside the same box). A ten-value domain switches to a four-column grid so 1..10 is a
+      // tidy 4x3 block and the two-character "10" still fits the box without shrinking the font.
+      const noteCount = S.WING_VALUES.length;
+      const noteCols = noteCount > 8 ? 4 : 3;
+      for (let d = 1; d <= noteCount; d += 1) {
+        const col = (d - 1) % noteCols;
+        const row = Math.floor((d - 1) / noteCols);
+        const nx = noteCols === 4 ? x + col * 20 - 30 : x + (col - 1) * 25;
+        const ny = noteCols === 4 ? y + row * 20 - 20 : y + (row - 1) * 21;
+        const t = el('text', { class: 'note', x: nx, y: ny, 'data-note': d });
         g.appendChild(t);
         notes[d] = t;
       }
@@ -1148,10 +1181,12 @@
         return;
       }
 
-      // Eight pairs need a wider card grid than six, so the workspace stays readable on every
-      // viewport (see `.pairs-8` in styles.css). The grid columns stay a CSS concern; the app only
-      // says how many pairs the active level has.
-      nodes.foldPairs.classList.toggle('pairs-8', S.MIRROR_PAIRS.length > 6);
+      // More pairs need a wider card grid than six, so the workspace stays readable on every
+      // viewport (see `.pairs-8` / `.pairs-10` in styles.css). The grid columns stay a CSS concern;
+      // the app only says how many pairs the active level has.
+      const pairCount = S.MIRROR_PAIRS.length;
+      nodes.foldPairs.classList.toggle('pairs-8', pairCount > 6 && pairCount < 10);
+      nodes.foldPairs.classList.toggle('pairs-10', pairCount >= 10);
 
       // A re-render rebuilds every slot, so the focused slot would lose focus mid-typing. Remember
       // which one it was and hand focus straight back.
@@ -1320,6 +1355,8 @@
      */
     function renderCopy() {
       const c = levelCopy();
+      // A ten-value board needs the tighter pencil-mark grid and type the CSS keys off this class.
+      root.classList.toggle('ten-value', c.n >= 10);
       const setText = (node, text) => { if (node) node.textContent = text; };
       setText(nodes.openSub, `Wing rule: each wing uses ${c.digits} once.`);
       setText(nodes.foldSub, `Mirror rule: each left/right pair sums to ${c.foldSum}.`);
@@ -1335,9 +1372,10 @@
       setText(nodes.rulesWingH, `1 \u2014 Each wing is 1 to ${c.n}`);
       setText(nodes.rulesWingP, `Every wing uses the digits ${c.digits} exactly once. A digit already used in a wing cannot appear again in that same wing.`);
       setText(nodes.rulesFoldP, `Let the two wings fold together: mirrored cells meet and their digits sum to ${c.foldSum}. The first cell on the left pairs with the first on the right, and so on.`);
-      setText(nodes.rulesVeinP, `Each wing has two long veins of ${c.veinLen} cells. Reading along a vein the digits must strictly increase or strictly decrease \u2014 they may not repeat and may not turn back. The direction is not fixed in advance.`);
-      // Easy has two tautological two-cell strokes; Medium's ribs are all four cells, so nothing in a
-      // Medium wing is decoration. Saying so keeps the panel honest for the level on screen.
+      setText(nodes.rulesVeinP, `Each wing has ${c.veins} long veins of ${c.veinLen} cells. Reading along a vein the digits must strictly increase or strictly decrease \u2014 they may not repeat and may not turn back. The direction is not fixed in advance.`);
+      // Easy has two tautological two-cell strokes; Medium's and Hard's ribs are all four cells, so
+      // nothing in those wings is decoration. Saying so keeps the panel honest for the level on
+      // screen.
       setText(nodes.rulesVeinNote, S.decorativeVeins().length === 0
         ? 'Every stroke in each wing is a rule \u2014 none of them is decoration.'
         : 'The two short strokes in each wing are decoration only \u2014 they add no rule.');
@@ -1511,11 +1549,12 @@
           : 'That level has no puzzle for today.');
         return;
       }
-      // The two levels are physically different butterflies: Easy is 12 cells (wing 1..6, fold 7),
-      // Medium is 16 (wing 1..8, fold 9). So a switch rebuilds the board geometry, the pencil-mark
-      // grid, the number pad and the copy against the new model — while the same mounted surface,
-      // the same listeners and the same per-record saves are kept, so the record left behind is
-      // intact, and the record entered resumes exactly where it was in this same mode.
+      // The levels are physically different butterflies: Easy is 12 cells (wing 1..6, fold 7),
+      // Medium 16 (wing 1..8, fold 9), Hard 20 (wing 1..10, fold 11). So a switch rebuilds the board
+      // geometry, the pencil-mark grid, the number pad and the copy against the new model — while
+      // the same mounted surface, the same listeners and the same per-record saves are kept, so the
+      // record left behind is intact, and the record entered resumes exactly where it was in this
+      // same mode.
       rebuildBoard();
       buildNumpad();
       renderCopy();
@@ -1645,11 +1684,15 @@
     function buildNumpad() {
       const pad = nodes.numpad;
       pad.innerHTML = '';
-      // An 8-value level gets a wider 4-column pad, so 1..8 still fills two clean rows and the
-      // Erase key spans the full width underneath either way (see `.pad-8` in styles.css).
-      pad.classList.toggle('pad-8', S.WING_VALUES.length > 6);
-      // One key per legal digit of the level, so the pad shows 1..6 on Easy and 1..8 on Medium.
-      for (let d = 1; d <= S.WING_VALUES.length; d += 1) {
+      // An 8-value level gets a wider 4-column pad and a 10-value level a 5-column pad, so 1..N still
+      // fills two clean rows and the Erase key spans the full width underneath either way (see
+      // `.pad-8` / `.pad-10` in styles.css). Easy's six values keep the original three columns.
+      const values = S.WING_VALUES.length;
+      pad.classList.toggle('pad-8', values > 6 && values < 10);
+      pad.classList.toggle('pad-10', values >= 10);
+      // One key per legal digit of the level: 1..6 on Easy, 1..8 on Medium, 1..10 on Hard. The 10 key
+      // is a single control labelled "10" - clicking it enters the value ten, never "1" then "0".
+      for (let d = 1; d <= values; d += 1) {
         const b = document.createElement('button');
         b.type = 'button';
         b.dataset.digit = String(d);
@@ -1695,11 +1738,16 @@
         return;
       }
       if (event.target.closest && event.target.closest('.shift-rules-modal')) return;
-      // Digit keys follow the level's own domain: 1..6 on Easy, 1..8 on Medium.
-      if (/^[1-9]$/.test(event.key) && Number(event.key) <= S.WING_VALUES.length) {
-        event.preventDefault();
-        act(() => GS.input(game, Number(event.key)));
-        return;
+      // Digit keys follow the level's own domain: 1..6 on Easy, 1..8 on Medium, 1..10 on Hard. `0`
+      // maps to the value ten so the whole domain is reachable without a second key per digit; on a
+      // level that has no ten the key simply does nothing.
+      if (/^[0-9]$/.test(event.key)) {
+        const digit = event.key === '0' ? S.WING_VALUES.length : Number(event.key);
+        if (digit <= S.WING_VALUES.length) {
+          event.preventDefault();
+          act(() => GS.input(game, digit));
+          return;
+        }
       }
       if (event.key === 'Backspace' || event.key === 'Delete') { event.preventDefault(); act(() => GS.erase(game)); return; }
       if (event.key.toLowerCase() === 'n') { act(() => GS.setMode(game, game.mode === 'notes' ? 'value' : 'notes')); return; }
@@ -1917,7 +1965,7 @@
 
     /** The full butterfly the flight carries: the same geometry and colours as the board it left. */
     function flightButterflyMarkup() {
-      const hind = S.WING_VALUES.length > 6 ? MEDIUM_PATH_HIND : LEFT_PATH_HIND;
+      const hind = hindPathFor(S);
       const bx = BODY_X;
       return `
         <svg class="flight-svg" viewBox="-100 -120 1140 648" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">

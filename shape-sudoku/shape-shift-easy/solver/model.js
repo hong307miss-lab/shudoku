@@ -15,10 +15,10 @@
  * Every layer above the solver (generator, daily, manifest, game state) asks for a model by
  * difficulty name through `modelFor`, and never requires a specific model file directly.
  *
- * Round 9 registers the Hard model here so the maths can be researched and tested. Registering it
- * does NOT ship it: the playable gate lives one layer up, in the shape-shift generator's difficulty
- * profiles, in `generator/daily.js` and in the UI's own `IMPLEMENTED_DIFFICULTIES`. Hard still
- * resolves to "Coming Soon" everywhere a player can see.
+ * Round 9 registered the Hard model here so the maths could be researched and tested. Round 9.1
+ * ships that model: Hard is now a playable third level, so the gate that used to say "Coming Soon"
+ * (the shape-shift generator's difficulty profiles, `generator/daily.js`, `generator/manifest.js`
+ * and the UI's own difficulty `playable` flags) now lets it through. Hell stays locked everywhere.
  */
 
 const easy = require('./shape-shift.js');
@@ -32,7 +32,7 @@ function modelFor(difficulty) {
   return MODELS[difficulty] || easy;
 }
 
-/** The difficulty names that resolve to a real model (Hell is still locked; Hard is research-only). */
+/** The difficulty names that resolve to a real model (Hell is still locked). */
 const MODEL_DIFFICULTIES = Object.keys(MODELS);
 
 module.exports = { MODELS, MODEL_DIFFICULTIES, modelFor, easy, medium, hard };
