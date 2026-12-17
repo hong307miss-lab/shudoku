@@ -62,6 +62,29 @@
   // must keep it off on Easy, across a reload and across a level switch.
   const SOUND_KEY = 'shapeshift:sound';
 
+  // Round 8 — two ways to play the same butterfly. DAILY CHALLENGE is the shipped one-puzzle-a-day
+  // contract; FREE PLAY draws a fresh, gate-passing puzzle on demand with no daily limit. The mode
+  // is one player-wide preference (default Daily), so a reload mid-free-play comes back to the very
+  // board it left rather than silently jumping to a new puzzle.
+  const MODES = [
+    { id: 'daily', label: 'Daily Challenge' },
+    { id: 'freeplay', label: 'Free Play', badge: '\u221e' },
+  ];
+  const MODE_BY_ID = Object.fromEntries(MODES.map((m) => [m.id, m]));
+  const DEFAULT_MODE = 'daily';
+  const MODE_KEY = 'shapeshift:mode';
+  // Free Play keys are entirely separate from the daily ones, so the two modes can never read or
+  // overwrite each other's board, timer or results. Everything is per level, so Easy and Medium
+  // free-play progress never meets either.
+  const freePlaySaveKeyFor = (difficulty) => `shapeshift-${difficulty}:freeplay:save`;
+  const freePlayStatsKeyFor = (difficulty) => `shapeshift-${difficulty}:freeplay:stats`;
+  const freePlayRecentKeyFor = (difficulty) => `shapeshift-${difficulty}:freeplay:recent`;
+  // How many recently-played free-play puzzles to steer away from, and the bounds on one request.
+  const FREE_PLAY_RECENT_MAX = 40;
+  const FREE_PLAY_MAX_SALTS = 8;
+  // A short throttle that absorbs a double click so one intent never queues two generations.
+  const FREE_PLAY_MIN_INTERVAL = 400;
+
   // The completion flight, in milliseconds. Four beats sum to ~2.9s, the band this round asks for:
   // the board's veins light (awaken), the butterfly opens and starts to flap (unfold), it leaves the
   // board and comes toward the player (flight), then it dissolves into the result card. Reduced
@@ -92,7 +115,7 @@
       </div>
 
       <div class="topbar-right">
-        <span class="chip date"><span class="k">Today</span><span class="v" data-role="date-label" id="dateLabel">&mdash;</span></span>
+        <span class="chip date"><span class="k" data-role="date-key">Today</span><span class="v" data-role="date-label" id="dateLabel">&mdash;</span></span>
         <span class="chip timer"><span class="k">Time</span><span class="v" data-role="timer-label" id="timerLabel">00:00</span></span>
         <span class="chip test shift-test-badge" id="testBadge" hidden><span class="k">Test date</span></span>
         <button class="btn shift-sound-button" id="soundBtn" type="button" aria-pressed="true">Sound On</button>
@@ -103,6 +126,8 @@
     <div class="difficulty-bar shift-difficulty-bar">
       <span class="difficulty-bar-label" id="difficultyBarLabel">Difficulty</span>
       <div class="difficulty-switch shift-difficulty-switch" id="difficultySwitch" role="group" aria-labelledby="difficultyBarLabel"></div>
+      <div class="mode-switch shift-mode-switch" id="modeSwitch" role="group" aria-label="Game mode"></div>
+      <button class="btn shift-new-puzzle-button" id="newPuzzleBtn" type="button" hidden>New Puzzle</button>
       <span class="daily-reminder shift-daily-reminder">Daily Challenge &middot; New puzzle every day</span>
     </div>
 
@@ -245,8 +270,21 @@
         <p class="complete-line shift-complete-solved">You solved today's challenge!</p>
         <p class="complete-line shift-complete-next">A new puzzle arrives every day.</p>
         <p class="complete-sub shift-complete-eta">Next challenge at 00:00 Japan Time.</p>
+        <p class="complete-sub shift-complete-stats" id="completeStats" hidden></p>
         <div class="modal-close shift-complete-actions">
+          <button class="btn shift-complete-play-again" id="completePlayAgain" type="button" hidden>Play Again</button>
           <button class="btn shift-complete-back" id="completeBack" type="button">Back to Shape Sudoku</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal shift-confirm-modal" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="shift-confirm-title">
+      <div class="modal-card shift-confirm-card">
+        <h2 id="shift-confirm-title">Start a new puzzle?</h2>
+        <p class="note" id="confirmBody">This free play puzzle is not finished. Starting a new one replaces it and your progress here cannot be recovered.</p>
+        <div class="modal-close shift-confirm-actions">
+          <button class="btn shift-confirm-cancel" id="confirmCancel" type="button">Keep playing</button>
+          <button class="btn shift-confirm-accept" id="confirmAccept" type="button">New Puzzle</button>
         </div>
       </div>
     </div>
@@ -516,6 +554,10 @@
       testBadge: pick('.shift-test-badge'),
       difficultyLabel: pick('.shift-difficulty-label'),
       difficultySwitch: pick('.shift-difficulty-switch'),
+      modeSwitch: pick('.shift-mode-switch'),
+      newPuzzleBtn: pick('.shift-new-puzzle-button'),
+      dateKeyLabel: pick('[data-role="date-key"]'),
+      doneTitle: pick('.shift-done-title'),
       debugBar: pick('.shift-debug-bar'),
       debugInfo: pick('.shift-debug-info'),
       debugReveal: pick('.shift-debug-reveal'),
@@ -531,6 +573,14 @@
       completeTime: pick('.shift-complete-time'),
       completeBack: pick('.shift-complete-back'),
       completeEta: pick('.shift-complete-eta'),
+      completeSolved: pick('.shift-complete-solved'),
+      completeNext: pick('.shift-complete-next'),
+      completeStats: pick('.shift-complete-stats'),
+      completePlayAgain: pick('#completePlayAgain'),
+      confirmModal: pick('.shift-confirm-modal'),
+      confirmBody: pick('#confirmBody'),
+      confirmCancel: pick('.shift-confirm-cancel'),
+      confirmAccept: pick('.shift-confirm-accept'),
       openBtn: pick('.shift-open-button'),
       foldBtn: pick('.shift-fold-button'),
       foldHint: pick('.shift-fold-hint'),
@@ -595,39 +645,192 @@
       return { id: entry.id, dateKey: entry.dateKey, difficulty: entry.difficulty, ruleVersion: entry.ruleVersion, givens: entry.givens, source: 'engine' };
     }
 
+    /* ------------------------------ free play ------------------------------ */
+
+    // Every canonical signature the shipped daily manifests already reserve, per level. The daily
+    // calendar never changes within one page life, so the set is built once and reused. Canonical
+    // form folds every rule-preserving symmetry (mirror, relabelling, vein reversal) into one
+    // string, so excluding by it excludes an entire equivalence class - not just the byte-identical
+    // clue set. Never written back anywhere: it is a live read of the one manifest authority.
+    const dailyCanonicalCache = new Map();
+    function dailyCanonicals(difficulty) {
+      if (dailyCanonicalCache.has(difficulty)) return dailyCanonicalCache.get(difficulty);
+      const set = new Set();
+      const model = MODEL.modelFor(difficulty);
+      const snap = difficulty === 'medium' ? window.ShapeShiftDailyManifestMedium : window.ShapeShiftDailyManifest;
+      if (snap && snap.ruleVersion === M.ruleVersionFor(difficulty)) {
+        for (const entry of snap.entries) {
+          if (entry && entry.givens) set.add(model.canonicalSignature(entry.givens));
+        }
+      }
+      dailyCanonicalCache.set(difficulty, set);
+      return set;
+    }
+
+    /** The canonical signatures of puzzles this level's player recently drew, most recent last. */
+    function readRecentCanonicals(difficulty) {
+      try {
+        const raw = JSON.parse(store.read(freePlayRecentKeyFor(difficulty)) || '[]');
+        return Array.isArray(raw) ? raw.filter((s) => typeof s === 'string') : [];
+      } catch (err) { return []; }
+    }
+
+    /** Remember a drawn puzzle so the next draw steers clear of it; the list stays bounded. */
+    function rememberCanonical(difficulty, canonical) {
+      if (!canonical) return;
+      const list = readRecentCanonicals(difficulty).filter((s) => s !== canonical);
+      list.push(canonical);
+      while (list.length > FREE_PLAY_RECENT_MAX) list.shift();
+      store.write(freePlayRecentKeyFor(difficulty), JSON.stringify(list));
+    }
+
+    // Monotonic, so two draws in the same millisecond still land on different streams.
+    let freePlayNonce = 0;
+
     /**
-     * Everything that belongs to one level: its own daily board, its own completion history and its
-     * own once-only FOLD note. Keeping them together is what lets a switch save the level being left
-     * and restore the level being entered without ever re-mounting the module or re-registering an
-     * event handler. The board, the number pad and every listener are shared; only the state moves.
+     * Draw one fresh free-play puzzle for a level.
+     *
+     * The whole rules contract is the shipped one: `generatePuzzle` is the same generator the daily
+     * manifest uses, and it returns a puzzle only when uniqueness, dual necessity (fold and vein both
+     * necessary) and the pure-logic no-guess gate all pass - the gate is never relaxed to keep the
+     * supply coming. The only difference from daily is the seed and the avoid set: daily's seed is
+     * the date, free play's is a monotonic nonce, and the avoid set adds the player's own recent
+     * draws on top of every canonically-reserved daily puzzle. Returns null (never a weaker puzzle)
+     * when the bounded retries are all turned away, so the caller can offer a retry instead.
      */
-    function buildSession(difficulty) {
-      const puzzle = puzzleFor(dateKey, difficulty);
+    function generateFreePlayPuzzle(difficulty) {
+      const avoid = new Set([...dailyCanonicals(difficulty), ...readRecentCanonicals(difficulty)]);
+      const ruleVersion = M.ruleVersionFor(difficulty);
+      for (let salt = 0; salt < FREE_PLAY_MAX_SALTS; salt += 1) {
+        freePlayNonce += 1;
+        const seed = E.Generator.hashSeed(`freeplay|${difficulty}|${ruleVersion}|${freePlayNonce}|${Date.now()}|${salt}`);
+        const puzzle = E.Generator.generatePuzzle(seed, { difficulty, avoid });
+        if (puzzle) {
+          rememberCanonical(difficulty, puzzle.canonical);
+          return {
+            id: `shape-shift-${difficulty}-free-${seed}`,
+            dateKey,
+            difficulty,
+            ruleVersion,
+            givens: puzzle.givens,
+            canonical: puzzle.canonical,
+          };
+        }
+      }
+      return null;
+    }
+
+    // A free-play board is drawn at random, so - unlike a daily board, which the date reproduces -
+    // it only survives a reload if the puzzle itself is persisted next to the moves. This is the
+    // one place that happens; the record keeps the mode, the level, the rule version and the puzzle
+    // id alongside the clues, so a free-play save can never be read as a daily one and vice versa.
+    function readFreePlaySave(difficulty) {
+      let raw = null;
+      try { raw = JSON.parse(store.read(freePlaySaveKeyFor(difficulty)) || 'null'); } catch (err) { raw = null; }
+      if (!raw || raw.mode !== 'freeplay' || raw.difficulty !== difficulty) return null;
+      if (raw.ruleVersion !== M.ruleVersionFor(difficulty)) return null;
+      if (!raw.puzzle || typeof raw.puzzle.givens !== 'object' || !raw.puzzle.givens) return null;
+      if (!raw.save || typeof raw.save !== 'object') return null;
+      const puzzle = {
+        id: raw.puzzle.id || raw.save.id,
+        dateKey: raw.puzzle.dateKey || raw.save.dateKey || dateKey,
+        difficulty,
+        ruleVersion: raw.ruleVersion,
+        givens: raw.puzzle.givens,
+      };
+      return { puzzle, save: raw.save };
+    }
+
+    function writeFreePlaySave() {
+      if (!game) return;
+      store.write(freePlaySaveKeyFor(currentDifficulty), JSON.stringify({
+        v: 1,
+        mode: 'freeplay',
+        difficulty: currentDifficulty,
+        ruleVersion: game.ruleVersion,
+        puzzle: { id: game.id, dateKey: game.dateKey, givens: { ...game.givens } },
+        save: { ...GS.toSave(game), savedAt: Date.now() },
+      }));
+    }
+
+    /** This level's own free-play tally: how many finished, and the fastest one. */
+    function readFreePlayStats(difficulty) {
+      try {
+        const raw = JSON.parse(store.read(freePlayStatsKeyFor(difficulty)) || 'null');
+        if (raw && typeof raw === 'object') {
+          return {
+            completed: Number(raw.completed) || 0,
+            bestMs: raw.bestMs == null ? null : Number(raw.bestMs),
+            lastMs: raw.lastMs == null ? null : Number(raw.lastMs),
+          };
+        }
+      } catch (err) { /* fall through to a fresh tally */ }
+      return { completed: 0, bestMs: null, lastMs: null };
+    }
+
+    function recordFreePlayCompletion(difficulty, elapsedMs) {
+      const stats = readFreePlayStats(difficulty);
+      const ms = Number(elapsedMs) || 0;
+      stats.completed += 1;
+      if (stats.bestMs == null || ms < stats.bestMs) stats.bestMs = ms;
+      stats.lastMs = ms;
+      store.write(freePlayStatsKeyFor(difficulty), JSON.stringify(stats));
+      return stats;
+    }
+
+    /**
+     * Everything that belongs to one level *in one mode*: its own board, its own completion history
+     * and its own once-only FOLD note. Daily and Free Play keep separate records per level, so
+     * switching mode saves the board being left and restores the one being entered without ever
+     * re-mounting the module or re-registering an event handler. The board, the number pad and every
+     * listener are shared; only the state moves.
+     */
+    function buildSession(mode, difficulty) {
+      let puzzle = null;
+      let restored = null;
+      if (mode === 'freeplay') {
+        // Restore the persisted free-play board when there is one; otherwise draw a fresh puzzle
+        // now. A reload mid-puzzle therefore comes back to the very board it left, never a new one.
+        restored = readFreePlaySave(difficulty);
+        puzzle = restored ? restored.puzzle : generateFreePlayPuzzle(difficulty);
+      } else {
+        puzzle = puzzleFor(dateKey, difficulty);
+      }
       const sessionGame = puzzle ? GS.createGame(puzzle) : null;
-      let sessionHistory = {};
-      try { sessionHistory = JSON.parse(store.read(historyKeyFor(difficulty)) || '{}') || {}; } catch (err) { sessionHistory = {}; }
 
       if (sessionGame) {
-        // Resume this level's own saved board. `applySave` itself refuses a save from another day's
-        // puzzle or another rule version, so a level can only ever pick up its own position.
+        // Resume this record's own saved board. `applySave` itself refuses a save from another
+        // puzzle or another rule version, so a record can only ever pick up its own position.
         let saved = null;
-        try { saved = JSON.parse(store.read(saveKeyFor(difficulty)) || 'null'); } catch (err) { saved = null; }
+        if (mode === 'freeplay') {
+          saved = restored ? restored.save : null;
+        } else {
+          try { saved = JSON.parse(store.read(saveKeyFor(difficulty)) || 'null'); } catch (err) { saved = null; }
+        }
         if (saved) GS.applySave(sessionGame, saved);
         const firstEditable = S.CELL_IDS.find((id) => !GS.isGiven(sessionGame, id)) || S.CELL_IDS[0];
         GS.selectCell(sessionGame, firstEditable);
       }
 
+      let sessionHistory = {};
+      if (mode === 'daily') {
+        // Only the daily challenge keeps a per-day completion history; free play records its own
+        // tally instead (see `recordFreePlayCompletion`), so the two can never overwrite each other.
+        try { sessionHistory = JSON.parse(store.read(historyKeyFor(difficulty)) || '{}') || {}; } catch (err) { sessionHistory = {}; }
+      }
+
       return {
+        mode,
         difficulty,
         puzzle,
         game: sessionGame,
         history: sessionHistory,
         foldGuideSeen: store.read(foldGuideKeyFor(difficulty)) === '1',
         viewsGuideSeen: store.read(viewsGuideKeyFor(difficulty)) === '1',
-        // Set the first time this level's board is finished by real play. It is what keeps a restore,
-        // a reload or a step away and back from re-recording the result or replaying the celebration.
-        // A board restored already finished — a reload of a solved day, or a step back into it — must
-        // never celebrate again, so a completed save seeds this flag as already announced.
+        // Set the first time this record's board is finished by real play. It is what keeps a
+        // restore, a reload or a step away and back from re-recording the result or replaying the
+        // celebration. A record restored already finished must never celebrate again, so a completed
+        // save seeds this flag as already announced.
         completionAnnounced: Boolean(sessionGame && sessionGame.completed),
       };
     }
@@ -638,9 +841,16 @@
     // board that does not exist; anything else falls back to the default level.
     const requested = DIFFICULTY_BY_ID[opts.initialDifficulty];
     let currentDifficulty = requested && requested.playable ? requested.id : DEFAULT_DIFFICULTY;
+    // The mode is one player-wide preference, remembered across reloads: a free-play board opened
+    // once comes back as a free-play board, not silently as the day's challenge. Default Daily.
+    const storedMode = store.read(MODE_KEY);
+    let currentMode = MODE_BY_ID[storedMode] ? storedMode : DEFAULT_MODE;
     // The live rule model of the active level. Rebound by `activateSession`, so every draw and every
     // render below always reads the geometry and the value domain of the level on screen.
     let S = MODEL.modelFor(currentDifficulty);
+    // A record is one level *in one mode*, so Daily-Easy, FreePlay-Easy, Daily-Medium and
+    // FreePlay-Medium are four independent records that can never read or overwrite each other.
+    const sessionKey = (mode, difficulty) => `${mode}:${difficulty}`;
     // The live view of the active level. These are the *same* objects the session map holds, so
     // progress is never copied — it is simply the level's own record, shown while it is active.
     let game = null;
@@ -652,14 +862,16 @@
     let flightStop = null;
     let destroyed = false;
 
-    /** Load a level's session (building it on first visit) and make it the live one. */
-    function activateSession(difficulty) {
-      // Rebind the rule model first: `buildSession` resolves this level's board against it.
+    /** Load one mode+level record (building it on first visit) and make it the live one. */
+    function activateSession(mode, difficulty) {
+      // Rebind the rule model first: `buildSession` resolves this record's board against it.
       S = MODEL.modelFor(difficulty);
-      if (!sessions.has(difficulty)) {
-        sessions.set(difficulty, buildSession(difficulty));
+      const key = sessionKey(mode, difficulty);
+      if (!sessions.has(key)) {
+        sessions.set(key, buildSession(mode, difficulty));
       }
-      const session = sessions.get(difficulty);
+      const session = sessions.get(key);
+      currentMode = mode;
       currentDifficulty = difficulty;
       game = session.game;
       history = session.history;
@@ -669,9 +881,9 @@
       return session;
     }
 
-    /** Flush the live level back into its own record before leaving it, so nothing is lost. */
+    /** Flush the live record back into its own slot before leaving it, so nothing is lost. */
     function captureSession() {
-      const session = sessions.get(currentDifficulty);
+      const session = sessions.get(sessionKey(currentMode, currentDifficulty));
       if (!session) return;
       if (game) persist(true);
       session.game = game;
@@ -681,7 +893,7 @@
       session.completionAnnounced = completionAnnounced;
     }
 
-    activateSession(currentDifficulty);
+    activateSession(currentMode, currentDifficulty);
 
     // Cell geometry is read from the active model every time rather than cached, so a level switch
     // that swaps the board from 12 to 16 cells can never read a stale coordinate.
@@ -858,7 +1070,15 @@
     }
 
     function renderHeader() {
-      nodes.dateLabel.textContent = game ? game.dateKey : dateKey;
+      // The date chip is the day's challenge in Daily and a mode badge in Free Play: a free-play
+      // board is not tied to a date, so showing one there would be a lie.
+      if (currentMode === 'freeplay') {
+        if (nodes.dateKeyLabel) nodes.dateKeyLabel.textContent = 'Mode';
+        nodes.dateLabel.textContent = 'Free Play';
+      } else {
+        if (nodes.dateKeyLabel) nodes.dateKeyLabel.textContent = 'Today';
+        nodes.dateLabel.textContent = game ? game.dateKey : dateKey;
+      }
       nodes.timerLabel.textContent = game ? fmtTime(game.elapsedMs) : '00:00';
       // The level is the one the player is on, not a property of the board: it comes from the level
       // bar, so it stays right even at the instant a switch is in flight.
@@ -1022,9 +1242,13 @@
       nodes.notesBtn.setAttribute('aria-pressed', String(game.mode === 'notes'));
       nodes.doneBanner.classList.toggle('show', game.completed);
       if (game.completed) {
-        // The banner says the day is done and when the next one lands — never the answer, never an
-        // internal id. The finished board stays exactly as the player left it, so it can be studied.
-        nodes.doneSub.textContent = `Next puzzle ${nextDailyLabel(game.dateKey)} at 00:00 Japan Time.`;
+        // The banner says the board is done — never the answer, never an internal id. The finished
+        // board stays exactly as the player left it, so it can be studied. Daily promises the next
+        // calendar day; free play has no such clock, so it points at the New Puzzle control instead.
+        if (nodes.doneTitle) nodes.doneTitle.textContent = currentMode === 'freeplay' ? 'Completed' : 'Completed Today';
+        nodes.doneSub.textContent = currentMode === 'freeplay'
+          ? 'Free Play solved. Start a new puzzle whenever you like.'
+          : `Next puzzle ${nextDailyLabel(game.dateKey)} at 00:00 Japan Time.`;
       }
     }
 
@@ -1048,6 +1272,35 @@
           + ` title="${level.playable ? `Play ${level.label}` : `${level.label} - coming soon`}">`
           + `${level.label}${soon}</button>`;
       }).join('');
+    }
+
+    /**
+     * Paint the compact mode switch: Daily Challenge and Free Play, the live one marked. It sits on
+     * the same row as the level bar and never grows it into a card, so it costs the Discord short
+     * landscape panel almost nothing. Only redrawn on mount and on a mode change, never on a
+     * keystroke, so the control never churns under the player's finger. The same call also shows the
+     * New Puzzle control (free play only) and rewrites the one-line mode reminder.
+     */
+    function renderModeSwitch() {
+      if (nodes.modeSwitch) {
+        nodes.modeSwitch.innerHTML = MODES.map((m) => {
+          const active = m.id === currentMode;
+          const badge = m.badge ? ` <span class="mode-badge" aria-hidden="true">${m.badge}</span>` : '';
+          return `<button type="button"`
+            + ` class="mode-option${active ? ' active' : ''}"`
+            + ` data-mode="${m.id}"`
+            + ` aria-pressed="${active}"`
+            + ` title="${m.label}">${m.label}${badge}</button>`;
+        }).join('');
+      }
+      // New Puzzle only means something where puzzles are drawn on demand, so it appears with free
+      // play and is hidden (taking no space) in Daily.
+      if (nodes.newPuzzleBtn) nodes.newPuzzleBtn.hidden = currentMode !== 'freeplay';
+      if (nodes.dailyReminder) {
+        nodes.dailyReminder.textContent = currentMode === 'freeplay'
+          ? 'Free Play \u00b7 Unlimited puzzles'
+          : 'Daily Challenge \u00b7 New puzzle every day';
+      }
     }
 
     /**
@@ -1124,7 +1377,12 @@
       const now = Date.now();
       if (!force && now - lastSave < 800) return;
       lastSave = now;
-      // Saved under the active level's own key, so a board can never land in another level's slot.
+      // Each mode saves under its own key, so a board can never land in the other mode's slot, nor
+      // in another level's: the four records never meet.
+      if (currentMode === 'freeplay') {
+        writeFreePlaySave();
+        return;
+      }
       store.write(saveKeyFor(currentDifficulty), JSON.stringify({ ...GS.toSave(game), savedAt: now }));
     }
 
@@ -1141,8 +1399,18 @@
       if (!game.completed) { completionAnnounced = false; return; }
       if (completionAnnounced) return;
       completionAnnounced = true;
-      const session = sessions.get(currentDifficulty);
+      const session = sessions.get(sessionKey(currentMode, currentDifficulty));
       if (session) session.completionAnnounced = true;
+      if (currentMode === 'freeplay') {
+        // Free play keeps its own tally and touches nothing else: no daily history, no ranked or
+        // classic record, no multiplayer path. The board that is now solved has already been added
+        // to the recent list when it was drawn, so it will not be handed back to this player next.
+        persist(true);
+        recordFreePlayCompletion(currentDifficulty, game.elapsedMs);
+        renderStatus();
+        celebrate();
+        return;
+      }
       history = GS.recordCompletion(history, {
         dateKey: game.dateKey,
         difficulty: game.difficulty,
@@ -1231,24 +1499,137 @@
       // card never bleeds into the board being entered.
       stopFlight();
       if (nodes.completeModal) nodes.completeModal.classList.remove('show');
+      closeConfirm();
       captureSession();
       const previous = currentDifficulty;
-      activateSession(difficulty);
+      activateSession(currentMode, difficulty);
       if (!game) {
-        // A level with no resolvable puzzle must never leave the surface without a board.
-        activateSession(previous);
-        toast('That level has no puzzle for today.');
+        // A record with no resolvable puzzle must never leave the surface without a board.
+        activateSession(currentMode, previous);
+        toast(currentMode === 'freeplay'
+          ? 'Could not build a free play puzzle just now. Please try again.'
+          : 'That level has no puzzle for today.');
         return;
       }
       // The two levels are physically different butterflies: Easy is 12 cells (wing 1..6, fold 7),
       // Medium is 16 (wing 1..8, fold 9). So a switch rebuilds the board geometry, the pencil-mark
       // grid, the number pad and the copy against the new model — while the same mounted surface,
-      // the same listeners and the same per-level saves are kept, so the level left behind is intact.
+      // the same listeners and the same per-record saves are kept, so the record left behind is
+      // intact, and the record entered resumes exactly where it was in this same mode.
       rebuildBoard();
       buildNumpad();
       renderCopy();
       renderAll();
       renderDifficultySwitch();
+      renderModeSwitch();
+    }
+
+    /**
+     * Move the one mounted board between Daily Challenge and Free Play without leaving Shape Shift.
+     * The level is untouched, so the butterfly geometry does not change and nothing needs rebuilding:
+     * the record being left is flushed into its own save, the target mode's own record (its board,
+     * notes, timer and completion state) becomes live, and the same surface redraws for it. Daily and
+     * free play therefore never see or overwrite each other's board, timer or results.
+     */
+    function switchMode(mode) {
+      if (!MODE_BY_ID[mode] || mode === currentMode) return;
+      const previous = currentMode;
+      stopFlight();
+      if (nodes.completeModal) nodes.completeModal.classList.remove('show');
+      closeConfirm();
+      captureSession();
+      store.write(MODE_KEY, mode);
+      activateSession(mode, currentDifficulty);
+      if (!game) {
+        // A mode with no resolvable board (an exhausted free-play draw) rolls straight back.
+        store.write(MODE_KEY, previous);
+        activateSession(previous, currentDifficulty);
+        renderModeSwitch();
+        toast(mode === 'freeplay'
+          ? 'Could not build a free play puzzle just now. Please try again.'
+          : 'That mode has no puzzle for today.');
+        return;
+      }
+      renderCopy();
+      renderAll();
+      renderModeSwitch();
+    }
+
+    /**
+     * A pure predicate: is a fresh draw allowed right now? Generation is synchronous and bounded, so
+     * the only thing left to absorb is a double click, and the short interval does that. It must not
+     * *consume* the window itself - opening the New Puzzle confirmation spends no draw, and a player
+     * who cancels and taps again straight away would otherwise be refused for no reason. The window
+     * is claimed in `startNewPuzzle`, the one place that actually generates.
+     */
+    let lastGenerateAt = 0;
+    function canDrawNow() {
+      return Date.now() - lastGenerateAt >= FREE_PLAY_MIN_INTERVAL;
+    }
+
+    /**
+     * Draw and start a fresh free-play board on the current level, replacing whatever board is live.
+     * Generation is synchronous and bounded, so nothing here can interleave; `canDrawNow` gates the
+     * draw itself and claims the floor, and the modal is dismissed in the same breath so a
+     * result card can never float over the new board. Used by New Puzzle (after its confirmation)
+     * and by Play Again — both start a brand-new puzzle without leaving Shape Shift and without
+     * waiting for a calendar day. Daily is untouched: this only runs in free play.
+     */
+    function startNewPuzzle() {
+      if (currentMode !== 'freeplay') return;
+      if (!canDrawNow()) return;
+      const puzzle = generateFreePlayPuzzle(currentDifficulty);
+      if (!puzzle) {
+        // Never serve a puzzle that did not pass the gate; offer a retry instead.
+        toast('Could not build a fresh puzzle just now. Please try again.');
+        return;
+      }
+      stopFlight();
+      if (nodes.completeModal) nodes.completeModal.classList.remove('show');
+      const session = sessions.get(sessionKey(currentMode, currentDifficulty));
+      const nextGame = GS.createGame(puzzle);
+      const firstEditable = S.CELL_IDS.find((id) => !GS.isGiven(nextGame, id)) || S.CELL_IDS[0];
+      GS.selectCell(nextGame, firstEditable);
+      if (session) {
+        session.puzzle = puzzle;
+        session.game = nextGame;
+        session.history = {};
+        session.completionAnnounced = false;
+      }
+      game = nextGame;
+      history = {};
+      completionAnnounced = false;
+      lastGenerateAt = Date.now();
+      persist(true);
+      renderAll();
+    }
+
+    /**
+     * The New Puzzle control. A finished or brand-new board is replaced straight away; a board that
+     * is still in progress asks first, so the player never loses work to a stray tap.
+     */
+    function requestNewPuzzle() {
+      if (currentMode !== 'freeplay') return;
+      // Opening the guard spends no draw, so it never trips the floor; only the draw below does,
+      // through `startNewPuzzle`. A cancel-and-retry therefore always re-opens the confirmation.
+      if (game && !game.completed) { openConfirm(); return; }
+      startNewPuzzle();
+    }
+
+    /** Play Again on the free-play result card: an immediate fresh board, never a wait for a day. */
+    function playAgain() {
+      if (currentMode !== 'freeplay') {
+        if (nodes.completeModal) nodes.completeModal.classList.remove('show');
+        return;
+      }
+      startNewPuzzle();
+    }
+
+    function openConfirm() {
+      if (nodes.confirmModal) nodes.confirmModal.classList.add('show');
+    }
+    function closeConfirm() {
+      if (nodes.confirmModal) nodes.confirmModal.classList.remove('show');
     }
 
     /** Re-draw the butterfly from scratch for the active model (used only when the level changes). */
@@ -1326,6 +1707,7 @@
       if (event.key === 'Escape') {
         nodes.rulesModal.classList.remove('show');
         if (nodes.completeModal) nodes.completeModal.classList.remove('show');
+        closeConfirm();
       }
     }
 
@@ -1461,6 +1843,26 @@
         });
       }
 
+      // One delegated listener for the whole mount, like the difficulty bar: the mode buttons carry
+      // their own refusal for a level that has no Free Play puzzle ready.
+      if (nodes.modeSwitch) {
+        nodes.modeSwitch.addEventListener('click', (event) => {
+          const button = event.target.closest('.mode-option');
+          if (!button || button.disabled) return;
+          switchMode(button.dataset.mode);
+        });
+      }
+      if (nodes.newPuzzleBtn) nodes.newPuzzleBtn.addEventListener('click', () => requestNewPuzzle());
+
+      // Free Play's own exit from the result card: another puzzle at once, no trip through the
+      // catalogue and no wait for tomorrow.
+      if (nodes.completePlayAgain) nodes.completePlayAgain.addEventListener('click', () => playAgain());
+
+      // The light guard before New Puzzle throws away an unfinished free play board.
+      if (nodes.confirmCancel) nodes.confirmCancel.addEventListener('click', () => closeConfirm());
+      if (nodes.confirmAccept) nodes.confirmAccept.addEventListener('click', () => { closeConfirm(); startNewPuzzle(); });
+      if (nodes.confirmModal) nodes.confirmModal.addEventListener('click', (event) => { if (event.target === nodes.confirmModal) closeConfirm(); });
+
       if (DEBUG && nodes.debugReveal) {
         nodes.debugReveal.addEventListener('click', () => {
           const sol = GS.solutionOf(game);
@@ -1487,13 +1889,28 @@
       return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     }
 
-    /** The result card: the level, the real time, the daily line and the way back out. */
+    /** The result card: the level, the real time, and the two exits — the daily line or Free Play stats. */
     function showCompleteModal() {
       if (!nodes.completeModal) return;
       const level = (DIFFICULTY_BY_ID[currentDifficulty] || {}).label || currentDifficulty;
       if (nodes.completeDifficulty) nodes.completeDifficulty.textContent = level;
       if (nodes.completeTime) nodes.completeTime.textContent = `Time ${fmtTime(game ? game.elapsedMs : 0)}`;
-      if (nodes.completeEta) nodes.completeEta.textContent = 'Next challenge at 00:00 Japan Time.';
+      const freePlay = currentMode === 'freeplay';
+      // Free Play keeps no daily line and always offers another draw on the spot; the Daily card
+      // keeps the Tokyo-midnight notice and no Play Again, because tomorrow is the next puzzle.
+      if (nodes.completeSolved) nodes.completeSolved.textContent = freePlay ? 'Free Play Completed' : "You solved today's challenge!";
+      if (nodes.completeNext) nodes.completeNext.hidden = freePlay;
+      if (nodes.completeEta) nodes.completeEta.hidden = freePlay;
+      if (nodes.completeStats) {
+        nodes.completeStats.hidden = !freePlay;
+        if (freePlay) {
+          const stats = readFreePlayStats(currentDifficulty);
+          const parts = [`${stats.completed} completed`];
+          if (stats.bestMs != null) parts.push(`Best ${fmtTime(stats.bestMs)}`);
+          nodes.completeStats.textContent = parts.join(' \u00b7 ');
+        }
+      }
+      if (nodes.completePlayAgain) nodes.completePlayAgain.hidden = !freePlay;
       nodes.completeModal.classList.add('show');
       if (nodes.completeBack && nodes.completeBack.focus) nodes.completeBack.focus();
     }
@@ -1750,6 +2167,7 @@
     buildNumpad();
     renderCopy();
     renderDifficultySwitch();
+    renderModeSwitch();
     wire();
 
     if (!game) {
@@ -1760,6 +2178,10 @@
       if (opts.fold === true) game.foldView = 'fold';
 
       renderAll();
+      // A freshly drawn free-play board is only recoverable if its clues are on disk, and the first
+      // autosave is five seconds out. Write it once here so a reload a moment later resumes the very
+      // same board instead of silently drawing a new one.
+      persist(true);
       startClock();
     }
 
@@ -1788,9 +2210,15 @@
       },
       // Follows the active level, so a test can always ask for the board on screen right now.
       get puzzle() {
-        const session = sessions.get(currentDifficulty);
+        const session = sessions.get(sessionKey(currentMode, currentDifficulty));
         return session ? session.puzzle : null;
       },
+      mode: () => currentMode,
+      setMode: (m) => switchMode(m),
+      newPuzzle: () => requestNewPuzzle(),
+      forceNewPuzzle: () => startNewPuzzle(),
+      confirmVisible: () => Boolean(nodes.confirmModal && nodes.confirmModal.classList.contains('show')),
+      freePlayStats: (d) => readFreePlayStats(d || currentDifficulty),
       saveNow: () => persist(true),
       // The game-feel surface this round adds, exposed on the same handle so acceptance can assert on
       // the very state the UI renders: the sound switch, the result card and whether a flight is up.

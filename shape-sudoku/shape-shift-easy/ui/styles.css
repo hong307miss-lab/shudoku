@@ -905,6 +905,101 @@
 }
 
 /* ==========================================================================
+   Round 8 — Free Play
+   ==========================================================================
+
+   Three small additions on top of the Round 7.2 surface. None changes a rule
+   of the puzzle and none is a new card, so the short Discord landscape panel
+   keeps the board it already won:
+     * the Daily / Free Play mode switch, sitting on the same level row as the
+       difficulty switch but carrying its own accent, so "which mode am I in"
+       reads at a glance without a word of explanation;
+     * the New Puzzle control, which only Free Play needs (hidden in Daily, so
+       it takes no space there);
+     * the Free Play result card's extra footer — a Play Again button and the
+       level's own tally line — plus the light confirm card that guards an
+       unfinished board from a stray New Puzzle.
+   Everything is scoped to `.shiftshift-app`, so Classic is untouched. */
+
+/* --- 1. mode switch ----------------------------------------------------- */
+
+.shiftshift-app .shift-mode-switch {
+  display: inline-flex; flex-wrap: wrap;
+  padding: 3px; gap: 3px;
+  background: rgba(8, 14, 28, 0.65);
+  border: 1px solid var(--stroke);
+  border-radius: 999px;
+}
+.shiftshift-app .mode-option {
+  appearance: none; border: 0; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 15px; border-radius: 999px;
+  background: transparent; color: var(--muted);
+  font: inherit; font-size: 12.5px; font-weight: 700; letter-spacing: 0.4px;
+  white-space: nowrap;
+  transition: color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+}
+.shiftshift-app .mode-option:hover { color: var(--text); }
+/* The live mode wears the violet/magenta accent — a different pair from the difficulty
+   switch's cyan/violet — so the two rows can never be misread as one another. */
+.shiftshift-app .mode-option.active {
+  color: #0a0618;
+  background: linear-gradient(135deg, var(--violet), var(--magenta));
+  box-shadow: 0 4px 16px rgba(168, 121, 255, 0.42);
+}
+.shiftshift-app .mode-badge { font-size: 13px; font-weight: 800; line-height: 1; }
+
+/* --- 2. New Puzzle ------------------------------------------------------ */
+
+.shiftshift-app .shift-new-puzzle-button {
+  padding: 6px 13px; font-size: 12px; font-weight: 700; letter-spacing: 0.3px;
+  white-space: nowrap;
+  border-color: rgba(120, 170, 255, 0.28);
+  background: rgba(14, 22, 40, 0.92);
+}
+.shiftshift-app .shift-new-puzzle-button:hover { border-color: var(--cyan); color: #dff6ff; }
+
+/* --- 3. Free Play result card footer ------------------------------------ */
+
+.shiftshift-app .shift-complete-stats {
+  margin: 10px 0 4px; font-size: 12.5px; font-weight: 600; color: #cfe0ff;
+  font-variant-numeric: tabular-nums;
+}
+.shiftshift-app .shift-complete-play-again {
+  padding: 11px 22px; font-size: 13.5px; font-weight: 700;
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--violet), var(--magenta));
+  color: #0a0618;
+}
+.shiftshift-app .shift-complete-play-again:hover { background: linear-gradient(135deg, #b78cff, #ff7ad0); }
+
+/* --- 4. confirm card ---------------------------------------------------- */
+
+.shiftshift-app .shift-confirm-modal { z-index: 46; }
+.shiftshift-app .shift-confirm-card { width: min(420px, 100%); text-align: center; }
+.shiftshift-app .shift-confirm-actions { position: static; margin-top: 18px; justify-content: center; gap: 10px; }
+.shiftshift-app .shift-confirm-accept {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--violet), var(--magenta));
+  color: #0a0618;
+}
+.shiftshift-app .shift-confirm-accept:hover { background: linear-gradient(135deg, #b78cff, #ff7ad0); }
+
+/* --- 5. responsive ------------------------------------------------------ */
+/* On the short landscape panel the mode switch and New Puzzle take the same compact step as the
+   difficulty switch beside them, so the level row never wraps to a second line and never spends
+   board height it cannot spare. */
+@media (max-height: 800px) and (min-width: 760px) {
+  .shiftshift-app .shift-mode-switch { padding: 2px; gap: 2px; }
+  .shiftshift-app .mode-option { padding: 6px 11px; font-size: 12px; }
+  .shiftshift-app .shift-new-puzzle-button { padding: 6px 10px; font-size: 12px; }
+}
+@media (max-width: 620px) {
+  .shiftshift-app .shift-mode-switch { padding: 2px; gap: 2px; }
+  .shiftshift-app .mode-option { padding: 6px 11px; font-size: 11.5px; }
+}
+
+/* ==========================================================================
    Host reset — the Sudoku Universe's own `styles.css` shares this document
    ==========================================================================
 
