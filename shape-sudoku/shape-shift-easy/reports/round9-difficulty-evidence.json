@@ -1,0 +1,1422 @@
+{
+  "samples": 12,
+  "startDate": "2026-12-07",
+  "spanDays": 365,
+  "models": {
+    "easy": {
+      "difficulty": "easy",
+      "canvas": {
+        "rows": 5,
+        "cols": 9
+      },
+      "wingCells": 6,
+      "fillableCells": 12,
+      "bodyDecorations": 4,
+      "values": 6,
+      "foldSum": 7,
+      "veins": 6,
+      "effectiveVeins": 4,
+      "decorativeVeins": 2,
+      "veinLengths": [
+        2,
+        3
+      ],
+      "solutionSpace": 72,
+      "spaceNoVeins": 720,
+      "spaceNoFolds": 5184,
+      "geometricSymmetries": 4,
+      "geometricIds": [
+        "identity",
+        "mirror",
+        "mirror+swap46",
+        "swap46"
+      ],
+      "symmetryOrder": 8
+    },
+    "medium": {
+      "difficulty": "medium",
+      "modelId": "shape-shift-medium",
+      "canvas": {
+        "rows": 5,
+        "cols": 9
+      },
+      "wingCells": 8,
+      "fillableCells": 16,
+      "bodyDecorations": 5,
+      "values": 8,
+      "foldSum": 9,
+      "veins": 4,
+      "effectiveVeins": 4,
+      "decorativeVeins": 0,
+      "veinLengths": [
+        4
+      ],
+      "solutionSpace": 280,
+      "spaceNoVeins": 40320,
+      "spaceNoFolds": 78400,
+      "geometricSymmetries": 16,
+      "geometricIds": [
+        "identity",
+        "mirror",
+        "mirror+revA",
+        "mirror+revA+revB",
+        "mirror+revA+revB+swapAB",
+        "mirror+revA+swapAB",
+        "mirror+revB",
+        "mirror+revB+swapAB",
+        "mirror+swapAB",
+        "revA",
+        "revA+revB",
+        "revA+revB+swapAB",
+        "revA+swapAB",
+        "revB",
+        "revB+swapAB",
+        "swapAB"
+      ],
+      "symmetryOrder": 32
+    },
+    "hard": {
+      "difficulty": "hard",
+      "modelId": "shape-shift-hard",
+      "canvas": {
+        "rows": 5,
+        "cols": 9
+      },
+      "wingCells": 10,
+      "fillableCells": 20,
+      "bodyDecorations": 5,
+      "values": 10,
+      "foldSum": 11,
+      "veins": 6,
+      "effectiveVeins": 6,
+      "decorativeVeins": 0,
+      "veinLengths": [
+        4
+      ],
+      "solutionSpace": 2940,
+      "spaceNoVeins": 3628800,
+      "spaceNoFolds": 8643600,
+      "geometricSymmetries": 4,
+      "geometricIds": [
+        "identity",
+        "mirror",
+        "mirror+swapAC",
+        "swapAC"
+      ],
+      "symmetryOrder": 8
+    }
+  },
+  "summary": {
+    "easy": {
+      "samples": 12,
+      "solveRate": 1,
+      "givensMin": 3,
+      "givensMax": 4,
+      "stepsMin": 18,
+      "stepsP25": 28,
+      "stepsMedian": 32,
+      "stepsP75": 32,
+      "stepsMax": 34,
+      "avgSteps": 29.2,
+      "avgStepsA": 15.8,
+      "avgStepsB": 8.3,
+      "avgStepsC": 5.2,
+      "avgCrossWingSteps": 8.3,
+      "avgAlternations": 2.7,
+      "avgPasses": 2.7,
+      "avgCellsTouched": 8.4,
+      "avgUnsolvedWingRuleOnly": 8.4,
+      "avgUnsolvedWithoutFold": 7.6,
+      "avgUnsolvedWithoutRibs": 5.2,
+      "daysUsingFold": 12,
+      "daysUsingRibs": 12,
+      "daysUsingAllThree": 12
+    },
+    "medium": {
+      "samples": 12,
+      "solveRate": 1,
+      "givensMin": 4,
+      "givensMax": 5,
+      "stepsMin": 31,
+      "stepsP25": 42,
+      "stepsMedian": 44,
+      "stepsP75": 46,
+      "stepsMax": 52,
+      "avgSteps": 42.4,
+      "avgStepsA": 23.3,
+      "avgStepsB": 10.4,
+      "avgStepsC": 8.7,
+      "avgCrossWingSteps": 10.4,
+      "avgAlternations": 3.1,
+      "avgPasses": 2.8,
+      "avgCellsTouched": 11.7,
+      "avgUnsolvedWingRuleOnly": 11.7,
+      "avgUnsolvedWithoutFold": 9.2,
+      "avgUnsolvedWithoutRibs": 7.7,
+      "daysUsingFold": 12,
+      "daysUsingRibs": 12,
+      "daysUsingAllThree": 12
+    },
+    "hard": {
+      "samples": 12,
+      "solveRate": 1,
+      "givensMin": 5,
+      "givensMax": 6,
+      "stepsMin": 56,
+      "stepsP25": 68,
+      "stepsMedian": 70,
+      "stepsP75": 70,
+      "stepsMax": 74,
+      "avgSteps": 67.4,
+      "avgStepsA": 42.2,
+      "avgStepsB": 13.9,
+      "avgStepsC": 11.3,
+      "avgCrossWingSteps": 13.9,
+      "avgAlternations": 3.4,
+      "avgPasses": 3,
+      "avgCellsTouched": 14.3,
+      "avgUnsolvedWingRuleOnly": 14.3,
+      "avgUnsolvedWithoutFold": 12,
+      "avgUnsolvedWithoutRibs": 9.3,
+      "daysUsingFold": 12,
+      "daysUsingRibs": 12,
+      "daysUsingAllThree": 12
+    }
+  },
+  "overlap": {
+    "stepCount": {
+      "mediumMedian": 44,
+      "hardMedian": 70,
+      "shareOfHardAtOrBelowMediumMedian": 0
+    },
+    "crossWingSteps": {
+      "mediumMedian": 12,
+      "hardMedian": 14,
+      "shareOfHardAtOrBelowMediumMedian": 0.083
+    },
+    "alternations": {
+      "mediumMedian": 3,
+      "hardMedian": 4,
+      "shareOfHardAtOrBelowMediumMedian": 0.5
+    },
+    "unsolvedWithoutFold": {
+      "mediumMedian": 8,
+      "hardMedian": 13,
+      "shareOfHardAtOrBelowMediumMedian": 0.083
+    },
+    "passes": {
+      "mediumMedian": 3,
+      "hardMedian": 3,
+      "shareOfHardAtOrBelowMediumMedian": 0.917
+    }
+  },
+  "rows": [
+    {
+      "date": "2026-12-07",
+      "easy": {
+        "givens": {
+          "R2": 3,
+          "L4": 5,
+          "L1": 6
+        },
+        "givenCount": 3,
+        "solved": true,
+        "stepCount": 32,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 15,
+          "B": 9,
+          "C": 8
+        },
+        "removedByRule": {
+          "A": 15,
+          "B": 20,
+          "C": 10
+        },
+        "cellsTouched": 9,
+        "crossWingSteps": 9,
+        "alternations": 3,
+        "unsolvedWingRuleOnly": 9,
+        "unsolvedWithoutFold": 9,
+        "unsolvedWithoutRibs": 6,
+        "solutionsFull": 1,
+        "solutionsNoFold": 48,
+        "solutionsNoRib": 6
+      },
+      "easyId": "shape-shift-easy-2026-12-07",
+      "medium": {
+        "givens": {
+          "L1": 4,
+          "R5": 8,
+          "L4": 8,
+          "R2": 3
+        },
+        "givenCount": 4,
+        "solved": true,
+        "stepCount": 50,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 26,
+          "B": 12,
+          "C": 12
+        },
+        "removedByRule": {
+          "A": 26,
+          "B": 36,
+          "C": 22
+        },
+        "cellsTouched": 12,
+        "crossWingSteps": 12,
+        "alternations": 4,
+        "unsolvedWingRuleOnly": 12,
+        "unsolvedWithoutFold": 12,
+        "unsolvedWithoutRibs": 8,
+        "solutionsFull": 1,
+        "solutionsNoFold": 96,
+        "solutionsNoRib": 24
+      },
+      "mediumId": "shape-shift-medium-2026-12-07",
+      "hard": {
+        "givens": {
+          "L7": 8,
+          "L10": 4,
+          "L5": 3,
+          "L4": 1,
+          "L6": 6
+        },
+        "givenCount": 5,
+        "solved": true,
+        "stepCount": 57,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 35,
+          "B": 10,
+          "C": 12
+        },
+        "removedByRule": {
+          "A": 35,
+          "B": 70,
+          "C": 30
+        },
+        "cellsTouched": 15,
+        "crossWingSteps": 10,
+        "alternations": 4,
+        "unsolvedWingRuleOnly": 15,
+        "unsolvedWithoutFold": 10,
+        "unsolvedWithoutRibs": 10,
+        "solutionsFull": 1,
+        "solutionsNoFold": 2940,
+        "solutionsNoRib": 120
+      },
+      "hardId": "shape-shift-hard-2026-12-07"
+    },
+    {
+      "date": "2027-01-06",
+      "easy": {
+        "givens": {
+          "L1": 5,
+          "R3": 4,
+          "R2": 3,
+          "L6": 6
+        },
+        "givenCount": 4,
+        "solved": true,
+        "stepCount": 28,
+        "passes": 2,
+        "stepsByRule": {
+          "A": 16,
+          "B": 8,
+          "C": 4
+        },
+        "removedByRule": {
+          "A": 16,
+          "B": 20,
+          "C": 4
+        },
+        "cellsTouched": 8,
+        "crossWingSteps": 8,
+        "alternations": 2,
+        "unsolvedWingRuleOnly": 8,
+        "unsolvedWithoutFold": 8,
+        "unsolvedWithoutRibs": 4,
+        "solutionsFull": 1,
+        "solutionsNoFold": 32,
+        "solutionsNoRib": 2
+      },
+      "easyId": "shape-shift-easy-2027-01-06",
+      "medium": {
+        "givens": {
+          "L8": 3,
+          "L5": 7,
+          "R4": 1,
+          "R3": 3
+        },
+        "givenCount": 4,
+        "solved": true,
+        "stepCount": 52,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 30,
+          "B": 12,
+          "C": 10
+        },
+        "removedByRule": {
+          "A": 30,
+          "B": 36,
+          "C": 18
+        },
+        "cellsTouched": 12,
+        "crossWingSteps": 12,
+        "alternations": 4,
+        "unsolvedWingRuleOnly": 12,
+        "unsolvedWithoutFold": 12,
+        "unsolvedWithoutRibs": 8,
+        "solutionsFull": 1,
+        "solutionsNoFold": 120,
+        "solutionsNoRib": 24
+      },
+      "mediumId": "shape-shift-medium-2027-01-06",
+      "hard": {
+        "givens": {
+          "L9": 9,
+          "L2": 3,
+          "R1": 6,
+          "R9": 2,
+          "R5": 7
+        },
+        "givenCount": 5,
+        "solved": true,
+        "stepCount": 70,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 41,
+          "B": 15,
+          "C": 14
+        },
+        "removedByRule": {
+          "A": 41,
+          "B": 38,
+          "C": 56
+        },
+        "cellsTouched": 15,
+        "crossWingSteps": 15,
+        "alternations": 3,
+        "unsolvedWingRuleOnly": 15,
+        "unsolvedWithoutFold": 13,
+        "unsolvedWithoutRibs": 12,
+        "solutionsFull": 1,
+        "solutionsNoFold": 105,
+        "solutionsNoRib": 720
+      },
+      "hardId": "shape-shift-hard-2027-01-06"
+    },
+    {
+      "date": "2027-02-06",
+      "easy": {
+        "givens": {
+          "L5": 3,
+          "L1": 6,
+          "R4": 3,
+          "R6": 6
+        },
+        "givenCount": 4,
+        "solved": true,
+        "stepCount": 28,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 18,
+          "B": 8,
+          "C": 2
+        },
+        "removedByRule": {
+          "A": 18,
+          "B": 20,
+          "C": 2
+        },
+        "cellsTouched": 8,
+        "crossWingSteps": 8,
+        "alternations": 3,
+        "unsolvedWingRuleOnly": 8,
+        "unsolvedWithoutFold": 8,
+        "unsolvedWithoutRibs": 4,
+        "solutionsFull": 1,
+        "solutionsNoFold": 32,
+        "solutionsNoRib": 2
+      },
+      "easyId": "shape-shift-easy-2027-02-06",
+      "medium": {
+        "givens": {
+          "R1": 2,
+          "L3": 4,
+          "L2": 6,
+          "R8": 7
+        },
+        "givenCount": 4,
+        "solved": true,
+        "stepCount": 46,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 26,
+          "B": 12,
+          "C": 8
+        },
+        "removedByRule": {
+          "A": 26,
+          "B": 36,
+          "C": 22
+        },
+        "cellsTouched": 12,
+        "crossWingSteps": 12,
+        "alternations": 3,
+        "unsolvedWingRuleOnly": 12,
+        "unsolvedWithoutFold": 12,
+        "unsolvedWithoutRibs": 8,
+        "solutionsFull": 1,
+        "solutionsNoFold": 72,
+        "solutionsNoRib": 24
+      },
+      "mediumId": "shape-shift-medium-2027-02-06",
+      "hard": {
+        "givens": {
+          "R2": 8,
+          "R7": 4,
+          "L10": 2,
+          "R9": 7,
+          "L8": 6,
+          "L6": 8
+        },
+        "givenCount": 6,
+        "solved": true,
+        "stepCount": 68,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 44,
+          "B": 14,
+          "C": 10
+        },
+        "removedByRule": {
+          "A": 44,
+          "B": 60,
+          "C": 22
+        },
+        "cellsTouched": 14,
+        "crossWingSteps": 14,
+        "alternations": 3,
+        "unsolvedWingRuleOnly": 14,
+        "unsolvedWithoutFold": 14,
+        "unsolvedWithoutRibs": 8,
+        "solutionsFull": 1,
+        "solutionsNoFold": 84,
+        "solutionsNoRib": 24
+      },
+      "hardId": "shape-shift-hard-2027-02-06"
+    },
+    {
+      "date": "2027-03-08",
+      "easy": {
+        "givens": {
+          "L1": 3,
+          "L3": 4,
+          "R4": 5
+        },
+        "givenCount": 3,
+        "solved": true,
+        "stepCount": 32,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 17,
+          "B": 9,
+          "C": 6
+        },
+        "removedByRule": {
+          "A": 17,
+          "B": 20,
+          "C": 8
+        },
+        "cellsTouched": 9,
+        "crossWingSteps": 9,
+        "alternations": 3,
+        "unsolvedWingRuleOnly": 9,
+        "unsolvedWithoutFold": 8,
+        "unsolvedWithoutRibs": 6,
+        "solutionsFull": 1,
+        "solutionsNoFold": 32,
+        "solutionsNoRib": 6
+      },
+      "easyId": "shape-shift-easy-2027-03-08",
+      "medium": {
+        "givens": {
+          "R7": 3,
+          "R3": 5,
+          "R4": 1,
+          "L5": 2
+        },
+        "givenCount": 4,
+        "solved": true,
+        "stepCount": 44,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 24,
+          "B": 12,
+          "C": 8
+        },
+        "removedByRule": {
+          "A": 24,
+          "B": 38,
+          "C": 22
+        },
+        "cellsTouched": 12,
+        "crossWingSteps": 12,
+        "alternations": 3,
+        "unsolvedWingRuleOnly": 12,
+        "unsolvedWithoutFold": 11,
+        "unsolvedWithoutRibs": 8,
+        "solutionsFull": 1,
+        "solutionsNoFold": 120,
+        "solutionsNoRib": 24
+      },
+      "mediumId": "shape-shift-medium-2027-03-08",
+      "hard": {
+        "givens": {
+          "R9": 2,
+          "L10": 10,
+          "L5": 6,
+          "R8": 4,
+          "L1": 3,
+          "R5": 5
+        },
+        "givenCount": 6,
+        "solved": true,
+        "stepCount": 74,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 48,
+          "B": 14,
+          "C": 12
+        },
+        "removedByRule": {
+          "A": 48,
+          "B": 44,
+          "C": 34
+        },
+        "cellsTouched": 14,
+        "crossWingSteps": 14,
+        "alternations": 4,
+        "unsolvedWingRuleOnly": 14,
+        "unsolvedWithoutFold": 12,
+        "unsolvedWithoutRibs": 10,
+        "solutionsFull": 1,
+        "solutionsNoFold": 180,
+        "solutionsNoRib": 120
+      },
+      "hardId": "shape-shift-hard-2027-03-08"
+    },
+    {
+      "date": "2027-04-08",
+      "easy": {
+        "givens": {
+          "L4": 4,
+          "R5": 2,
+          "R3": 4,
+          "R2": 6
+        },
+        "givenCount": 4,
+        "solved": true,
+        "stepCount": 26,
+        "passes": 2,
+        "stepsByRule": {
+          "A": 14,
+          "B": 8,
+          "C": 4
+        },
+        "removedByRule": {
+          "A": 14,
+          "B": 22,
+          "C": 4
+        },
+        "cellsTouched": 8,
+        "crossWingSteps": 8,
+        "alternations": 2,
+        "unsolvedWingRuleOnly": 8,
+        "unsolvedWithoutFold": 7,
+        "unsolvedWithoutRibs": 4,
+        "solutionsFull": 1,
+        "solutionsNoFold": 16,
+        "solutionsNoRib": 2
+      },
+      "easyId": "shape-shift-easy-2027-04-08",
+      "medium": {
+        "givens": {
+          "R4": 1,
+          "R1": 5,
+          "L1": 4,
+          "R5": 3
+        },
+        "givenCount": 4,
+        "solved": true,
+        "stepCount": 45,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 24,
+          "B": 7,
+          "C": 14
+        },
+        "removedByRule": {
+          "A": 24,
+          "B": 22,
+          "C": 38
+        },
+        "cellsTouched": 12,
+        "crossWingSteps": 7,
+        "alternations": 4,
+        "unsolvedWingRuleOnly": 12,
+        "unsolvedWithoutFold": 7,
+        "unsolvedWithoutRibs": 10,
+        "solutionsFull": 1,
+        "solutionsNoFold": 10,
+        "solutionsNoRib": 120
+      },
+      "mediumId": "shape-shift-medium-2027-04-08",
+      "hard": {
+        "givens": {
+          "R8": 5,
+          "R10": 10,
+          "R5": 3,
+          "L1": 2,
+          "R3": 6,
+          "L9": 3
+        },
+        "givenCount": 6,
+        "solved": true,
+        "stepCount": 70,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 42,
+          "B": 14,
+          "C": 14
+        },
+        "removedByRule": {
+          "A": 42,
+          "B": 62,
+          "C": 22
+        },
+        "cellsTouched": 14,
+        "crossWingSteps": 14,
+        "alternations": 4,
+        "unsolvedWingRuleOnly": 14,
+        "unsolvedWithoutFold": 10,
+        "unsolvedWithoutRibs": 8,
+        "solutionsFull": 1,
+        "solutionsNoFold": 63,
+        "solutionsNoRib": 24
+      },
+      "hardId": "shape-shift-hard-2027-04-08"
+    },
+    {
+      "date": "2027-05-08",
+      "easy": {
+        "givens": {
+          "L2": 2,
+          "L6": 1,
+          "R6": 6,
+          "R4": 2
+        },
+        "givenCount": 4,
+        "solved": true,
+        "stepCount": 34,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 18,
+          "B": 8,
+          "C": 8
+        },
+        "removedByRule": {
+          "A": 18,
+          "B": 12,
+          "C": 10
+        },
+        "cellsTouched": 8,
+        "crossWingSteps": 8,
+        "alternations": 3,
+        "unsolvedWingRuleOnly": 8,
+        "unsolvedWithoutFold": 8,
+        "unsolvedWithoutRibs": 6,
+        "solutionsFull": 1,
+        "solutionsNoFold": 20,
+        "solutionsNoRib": 6
+      },
+      "easyId": "shape-shift-easy-2027-05-08",
+      "medium": {
+        "givens": {
+          "L1": 3,
+          "L4": 7,
+          "L7": 2,
+          "L3": 5,
+          "L5": 8
+        },
+        "givenCount": 5,
+        "solved": true,
+        "stepCount": 31,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 17,
+          "B": 8,
+          "C": 6
+        },
+        "removedByRule": {
+          "A": 17,
+          "B": 50,
+          "C": 10
+        },
+        "cellsTouched": 11,
+        "crossWingSteps": 8,
+        "alternations": 3,
+        "unsolvedWingRuleOnly": 11,
+        "unsolvedWithoutFold": 8,
+        "unsolvedWithoutRibs": 6,
+        "solutionsFull": 1,
+        "solutionsNoFold": 280,
+        "solutionsNoRib": 6
+      },
+      "mediumId": "shape-shift-medium-2027-05-08",
+      "hard": {
+        "givens": {
+          "R6": 4,
+          "R7": 10,
+          "R9": 5,
+          "R1": 9,
+          "L8": 4,
+          "L4": 9
+        },
+        "givenCount": 6,
+        "solved": true,
+        "stepCount": 68,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 44,
+          "B": 14,
+          "C": 10
+        },
+        "removedByRule": {
+          "A": 44,
+          "B": 62,
+          "C": 20
+        },
+        "cellsTouched": 14,
+        "crossWingSteps": 14,
+        "alternations": 4,
+        "unsolvedWingRuleOnly": 14,
+        "unsolvedWithoutFold": 14,
+        "unsolvedWithoutRibs": 8,
+        "solutionsFull": 1,
+        "solutionsNoFold": 684,
+        "solutionsNoRib": 24
+      },
+      "hardId": "shape-shift-hard-2027-05-08"
+    },
+    {
+      "date": "2027-06-08",
+      "easy": {
+        "givens": {
+          "L6": 6,
+          "L5": 3,
+          "L4": 1,
+          "L1": 5
+        },
+        "givenCount": 4,
+        "solved": true,
+        "stepCount": 18,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 10,
+          "B": 6,
+          "C": 2
+        },
+        "removedByRule": {
+          "A": 10,
+          "B": 28,
+          "C": 2
+        },
+        "cellsTouched": 8,
+        "crossWingSteps": 6,
+        "alternations": 3,
+        "unsolvedWingRuleOnly": 8,
+        "unsolvedWithoutFold": 6,
+        "unsolvedWithoutRibs": 4,
+        "solutionsFull": 1,
+        "solutionsNoFold": 72,
+        "solutionsNoRib": 2
+      },
+      "easyId": "shape-shift-easy-2027-06-08",
+      "medium": {
+        "givens": {
+          "R4": 6,
+          "R2": 2,
+          "R7": 4,
+          "R8": 3
+        },
+        "givenCount": 4,
+        "solved": true,
+        "stepCount": 36,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 18,
+          "B": 8,
+          "C": 10
+        },
+        "removedByRule": {
+          "A": 18,
+          "B": 44,
+          "C": 22
+        },
+        "cellsTouched": 12,
+        "crossWingSteps": 8,
+        "alternations": 4,
+        "unsolvedWingRuleOnly": 12,
+        "unsolvedWithoutFold": 8,
+        "unsolvedWithoutRibs": 8,
+        "solutionsFull": 1,
+        "solutionsNoFold": 280,
+        "solutionsNoRib": 24
+      },
+      "mediumId": "shape-shift-medium-2027-06-08",
+      "hard": {
+        "givens": {
+          "R6": 8,
+          "R1": 6,
+          "L3": 8,
+          "R9": 4,
+          "L1": 5,
+          "R10": 2
+        },
+        "givenCount": 6,
+        "solved": true,
+        "stepCount": 72,
+        "passes": 4,
+        "stepsByRule": {
+          "A": 46,
+          "B": 14,
+          "C": 12
+        },
+        "removedByRule": {
+          "A": 46,
+          "B": 46,
+          "C": 34
+        },
+        "cellsTouched": 14,
+        "crossWingSteps": 14,
+        "alternations": 4,
+        "unsolvedWingRuleOnly": 14,
+        "unsolvedWithoutFold": 14,
+        "unsolvedWithoutRibs": 10,
+        "solutionsFull": 1,
+        "solutionsNoFold": 34,
+        "solutionsNoRib": 120
+      },
+      "hardId": "shape-shift-hard-2027-06-08"
+    },
+    {
+      "date": "2027-07-08",
+      "easy": {
+        "givens": {
+          "R1": 1,
+          "R2": 5,
+          "L4": 4
+        },
+        "givenCount": 3,
+        "solved": true,
+        "stepCount": 32,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 15,
+          "B": 9,
+          "C": 8
+        },
+        "removedByRule": {
+          "A": 15,
+          "B": 20,
+          "C": 10
+        },
+        "cellsTouched": 9,
+        "crossWingSteps": 9,
+        "alternations": 3,
+        "unsolvedWingRuleOnly": 9,
+        "unsolvedWithoutFold": 9,
+        "unsolvedWithoutRibs": 6,
+        "solutionsFull": 1,
+        "solutionsNoFold": 32,
+        "solutionsNoRib": 6
+      },
+      "easyId": "shape-shift-easy-2027-07-08",
+      "medium": {
+        "givens": {
+          "R6": 5,
+          "R5": 6,
+          "R1": 3,
+          "L4": 1,
+          "L2": 5
+        },
+        "givenCount": 5,
+        "solved": true,
+        "stepCount": 44,
+        "passes": 2,
+        "stepsByRule": {
+          "A": 27,
+          "B": 11,
+          "C": 6
+        },
+        "removedByRule": {
+          "A": 27,
+          "B": 38,
+          "C": 12
+        },
+        "cellsTouched": 11,
+        "crossWingSteps": 11,
+        "alternations": 2,
+        "unsolvedWingRuleOnly": 11,
+        "unsolvedWithoutFold": 6,
+        "unsolvedWithoutRibs": 6,
+        "solutionsFull": 1,
+        "solutionsNoFold": 18,
+        "solutionsNoRib": 6
+      },
+      "mediumId": "shape-shift-medium-2027-07-08",
+      "hard": {
+        "givens": {
+          "L6": 9,
+          "R6": 2,
+          "R9": 8,
+          "R10": 10,
+          "L5": 6,
+          "R1": 4
+        },
+        "givenCount": 6,
+        "solved": true,
+        "stepCount": 68,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 44,
+          "B": 14,
+          "C": 10
+        },
+        "removedByRule": {
+          "A": 44,
+          "B": 46,
+          "C": 36
+        },
+        "cellsTouched": 14,
+        "crossWingSteps": 14,
+        "alternations": 3,
+        "unsolvedWingRuleOnly": 14,
+        "unsolvedWithoutFold": 12,
+        "unsolvedWithoutRibs": 10,
+        "solutionsFull": 1,
+        "solutionsNoFold": 240,
+        "solutionsNoRib": 120
+      },
+      "hardId": "shape-shift-hard-2027-07-08"
+    },
+    {
+      "date": "2027-08-07",
+      "easy": {
+        "givens": {
+          "L4": 2,
+          "R6": 1,
+          "R1": 4,
+          "L1": 3
+        },
+        "givenCount": 4,
+        "solved": true,
+        "stepCount": 32,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 20,
+          "B": 8,
+          "C": 4
+        },
+        "removedByRule": {
+          "A": 20,
+          "B": 12,
+          "C": 8
+        },
+        "cellsTouched": 8,
+        "crossWingSteps": 8,
+        "alternations": 3,
+        "unsolvedWingRuleOnly": 8,
+        "unsolvedWithoutFold": 2,
+        "unsolvedWithoutRibs": 6,
+        "solutionsFull": 1,
+        "solutionsNoFold": 2,
+        "solutionsNoRib": 6
+      },
+      "easyId": "shape-shift-easy-2027-08-07",
+      "medium": {
+        "givens": {
+          "L7": 4,
+          "R2": 3,
+          "R5": 1,
+          "R4": 7,
+          "R3": 6
+        },
+        "givenCount": 5,
+        "solved": true,
+        "stepCount": 42,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 25,
+          "B": 11,
+          "C": 6
+        },
+        "removedByRule": {
+          "A": 25,
+          "B": 42,
+          "C": 10
+        },
+        "cellsTouched": 11,
+        "crossWingSteps": 11,
+        "alternations": 3,
+        "unsolvedWingRuleOnly": 11,
+        "unsolvedWithoutFold": 7,
+        "unsolvedWithoutRibs": 6,
+        "solutionsFull": 1,
+        "solutionsNoFold": 60,
+        "solutionsNoRib": 6
+      },
+      "mediumId": "shape-shift-medium-2027-08-07",
+      "hard": {
+        "givens": {
+          "L3": 4,
+          "R6": 2,
+          "L9": 7,
+          "L8": 8,
+          "R2": 9
+        },
+        "givenCount": 5,
+        "solved": true,
+        "stepCount": 70,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 43,
+          "B": 15,
+          "C": 12
+        },
+        "removedByRule": {
+          "A": 43,
+          "B": 58,
+          "C": 34
+        },
+        "cellsTouched": 15,
+        "crossWingSteps": 15,
+        "alternations": 3,
+        "unsolvedWingRuleOnly": 15,
+        "unsolvedWithoutFold": 13,
+        "unsolvedWithoutRibs": 10,
+        "solutionsFull": 1,
+        "solutionsNoFold": 440,
+        "solutionsNoRib": 120
+      },
+      "hardId": "shape-shift-hard-2027-08-07"
+    },
+    {
+      "date": "2027-09-07",
+      "easy": {
+        "givens": {
+          "L6": 4,
+          "R3": 4,
+          "L1": 1
+        },
+        "givenCount": 3,
+        "solved": true,
+        "stepCount": 32,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 17,
+          "B": 9,
+          "C": 6
+        },
+        "removedByRule": {
+          "A": 17,
+          "B": 20,
+          "C": 8
+        },
+        "cellsTouched": 9,
+        "crossWingSteps": 9,
+        "alternations": 3,
+        "unsolvedWingRuleOnly": 9,
+        "unsolvedWithoutFold": 9,
+        "unsolvedWithoutRibs": 6,
+        "solutionsFull": 1,
+        "solutionsNoFold": 56,
+        "solutionsNoRib": 6
+      },
+      "easyId": "shape-shift-easy-2027-09-07",
+      "medium": {
+        "givens": {
+          "L3": 6,
+          "R2": 2,
+          "R8": 4,
+          "R4": 8
+        },
+        "givenCount": 4,
+        "solved": true,
+        "stepCount": 42,
+        "passes": 2,
+        "stepsByRule": {
+          "A": 22,
+          "B": 12,
+          "C": 8
+        },
+        "removedByRule": {
+          "A": 22,
+          "B": 38,
+          "C": 24
+        },
+        "cellsTouched": 12,
+        "crossWingSteps": 12,
+        "alternations": 2,
+        "unsolvedWingRuleOnly": 12,
+        "unsolvedWithoutFold": 7,
+        "unsolvedWithoutRibs": 8,
+        "solutionsFull": 1,
+        "solutionsNoFold": 50,
+        "solutionsNoRib": 24
+      },
+      "mediumId": "shape-shift-medium-2027-09-07",
+      "hard": {
+        "givens": {
+          "L10": 1,
+          "R5": 4,
+          "L2": 4,
+          "L1": 9,
+          "R4": 9
+        },
+        "givenCount": 5,
+        "solved": true,
+        "stepCount": 70,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 41,
+          "B": 15,
+          "C": 14
+        },
+        "removedByRule": {
+          "A": 41,
+          "B": 58,
+          "C": 36
+        },
+        "cellsTouched": 15,
+        "crossWingSteps": 15,
+        "alternations": 4,
+        "unsolvedWingRuleOnly": 15,
+        "unsolvedWithoutFold": 13,
+        "unsolvedWithoutRibs": 10,
+        "solutionsFull": 1,
+        "solutionsNoFold": 156,
+        "solutionsNoRib": 120
+      },
+      "hardId": "shape-shift-hard-2027-09-07"
+    },
+    {
+      "date": "2027-10-07",
+      "easy": {
+        "givens": {
+          "L6": 6,
+          "R5": 5,
+          "L2": 4
+        },
+        "givenCount": 3,
+        "solved": true,
+        "stepCount": 28,
+        "passes": 2,
+        "stepsByRule": {
+          "A": 13,
+          "B": 9,
+          "C": 6
+        },
+        "removedByRule": {
+          "A": 13,
+          "B": 20,
+          "C": 12
+        },
+        "cellsTouched": 9,
+        "crossWingSteps": 9,
+        "alternations": 2,
+        "unsolvedWingRuleOnly": 9,
+        "unsolvedWithoutFold": 9,
+        "unsolvedWithoutRibs": 6,
+        "solutionsFull": 1,
+        "solutionsNoFold": 96,
+        "solutionsNoRib": 6
+      },
+      "easyId": "shape-shift-easy-2027-10-07",
+      "medium": {
+        "givens": {
+          "L5": 8,
+          "L7": 5,
+          "L4": 6,
+          "L1": 1,
+          "L2": 3
+        },
+        "givenCount": 5,
+        "solved": true,
+        "stepCount": 31,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 17,
+          "B": 8,
+          "C": 6
+        },
+        "removedByRule": {
+          "A": 17,
+          "B": 50,
+          "C": 10
+        },
+        "cellsTouched": 11,
+        "crossWingSteps": 8,
+        "alternations": 3,
+        "unsolvedWingRuleOnly": 11,
+        "unsolvedWithoutFold": 8,
+        "unsolvedWithoutRibs": 6,
+        "solutionsFull": 1,
+        "solutionsNoFold": 280,
+        "solutionsNoRib": 6
+      },
+      "mediumId": "shape-shift-medium-2027-10-07",
+      "hard": {
+        "givens": {
+          "R3": 7,
+          "R2": 3,
+          "R5": 8,
+          "R7": 2,
+          "L4": 2,
+          "R6": 5
+        },
+        "givenCount": 6,
+        "solved": true,
+        "stepCount": 56,
+        "passes": 2,
+        "stepsByRule": {
+          "A": 34,
+          "B": 14,
+          "C": 8
+        },
+        "removedByRule": {
+          "A": 34,
+          "B": 68,
+          "C": 24
+        },
+        "cellsTouched": 14,
+        "crossWingSteps": 14,
+        "alternations": 2,
+        "unsolvedWingRuleOnly": 14,
+        "unsolvedWithoutFold": 13,
+        "unsolvedWithoutRibs": 8,
+        "solutionsFull": 1,
+        "solutionsNoFold": 672,
+        "solutionsNoRib": 24
+      },
+      "hardId": "shape-shift-hard-2027-10-07"
+    },
+    {
+      "date": "2027-11-07",
+      "easy": {
+        "givens": {
+          "L6": 1,
+          "R5": 4,
+          "L4": 5,
+          "R2": 5
+        },
+        "givenCount": 4,
+        "solved": true,
+        "stepCount": 28,
+        "passes": 2,
+        "stepsByRule": {
+          "A": 16,
+          "B": 8,
+          "C": 4
+        },
+        "removedByRule": {
+          "A": 16,
+          "B": 20,
+          "C": 4
+        },
+        "cellsTouched": 8,
+        "crossWingSteps": 8,
+        "alternations": 2,
+        "unsolvedWingRuleOnly": 8,
+        "unsolvedWithoutFold": 8,
+        "unsolvedWithoutRibs": 4,
+        "solutionsFull": 1,
+        "solutionsNoFold": 30,
+        "solutionsNoRib": 2
+      },
+      "easyId": "shape-shift-easy-2027-11-07",
+      "medium": {
+        "givens": {
+          "R2": 4,
+          "R1": 8,
+          "L1": 1,
+          "L5": 6
+        },
+        "givenCount": 4,
+        "solved": true,
+        "stepCount": 46,
+        "passes": 2,
+        "stepsByRule": {
+          "A": 24,
+          "B": 12,
+          "C": 10
+        },
+        "removedByRule": {
+          "A": 24,
+          "B": 20,
+          "C": 40
+        },
+        "cellsTouched": 12,
+        "crossWingSteps": 12,
+        "alternations": 2,
+        "unsolvedWingRuleOnly": 12,
+        "unsolvedWithoutFold": 12,
+        "unsolvedWithoutRibs": 10,
+        "solutionsFull": 1,
+        "solutionsNoFold": 24,
+        "solutionsNoRib": 120
+      },
+      "mediumId": "shape-shift-medium-2027-11-07",
+      "hard": {
+        "givens": {
+          "L3": 8,
+          "R6": 6,
+          "R10": 8,
+          "L1": 10,
+          "R7": 4,
+          "L4": 1
+        },
+        "givenCount": 6,
+        "solved": true,
+        "stepCount": 66,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 44,
+          "B": 14,
+          "C": 8
+        },
+        "removedByRule": {
+          "A": 44,
+          "B": 60,
+          "C": 22
+        },
+        "cellsTouched": 14,
+        "crossWingSteps": 14,
+        "alternations": 3,
+        "unsolvedWingRuleOnly": 14,
+        "unsolvedWithoutFold": 6,
+        "unsolvedWithoutRibs": 8,
+        "solutionsFull": 1,
+        "solutionsNoFold": 11,
+        "solutionsNoRib": 24
+      },
+      "hardId": "shape-shift-hard-2027-11-07"
+    }
+  ]
+}

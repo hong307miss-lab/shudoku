@@ -1,0 +1,1815 @@
+{
+  "reservedDays": 400,
+  "requested": 200,
+  "produced": 200,
+  "distinctProduced": 200,
+  "newVersusReserved": 200,
+  "rawDrawsCollidingWithReserved": 0,
+  "avgAttempts": 19.5,
+  "maxAttempts": 312,
+  "totalMs": 3779,
+  "avgMs": 9.7,
+  "maxMs": 148,
+  "rows": [
+    {
+      "k": 0,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 56,
+      "attempts": 2,
+      "elapsedMs": 1,
+      "canonical": "L10=1,L3=7,L4=10,L7=6,L9=4,R2=8"
+    },
+    {
+      "k": 1,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 76,
+      "attempts": 49,
+      "elapsedMs": 15,
+      "canonical": "L10=3,L5=4,L8=9,R6=4,R9=5"
+    },
+    {
+      "k": 2,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 68,
+      "attempts": 20,
+      "elapsedMs": 7,
+      "canonical": "L10=2,L2=6,L6=7,R1=2,R3=6,R5=8"
+    },
+    {
+      "k": 3,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 66,
+      "attempts": 2,
+      "elapsedMs": 1,
+      "canonical": "L10=1,L4=2,L6=6,L7=8,R3=6,R9=7"
+    },
+    {
+      "k": 4,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 66,
+      "attempts": 10,
+      "elapsedMs": 4,
+      "canonical": "L10=4,L2=9,L6=5,L8=7,R2=2,R3=9"
+    },
+    {
+      "k": 5,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 68,
+      "attempts": 1,
+      "elapsedMs": 1,
+      "canonical": "L10=3,L5=7,L6=9,R1=6,R4=10"
+    },
+    {
+      "k": 6,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 68,
+      "attempts": 42,
+      "elapsedMs": 14,
+      "canonical": "L10=2,L5=4,L8=7,R1=3,R3=8,R9=6"
+    },
+    {
+      "k": 7,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 64,
+      "attempts": 4,
+      "elapsedMs": 2,
+      "canonical": "L10=5,L7=10,L8=9,R3=7,R6=8,R9=5"
+    },
+    {
+      "k": 8,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 56,
+      "attempts": 18,
+      "elapsedMs": 6,
+      "canonical": "L10=2,L1=7,L5=5,L6=9,L9=6,R8=3"
+    },
+    {
+      "k": 9,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 66,
+      "attempts": 8,
+      "elapsedMs": 3,
+      "canonical": "L10=4,L1=5,L5=9,R3=3,R4=1,R6=5"
+    },
+    {
+      "k": 10,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 42,
+      "attempts": 18,
+      "elapsedMs": 6,
+      "canonical": "L10=2,L1=8,L2=6,L3=5,L5=3,L6=9"
+    },
+    {
+      "k": 11,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 68,
+      "attempts": 12,
+      "elapsedMs": 5,
+      "canonical": "L10=1,L2=5,L8=8,R3=8,R7=2,R9=7"
+    },
+    {
+      "k": 12,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 68,
+      "attempts": 28,
+      "elapsedMs": 10,
+      "canonical": "L2=3,L3=4,L6=6,R4=1,R7=9,R9=3"
+    },
+    {
+      "k": 13,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 68,
+      "attempts": 11,
+      "elapsedMs": 4,
+      "canonical": "L10=1,L5=3,L8=9,R6=5,R9=4"
+    },
+    {
+      "k": 14,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 76,
+      "attempts": 1,
+      "elapsedMs": 1,
+      "canonical": "L10=2,L1=8,R3=6,R5=5,R7=1"
+    },
+    {
+      "k": 15,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 68,
+      "attempts": 2,
+      "elapsedMs": 1,
+      "canonical": "L10=1,L2=9,L6=5,R4=9,R7=4,R9=7"
+    },
+    {
+      "k": 16,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 66,
+      "attempts": 14,
+      "elapsedMs": 6,
+      "canonical": "L10=1,L6=8,L7=9,L8=6,L9=2,R2=6"
+    },
+    {
+      "k": 17,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 60,
+      "attempts": 14,
+      "elapsedMs": 5,
+      "canonical": "L10=3,L4=1,L5=2,L6=8,L9=5,R1=4"
+    },
+    {
+      "k": 18,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 70,
+      "attempts": 3,
+      "elapsedMs": 2,
+      "canonical": "L10=1,R5=5,R6=2,R8=3,R9=8"
+    },
+    {
+      "k": 19,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 69,
+      "attempts": 2,
+      "elapsedMs": 1,
+      "canonical": "L10=1,L5=4,L7=7,L8=6,L9=2,R9=9"
+    },
+    {
+      "k": 20,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 60,
+      "attempts": 46,
+      "elapsedMs": 15,
+      "canonical": "L10=1,L5=3,L6=7,L8=8,L9=5,R1=1"
+    },
+    {
+      "k": 21,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 64,
+      "attempts": 14,
+      "elapsedMs": 4,
+      "canonical": "L10=2,L5=3,R3=6,R6=2,R7=1,R8=4"
+    },
+    {
+      "k": 22,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 82,
+      "attempts": 7,
+      "elapsedMs": 3,
+      "canonical": "L2=3,L5=7,L7=9,R3=9,R5=4"
+    },
+    {
+      "k": 23,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 76,
+      "attempts": 4,
+      "elapsedMs": 2,
+      "canonical": "L10=5,L5=2,L7=10,R2=3,R5=9,R6=7"
+    },
+    {
+      "k": 24,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 76,
+      "attempts": 20,
+      "elapsedMs": 8,
+      "canonical": "L10=2,L3=4,L5=7,L6=9,R2=5,R6=2"
+    },
+    {
+      "k": 25,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 70,
+      "attempts": 8,
+      "elapsedMs": 3,
+      "canonical": "L10=2,L5=7,L6=8,R2=8,R3=6,R7=1"
+    },
+    {
+      "k": 26,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 60,
+      "attempts": 12,
+      "elapsedMs": 5,
+      "canonical": "L10=2,L2=7,L3=4,L5=3,L9=6,R8=2"
+    },
+    {
+      "k": 27,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 68,
+      "attempts": 10,
+      "elapsedMs": 4,
+      "canonical": "L10=1,L1=8,L8=7,R3=6,R5=8,R9=7"
+    },
+    {
+      "k": 28,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 72,
+      "attempts": 2,
+      "elapsedMs": 1,
+      "canonical": "L10=1,L5=4,L9=5,R1=3,R6=4,R9=6"
+    },
+    {
+      "k": 29,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 66,
+      "attempts": 2,
+      "elapsedMs": 2,
+      "canonical": "L10=3,L3=6,L5=8,L7=10,R2=9,R6=2"
+    },
+    {
+      "k": 30,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 70,
+      "attempts": 2,
+      "elapsedMs": 2,
+      "canonical": "L10=2,L1=8,R2=7,R4=10,R6=2,R8=5"
+    },
+    {
+      "k": 31,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 74,
+      "attempts": 2,
+      "elapsedMs": 2,
+      "canonical": "L10=4,L6=5,L7=1,L8=2,R5=4,R6=6"
+    },
+    {
+      "k": 32,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 66,
+      "attempts": 6,
+      "elapsedMs": 3,
+      "canonical": "L10=2,L1=8,L2=7,L9=5,R3=5,R4=10"
+    },
+    {
+      "k": 33,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 74,
+      "attempts": 11,
+      "elapsedMs": 4,
+      "canonical": "L10=3,L7=10,R5=4,R6=2,R8=6"
+    },
+    {
+      "k": 34,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 74,
+      "attempts": 12,
+      "elapsedMs": 4,
+      "canonical": "L10=2,L2=8,R2=3,R5=7,R7=2,R9=5"
+    },
+    {
+      "k": 35,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 66,
+      "attempts": 28,
+      "elapsedMs": 9,
+      "canonical": "L10=1,L9=7,R1=2,R4=9,R5=8,R6=7"
+    },
+    {
+      "k": 36,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 72,
+      "attempts": 16,
+      "elapsedMs": 5,
+      "canonical": "L10=2,L3=4,L7=8,L9=5,R3=7,R6=4"
+    },
+    {
+      "k": 37,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 72,
+      "attempts": 1,
+      "elapsedMs": 1,
+      "canonical": "L10=2,L5=5,L7=7,R4=10,R8=7"
+    },
+    {
+      "k": 38,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 72,
+      "attempts": 7,
+      "elapsedMs": 2,
+      "canonical": "L10=1,L3=3,L9=4,R2=2,R8=5"
+    },
+    {
+      "k": 39,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 64,
+      "attempts": 2,
+      "elapsedMs": 1,
+      "canonical": "L10=2,L7=10,R4=5,R5=4,R6=3,R9=7"
+    },
+    {
+      "k": 40,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 68,
+      "attempts": 72,
+      "elapsedMs": 23,
+      "canonical": "L10=1,L6=9,L8=7,L9=5,R4=9,R5=7"
+    },
+    {
+      "k": 41,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 64,
+      "attempts": 12,
+      "elapsedMs": 5,
+      "canonical": "L10=3,L5=7,L9=6,R3=7,R4=6,R8=2"
+    },
+    {
+      "k": 42,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 68,
+      "attempts": 36,
+      "elapsedMs": 12,
+      "canonical": "L2=5,L3=2,L5=3,L6=8,R7=1,R8=4"
+    },
+    {
+      "k": 43,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 70,
+      "attempts": 14,
+      "elapsedMs": 5,
+      "canonical": "L10=2,L6=7,L7=10,L9=8,R5=8,R7=1"
+    },
+    {
+      "k": 44,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 70,
+      "attempts": 30,
+      "elapsedMs": 16,
+      "canonical": "L10=2,L5=7,L8=9,L9=5,R2=7,R6=3"
+    },
+    {
+      "k": 45,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 72,
+      "attempts": 5,
+      "elapsedMs": 3,
+      "canonical": "L10=4,L4=10,L6=6,R5=2,R9=8"
+    },
+    {
+      "k": 46,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 62,
+      "attempts": 28,
+      "elapsedMs": 14,
+      "canonical": "L10=1,L3=4,L6=6,L7=9,L8=7,R5=8"
+    },
+    {
+      "k": 47,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 72,
+      "attempts": 22,
+      "elapsedMs": 11,
+      "canonical": "L10=3,L5=4,L9=5,R6=4,R7=1,R8=5"
+    },
+    {
+      "k": 48,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 67,
+      "attempts": 10,
+      "elapsedMs": 6,
+      "canonical": "L10=5,L3=8,L4=10,L6=2,L7=1,R3=3"
+    },
+    {
+      "k": 49,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 68,
+      "attempts": 2,
+      "elapsedMs": 1,
+      "canonical": "L10=3,L5=4,L6=7,R2=6,R3=9,R7=2"
+    },
+    {
+      "k": 50,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 70,
+      "attempts": 8,
+      "elapsedMs": 5,
+      "canonical": "L10=1,L1=7,L9=4,R2=6,R3=8,R5=3"
+    },
+    {
+      "k": 51,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 70,
+      "attempts": 1,
+      "elapsedMs": 1,
+      "canonical": "L10=3,L2=8,L6=7,L7=10,R5=5"
+    },
+    {
+      "k": 52,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 72,
+      "attempts": 4,
+      "elapsedMs": 3,
+      "canonical": "L10=1,L6=5,L7=9,R7=2,R8=4,R9=7"
+    },
+    {
+      "k": 53,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 62,
+      "attempts": 2,
+      "elapsedMs": 3,
+      "canonical": "L10=1,L1=10,L2=7,L3=3,L4=2,R8=6"
+    },
+    {
+      "k": 54,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 68,
+      "attempts": 4,
+      "elapsedMs": 3,
+      "canonical": "L2=2,L7=4,L9=6,R4=2,R5=3,R8=6"
+    },
+    {
+      "k": 55,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 66,
+      "attempts": 16,
+      "elapsedMs": 9,
+      "canonical": "L10=3,L3=5,L4=1,R6=5,R7=3,R8=4"
+    },
+    {
+      "k": 56,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 62,
+      "attempts": 1,
+      "elapsedMs": 2,
+      "canonical": "L2=3,L3=4,L7=2,R4=3,R8=4"
+    },
+    {
+      "k": 57,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 64,
+      "attempts": 6,
+      "elapsedMs": 3,
+      "canonical": "L10=3,L6=7,R2=3,R3=9,R7=2,R8=6"
+    },
+    {
+      "k": 58,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 70,
+      "attempts": 15,
+      "elapsedMs": 8,
+      "canonical": "L10=5,L6=2,R3=3,R5=2,R8=8"
+    },
+    {
+      "k": 59,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 51,
+      "attempts": 63,
+      "elapsedMs": 34,
+      "canonical": "L10=1,L1=9,L2=7,L3=3,L9=6"
+    },
+    {
+      "k": 60,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 68,
+      "attempts": 92,
+      "elapsedMs": 44,
+      "canonical": "L10=1,L8=7,L9=3,R2=3,R5=6,R7=2"
+    },
+    {
+      "k": 61,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 78,
+      "attempts": 8,
+      "elapsedMs": 5,
+      "canonical": "L10=2,L3=3,L5=8,L8=5,R4=10,R5=3"
+    },
+    {
+      "k": 62,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 62,
+      "attempts": 3,
+      "elapsedMs": 2,
+      "canonical": "L10=1,L4=6,L9=2,R3=6,R8=2"
+    },
+    {
+      "k": 63,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 60,
+      "attempts": 9,
+      "elapsedMs": 5,
+      "canonical": "L10=3,L4=5,L5=7,L8=8,R3=7"
+    },
+    {
+      "k": 64,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 60,
+      "attempts": 312,
+      "elapsedMs": 148,
+      "canonical": "L10=2,L2=6,L5=4,L6=7,L9=5,R7=2"
+    },
+    {
+      "k": 65,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 74,
+      "attempts": 8,
+      "elapsedMs": 4,
+      "canonical": "L2=4,L6=8,R3=5,R6=3,R7=10,R8=8"
+    },
+    {
+      "k": 66,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 66,
+      "attempts": 6,
+      "elapsedMs": 4,
+      "canonical": "L10=5,L3=2,L5=3,L7=9,R6=4,R8=3"
+    },
+    {
+      "k": 67,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 62,
+      "attempts": 2,
+      "elapsedMs": 1,
+      "canonical": "L10=2,L5=3,L6=9,L7=10,R8=3,R9=7"
+    },
+    {
+      "k": 68,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 66,
+      "attempts": 30,
+      "elapsedMs": 16,
+      "canonical": "L10=2,L2=8,R6=5,R7=1,R8=6,R9=8"
+    },
+    {
+      "k": 69,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 68,
+      "attempts": 20,
+      "elapsedMs": 10,
+      "canonical": "L10=2,L6=9,L9=5,R2=8,R5=4,R8=3"
+    },
+    {
+      "k": 70,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 68,
+      "attempts": 13,
+      "elapsedMs": 7,
+      "canonical": "L10=3,L5=6,R1=4,R2=6,R6=3"
+    },
+    {
+      "k": 71,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 70,
+      "attempts": 11,
+      "elapsedMs": 6,
+      "canonical": "L10=4,L2=9,L6=6,R5=8,R7=3"
+    },
+    {
+      "k": 72,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 66,
+      "attempts": 40,
+      "elapsedMs": 19,
+      "canonical": "L10=2,L2=6,L6=8,R3=8,R5=6,R7=2"
+    },
+    {
+      "k": 73,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 52,
+      "attempts": 40,
+      "elapsedMs": 20,
+      "canonical": "L10=1,L2=6,L5=5,L6=7,L7=9,L9=3"
+    },
+    {
+      "k": 74,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 74,
+      "attempts": 7,
+      "elapsedMs": 5,
+      "canonical": "L10=3,L2=7,R4=10,R5=7,R6=2"
+    },
+    {
+      "k": 75,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 68,
+      "attempts": 192,
+      "elapsedMs": 93,
+      "canonical": "L10=2,L6=9,L8=7,L9=6,R3=8,R5=7"
+    },
+    {
+      "k": 76,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 72,
+      "attempts": 9,
+      "elapsedMs": 5,
+      "canonical": "L10=1,L1=7,L8=8,R4=8,R5=7"
+    },
+    {
+      "k": 77,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 66,
+      "attempts": 8,
+      "elapsedMs": 5,
+      "canonical": "L10=2,L6=5,L8=9,L9=6,R2=4,R3=8"
+    },
+    {
+      "k": 78,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 74,
+      "attempts": 2,
+      "elapsedMs": 1,
+      "canonical": "L10=2,L2=5,L3=7,L4=10,R4=1,R6=3"
+    },
+    {
+      "k": 79,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 64,
+      "attempts": 23,
+      "elapsedMs": 12,
+      "canonical": "L10=2,L3=6,L7=8,R6=7,R8=4"
+    },
+    {
+      "k": 80,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 70,
+      "attempts": 14,
+      "elapsedMs": 8,
+      "canonical": "L10=2,L3=3,L6=5,L7=10,R2=3,R4=10"
+    },
+    {
+      "k": 81,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 70,
+      "attempts": 8,
+      "elapsedMs": 5,
+      "canonical": "L10=2,L7=10,L8=5,R1=2,R2=4,R3=7"
+    },
+    {
+      "k": 82,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 72,
+      "attempts": 1,
+      "elapsedMs": 2,
+      "canonical": "L10=3,L6=5,R3=4,R7=3,R8=5"
+    },
+    {
+      "k": 83,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 72,
+      "attempts": 8,
+      "elapsedMs": 5,
+      "canonical": "L10=1,L4=3,L6=9,R3=6,R5=3,R7=1"
+    },
+    {
+      "k": 84,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 66,
+      "attempts": 8,
+      "elapsedMs": 4,
+      "canonical": "L2=4,L4=10,L8=6,R3=2,R5=6,R6=9"
+    },
+    {
+      "k": 85,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 66,
+      "attempts": 8,
+      "elapsedMs": 4,
+      "canonical": "L10=1,L3=8,L6=5,L9=2,R4=8,R8=5"
+    },
+    {
+      "k": 86,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 70,
+      "attempts": 15,
+      "elapsedMs": 8,
+      "canonical": "L10=2,L3=5,R1=3,R8=5,R9=8"
+    },
+    {
+      "k": 87,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 72,
+      "attempts": 3,
+      "elapsedMs": 2,
+      "canonical": "L10=4,L3=3,L8=9,L9=8,R6=6"
+    },
+    {
+      "k": 88,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 66,
+      "attempts": 4,
+      "elapsedMs": 3,
+      "canonical": "L10=1,L3=3,R1=3,R2=6,R6=4,R9=7"
+    },
+    {
+      "k": 89,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 72,
+      "attempts": 24,
+      "elapsedMs": 12,
+      "canonical": "L10=3,L7=10,L8=9,R5=7,R6=6,R9=4"
+    },
+    {
+      "k": 90,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 66,
+      "attempts": 17,
+      "elapsedMs": 10,
+      "canonical": "L10=2,L3=7,R5=8,R7=2,R8=6"
+    },
+    {
+      "k": 91,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 70,
+      "attempts": 14,
+      "elapsedMs": 8,
+      "canonical": "L10=3,L4=1,L8=8,R1=4,R2=7,R9=6"
+    },
+    {
+      "k": 92,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 62,
+      "attempts": 2,
+      "elapsedMs": 2,
+      "canonical": "L10=1,L2=8,L7=9,L9=4,R3=4,R8=5"
+    },
+    {
+      "k": 93,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 68,
+      "attempts": 64,
+      "elapsedMs": 32,
+      "canonical": "L10=1,L4=2,L6=7,L8=5,R1=2,R5=7"
+    },
+    {
+      "k": 94,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 66,
+      "attempts": 30,
+      "elapsedMs": 16,
+      "canonical": "L10=2,L3=5,L5=4,L7=9,R2=4,R6=5"
+    },
+    {
+      "k": 95,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 60,
+      "attempts": 2,
+      "elapsedMs": 2,
+      "canonical": "L10=2,R3=7,R5=2,R7=4,R8=5,R9=6"
+    },
+    {
+      "k": 96,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 66,
+      "attempts": 13,
+      "elapsedMs": 7,
+      "canonical": "L10=3,L2=5,L9=8,R1=5,R5=7"
+    },
+    {
+      "k": 97,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 70,
+      "attempts": 2,
+      "elapsedMs": 2,
+      "canonical": "L10=2,L2=6,L6=8,R3=8,R8=2,R9=7"
+    },
+    {
+      "k": 98,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 62,
+      "attempts": 14,
+      "elapsedMs": 8,
+      "canonical": "L10=2,L2=6,L3=4,L9=3,R1=2,R8=6"
+    },
+    {
+      "k": 99,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 66,
+      "attempts": 2,
+      "elapsedMs": 1,
+      "canonical": "L10=3,L3=4,L6=7,L8=6,R7=3,R9=6"
+    },
+    {
+      "k": 100,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 62,
+      "attempts": 2,
+      "elapsedMs": 2,
+      "canonical": "L10=1,L5=9,L7=5,L8=3,R1=7,R6=3"
+    },
+    {
+      "k": 101,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 70,
+      "attempts": 40,
+      "elapsedMs": 20,
+      "canonical": "L10=2,L4=1,R1=4,R2=7,R3=8,R8=5"
+    },
+    {
+      "k": 102,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 58,
+      "attempts": 8,
+      "elapsedMs": 4,
+      "canonical": "L10=3,L2=9,L3=2,L6=6,L8=7,R9=6"
+    },
+    {
+      "k": 103,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 44,
+      "attempts": 6,
+      "elapsedMs": 3,
+      "canonical": "L10=5,L2=7,L6=3,L7=9,L8=8,L9=6"
+    },
+    {
+      "k": 104,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 78,
+      "attempts": 7,
+      "elapsedMs": 4,
+      "canonical": "L10=1,L3=8,L5=3,R5=8,R8=6"
+    },
+    {
+      "k": 105,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 66,
+      "attempts": 16,
+      "elapsedMs": 9,
+      "canonical": "L10=1,L5=3,R1=2,R4=9,R6=3,R8=6"
+    },
+    {
+      "k": 106,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 70,
+      "attempts": 4,
+      "elapsedMs": 3,
+      "canonical": "L10=1,L4=2,L7=8,L9=3,R3=6,R8=7"
+    },
+    {
+      "k": 107,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 78,
+      "attempts": 2,
+      "elapsedMs": 2,
+      "canonical": "L10=4,L3=5,L7=9,R2=5,R3=6,R4=10"
+    },
+    {
+      "k": 108,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 74,
+      "attempts": 2,
+      "elapsedMs": 2,
+      "canonical": "L10=5,L3=4,L7=9,L9=7,R8=3,R9=4"
+    },
+    {
+      "k": 109,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 74,
+      "attempts": 1,
+      "elapsedMs": 2,
+      "canonical": "L10=1,L1=5,L2=6,R3=3,R8=8"
+    },
+    {
+      "k": 110,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 66,
+      "attempts": 4,
+      "elapsedMs": 3,
+      "canonical": "L10=1,L2=3,R3=6,R4=5,R7=1,R8=3"
+    },
+    {
+      "k": 111,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 68,
+      "attempts": 3,
+      "elapsedMs": 3,
+      "canonical": "L10=2,L5=3,L8=8,R1=4,R9=5"
+    },
+    {
+      "k": 112,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 64,
+      "attempts": 38,
+      "elapsedMs": 19,
+      "canonical": "L10=2,L6=6,L8=9,R1=3,R5=7,R9=4"
+    },
+    {
+      "k": 113,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 70,
+      "attempts": 3,
+      "elapsedMs": 2,
+      "canonical": "L10=4,L3=5,L4=1,L5=2,R2=2"
+    },
+    {
+      "k": 114,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 68,
+      "attempts": 2,
+      "elapsedMs": 1,
+      "canonical": "L10=2,L3=6,L8=4,R4=1,R6=3,R9=8"
+    },
+    {
+      "k": 115,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 56,
+      "attempts": 14,
+      "elapsedMs": 7,
+      "canonical": "L10=2,L1=8,L5=3,L6=5,L9=6,R8=2"
+    },
+    {
+      "k": 116,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 62,
+      "attempts": 6,
+      "elapsedMs": 4,
+      "canonical": "L2=3,L4=9,R3=4,R5=3,R6=5,R7=9"
+    },
+    {
+      "k": 117,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 68,
+      "attempts": 10,
+      "elapsedMs": 5,
+      "canonical": "L10=2,L8=9,L9=6,R3=7,R5=8,R6=3"
+    },
+    {
+      "k": 118,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 70,
+      "attempts": 10,
+      "elapsedMs": 6,
+      "canonical": "L10=2,L7=8,L9=4,R3=6,R8=4,R9=7"
+    },
+    {
+      "k": 119,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 42,
+      "attempts": 2,
+      "elapsedMs": 2,
+      "canonical": "L10=1,L3=4,L4=5,L5=7,L6=9,L9=6"
+    },
+    {
+      "k": 120,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 68,
+      "attempts": 24,
+      "elapsedMs": 12,
+      "canonical": "L10=4,L7=10,L9=7,R3=9,R5=5,R8=2"
+    },
+    {
+      "k": 121,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 70,
+      "attempts": 60,
+      "elapsedMs": 29,
+      "canonical": "L10=2,L5=3,L6=8,L9=5,R2=5,R8=2"
+    },
+    {
+      "k": 122,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 72,
+      "attempts": 2,
+      "elapsedMs": 1,
+      "canonical": "L10=4,L5=9,L6=7,L9=3,R3=3,R9=8"
+    },
+    {
+      "k": 123,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 66,
+      "attempts": 134,
+      "elapsedMs": 65,
+      "canonical": "L10=2,L6=8,L7=10,L8=6,R3=8,R5=7"
+    },
+    {
+      "k": 124,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 72,
+      "attempts": 8,
+      "elapsedMs": 5,
+      "canonical": "L10=1,L2=6,L6=4,R1=1,R5=8,R7=2"
+    },
+    {
+      "k": 125,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 72,
+      "attempts": 16,
+      "elapsedMs": 9,
+      "canonical": "L3=3,L4=1,L7=9,R5=9,R6=4,R8=5"
+    },
+    {
+      "k": 126,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 57,
+      "attempts": 2,
+      "elapsedMs": 2,
+      "canonical": "L10=2,L1=5,L6=8,L7=10,L9=7,R10=9"
+    },
+    {
+      "k": 127,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 57,
+      "attempts": 19,
+      "elapsedMs": 10,
+      "canonical": "L10=1,L1=8,L2=5,L3=4,L6=6"
+    },
+    {
+      "k": 128,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 68,
+      "attempts": 2,
+      "elapsedMs": 2,
+      "canonical": "L10=1,L3=7,R2=5,R5=2,R7=7,R9=9"
+    },
+    {
+      "k": 129,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 62,
+      "attempts": 46,
+      "elapsedMs": 23,
+      "canonical": "L10=2,L1=9,R2=4,R3=8,R8=3,R9=6"
+    },
+    {
+      "k": 130,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 62,
+      "attempts": 11,
+      "elapsedMs": 5,
+      "canonical": "L10=3,L4=6,L8=7,L9=4,R8=4"
+    },
+    {
+      "k": 131,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 66,
+      "attempts": 14,
+      "elapsedMs": 7,
+      "canonical": "L10=1,L2=5,L5=6,L9=4,R6=4,R8=2"
+    },
+    {
+      "k": 132,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 64,
+      "attempts": 60,
+      "elapsedMs": 29,
+      "canonical": "L10=1,L5=5,R6=3,R7=2,R8=4,R9=8"
+    },
+    {
+      "k": 133,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 58,
+      "attempts": 4,
+      "elapsedMs": 2,
+      "canonical": "L10=2,L2=6,L3=5,L8=8,L9=3,R1=2"
+    },
+    {
+      "k": 134,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 76,
+      "attempts": 14,
+      "elapsedMs": 11,
+      "canonical": "L3=4,L6=6,L8=5,R5=2,R6=5,R7=8"
+    },
+    {
+      "k": 135,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 68,
+      "attempts": 38,
+      "elapsedMs": 19,
+      "canonical": "L10=2,L1=7,L8=8,L9=4,R10=9,R5=6"
+    },
+    {
+      "k": 136,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 48,
+      "attempts": 30,
+      "elapsedMs": 15,
+      "canonical": "L10=1,L1=10,L2=6,L3=4,L5=3,L8=7"
+    },
+    {
+      "k": 137,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 68,
+      "attempts": 6,
+      "elapsedMs": 4,
+      "canonical": "L10=2,L5=5,L8=7,L9=4,R3=8,R6=2"
+    },
+    {
+      "k": 138,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 62,
+      "attempts": 4,
+      "elapsedMs": 3,
+      "canonical": "L10=1,L2=3,L8=6,L9=4,R3=6,R7=4"
+    },
+    {
+      "k": 139,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 64,
+      "attempts": 2,
+      "elapsedMs": 2,
+      "canonical": "L2=4,L9=6,R3=2,R5=4,R6=8,R7=9"
+    },
+    {
+      "k": 140,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 66,
+      "attempts": 32,
+      "elapsedMs": 16,
+      "canonical": "L10=1,L5=7,R2=8,R6=2,R7=1,R9=5"
+    },
+    {
+      "k": 141,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 69,
+      "attempts": 2,
+      "elapsedMs": 2,
+      "canonical": "L10=2,L5=4,L7=7,L8=5,L9=3,R8=6"
+    },
+    {
+      "k": 142,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 68,
+      "attempts": 6,
+      "elapsedMs": 4,
+      "canonical": "L10=4,L5=6,L7=10,L9=7,R3=9,R6=3"
+    },
+    {
+      "k": 143,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 74,
+      "attempts": 5,
+      "elapsedMs": 3,
+      "canonical": "L2=4,L7=9,R4=9,R8=3,R9=5"
+    },
+    {
+      "k": 144,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 66,
+      "attempts": 94,
+      "elapsedMs": 45,
+      "canonical": "L2=4,L3=8,L8=3,L9=7,R4=1,R7=9"
+    },
+    {
+      "k": 145,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 70,
+      "attempts": 3,
+      "elapsedMs": 2,
+      "canonical": "L10=2,L2=3,L7=6,R6=3,R7=5"
+    },
+    {
+      "k": 146,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 66,
+      "attempts": 1,
+      "elapsedMs": 1,
+      "canonical": "L10=4,L1=7,L2=3,L3=2,R6=5"
+    },
+    {
+      "k": 147,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 70,
+      "attempts": 14,
+      "elapsedMs": 8,
+      "canonical": "L10=2,L4=1,L9=4,R2=2,R3=8,R8=4"
+    },
+    {
+      "k": 148,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 78,
+      "attempts": 6,
+      "elapsedMs": 4,
+      "canonical": "L10=1,L2=4,L6=8,L7=9,R5=6,R7=2"
+    },
+    {
+      "k": 149,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 70,
+      "attempts": 12,
+      "elapsedMs": 6,
+      "canonical": "L10=3,L3=4,L7=9,L9=6,R2=3,R7=2"
+    },
+    {
+      "k": 150,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 62,
+      "attempts": 12,
+      "elapsedMs": 6,
+      "canonical": "L10=2,L1=8,L5=5,L8=7,R6=2,R9=7"
+    },
+    {
+      "k": 151,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 72,
+      "attempts": 54,
+      "elapsedMs": 27,
+      "canonical": "L10=2,L1=8,L9=4,R10=9,R5=6,R8=4"
+    },
+    {
+      "k": 152,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 68,
+      "attempts": 27,
+      "elapsedMs": 13,
+      "canonical": "L10=3,L3=2,L5=7,R1=6,R8=3"
+    },
+    {
+      "k": 153,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 68,
+      "attempts": 7,
+      "elapsedMs": 4,
+      "canonical": "L10=1,L5=7,L9=5,R1=2,R2=7"
+    },
+    {
+      "k": 154,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 66,
+      "attempts": 140,
+      "elapsedMs": 68,
+      "canonical": "L10=2,L6=6,L8=7,L9=5,R3=8,R7=2"
+    },
+    {
+      "k": 155,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 64,
+      "attempts": 8,
+      "elapsedMs": 5,
+      "canonical": "L10=1,L5=4,L6=7,R7=2,R8=6,R9=8"
+    },
+    {
+      "k": 156,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 53,
+      "attempts": 9,
+      "elapsedMs": 5,
+      "canonical": "L10=1,L3=5,L6=7,L8=9,L9=4"
+    },
+    {
+      "k": 157,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 64,
+      "attempts": 5,
+      "elapsedMs": 3,
+      "canonical": "L3=5,L4=1,L6=8,L7=9,R5=4"
+    },
+    {
+      "k": 158,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 62,
+      "attempts": 16,
+      "elapsedMs": 8,
+      "canonical": "L10=3,L4=1,L5=2,L8=9,L9=5,R1=4"
+    },
+    {
+      "k": 159,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 72,
+      "attempts": 10,
+      "elapsedMs": 7,
+      "canonical": "L10=4,L3=6,L4=1,R7=1,R8=3,R9=6"
+    },
+    {
+      "k": 160,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 66,
+      "attempts": 2,
+      "elapsedMs": 2,
+      "canonical": "L10=2,L1=7,L3=3,L6=8,R5=6,R9=7"
+    },
+    {
+      "k": 161,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 68,
+      "attempts": 21,
+      "elapsedMs": 11,
+      "canonical": "L10=2,L6=8,L7=9,R5=8,R9=5"
+    },
+    {
+      "k": 162,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 62,
+      "attempts": 7,
+      "elapsedMs": 5,
+      "canonical": "L10=4,L1=7,L2=3,L9=6,R6=2"
+    },
+    {
+      "k": 163,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 74,
+      "attempts": 1,
+      "elapsedMs": 1,
+      "canonical": "L10=1,L1=4,R10=10,R3=5,R7=4"
+    },
+    {
+      "k": 164,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 70,
+      "attempts": 4,
+      "elapsedMs": 3,
+      "canonical": "L10=3,L7=8,R3=7,R4=10,R5=9,R6=6"
+    },
+    {
+      "k": 165,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 62,
+      "attempts": 28,
+      "elapsedMs": 15,
+      "canonical": "L10=2,L6=5,L7=9,L8=7,R3=5,R5=8"
+    },
+    {
+      "k": 166,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 55,
+      "attempts": 1,
+      "elapsedMs": 2,
+      "canonical": "L10=2,L1=6,L4=1,L5=4,L6=7"
+    },
+    {
+      "k": 167,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 66,
+      "attempts": 14,
+      "elapsedMs": 7,
+      "canonical": "L10=1,L4=3,R1=2,R5=7,R6=4,R8=6"
+    },
+    {
+      "k": 168,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 62,
+      "attempts": 2,
+      "elapsedMs": 2,
+      "canonical": "L10=3,L7=9,L8=8,L9=4,R5=9,R6=4"
+    },
+    {
+      "k": 169,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 72,
+      "attempts": 42,
+      "elapsedMs": 21,
+      "canonical": "L10=2,L1=9,L2=5,L6=8,R10=9,R5=7"
+    },
+    {
+      "k": 170,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 62,
+      "attempts": 3,
+      "elapsedMs": 2,
+      "canonical": "L10=1,L3=7,R1=9,R2=5,R7=6"
+    },
+    {
+      "k": 171,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 65,
+      "attempts": 24,
+      "elapsedMs": 12,
+      "canonical": "L2=2,L3=5,L4=10,L5=7,L6=4,R6=7"
+    },
+    {
+      "k": 172,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 76,
+      "attempts": 4,
+      "elapsedMs": 4,
+      "canonical": "L10=4,L4=10,L5=8,L8=2,R6=4,R8=9"
+    },
+    {
+      "k": 173,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 76,
+      "attempts": 8,
+      "elapsedMs": 5,
+      "canonical": "L10=1,L3=7,L7=9,R3=4,R4=9,R9=6"
+    },
+    {
+      "k": 174,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 62,
+      "attempts": 2,
+      "elapsedMs": 2,
+      "canonical": "L2=4,L3=5,L5=6,L6=3,R4=2,R7=9"
+    },
+    {
+      "k": 175,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 68,
+      "attempts": 21,
+      "elapsedMs": 11,
+      "canonical": "L10=1,L5=4,L8=5,L9=3,R3=3"
+    },
+    {
+      "k": 176,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 70,
+      "attempts": 14,
+      "elapsedMs": 8,
+      "canonical": "L10=3,L2=4,L5=5,L9=8,R2=7,R6=5"
+    },
+    {
+      "k": 177,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 74,
+      "attempts": 21,
+      "elapsedMs": 12,
+      "canonical": "L10=2,L6=9,L9=5,R5=7,R8=4"
+    },
+    {
+      "k": 178,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 68,
+      "attempts": 6,
+      "elapsedMs": 3,
+      "canonical": "L10=1,L5=8,R1=9,R6=4,R7=6,R9=8"
+    },
+    {
+      "k": 179,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 72,
+      "attempts": 38,
+      "elapsedMs": 21,
+      "canonical": "L10=1,L2=6,L5=4,L6=7,R8=2,R9=6"
+    },
+    {
+      "k": 180,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 66,
+      "attempts": 96,
+      "elapsedMs": 47,
+      "canonical": "L10=3,L2=6,L4=1,L6=7,R3=7,R7=2"
+    },
+    {
+      "k": 181,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 64,
+      "attempts": 2,
+      "elapsedMs": 2,
+      "canonical": "L3=5,L4=2,L7=8,R5=8,R6=4,R8=5"
+    },
+    {
+      "k": 182,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 66,
+      "attempts": 16,
+      "elapsedMs": 8,
+      "canonical": "L10=3,L5=2,L7=9,R2=3,R3=4,R6=6"
+    },
+    {
+      "k": 183,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 72,
+      "attempts": 31,
+      "elapsedMs": 16,
+      "canonical": "L2=4,L6=7,L7=9,R4=9,R9=6"
+    },
+    {
+      "k": 184,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 74,
+      "attempts": 3,
+      "elapsedMs": 3,
+      "canonical": "L10=1,L6=4,R1=4,R3=6,R5=8"
+    },
+    {
+      "k": 185,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 66,
+      "attempts": 11,
+      "elapsedMs": 6,
+      "canonical": "L10=3,L3=2,L5=6,L6=7,R1=6"
+    },
+    {
+      "k": 186,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 74,
+      "attempts": 37,
+      "elapsedMs": 19,
+      "canonical": "L10=1,L1=9,L5=4,R2=6,R6=3"
+    },
+    {
+      "k": 187,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 70,
+      "attempts": 1,
+      "elapsedMs": 1,
+      "canonical": "L10=1,L3=7,L6=5,L7=10,R4=8"
+    },
+    {
+      "k": 188,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 62,
+      "attempts": 6,
+      "elapsedMs": 4,
+      "canonical": "L10=1,L1=7,L2=4,L6=9,R5=3,R9=6"
+    },
+    {
+      "k": 189,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 68,
+      "attempts": 34,
+      "elapsedMs": 18,
+      "canonical": "L10=4,L7=10,L9=7,R3=9,R6=6,R8=3"
+    },
+    {
+      "k": 190,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 68,
+      "attempts": 4,
+      "elapsedMs": 3,
+      "canonical": "L10=2,L5=4,L8=7,R2=2,R7=3,R9=6"
+    },
+    {
+      "k": 191,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 66,
+      "attempts": 1,
+      "elapsedMs": 2,
+      "canonical": "L10=1,L5=4,L9=5,R1=3,R8=5"
+    },
+    {
+      "k": 192,
+      "ok": true,
+      "givenCount": 5,
+      "stepCount": 66,
+      "attempts": 1,
+      "elapsedMs": 1,
+      "canonical": "L10=1,L1=3,L2=5,L3=7,R5=2"
+    },
+    {
+      "k": 193,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 76,
+      "attempts": 6,
+      "elapsedMs": 4,
+      "canonical": "L2=4,L3=2,L5=5,L8=7,R2=7,R6=2"
+    },
+    {
+      "k": 194,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 64,
+      "attempts": 16,
+      "elapsedMs": 9,
+      "canonical": "L10=1,L6=6,R2=6,R5=8,R8=2,R9=4"
+    },
+    {
+      "k": 195,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 66,
+      "attempts": 240,
+      "elapsedMs": 115,
+      "canonical": "L10=1,L2=8,R5=7,R7=2,R8=4,R9=6"
+    },
+    {
+      "k": 196,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 66,
+      "attempts": 50,
+      "elapsedMs": 25,
+      "canonical": "L2=5,L4=10,L6=3,R3=3,R5=5,R7=9"
+    },
+    {
+      "k": 197,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 70,
+      "attempts": 8,
+      "elapsedMs": 4,
+      "canonical": "L2=3,L5=5,L7=9,R4=10,R8=4,R9=5"
+    },
+    {
+      "k": 198,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 70,
+      "attempts": 10,
+      "elapsedMs": 6,
+      "canonical": "L2=4,L3=7,L7=1,R4=1,R5=6,R6=8"
+    },
+    {
+      "k": 199,
+      "ok": true,
+      "givenCount": 6,
+      "stepCount": 70,
+      "attempts": 10,
+      "elapsedMs": 6,
+      "canonical": "L10=1,L1=7,L2=6,L6=5,R3=7,R8=2"
+    }
+  ]
+}

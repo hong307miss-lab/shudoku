@@ -153,6 +153,10 @@ function logicSolve(givens, model = DEFAULT_MODEL) {
     needsGuessing: !solved,
     steps,
     stepCount: steps.length,
+    // Round 9: the number of whole-board propagation passes (rule A -> B -> C) the fixpoint took.
+    // An additive diagnostic only - it changes no recording and no other field's value; the round-9
+    // difficulty evidence uses it as a proxy for how many times the three constraints interleave.
+    passes: guard,
     usedRuleA: steps.some((s) => s.rule === 'A'),
     usedRuleB: steps.some((s) => s.rule === 'B'),
     usedRuleC: steps.some((s) => s.rule === 'C'),

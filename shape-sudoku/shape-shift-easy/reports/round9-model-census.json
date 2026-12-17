@@ -1,0 +1,104 @@
+{
+  "easy": {
+    "difficulty": "easy",
+    "canvas": {
+      "rows": 5,
+      "cols": 9
+    },
+    "wingCells": 6,
+    "fillableCells": 12,
+    "bodyDecorations": 4,
+    "values": 6,
+    "foldSum": 7,
+    "veins": 6,
+    "effectiveVeins": 4,
+    "decorativeVeins": 2,
+    "veinLengths": [
+      2,
+      3
+    ],
+    "solutionSpace": 72,
+    "spaceNoVeins": 720,
+    "spaceNoFolds": 5184,
+    "geometricSymmetries": 4,
+    "geometricIds": [
+      "identity",
+      "mirror",
+      "mirror+swap46",
+      "swap46"
+    ],
+    "symmetryOrder": 8
+  },
+  "medium": {
+    "difficulty": "medium",
+    "modelId": "shape-shift-medium",
+    "canvas": {
+      "rows": 5,
+      "cols": 9
+    },
+    "wingCells": 8,
+    "fillableCells": 16,
+    "bodyDecorations": 5,
+    "values": 8,
+    "foldSum": 9,
+    "veins": 4,
+    "effectiveVeins": 4,
+    "decorativeVeins": 0,
+    "veinLengths": [
+      4
+    ],
+    "solutionSpace": 280,
+    "spaceNoVeins": 40320,
+    "spaceNoFolds": 78400,
+    "geometricSymmetries": 16,
+    "geometricIds": [
+      "identity",
+      "mirror",
+      "mirror+revA",
+      "mirror+revA+revB",
+      "mirror+revA+revB+swapAB",
+      "mirror+revA+swapAB",
+      "mirror+revB",
+      "mirror+revB+swapAB",
+      "mirror+swapAB",
+      "revA",
+      "revA+revB",
+      "revA+revB+swapAB",
+      "revA+swapAB",
+      "revB",
+      "revB+swapAB",
+      "swapAB"
+    ],
+    "symmetryOrder": 32
+  },
+  "hard": {
+    "difficulty": "hard",
+    "modelId": "shape-shift-hard",
+    "canvas": {
+      "rows": 5,
+      "cols": 9
+    },
+    "wingCells": 10,
+    "fillableCells": 20,
+    "bodyDecorations": 5,
+    "values": 10,
+    "foldSum": 11,
+    "veins": 6,
+    "effectiveVeins": 6,
+    "decorativeVeins": 0,
+    "veinLengths": [
+      4
+    ],
+    "solutionSpace": 2940,
+    "spaceNoVeins": 3628800,
+    "spaceNoFolds": 8643600,
+    "geometricSymmetries": 4,
+    "geometricIds": [
+      "identity",
+      "mirror",
+      "mirror+swapAC",
+      "swapAC"
+    ],
+    "symmetryOrder": 8
+  }
+}

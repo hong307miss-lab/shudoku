@@ -74,6 +74,22 @@ const MEDIUM_SIZES = [4, 5];
 // puzzle already records well over this many deductions (see reports/math-validation), so it never
 // does the heavy lifting - the model does.
 const MEDIUM_MIN_STEPS = 24;
+// Hard is the round-9 twenty-cell model (a 10-cell wing, a 1..10 domain, three chained four-cell
+// ribs, a fold sum of 11). The clue band is 5-6 cells, about the same quarter of the board Easy and
+// Medium use; a round-9 clue-band probe (48 sampled days) showed 4 clues are too lean here - fewer
+// than half of sampled days can be pinned by four clues within the search budget, so the band starts
+// at 5. Medium's floor is a light tail-trim; Hard's is deliberately even lighter still, because on
+// this board the recorded deductions are already far higher (min ~56, median ~70 - see
+// reports/round9-difficulty-evidence.md) and the task forbids using a step count to *make* the level
+// hard.
+const HARD_SIZES = [5, 6];
+const HARD_MIN_STEPS = 30;
+// Hard's Stage-1 budget is deeper than Easy/Medium's 120. On a 20-cell board the gate is pickier, and
+// the measured Stage-1 hit distribution (reports/round9-daily-feasibility) has a thin tail: about
+// 1.75% of days need more than 120 random draws, and a single one that exhausts Stage 1 falls into
+// the exhaustive Stage-2 sweep, which is expensive. 600 draws costs a few hundred ms in the worst
+// case and removes the tail entirely, so the sweep stays a safety net instead of a routine path.
+const HARD_MAX_ATTEMPTS = 600;
 const DEFAULT_MAX_ATTEMPTS = 120;
 // The one place a level's generation parameters live, so the daily challenge, the manifest builder
 // and the round-2 API all ask for the same thing by name. `difficulty` selects the model (via
@@ -81,7 +97,8 @@ const DEFAULT_MAX_ATTEMPTS = 120;
 // guess-free puzzle the gate allows".
 const DIFFICULTY_PROFILES = {
   easy: { difficulty: 'easy', sizes: EASY_SIZES, minSteps: 0 },
-  medium: { difficulty: 'medium', sizes: MEDIUM_SIZES, minSteps: MEDIUM_MIN_STEPS },
+  medium: { difficulty: 'medium', sizes: MEDIUM_SIZES, minSteps: MEDIUM_MIN_STEPS, maxAttempts: DEFAULT_MAX_ATTEMPTS },
+  hard: { difficulty: 'hard', sizes: HARD_SIZES, minSteps: HARD_MIN_STEPS, maxAttempts: HARD_MAX_ATTEMPTS },
 };
 
 /** The generation parameters for a level, falling back to Easy for an unknown name. */
@@ -148,7 +165,7 @@ function generatePuzzle(seed, options = {}) {
   const profile = profileFor(difficulty);
   const sizes = options.sizes || profile.sizes;
   const minSteps = options.minSteps != null ? options.minSteps : profile.minSteps;
-  const maxAttempts = options.maxAttempts || DEFAULT_MAX_ATTEMPTS;
+  const maxAttempts = options.maxAttempts || profile.maxAttempts || DEFAULT_MAX_ATTEMPTS;
   const avoid = options.avoid instanceof Set ? options.avoid : new Set(options.avoid || []);
   const solution = generateSolution(rng, model);
 
@@ -223,6 +240,9 @@ module.exports = {
   EASY_SIZES,
   MEDIUM_SIZES,
   MEDIUM_MIN_STEPS,
+  HARD_SIZES,
+  HARD_MIN_STEPS,
+  HARD_MAX_ATTEMPTS,
   DIFFICULTY_PROFILES,
   DEFAULT_MAX_ATTEMPTS,
   profileFor,

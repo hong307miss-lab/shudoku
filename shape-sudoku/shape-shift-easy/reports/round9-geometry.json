@@ -1,0 +1,356 @@
+{
+  "modelId": "shape-shift-hard",
+  "canvas": {
+    "rows": 5,
+    "cols": 9
+  },
+  "foldSum": 11,
+  "values": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "cells": [
+    {
+      "id": "L1",
+      "wing": "left",
+      "role": "cell",
+      "row": 1,
+      "col": 3
+    },
+    {
+      "id": "L2",
+      "wing": "left",
+      "role": "cell",
+      "row": 1,
+      "col": 4
+    },
+    {
+      "id": "L3",
+      "wing": "left",
+      "role": "cell",
+      "row": 2,
+      "col": 2
+    },
+    {
+      "id": "L4",
+      "wing": "left",
+      "role": "cell",
+      "row": 2,
+      "col": 3
+    },
+    {
+      "id": "L5",
+      "wing": "left",
+      "role": "cell",
+      "row": 3,
+      "col": 1
+    },
+    {
+      "id": "L6",
+      "wing": "left",
+      "role": "cell",
+      "row": 3,
+      "col": 2
+    },
+    {
+      "id": "L7",
+      "wing": "left",
+      "role": "cell",
+      "row": 4,
+      "col": 2
+    },
+    {
+      "id": "L8",
+      "wing": "left",
+      "role": "cell",
+      "row": 4,
+      "col": 3
+    },
+    {
+      "id": "L9",
+      "wing": "left",
+      "role": "cell",
+      "row": 5,
+      "col": 3
+    },
+    {
+      "id": "L10",
+      "wing": "left",
+      "role": "cell",
+      "row": 5,
+      "col": 4
+    },
+    {
+      "id": "R1",
+      "wing": "right",
+      "role": "cell",
+      "row": 1,
+      "col": 7
+    },
+    {
+      "id": "R2",
+      "wing": "right",
+      "role": "cell",
+      "row": 1,
+      "col": 6
+    },
+    {
+      "id": "R3",
+      "wing": "right",
+      "role": "cell",
+      "row": 2,
+      "col": 8
+    },
+    {
+      "id": "R4",
+      "wing": "right",
+      "role": "cell",
+      "row": 2,
+      "col": 7
+    },
+    {
+      "id": "R5",
+      "wing": "right",
+      "role": "cell",
+      "row": 3,
+      "col": 9
+    },
+    {
+      "id": "R6",
+      "wing": "right",
+      "role": "cell",
+      "row": 3,
+      "col": 8
+    },
+    {
+      "id": "R7",
+      "wing": "right",
+      "role": "cell",
+      "row": 4,
+      "col": 8
+    },
+    {
+      "id": "R8",
+      "wing": "right",
+      "role": "cell",
+      "row": 4,
+      "col": 7
+    },
+    {
+      "id": "R9",
+      "wing": "right",
+      "role": "cell",
+      "row": 5,
+      "col": 7
+    },
+    {
+      "id": "R10",
+      "wing": "right",
+      "role": "cell",
+      "row": 5,
+      "col": 6
+    },
+    {
+      "id": "B1",
+      "wing": "body",
+      "role": "decoration",
+      "row": 1,
+      "col": 5
+    },
+    {
+      "id": "B2",
+      "wing": "body",
+      "role": "decoration",
+      "row": 2,
+      "col": 5
+    },
+    {
+      "id": "B3",
+      "wing": "body",
+      "role": "decoration",
+      "row": 3,
+      "col": 5
+    },
+    {
+      "id": "B4",
+      "wing": "body",
+      "role": "decoration",
+      "row": 4,
+      "col": 5
+    },
+    {
+      "id": "B5",
+      "wing": "body",
+      "role": "decoration",
+      "row": 5,
+      "col": 5
+    }
+  ],
+  "mirrorPairs": [
+    [
+      "L1",
+      "R1"
+    ],
+    [
+      "L2",
+      "R2"
+    ],
+    [
+      "L3",
+      "R3"
+    ],
+    [
+      "L4",
+      "R4"
+    ],
+    [
+      "L5",
+      "R5"
+    ],
+    [
+      "L6",
+      "R6"
+    ],
+    [
+      "L7",
+      "R7"
+    ],
+    [
+      "L8",
+      "R8"
+    ],
+    [
+      "L9",
+      "R9"
+    ],
+    [
+      "L10",
+      "R10"
+    ]
+  ],
+  "veins": [
+    {
+      "id": "V-LA",
+      "wing": "left",
+      "cells": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+      ]
+    },
+    {
+      "id": "V-LB",
+      "wing": "left",
+      "cells": [
+        "L4",
+        "L5",
+        "L6",
+        "L7"
+      ]
+    },
+    {
+      "id": "V-LC",
+      "wing": "left",
+      "cells": [
+        "L7",
+        "L8",
+        "L9",
+        "L10"
+      ]
+    },
+    {
+      "id": "V-RA",
+      "wing": "right",
+      "cells": [
+        "R1",
+        "R2",
+        "R3",
+        "R4"
+      ]
+    },
+    {
+      "id": "V-RB",
+      "wing": "right",
+      "cells": [
+        "R4",
+        "R5",
+        "R6",
+        "R7"
+      ]
+    },
+    {
+      "id": "V-RC",
+      "wing": "right",
+      "cells": [
+        "R7",
+        "R8",
+        "R9",
+        "R10"
+      ]
+    }
+  ],
+  "fold": {
+    "pairs": [
+      {
+        "left": "L1",
+        "right": "R1",
+        "sum": 11
+      },
+      {
+        "left": "L2",
+        "right": "R2",
+        "sum": 11
+      },
+      {
+        "left": "L3",
+        "right": "R3",
+        "sum": 11
+      },
+      {
+        "left": "L4",
+        "right": "R4",
+        "sum": 11
+      },
+      {
+        "left": "L5",
+        "right": "R5",
+        "sum": 11
+      },
+      {
+        "left": "L6",
+        "right": "R6",
+        "sum": 11
+      },
+      {
+        "left": "L7",
+        "right": "R7",
+        "sum": 11
+      },
+      {
+        "left": "L8",
+        "right": "R8",
+        "sum": 11
+      },
+      {
+        "left": "L9",
+        "right": "R9",
+        "sum": 11
+      },
+      {
+        "left": "L10",
+        "right": "R10",
+        "sum": 11
+      }
+    ],
+    "bodyColumn": 5
+  }
+}
