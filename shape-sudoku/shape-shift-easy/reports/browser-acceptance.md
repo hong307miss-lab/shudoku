@@ -2,7 +2,7 @@
 
 - Engine: `webkit`
 - Viewports: 1440×900, 1280×720, 1226×560, 1000×520, 390×844, 360×800
-- Result: **498/498 checks passed**
+- Result: **557/557 checks passed**
 - Screenshots: `screenshots/shape-shift-easy-ui/`
 
 ## layout/desktop-1440x900 — 18/18
@@ -204,7 +204,7 @@
 | fold brings L1 and R1 closer | ✅ | open gap=200.0 fold gap=106.7 |
 | fold keeps the cells readable (no full overlap) | ✅ | L1 right=431.4 R1 left=514.6 |
 | fold workspace appears with six mirror pairs | ✅ | hidden=false display=block pairs=6 |
-| every folded pair states its sum | ✅ | ? + ? = 7 \| ? + 6 = 7 \| ? + ? = 7 \| ? + ? = 7 \| 3 + ? = 7 \| ? + 1 = 7 |
+| every folded pair states its sum | ✅ | 6 + ? = 7 \| ? + 2 = 7 \| ? + 4 = 7 \| ? + ? = 7 \| ? + ? = 7 \| 4 + ? = 7 |
 | every pair holds exactly two editable slots | ✅ | [["L1","R1"],["L2","R2"],["L3","R3"],["L4","R4"],["L5","R5"],["L6","R6"]] |
 | the twelve slots cover every cell exactly once | ✅ | L1,R1,L2,R2,L3,R3,L4,R4,L5,R5,L6,R6 |
 | each pair links a left cell to its mirror | ✅ | [["L1","R1"],["L2","R2"],["L3","R3"],["L4","R4"],["L5","R5"],["L6","R6"]] |
@@ -213,9 +213,9 @@
 | dismissing the explanation remembers the choice | ✅ | {"hidden":true,"stored":"1"} |
 | the explanation does not return on later folds | ✅ | hidden=true |
 | the explanation can be recalled on demand | ✅ | hidden=false |
-| clicking a folded slot selects that cell | ✅ | L1 |
-| the board marks the same cell as selected | ✅ | ["L1"] |
-| the board marks the mirror partner | ✅ | ["R1"] |
+| clicking a folded slot selects that cell | ✅ | L2 |
+| the board marks the same cell as selected | ✅ | ["L2"] |
+| the board marks the mirror partner | ✅ | ["R2"] |
 | the folded slot shows as active | ✅ | fold-slot active |
 | a digit entered on a folded slot fills the cell | ✅ | value=5 |
 | the folded slot shows the entered digit | ✅ | Left5 |
@@ -223,19 +223,19 @@
 | notes can be made from a folded slot | ✅ | [3] |
 | the folded slot mirrors the note | ✅ | Left3 |
 | erase works from the folded workspace | ✅ | notes=0 |
-| a clue slot cannot be overwritten | ✅ | value=3 clue=3 |
+| a clue slot cannot be overwritten | ✅ | value=6 clue=6 |
 | fold view flag set | ✅ | fold |
 | switching view keeps every entry | ✅ |  |
 | switching view keeps every clue | ✅ |  |
-| switching view keeps the puzzle id | ✅ | shape-shift-easy-2026-12-16 |
+| switching view keeps the puzzle id | ✅ | shape-shift-easy-2026-12-17 |
 | clicking folded L1 selects L1 | ✅ | L1 |
 | clicking folded R1 selects R1 | ✅ | R1 |
 | clicking opened L1 selects L1 | ✅ | L1 |
 | open position differs from folded position | ✅ | open=373.0 fold=419.7 |
 | fold strip is hidden while open | ✅ | hidden=true display=none |
-| the broken pair reads as bad while folded | ✅ | bad,ok,ok,ok,ok,ok |
-| the intact pairs read as good while folded | ✅ | bad,ok,ok,ok,ok,ok |
-| a wrong entry stays wrong through the view switch | ✅ | conflicts=5/5 |
+| the broken pair reads as bad while folded | ✅ | ok,bad,ok,ok,ok,ok |
+| the intact pairs read as good while folded | ✅ | ok,bad,ok,ok,ok,ok |
+| a wrong entry stays wrong through the view switch | ✅ | conflicts=3/3 |
 | view switch never completes a wrong board | ✅ |  |
 
 ## fold-medium/discord-1226x560 — 9/9
@@ -247,7 +247,7 @@
 | the pair cards are laid out in a wider grid than Easy | ✅ | columns=8 |
 | the FOLD copy names the Medium rule (pairs summing to 9) | ✅ | Folded, the board reads as 8 pairs: left and right at the same spot, each pair adding up to 9. Pick either cell of a pair and enter its digi |
 | the one-off guide also names the fold target 9 | ✅ | The butterfly folds along its body, so the two wings meet: left and right at the same spot become a pair, and every pair adds up to 9. For e |
-| every pair readout states the sum relation | ✅ | 6 + 3 = 9 ✓ \| 4 + ? = 9 |
+| every pair readout states the sum relation | ✅ | ? + ? = 9 \| ? + 4 = 9 |
 | folding the Medium board causes no horizontal overflow | ✅ | true |
 | every Medium pair slot is a hittable target | ✅ | all hittable |
 | a value typed in the FOLD workspace lands on the board | ✅ | R3 = 7 from the fold workspace |
@@ -317,7 +317,7 @@
 | check | result | detail |
 | --- | --- | --- |
 | no horizontal overflow | ✅ | doc=390 body=390 window=390 |
-| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=367 scrollHeight=1211 clientHeight=844 |
+| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=408 scrollHeight=1252 clientHeight=844 |
 | hittable #openBtn | ✅ | ok |
 | hittable #foldBtn | ✅ | ok |
 | hittable #notesBtn | ✅ | ok |
@@ -348,7 +348,7 @@
 | check | result | detail |
 | --- | --- | --- |
 | no horizontal overflow | ✅ | doc=390 body=390 window=390 |
-| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=423 |
+| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=464 |
 | hittable #openBtn | ✅ | ok |
 | hittable #foldBtn | ✅ | ok |
 | hittable #notesBtn | ✅ | ok |
@@ -378,7 +378,7 @@
 | check | result | detail |
 | --- | --- | --- |
 | no horizontal overflow | ✅ | doc=360 body=360 window=360 |
-| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=409 scrollHeight=1209 clientHeight=800 |
+| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=450 scrollHeight=1250 clientHeight=800 |
 | hittable #openBtn | ✅ | ok |
 | hittable #foldBtn | ✅ | ok |
 | hittable #notesBtn | ✅ | ok |
@@ -408,7 +408,7 @@
 | check | result | detail |
 | --- | --- | --- |
 | no horizontal overflow | ✅ | doc=360 body=360 window=360 |
-| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=465 |
+| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=506 |
 | hittable #openBtn | ✅ | ok |
 | hittable #foldBtn | ✅ | ok |
 | hittable #notesBtn | ✅ | ok |
@@ -442,7 +442,7 @@
 | fold brings L1 and R1 closer | ✅ | open gap=327.0 fold gap=235.5 |
 | fold keeps the cells readable (no full overlap) | ✅ | L1 right=460.2 R1 left=643.8 |
 | fold workspace appears with six mirror pairs | ✅ | hidden=false display=block pairs=6 |
-| every folded pair states its sum | ✅ | ? + ? = 7 \| ? + 6 = 7 \| ? + ? = 7 \| ? + ? = 7 \| 3 + ? = 7 \| ? + 1 = 7 |
+| every folded pair states its sum | ✅ | 6 + ? = 7 \| ? + 2 = 7 \| ? + 4 = 7 \| ? + ? = 7 \| ? + ? = 7 \| 4 + ? = 7 |
 | every pair holds exactly two editable slots | ✅ | [["L1","R1"],["L2","R2"],["L3","R3"],["L4","R4"],["L5","R5"],["L6","R6"]] |
 | the twelve slots cover every cell exactly once | ✅ | L1,R1,L2,R2,L3,R3,L4,R4,L5,R5,L6,R6 |
 | each pair links a left cell to its mirror | ✅ | [["L1","R1"],["L2","R2"],["L3","R3"],["L4","R4"],["L5","R5"],["L6","R6"]] |
@@ -451,9 +451,9 @@
 | dismissing the explanation remembers the choice | ✅ | {"hidden":true,"stored":"1"} |
 | the explanation does not return on later folds | ✅ | hidden=true |
 | the explanation can be recalled on demand | ✅ | hidden=false |
-| clicking a folded slot selects that cell | ✅ | L1 |
-| the board marks the same cell as selected | ✅ | ["L1"] |
-| the board marks the mirror partner | ✅ | ["R1"] |
+| clicking a folded slot selects that cell | ✅ | L2 |
+| the board marks the same cell as selected | ✅ | ["L2"] |
+| the board marks the mirror partner | ✅ | ["R2"] |
 | the folded slot shows as active | ✅ | fold-slot active |
 | a digit entered on a folded slot fills the cell | ✅ | value=5 |
 | the folded slot shows the entered digit | ✅ | Left5 |
@@ -461,19 +461,19 @@
 | notes can be made from a folded slot | ✅ | [3] |
 | the folded slot mirrors the note | ✅ | Left3 |
 | erase works from the folded workspace | ✅ | notes=0 |
-| a clue slot cannot be overwritten | ✅ | value=3 clue=3 |
+| a clue slot cannot be overwritten | ✅ | value=6 clue=6 |
 | fold view flag set | ✅ | fold |
 | switching view keeps every entry | ✅ |  |
 | switching view keeps every clue | ✅ |  |
-| switching view keeps the puzzle id | ✅ | shape-shift-easy-2026-12-16 |
+| switching view keeps the puzzle id | ✅ | shape-shift-easy-2026-12-17 |
 | clicking folded L1 selects L1 | ✅ | L1 |
 | clicking folded R1 selects R1 | ✅ | R1 |
 | clicking opened L1 selects L1 | ✅ | L1 |
 | open position differs from folded position | ✅ | open=388.5 fold=434.3 |
 | fold strip is hidden while open | ✅ | hidden=true display=none |
-| the broken pair reads as bad while folded | ✅ | bad,ok,ok,ok,ok,ok |
-| the intact pairs read as good while folded | ✅ | bad,ok,ok,ok,ok,ok |
-| a wrong entry stays wrong through the view switch | ✅ | conflicts=5/5 |
+| the broken pair reads as bad while folded | ✅ | ok,bad,ok,ok,ok,ok |
+| the intact pairs read as good while folded | ✅ | ok,bad,ok,ok,ok,ok |
+| a wrong entry stays wrong through the view switch | ✅ | conflicts=3/3 |
 | view switch never completes a wrong board | ✅ |  |
 
 ## fold-medium/desktop-1440x900 — 9/9
@@ -485,7 +485,7 @@
 | the pair cards are laid out in a wider grid than Easy | ✅ | columns=4 |
 | the FOLD copy names the Medium rule (pairs summing to 9) | ✅ | Folded, the board reads as 8 pairs: left and right at the same spot, each pair adding up to 9. Pick either cell of a pair and enter its digi |
 | the one-off guide also names the fold target 9 | ✅ | The butterfly folds along its body, so the two wings meet: left and right at the same spot become a pair, and every pair adds up to 9. For e |
-| every pair readout states the sum relation | ✅ | 6 + 3 = 9 ✓ \| 4 + ? = 9 |
+| every pair readout states the sum relation | ✅ | ? + ? = 9 \| ? + 4 = 9 |
 | folding the Medium board causes no horizontal overflow | ✅ | true |
 | every Medium pair slot is a hittable target | ✅ | all hittable |
 | a value typed in the FOLD workspace lands on the board | ✅ | R3 = 7 from the fold workspace |
@@ -494,19 +494,19 @@
 
 | check | result | detail |
 | --- | --- | --- |
-| given cell rejects input | ✅ | R2 stays 6 |
-| entry then undo restores the cell | ✅ | L1: 5 -> null |
+| given cell rejects input | ✅ | L1 stays 6 |
+| entry then undo restores the cell | ✅ | L2: 5 -> null |
 | notes toggle and appear | ✅ | notes add / remove |
 | erase clears value and notes | ✅ | cleared |
 | restart returns to the clues and drops history | ✅ | clues only |
 | number pad button enters a digit | ✅ | entered 4 |
 | hint only ever offers a correct digit | ✅ | hints matched the solution |
-| reload restores the saved position | ✅ | L1=5 survived |
-| correct completion is detected | ✅ | recorded 2026-12-16\|easy |
+| reload restores the saved position | ✅ | L2=5 survived |
+| correct completion is detected | ✅ | recorded 2026-12-17\|easy |
 | folded pairs all read 7 once solved | ✅ | all six pairs = 7 |
-| a wrong full board is not reported complete | ✅ | filled=12 conflicts=5 |
-| history is per date and is not overwritten | ✅ | 2026-12-16\|easy, 2026-12-08\|easy |
-| same date always loads the same puzzle | ✅ | shape-shift-easy-2026-12-16, and 2026-12-08 -> shape-shift-easy-2026-12-08 |
+| a wrong full board is not reported complete | ✅ | filled=12 conflicts=3 |
+| history is per date and is not overwritten | ✅ | 2026-12-17\|easy, 2026-12-08\|easy |
+| same date always loads the same puzzle | ✅ | shape-shift-easy-2026-12-17, and 2026-12-08 -> shape-shift-easy-2026-12-08 |
 
 ## fold/phone-390x844 — 38/38
 
@@ -517,18 +517,18 @@
 | fold brings L1 and R1 closer | ✅ | open gap=121.4 fold gap=87.4 |
 | fold keeps the cells readable (no full overlap) | ✅ | L1 right=160.9 R1 left=229.1 |
 | fold workspace appears with six mirror pairs | ✅ | hidden=false display=block pairs=6 |
-| every folded pair states its sum | ✅ | ? + ? = 7 \| ? + 6 = 7 \| ? + ? = 7 \| ? + ? = 7 \| 3 + ? = 7 \| ? + 1 = 7 |
+| every folded pair states its sum | ✅ | 6 + ? = 7 \| ? + 2 = 7 \| ? + 4 = 7 \| ? + ? = 7 \| ? + ? = 7 \| 4 + ? = 7 |
 | every pair holds exactly two editable slots | ✅ | [["L1","R1"],["L2","R2"],["L3","R3"],["L4","R4"],["L5","R5"],["L6","R6"]] |
 | the twelve slots cover every cell exactly once | ✅ | L1,R1,L2,R2,L3,R3,L4,R4,L5,R5,L6,R6 |
 | each pair links a left cell to its mirror | ✅ | [["L1","R1"],["L2","R2"],["L3","R3"],["L4","R4"],["L5","R5"],["L6","R6"]] |
-| the pair workspace sits below the butterfly, never over its body | ✅ | stripTop=785.2 boardBottom=775.2 |
+| the pair workspace sits below the butterfly, never over its body | ✅ | stripTop=826.2 boardBottom=816.2 |
 | the first fold explains the pairing | ✅ | The butterfly folds along its body, so the two wings meet: left and right at the same spot |
 | dismissing the explanation remembers the choice | ✅ | {"hidden":true,"stored":"1"} |
 | the explanation does not return on later folds | ✅ | hidden=true |
 | the explanation can be recalled on demand | ✅ | hidden=false |
-| clicking a folded slot selects that cell | ✅ | L1 |
-| the board marks the same cell as selected | ✅ | ["L1"] |
-| the board marks the mirror partner | ✅ | ["R1"] |
+| clicking a folded slot selects that cell | ✅ | L2 |
+| the board marks the same cell as selected | ✅ | ["L2"] |
+| the board marks the mirror partner | ✅ | ["R2"] |
 | the folded slot shows as active | ✅ | fold-slot active |
 | a digit entered on a folded slot fills the cell | ✅ | value=5 |
 | the folded slot shows the entered digit | ✅ | Left5 |
@@ -536,19 +536,19 @@
 | notes can be made from a folded slot | ✅ | [3] |
 | the folded slot mirrors the note | ✅ | Left3 |
 | erase works from the folded workspace | ✅ | notes=0 |
-| a clue slot cannot be overwritten | ✅ | value=3 clue=3 |
+| a clue slot cannot be overwritten | ✅ | value=6 clue=6 |
 | fold view flag set | ✅ | fold |
 | switching view keeps every entry | ✅ |  |
 | switching view keeps every clue | ✅ |  |
-| switching view keeps the puzzle id | ✅ | shape-shift-easy-2026-12-16 |
+| switching view keeps the puzzle id | ✅ | shape-shift-easy-2026-12-17 |
 | clicking folded L1 selects L1 | ✅ | L1 |
 | clicking folded R1 selects R1 | ✅ | R1 |
 | clicking opened L1 selects L1 | ✅ | L1 |
 | open position differs from folded position | ✅ | open=134.3 fold=151.3 |
 | fold strip is hidden while open | ✅ | hidden=true display=none |
-| the broken pair reads as bad while folded | ✅ | bad,ok,ok,ok,ok,ok |
-| the intact pairs read as good while folded | ✅ | bad,ok,ok,ok,ok,ok |
-| a wrong entry stays wrong through the view switch | ✅ | conflicts=5/5 |
+| the broken pair reads as bad while folded | ✅ | ok,bad,ok,ok,ok,ok |
+| the intact pairs read as good while folded | ✅ | ok,bad,ok,ok,ok,ok |
+| a wrong entry stays wrong through the view switch | ✅ | conflicts=3/3 |
 | view switch never completes a wrong board | ✅ |  |
 
 ## player — 8/8
@@ -556,7 +556,7 @@
 | check | result | detail |
 | --- | --- | --- |
 | heading is Shape Shift / Butterfly / Easy | ✅ | Shape Shift Butterfly · Easy |
-| normal play shows today on the Asia/Tokyo calendar | ✅ | shown=2026-12-16 tokyo=2026-12-16 |
+| normal play shows today on the Asia/Tokyo calendar | ✅ | shown=2026-12-17 tokyo=2026-12-17 |
 | no test-date badge in normal play | ✅ | true |
 | debug bar stays hidden in normal play | ✅ | hidden=true class="" |
 | cell ids are hidden in normal play | ✅ | count=12 visible=0 |
@@ -585,7 +585,7 @@
 | folded Medium cells never overlap each other | ✅ | no overlap |
 | folded Medium cells never sit on the body | ✅ | clear |
 | the Medium cell targets are all hittable | ✅ | all hittable |
-| a Medium-only cell can be clicked and filled | ✅ | L8 selected and filled (8) |
+| a Medium-only cell can be clicked and filled | ✅ | L8 selected and filled (3) |
 
 ## difficulty — 9/9
 
@@ -597,7 +597,7 @@
 | Easy and Medium read as available; Hard and Hell read as coming soon | ✅ | ["Easy","Medium","Hard Soon","Hell Soon"] |
 | clicking a disabled level changes nothing at all | ✅ | hard / hell are inert |
 | the direct switch entry point refuses a disabled level too | ✅ | setDifficulty is gated on playable |
-| clicking Medium switches in place to Medium's own 16-cell board | ✅ | shape-shift-medium-2026-12-16 · 5 clues · 16 cells · 8 pairs |
+| clicking Medium switches in place to Medium's own 16-cell board | ✅ | shape-shift-medium-2026-12-17 · 5 clues · 16 cells · 8 pairs |
 | each level keeps its own board and its own storage | ✅ | shapeshift-easy:save, shapeshift-medium:save |
 | the play controls still work after touching the bar | ✅ | entry and undo still work |
 
@@ -620,7 +620,7 @@
 | check | result | detail |
 | --- | --- | --- |
 | debug bar appears only with ?debug=1 | ✅ | class=true bar=true |
-| debug info carries the puzzle id and rule version | ✅ | shape-shift-easy-2026-12-16 · rule shape-shift-easy-rules-v3 · 3 clues |
+| debug info carries the puzzle id and rule version | ✅ | shape-shift-easy-2026-12-17 · rule shape-shift-easy-rules-v3 · 4 clues |
 | cell ids are visible in debug mode | ✅ | 12 |
 | reveal fills the unique solution and completes the game | ✅ | revealed |
 
@@ -654,19 +654,19 @@
 | the card names the level and the real time | ✅ | {"visible":true,"difficulty":"Easy","time":"Time 00:00","solved":"You solved today's challenge!","next":"A new puzzle arrives every day.","eta":"Next challenge at 00:00 Japan Time.","back":"Back to Shape Sudoku"} |
 | the card carries the daily lines | ✅ | {"visible":true,"difficulty":"Easy","time":"Time 00:00","solved":"You solved today's challenge!","next":"A new puzzle arrives every day.","eta":"Next challenge at 00:00 Japan Time.","back":"Back to Shape Sudoku"} |
 | the card offers the way back | ✅ | Back to Shape Sudoku |
-| the solved day is recorded exactly once | ✅ | 2026-12-16\|easy |
-| reloading an already-solved day replays neither the flight nor the card | ✅ | {"modal":false,"flying":false,"banner":true,"bannerTitle":"Completed Today","bannerSub":"Next puzzle Dec 17 at 00:00 Japan Time.","completed":true} |
-| the solved day reads Completed Today with the next reset | ✅ | Completed Today / Next puzzle Dec 17 at 00:00 Japan Time. |
-| reloading never records the day a second time | ✅ | 2026-12-16\|easy |
+| the solved day is recorded exactly once | ✅ | 2026-12-17\|easy |
+| reloading an already-solved day replays neither the flight nor the card | ✅ | {"modal":false,"flying":false,"banner":true,"bannerTitle":"Completed Today","bannerSub":"Next puzzle Dec 18 at 00:00 Japan Time.","completed":true} |
+| the solved day reads Completed Today with the next reset | ✅ | Completed Today / Next puzzle Dec 18 at 00:00 Japan Time. |
+| reloading never records the day a second time | ✅ | 2026-12-17\|easy |
 | no page errors through completion and reload | ✅ |  |
 
 ## game-feel/responsive — 3/3
 
 | check | result | detail |
 | --- | --- | --- |
-| the card fits a phone without sideways scroll or a cut-off button | ✅ | {"w":342,"h":329,"vw":390,"vh":844,"backBottom":577,"overflowX":false} |
+| the card fits a phone without sideways scroll or a cut-off button | ✅ | {"w":340,"h":343,"vw":390,"vh":844,"backBottom":585,"overflowX":false} |
 | Medium completes and the card says Medium | ✅ | {"visible":true,"difficulty":"Medium","time":"Time 00:00","solved":"You solved today's challenge!","next":"A new puzzle arrives every day.","eta":"Next challenge at 00:00 Japan Time.","back":"Back to Shape Sudoku"} |
-| Medium records its own day | ✅ | 2026-12-16\|medium |
+| Medium records its own day | ✅ | 2026-12-17\|medium |
 
 ## game-feel/reduced-motion — 2/2
 
@@ -675,11 +675,75 @@
 | reduced motion slides straight to the card, leaving no flight behind | ✅ | {"active":false,"layer":false} |
 | no page errors under reduced motion | ✅ |  |
 
+## free-play — 59/59
+
+| check | result | detail |
+| --- | --- | --- |
+| the page opens in Daily Challenge, with Free Play one tap away | ✅ | {"mode":"daily","active":"Daily Challenge","newHidden":true,"reminder":"Daily Challenge · New puzzle every day"} |
+| Free Play switches on the same screen and is clearly marked | ✅ | {"mode":"freeplay","id":"shape-shift-easy-free-3333553107","newHidden":false,"reminder":"Free Play · Unlimited puzzles","active":"Free Play ∞"} |
+| the Free Play draw is a fresh, distinct puzzle | ✅ | shape-shift-easy-free-3333553107 |
+| Easy Free Play clears the full math gate (unique + fold + vein + no-guess) | ✅ | {"id":"shape-shift-easy-free-3333553107","difficulty":"easy","givenCount":4,"domain":6,"completed":false,"unique":true,"foldsNecessary":true,"veinsNecessary":true,"legal":true,"logicSolved":true,"canonical":"L1=1,L4=6,R3=4,R6=3","collision":false} |
+| an Easy Free Play board never collides with the Daily manifest | ✅ | L1=1,L4=6,R3=4,R6=3 |
+| Daily keeps its own board while Free Play is live | ✅ | shape-shift-easy-2026-12-17 |
+| returning to Daily restores the untouched original board | ✅ | {"mode":"daily","id":"shape-shift-easy-2026-12-17","value":6} |
+| re-entering Free Play resumes the same board | ✅ | shape-shift-easy-free-3333553107 vs shape-shift-easy-free-3333553107 |
+| a reload comes back to the very same Free Play board | ✅ | {"mode":"freeplay","id":"shape-shift-easy-free-3333553107"} |
+| New Puzzle asks before discarding an unfinished board | ✅ | confirmVisible=true |
+| declining the confirm keeps the board | ✅ | {"modal":false,"id":"shape-shift-easy-free-3333553107"} |
+| confirming New Puzzle draws a brand-new board that still clears the gate | ✅ | {"id":"shape-shift-easy-free-3332136911","difficulty":"easy","givenCount":4,"domain":6,"completed":false,"unique":true,"foldsNecessary":true,"veinsNecessary":true,"legal":true,"logicSolved":true,"canonical":"L1=3,L3=4,R2=5,R4=1","collision":false} |
+| a finished Free Play board flies the butterfly | ✅ | {"active":true,"layer":true} |
+| the Free Play card shows Butterfly Complete! with level and time | ✅ | {"visible":true,"difficulty":"Easy","time":"Time 00:01","solved":"Free Play Completed","next":"A new puzzle arrives every day.","eta":"Next challenge at 00:00 Japan Time.","back":"Back to Shape Sudoku"} |
+| the Free Play card says Free Play Completed and drops the daily lines | ✅ | {"solved":"Free Play Completed","nextHidden":true,"etaHidden":true,"statsHidden":false,"stats":"1 completed · Best 00:01","playAgainHidden":false} |
+| the Free Play card offers Play Again and a tally line | ✅ | {"nextHidden":true,"etaHidden":true,"statsHidden":false,"stats":"1 completed · Best 00:01","playAgainHidden":false} |
+| one completion is recorded exactly once | ✅ | {"completed":1,"bestMs":1000,"lastMs":1000} |
+| Free Play never writes the Daily result | ✅ | daily keys=(none) |
+| Play Again starts another board at once on the same screen | ✅ | {"id":"shape-shift-easy-free-572808127","modal":false,"completed":false} |
+| three Free Play games complete back-to-back, each recorded once | ✅ | {"completed":3,"bestMs":0,"lastMs":0} |
+| three completions still leave Daily untouched | ✅ | daily keys=(none) |
+| a rapid burst of New Puzzle requests draws exactly one board | ✅ | {"before":"shape-shift-easy-free-237248322","changed":1,"last":"shape-shift-easy-free-1227631482","recentBefore":4,"recentAfter":5} |
+| reloading a finished Free Play board replays nothing and re-records nothing | ✅ | {"modal":false,"flying":false,"completed":true,"stats":4,"banner":"Completed"} |
+| no page errors through the Easy Free Play flow | ✅ |  |
+| Medium Free Play clears the full math gate (16 cells, 1-8, fold 9) | ✅ | {"id":"shape-shift-medium-free-4236219490","difficulty":"medium","givenCount":5,"domain":8,"completed":false,"unique":true,"foldsNecessary":true,"veinsNecessary":true,"legal":true,"logicSolved":true,"canonical":"L1=2,L4=6,L6=4,L7=7,R4=3","collision":false} |
+| a Medium Free Play board never collides with the Daily manifest | ✅ | L1=2,L4=6,L6=4,L7=7,R4=3 |
+| each level draws its own Free Play board | ✅ | {"id":"shape-shift-easy-free-1394459335","mode":"freeplay"} |
+| switching level and back resumes the same Medium Free Play board with its move | ✅ | {"medBack":"shape-shift-medium-free-4236219490","medFilled":6} |
+| Medium Daily keeps its original board, untouched by Free Play | ✅ | {"mode":"daily","id":"shape-shift-medium-2026-12-17","value":8} |
+| each level owns its own Free Play save, keyed and labelled apart | ✅ | {"easy":"shape-shift-easy-free-1394459335","medium":"shape-shift-medium-free-4236219490"} |
+| no page errors through the Medium Free Play flow | ✅ |  |
+| the Tokyo day rolling over leaves the Free Play board exactly as it was | ✅ | {"mode":"freeplay","id":"shape-shift-easy-free-1296911746","completed":false} |
+| the new day still serves its own Daily puzzle | ✅ | shape-shift-easy-2026-12-08 |
+| the Free Play board is still there on the far side of midnight | ✅ | shape-shift-easy-free-1296911746 |
+| no page errors across the date rollover | ✅ |  |
+| discord-1226x560: the mode switch adds no horizontal overflow | ✅ | doc=1226 body=1226 window=1226 |
+| discord-1226x560: hittable #modeSwitch .mode-option[data-mode="daily"] | ✅ | ok |
+| discord-1226x560: hittable #modeSwitch .mode-option[data-mode="freeplay"] | ✅ | ok |
+| discord-1226x560: hittable #newPuzzleBtn | ✅ | ok |
+| discord-1226x560: hittable #difficultySwitch .difficulty-option[data-difficulty="easy"] | ✅ | ok |
+| discord-1226x560: hittable #difficultySwitch .difficulty-option[data-difficulty="medium"] | ✅ | ok |
+| discord-1226x560: the whole board stays in frame | ✅ | {"top":173,"bottom":497,"h":324,"vh":560} |
+| discord-1226x560: no page errors with Free Play up | ✅ |  |
+| phone-390x844: the mode switch adds no horizontal overflow | ✅ | doc=390 body=390 window=390 |
+| phone-390x844: hittable #modeSwitch .mode-option[data-mode="daily"] | ✅ | ok |
+| phone-390x844: hittable #modeSwitch .mode-option[data-mode="freeplay"] | ✅ | ok |
+| phone-390x844: hittable #newPuzzleBtn | ✅ | ok |
+| phone-390x844: hittable #difficultySwitch .difficulty-option[data-difficulty="easy"] | ✅ | ok |
+| phone-390x844: hittable #difficultySwitch .difficulty-option[data-difficulty="medium"] | ✅ | ok |
+| phone-390x844: the whole board stays in frame | ✅ | {"top":619,"bottom":815,"h":197,"vh":844} |
+| phone-390x844: no page errors with Free Play up | ✅ |  |
+| desktop-1440x900: the mode switch adds no horizontal overflow | ✅ | doc=1440 body=1440 window=1440 |
+| desktop-1440x900: hittable #modeSwitch .mode-option[data-mode="daily"] | ✅ | ok |
+| desktop-1440x900: hittable #modeSwitch .mode-option[data-mode="freeplay"] | ✅ | ok |
+| desktop-1440x900: hittable #newPuzzleBtn | ✅ | ok |
+| desktop-1440x900: hittable #difficultySwitch .difficulty-option[data-difficulty="easy"] | ✅ | ok |
+| desktop-1440x900: hittable #difficultySwitch .difficulty-option[data-difficulty="medium"] | ✅ | ok |
+| desktop-1440x900: the whole board stays in frame | ✅ | {"top":355,"bottom":885,"h":530,"vh":900} |
+| desktop-1440x900: no page errors with Free Play up | ✅ |  |
+
 ## reduced-motion — 3/3
 
 | check | result | detail |
 | --- | --- | --- |
-| fold still applies without animation | ✅ | open=373.0 fold=419.7 |
+| fold still applies without animation | ✅ | open=373.0 fold=401.0 |
 | transitions are suppressed | ✅ | transition-duration=0.000001s |
 | the pair workspace does not animate | ✅ | animation-duration=0.000001s |
 

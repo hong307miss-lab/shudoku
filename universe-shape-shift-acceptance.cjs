@@ -142,11 +142,35 @@ function serve() {
 
 /* ------------------------------ page helpers ------------------------------ */
 
+// Automation must never play the game's cues through the machine's speakers. WebKit has no
+// `--mute-audio`, so instead of disabling audio we keep Web Audio fully functional — the context is
+// still constructed, so `sound.available()` stays true and the Sound toggle and its persistence
+// behave exactly as in production — and only route the graph through a zero-gain sink. Applies to
+// every page of every context the harness opens.
+const MUTE_AUDIO = () => {
+  const Orig = window.AudioContext || window.webkitAudioContext;
+  if (!Orig) return;
+  const SilentAudioContext = function (...args) {
+    const ctx = new Orig(...args);
+    try {
+      const sink = ctx.createGain();
+      sink.gain.value = 0;
+      sink.connect(ctx.destination);
+      Object.defineProperty(ctx, 'destination', { get: () => sink, configurable: true });
+    } catch (err) { /* keep the real destination if the shadow ever fails */ }
+    return ctx;
+  };
+  SilentAudioContext.prototype = Orig.prototype;
+  window.AudioContext = SilentAudioContext;
+  if (window.webkitAudioContext) window.webkitAudioContext = SilentAudioContext;
+};
+
 async function openUniverse(browser, base, viewport, opts = {}) {
   const context = await browser.newContext({
     viewport: { width: viewport.width, height: viewport.height },
     deviceScaleFactor: 1,
   });
+  await context.addInitScript(MUTE_AUDIO);
   const page = await context.newPage();
   const pageErrors = [];
   const roomRequests = [];

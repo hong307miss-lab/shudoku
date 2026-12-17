@@ -28,8 +28,10 @@ const http = require('node:http');
 const path = require('node:path');
 
 const UI_DIR = __dirname;
-const SHOT_DIR = path.resolve(__dirname, '../../../screenshots/shape-shift-easy-ui');
-const REPORT_DIR = path.resolve(__dirname, '../reports');
+// Defaults keep the historical in-repo locations; the env overrides let a sandboxed run
+// redirect the artefacts to a writable directory without touching the repo layout.
+const SHOT_DIR = path.resolve(process.env.SHAPE_SHIFT_SHOT_DIR || path.join(__dirname, '../../../screenshots/shape-shift-easy-ui'));
+const REPORT_DIR = path.resolve(process.env.SHAPE_SHIFT_REPORT_DIR || path.join(__dirname, '../reports'));
 
 function loadPlaywright() {
   for (const name of ['playwright', 'playwright-core']) {
@@ -104,12 +106,36 @@ function serve() {
 
 /* ------------------------------ page helpers ------------------------------ */
 
+// Automation must never play the game's cues through the machine's speakers. WebKit has no
+// `--mute-audio`, so instead of disabling audio we keep Web Audio fully functional — the context is
+// still constructed, so `sound.available()` stays true and the Sound toggle and its persistence
+// behave exactly as in production — and only route the graph through a zero-gain sink. Applies to
+// every page of every context the harness opens.
+const MUTE_AUDIO = () => {
+  const Orig = window.AudioContext || window.webkitAudioContext;
+  if (!Orig) return;
+  const SilentAudioContext = function (...args) {
+    const ctx = new Orig(...args);
+    try {
+      const sink = ctx.createGain();
+      sink.gain.value = 0;
+      sink.connect(ctx.destination);
+      Object.defineProperty(ctx, 'destination', { get: () => sink, configurable: true });
+    } catch (err) { /* keep the real destination if the shadow ever fails */ }
+    return ctx;
+  };
+  SilentAudioContext.prototype = Orig.prototype;
+  window.AudioContext = SilentAudioContext;
+  if (window.webkitAudioContext) window.webkitAudioContext = SilentAudioContext;
+};
+
 async function openGame(browser, base, viewport, extra = {}) {
   const context = await browser.newContext({
     viewport: { width: viewport.width, height: viewport.height },
     deviceScaleFactor: 1,
     ...extra,
   });
+  await context.addInitScript(MUTE_AUDIO);
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (err) => errors.push(String(err)));
@@ -1602,6 +1628,380 @@ async function runGameFeelReducedSuite(browser, base) {
   }
 }
 
+/* ------------------------------ free play ------------------------------ */
+
+/** The live board's full gate report, read from the very engine the UI draws with. */
+const freePlayGate = (page) => page.evaluate(() => {
+  const api = window.__shapeShift;
+  const g = api.game();
+  const model = api.engine.Model.modelFor(g.difficulty);
+  const gate = model.dualNecessity(g.givens);
+  const logic = api.engine.LogicSolver.logicSolve(g.givens, model);
+  const canonical = model.canonicalSignature(g.givens);
+  const snap = g.difficulty === 'medium' ? window.ShapeShiftDailyManifestMedium : window.ShapeShiftDailyManifest;
+  let collision = false;
+  if (snap) for (const e of snap.entries) { if (model.canonicalSignature(e.givens) === canonical) { collision = true; break; } }
+  return {
+    id: g.id, difficulty: g.difficulty, givenCount: Object.keys(g.givens).length,
+    domain: model.WING_VALUES.length, completed: g.completed,
+    unique: gate.unique, foldsNecessary: gate.foldsNecessary, veinsNecessary: gate.veinsNecessary,
+    legal: model.isLegalClues(g.givens), logicSolved: logic.solved, canonical, collision,
+  };
+});
+
+const freePlayStore = (page) => page.evaluate(() => {
+  const out = {};
+  for (let i = 0; i < window.localStorage.length; i += 1) { const k = window.localStorage.key(i); out[k] = window.localStorage.getItem(k); }
+  return out;
+});
+
+/** Fill one empty cell with a correct digit through the real input path, so a board reads "started". */
+async function enterOne(page) {
+  return page.evaluate(() => {
+    const api = window.__shapeShift;
+    const g = api.game();
+    const model = api.engine.Model.modelFor(g.difficulty);
+    const sol = model.solve(g.givens)[0];
+    const id = model.CELL_IDS.find((c) => g.givens[c] == null && g.values[c] == null);
+    api.actions.select(id);
+    api.actions.input(sol[id]);
+    return { cell: id, value: sol[id] };
+  });
+}
+
+const filledCount = (page) => page.evaluate(() => {
+  const g = window.__shapeShift.game();
+  return Object.keys(g.values).filter((c) => g.values[c] != null).length;
+});
+
+/**
+ * Free Play end to end: the Daily / Free Play switch, per-mode and per-level save isolation, the
+ * math gate on every drawn board (and no canonical collision with the shipped Daily manifests), the
+ * New Puzzle guard, Play Again, three back-to-back completions, the anti-double-draw floor, the
+ * Tokyo-midnight rollover and the layout at the Discord and phone frames.
+ */
+async function runFreePlaySuite(browser, base) {
+  const area = 'free-play';
+  const waitGame = (page) => page.waitForFunction(() => window.__shapeShift && window.__shapeShift.game(), null, { timeout: 15000 });
+
+  /* --- Easy: switch, isolation, refresh, gates, Play Again, three in a row --- */
+  {
+    const { context, page, errors } = await openGame(browser, base, { width: 1226, height: 560 });
+    try {
+      await page.evaluate(() => window.localStorage.clear());
+      await page.reload({ waitUntil: 'load' });
+      await waitGame(page);
+
+      const start = await page.evaluate(() => ({
+        mode: window.__shapeShift.mode(),
+        active: (document.querySelector('.mode-option.active') || {}).textContent || '',
+        newHidden: document.getElementById('newPuzzleBtn').hidden,
+        reminder: document.querySelector('.shift-daily-reminder').textContent.trim(),
+      }));
+      check(area, 'the page opens in Daily Challenge, with Free Play one tap away',
+        start.mode === 'daily' && /Daily Challenge/.test(start.active) && start.newHidden === true && /New puzzle every day/.test(start.reminder),
+        JSON.stringify(start));
+
+      await enterOne(page);
+      const daily = await page.evaluate(() => {
+        const g = window.__shapeShift.game();
+        const id = Object.keys(g.values).find((c) => g.values[c] != null);
+        return { id: g.id, value: id ? g.values[id] : null };
+      });
+
+      await page.click('.mode-option[data-mode="freeplay"]');
+      await page.waitForTimeout(80);
+      const fp = await page.evaluate(() => ({
+        mode: window.__shapeShift.mode(),
+        id: window.__shapeShift.game().id,
+        newHidden: document.getElementById('newPuzzleBtn').hidden,
+        reminder: document.querySelector('.shift-daily-reminder').textContent.trim(),
+        active: (document.querySelector('.mode-option.active') || {}).textContent || '',
+      }));
+      check(area, 'Free Play switches on the same screen and is clearly marked',
+        fp.mode === 'freeplay' && fp.newHidden === false && /Free Play/.test(fp.reminder) && /Free Play/.test(fp.active), JSON.stringify(fp));
+      check(area, 'the Free Play draw is a fresh, distinct puzzle', /-free-/.test(fp.id) && fp.id !== daily.id, fp.id);
+
+      const gate = await freePlayGate(page);
+      // Easy draws 3-4 clues on a 12-cell board over a 1-6 domain (EASY_SIZES in the generator).
+      check(area, 'Easy Free Play clears the full math gate (unique + fold + vein + no-guess)',
+        gate.givenCount >= 3 && gate.givenCount <= 4 && gate.domain === 6 && gate.unique && gate.foldsNecessary && gate.veinsNecessary && gate.legal && gate.logicSolved === true,
+        JSON.stringify(gate));
+      check(area, 'an Easy Free Play board never collides with the Daily manifest', gate.collision === false, gate.canonical);
+
+      const dailySaved = await page.evaluate(() => JSON.parse(window.localStorage.getItem('shapeshift-easy:save') || 'null'));
+      check(area, 'Daily keeps its own board while Free Play is live', Boolean(dailySaved) && dailySaved.id === daily.id, String(dailySaved && dailySaved.id));
+
+      await page.click('.mode-option[data-mode="daily"]');
+      await page.waitForTimeout(80);
+      const back = await page.evaluate(() => {
+        const g = window.__shapeShift.game();
+        const id = Object.keys(g.values).find((c) => g.values[c] != null);
+        return { mode: window.__shapeShift.mode(), id: g.id, value: id ? g.values[id] : null };
+      });
+      check(area, 'returning to Daily restores the untouched original board',
+        back.mode === 'daily' && back.id === daily.id && back.value === daily.value, JSON.stringify(back));
+
+      await page.click('.mode-option[data-mode="freeplay"]');
+      await page.waitForTimeout(80);
+      const fpAgain = await page.evaluate(() => window.__shapeShift.game().id);
+      check(area, 're-entering Free Play resumes the same board', fpAgain === fp.id, `${fpAgain} vs ${fp.id}`);
+
+      await page.reload({ waitUntil: 'load' });
+      await waitGame(page);
+      const reloaded = await page.evaluate(() => ({ mode: window.__shapeShift.mode(), id: window.__shapeShift.game().id }));
+      check(area, 'a reload comes back to the very same Free Play board',
+        reloaded.mode === 'freeplay' && reloaded.id === fp.id, JSON.stringify(reloaded));
+
+      await page.click('#newPuzzleBtn');
+      await page.waitForTimeout(60);
+      const guard = await page.evaluate(() => window.__shapeShift.confirmVisible());
+      check(area, 'New Puzzle asks before discarding an unfinished board', guard === true, `confirmVisible=${guard}`);
+
+      await page.click('#confirmCancel');
+      await page.waitForTimeout(60);
+      const cancelled = await page.evaluate(() => ({ modal: window.__shapeShift.confirmVisible(), id: window.__shapeShift.game().id }));
+      check(area, 'declining the confirm keeps the board', cancelled.modal === false && cancelled.id === fp.id, JSON.stringify(cancelled));
+
+      await page.click('#newPuzzleBtn');
+      await page.click('#confirmAccept');
+      await page.waitForTimeout(80);
+      const fresh = await freePlayGate(page);
+      check(area, 'confirming New Puzzle draws a brand-new board that still clears the gate',
+        fresh.id !== fp.id && fresh.unique && fresh.foldsNecessary && fresh.veinsNecessary && fresh.logicSolved === true && fresh.collision === false,
+        JSON.stringify(fresh));
+
+      // Completion #1: flight, card, tally, and nothing written to Daily.
+      await solveBoard(page);
+      const flying = await mountedFlight(page);
+      check(area, 'a finished Free Play board flies the butterfly', flying.active && flying.layer, JSON.stringify(flying));
+      await page.waitForTimeout(1300);
+      await page.screenshot({ path: path.join(SHOT_DIR, 'discord-1226x560-freeplay-flight.png') });
+      await page.waitForFunction(() => window.__shapeShift.completeModalVisible(), null, { timeout: 8000 });
+      const card = await readCard(page);
+      const extra = await page.evaluate(() => ({
+        nextHidden: document.querySelector('.shift-complete-next').hidden,
+        etaHidden: document.querySelector('.shift-complete-eta').hidden,
+        statsHidden: document.getElementById('completeStats').hidden,
+        stats: document.getElementById('completeStats').textContent,
+        playAgainHidden: document.getElementById('completePlayAgain').hidden,
+      }));
+      check(area, 'the Free Play card shows Butterfly Complete! with level and time',
+        card.visible && card.difficulty === 'Easy' && /^Time \d\d:\d\d$/.test(card.time), JSON.stringify(card));
+      check(area, 'the Free Play card says Free Play Completed and drops the daily lines',
+        card.solved === 'Free Play Completed' && extra.nextHidden === true && extra.etaHidden === true, JSON.stringify({ solved: card.solved, ...extra }));
+      check(area, 'the Free Play card offers Play Again and a tally line',
+        extra.playAgainHidden === false && extra.statsHidden === false && /completed/.test(extra.stats), JSON.stringify(extra));
+      await page.screenshot({ path: path.join(SHOT_DIR, 'discord-1226x560-freeplay-complete.png') });
+
+      const stats1 = await page.evaluate(() => window.__shapeShift.freePlayStats('easy'));
+      check(area, 'one completion is recorded exactly once', stats1.completed === 1, JSON.stringify(stats1));
+      const dailyHist1 = Object.keys(await dayHistory(page, 'easy'));
+      check(area, 'Free Play never writes the Daily result', dailyHist1.length === 0, `daily keys=${dailyHist1.join(',') || '(none)'}`);
+
+      // Play Again: an immediate new board, no wait, no catalogue.
+      const beforePa = await page.evaluate(() => window.__shapeShift.game().id);
+      await page.click('#completePlayAgain');
+      await page.waitForTimeout(80);
+      const afterPa = await page.evaluate(() => ({ id: window.__shapeShift.game().id, modal: window.__shapeShift.completeModalVisible(), completed: window.__shapeShift.game().completed }));
+      check(area, 'Play Again starts another board at once on the same screen',
+        afterPa.id !== beforePa && afterPa.modal === false && afterPa.completed === false, JSON.stringify(afterPa));
+
+      // Completions #2 and #3 through the same Play Again path.
+      await solveBoard(page);
+      await page.waitForFunction(() => window.__shapeShift.completeModalVisible(), null, { timeout: 8000 });
+      await page.click('#completePlayAgain');
+      await page.waitForTimeout(80);
+      await solveBoard(page);
+      await page.waitForFunction(() => window.__shapeShift.completeModalVisible(), null, { timeout: 8000 });
+      const stats3 = await page.evaluate(() => window.__shapeShift.freePlayStats('easy'));
+      check(area, 'three Free Play games complete back-to-back, each recorded once',
+        stats3.completed === 3 && stats3.bestMs != null && stats3.lastMs != null && stats3.bestMs <= stats3.lastMs, JSON.stringify(stats3));
+      const dailyHist3 = Object.keys(await dayHistory(page, 'easy'));
+      check(area, 'three completions still leave Daily untouched', dailyHist3.length === 0, `daily keys=${dailyHist3.join(',') || '(none)'}`);
+
+      // The anti-double-draw floor: a burst of New Puzzle requests draws exactly one board.
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(40);
+      const burst = await page.evaluate(() => {
+        const before = window.__shapeShift.game().id;
+        const recentBefore = JSON.parse(window.localStorage.getItem('shapeshift-easy:freeplay:recent') || '[]').length;
+        let changed = 0; let last = before;
+        for (let i = 0; i < 6; i += 1) {
+          window.__shapeShift.newPuzzle();
+          const now = window.__shapeShift.game().id;
+          if (now !== last) { changed += 1; last = now; }
+        }
+        const recentAfter = JSON.parse(window.localStorage.getItem('shapeshift-easy:freeplay:recent') || '[]').length;
+        return { before, changed, last, recentBefore, recentAfter };
+      });
+      check(area, 'a rapid burst of New Puzzle requests draws exactly one board',
+        burst.changed === 1 && burst.last !== burst.before && (burst.recentAfter - burst.recentBefore) === 1, JSON.stringify(burst));
+
+      // A reload of a finished board replays neither the flight nor the tally.
+      await solveBoard(page);
+      await page.waitForFunction(() => window.__shapeShift.completeModalVisible(), null, { timeout: 8000 });
+      const statsAfter4 = await page.evaluate(() => window.__shapeShift.freePlayStats('easy').completed);
+      await page.reload({ waitUntil: 'load' });
+      await waitGame(page);
+      const settled = await page.evaluate(() => ({
+        modal: window.__shapeShift.completeModalVisible(),
+        flying: window.__shapeShift.flightActive(),
+        completed: window.__shapeShift.game().completed,
+        stats: window.__shapeShift.freePlayStats('easy').completed,
+        banner: document.getElementById('doneTitle').textContent,
+      }));
+      check(area, 'reloading a finished Free Play board replays nothing and re-records nothing',
+        settled.modal === false && settled.flying === false && settled.completed === true && settled.stats === statsAfter4 && settled.banner === 'Completed',
+        JSON.stringify(settled));
+
+      check(area, 'no page errors through the Easy Free Play flow', errors.length === 0, errors.join(' | '));
+    } finally {
+      await context.close().catch(() => {});
+    }
+  }
+
+  /* --- Medium: gate, and Daily/Free Play + Easy/Medium save isolation --- */
+  {
+    const { context, page, errors } = await openGame(browser, base, { width: 1440, height: 900 });
+    try {
+      await page.evaluate(() => window.localStorage.clear());
+      await page.reload({ waitUntil: 'load' });
+      await waitGame(page);
+
+      // Start a Daily Medium board first.
+      await page.evaluate(() => window.__shapeShift.actions.setDifficulty('medium'));
+      await page.waitForTimeout(80);
+      await enterOne(page);
+      const dailyMed = await page.evaluate(() => {
+        const g = window.__shapeShift.game();
+        const id = Object.keys(g.values).find((c) => g.values[c] != null);
+        return { id: g.id, value: id ? g.values[id] : null };
+      });
+
+      await page.click('.mode-option[data-mode="freeplay"]');
+      await page.waitForTimeout(80);
+      const gateMed = await freePlayGate(page);
+      // Medium draws 4-5 clues on a 16-cell board over a 1-8 domain, fold sum 9 (MEDIUM_SIZES).
+      check(area, 'Medium Free Play clears the full math gate (16 cells, 1-8, fold 9)',
+        gateMed.givenCount >= 4 && gateMed.givenCount <= 5 && gateMed.domain === 8 && gateMed.unique && gateMed.foldsNecessary && gateMed.veinsNecessary && gateMed.legal && gateMed.logicSolved === true,
+        JSON.stringify(gateMed));
+      check(area, 'a Medium Free Play board never collides with the Daily manifest', gateMed.collision === false, gateMed.canonical);
+      await enterOne(page);
+
+      await page.evaluate(() => window.__shapeShift.actions.setDifficulty('easy'));
+      await page.waitForTimeout(80);
+      const easyId = await page.evaluate(() => ({ id: window.__shapeShift.game().id, mode: window.__shapeShift.mode() }));
+      check(area, 'each level draws its own Free Play board', easyId.id !== gateMed.id && easyId.mode === 'freeplay', JSON.stringify(easyId));
+
+      await page.evaluate(() => window.__shapeShift.actions.setDifficulty('medium'));
+      await page.waitForTimeout(80);
+      const medBack = await page.evaluate(() => window.__shapeShift.game().id);
+      const medFilled = await filledCount(page);
+      check(area, 'switching level and back resumes the same Medium Free Play board with its move',
+        medBack === gateMed.id && medFilled >= 1, JSON.stringify({ medBack, medFilled }));
+
+      await page.click('.mode-option[data-mode="daily"]');
+      await page.waitForTimeout(80);
+      const backDaily = await page.evaluate(() => {
+        const g = window.__shapeShift.game();
+        const id = Object.keys(g.values).find((c) => g.values[c] != null);
+        return { mode: window.__shapeShift.mode(), id: g.id, value: id ? g.values[id] : null };
+      });
+      check(area, 'Medium Daily keeps its original board, untouched by Free Play',
+        backDaily.mode === 'daily' && backDaily.id === dailyMed.id && backDaily.value === dailyMed.value, JSON.stringify(backDaily));
+
+      const store = await freePlayStore(page);
+      // Stats are only written once a level finishes a game, and this block never completes one, so
+      // the isolation claim here is about the two boards: each level keeps its own, keyed and
+      // labelled apart, and neither can be read as the other.
+      const easyFp = JSON.parse(store['shapeshift-easy:freeplay:save'] || 'null');
+      const medFp = JSON.parse(store['shapeshift-medium:freeplay:save'] || 'null');
+      check(area, 'each level owns its own Free Play save, keyed and labelled apart',
+        Boolean(easyFp) && Boolean(medFp)
+          && easyFp.mode === 'freeplay' && medFp.mode === 'freeplay'
+          && easyFp.difficulty === 'easy' && medFp.difficulty === 'medium'
+          && easyFp.puzzle.id !== medFp.puzzle.id,
+        JSON.stringify({ easy: easyFp && easyFp.puzzle.id, medium: medFp && medFp.puzzle.id }));
+
+      check(area, 'no page errors through the Medium Free Play flow', errors.length === 0, errors.join(' | '));
+    } finally {
+      await context.close().catch(() => {});
+    }
+  }
+
+  /* --- Tokyo midnight rollover must not touch an open Free Play board --- */
+  {
+    const { context, page, errors } = await openGame(browser, `${base}?date=2026-12-07`, { width: 1440, height: 900 });
+    try {
+      await page.evaluate(() => window.localStorage.clear());
+      await page.reload({ waitUntil: 'load' });
+      await waitGame(page);
+
+      await page.click('.mode-option[data-mode="freeplay"]');
+      await page.waitForTimeout(80);
+      const before = await page.evaluate(() => window.__shapeShift.game().id);
+      await enterOne(page);
+      await page.evaluate(() => window.__shapeShift.saveNow());
+
+      await page.goto(`${base}?date=2026-12-08`, { waitUntil: 'load' });
+      await waitGame(page);
+      const after = await page.evaluate(() => ({ mode: window.__shapeShift.mode(), id: window.__shapeShift.game().id, completed: window.__shapeShift.game().completed }));
+      check(area, 'the Tokyo day rolling over leaves the Free Play board exactly as it was',
+        after.mode === 'freeplay' && after.id === before && after.completed === false, JSON.stringify(after));
+
+      await page.click('.mode-option[data-mode="daily"]');
+      await page.waitForTimeout(80);
+      const newDaily = await page.evaluate(() => window.__shapeShift.game().id);
+      check(area, 'the new day still serves its own Daily puzzle', newDaily === 'shape-shift-easy-2026-12-08', newDaily);
+
+      await page.click('.mode-option[data-mode="freeplay"]');
+      await page.waitForTimeout(80);
+      const stillThere = await page.evaluate(() => window.__shapeShift.game().id);
+      check(area, 'the Free Play board is still there on the far side of midnight', stillThere === before, stillThere);
+
+      check(area, 'no page errors across the date rollover', errors.length === 0, errors.join(' | '));
+    } finally {
+      await context.close().catch(() => {});
+    }
+  }
+
+  /* --- Layout: the mode switch must not re-clip the board --- */
+  for (const vp of [{ name: 'discord-1226x560', width: 1226, height: 560 }, { name: 'phone-390x844', width: 390, height: 844 }, { name: 'desktop-1440x900', width: 1440, height: 900 }]) {
+    const { context, page, errors } = await openGame(browser, base, { width: vp.width, height: vp.height });
+    try {
+      await page.evaluate(() => window.localStorage.clear());
+      await page.reload({ waitUntil: 'load' });
+      await waitGame(page);
+      await page.click('.mode-option[data-mode="freeplay"]');
+      await page.waitForTimeout(120);
+
+      const o = await overflow(page);
+      check(area, `${vp.name}: the mode switch adds no horizontal overflow`,
+        o.docScrollWidth <= o.winWidth + 1 && o.bodyScrollWidth <= o.winWidth + 1,
+        `doc=${o.docScrollWidth} body=${o.bodyScrollWidth} window=${o.winWidth}`);
+
+      for (const sel of ['#modeSwitch .mode-option[data-mode="daily"]', '#modeSwitch .mode-option[data-mode="freeplay"]', '#newPuzzleBtn', '#difficultySwitch .difficulty-option[data-difficulty="easy"]', '#difficultySwitch .difficulty-option[data-difficulty="medium"]']) {
+        const hit = await hitTest(page, sel);
+        check(area, `${vp.name}: hittable ${sel}`, hit.ok, hit.reason);
+      }
+
+      const fit = await page.evaluate(() => {
+        const b = document.getElementById('board').getBoundingClientRect();
+        return { top: Math.round(b.top), bottom: Math.round(b.bottom), h: Math.round(b.height), vh: window.innerHeight };
+      });
+      check(area, `${vp.name}: the whole board stays in frame`, fit.h > 0 && fit.top >= -1 && fit.bottom <= fit.vh + 1, JSON.stringify(fit));
+
+      fs.mkdirSync(SHOT_DIR, { recursive: true });
+      await page.screenshot({ path: path.join(SHOT_DIR, `${vp.name}-freeplay.png`) });
+
+      check(area, `${vp.name}: no page errors with Free Play up`, errors.length === 0, errors.join(' | '));
+    } finally {
+      await context.close().catch(() => {});
+    }
+  }
+}
+
 /* ------------------------------ report ------------------------------ */
 
 function writeReport(meta) {
@@ -1697,6 +2097,8 @@ async function main() {
     await suite('game-feel/completion', () => runGameFeelCompletionSuite(browser, base));
     await suite('game-feel/responsive', () => runGameFeelResponsiveSuite(browser, base));
     await suite('game-feel/reduced-motion', () => runGameFeelReducedSuite(browser, base));
+
+    await suite('free-play', () => runFreePlaySuite(browser, base));
 
     await suite('reduced-motion', () => runReducedMotionSuite(browser, base));
   } finally {
