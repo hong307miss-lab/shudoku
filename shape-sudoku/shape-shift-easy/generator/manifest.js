@@ -50,6 +50,7 @@ const RULE_VERSIONS = {
   medium: 'shape-shift-medium-rules-v1',
   hard: 'shape-shift-hard-rules-v1',
   hell: 'shape-shift-hell-rules-v1',
+  'hell-expert': 'shape-shift-hell-expert-rules-v1',
 };
 
 /** The Easy rule version, kept as the default export for the shared release-layer contract. */

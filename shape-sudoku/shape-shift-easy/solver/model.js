@@ -30,8 +30,13 @@ const easy = require('./shape-shift.js');
 const medium = require('./shape-shift-medium.js');
 const hard = require('./shape-shift-hard.js');
 const hell = require('./shape-shift-hell.js');
+const hellExpert = require('./shape-shift-hell-expert.js');
 
-const MODELS = { easy, medium, hard, hell };
+// Round 10 final: the twenty-eight-cell Hell expert board joins as a NEW, additive model under the
+// stable stream key `hell-expert`. The four existing entries keep their keys, geometries, rule
+// versions and daily streams byte-for-byte - the regrade is a naming layer on top (solver/
+// difficulty-regrade.js), so no published puzzle, save or score is ever reinterpreted.
+const MODELS = { easy, medium, hard, hell, 'hell-expert': hellExpert };
 
 /** The model for a difficulty, falling back to Easy for an unknown or unshipped name. */
 function modelFor(difficulty) {
@@ -41,4 +46,4 @@ function modelFor(difficulty) {
 /** The difficulty names that resolve to a real model. All four levels are now shipped. */
 const MODEL_DIFFICULTIES = Object.keys(MODELS);
 
-module.exports = { MODELS, MODEL_DIFFICULTIES, modelFor, easy, medium, hard, hell };
+module.exports = { MODELS, MODEL_DIFFICULTIES, modelFor, easy, medium, hard, hell, hellExpert };

@@ -10,16 +10,18 @@
  *
  * Each level gets its OWN snapshot file and its own global, because the levels are different rule
  * models: Easy is 12 cells on fold 7, Medium is 16 cells on fold 9, Hard is 20 cells on fold 11,
- * Hell is 24 cells on fold 13. The Easy file keeps its historical name
- * (`window.ShapeShiftDailyManifest`) so no Easy calendar shifts; Medium ships as
+ * Hell is 24 cells on fold 13, Hell Expert is 28 cells on fold 15. The Easy file keeps its
+ * historical name (`window.ShapeShiftDailyManifest`) so no Easy calendar shifts; Medium ships as
  * `window.ShapeShiftDailyManifestMedium`, Hard as `window.ShapeShiftDailyManifestHard`, Hell as
- * `window.ShapeShiftDailyManifestHell`.
+ * `window.ShapeShiftDailyManifestHell`, and the round-10-final expert board as
+ * `window.ShapeShiftDailyManifestHellExpert`.
  *
  * Usage:  node shape-sudoku/shape-shift-easy/reports/build-manifest-snapshot.js [days] [startDate] [difficulty]
- * Writes: shape-sudoku/shape-shift-easy/ui/daily-manifest.js         (easy)
- *         shape-sudoku/shape-shift-easy/ui/daily-manifest-medium.js (medium)
- *         shape-sudoku/shape-shift-easy/ui/daily-manifest-hard.js   (hard)
- *         shape-sudoku/shape-shift-easy/ui/daily-manifest-hell.js   (hell)
+ * Writes: shape-sudoku/shape-shift-easy/ui/daily-manifest.js              (easy)
+ *         shape-sudoku/shape-shift-easy/ui/daily-manifest-medium.js      (medium)
+ *         shape-sudoku/shape-shift-easy/ui/daily-manifest-hard.js        (hard)
+ *         shape-sudoku/shape-shift-easy/ui/daily-manifest-hell.js       (hell)
+ *         shape-sudoku/shape-shift-easy/ui/daily-manifest-hell-expert.js (hell-expert)
  */
 
 const fs = require('node:fs');
@@ -37,6 +39,7 @@ const TARGETS = {
   medium: { file: 'daily-manifest-medium.js', global: 'ShapeShiftDailyManifestMedium' },
   hard: { file: 'daily-manifest-hard.js', global: 'ShapeShiftDailyManifestHard' },
   hell: { file: 'daily-manifest-hell.js', global: 'ShapeShiftDailyManifestHell' },
+  'hell-expert': { file: 'daily-manifest-hell-expert.js', global: 'ShapeShiftDailyManifestHellExpert' },
 };
 
 function buildSnapshot(days, startDate, difficulty = 'easy') {

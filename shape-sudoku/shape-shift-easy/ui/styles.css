@@ -269,6 +269,15 @@
   padding: 1px 6px; border-radius: 999px;
   background: rgba(255, 179, 71, 0.14);
 }
+/* Beginner is the reachable teaching entry, not one of the four ranked tiers: it stays fully
+   playable but reads a step quieter than the ranked bar, with a dashed outline rather than the
+   filled pill a ranked level gets. */
+.shiftshift-app .difficulty-option.beginner {
+  color: rgba(168, 186, 214, 0.85);
+  border: 1px dashed rgba(120, 170, 255, 0.28);
+  padding: 6px 13px;
+}
+.shiftshift-app .difficulty-option.beginner.active { border-color: transparent; }
 
 /* ------------------------------- board ------------------------------- */
 
@@ -381,6 +390,9 @@
 /* A ten-value board packs its pencil marks into a 4x3 grid, so the two-character "10" needs a touch
    less type than a lone digit to keep every mark inside the box and clear of its neighbours. */
 .shiftshift-app.ten-value .board .note { font-size: 15px; }
+/* The fourteen-value expert board packs its pencil marks into a 5x3 grid, so the two-character
+   marks (10..14) need one step less type again to keep every mark inside the 88x88 box. */
+.shiftshift-app.fourteen-value .board .note { font-size: 13px; }
 
 /* cell ids exist only so the debug tooling can point at a cell */
 .shiftshift-app .board .cell-id { display: none; font-size: 13px; font-weight: 700; text-anchor: start; fill: rgba(206, 224, 255, 0.5); }
@@ -554,6 +566,11 @@
    they stay comfortable at every width. */
 .shiftshift-app .numpad.pad-12 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .shiftshift-app .numpad.pad-12 button { font-size: 19px; }
+/* A 14-value level (the expert board) uses a 7-column pad: 1..14 fills two clean rows of seven and
+   Erase still spans the full width underneath. The two-character keys (10..14) get one step less
+   type again so five of them still read comfortably at the Discord landscape size. */
+.shiftshift-app .numpad.pad-14 { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.shiftshift-app .numpad.pad-14 button { font-size: 17px; }
 
 .shiftshift-app .pad-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
 .shiftshift-app .btn {

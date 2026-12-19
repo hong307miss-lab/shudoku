@@ -35,18 +35,22 @@
   const BODY_X = cx(5);
   const svgNS = 'http://www.w3.org/2000/svg';
 
-  // The four levels Shape Shift offers. All four are generated, verified and wired to play. Hell is
-  // the round-10 24-cell butterfly; it is a real board on its own rule version and its own daily
-  // stream. `playable` is the single source of that truth: no click path may enter a level it does
-  // not mark playable, and the UI never dresses one level's board as another.
-  const DIFFICULTIES = [
-    { id: 'easy', label: 'Easy', playable: true },
-    { id: 'medium', label: 'Medium', playable: true },
-    { id: 'hard', label: 'Hard', playable: true },
-    { id: 'hell', label: 'Hell', playable: true },
+  // The butterfly's levels are shown through the difficulty-regrade layer (solver/difficulty-regrade.js,
+  // bundled as `window.ShapeShiftEngine.Regrade`). A TIER is what the player reads; a STREAM KEY is the
+  // permanent id every published puzzle, save, score and rule version is keyed by. The regrade only
+  // ever changes the tier -> streamKey mapping, so relabelling a level can never reinterpret a shipped
+  // record. The tier list is date-driven (the season switch) and is rebuilt inside `mount` for the day
+  // being played; `TIER_FALLBACK` is the four legacy tiers the UI shipped with, used only if the
+  // regrade module is somehow absent.
+  const TIER_FALLBACK = [
+    { tier: 'easy', streamKey: 'easy', label: 'Easy', ranking: true, beginner: false },
+    { tier: 'medium', streamKey: 'medium', label: 'Medium', ranking: true, beginner: false },
+    { tier: 'hard', streamKey: 'hard', label: 'Hard', ranking: true, beginner: false },
+    { tier: 'hell', streamKey: 'hell', label: 'Hell', ranking: true, beginner: false },
   ];
-  const DIFFICULTY_BY_ID = Object.fromEntries(DIFFICULTIES.map((d) => [d.id, d]));
-  const DEFAULT_DIFFICULTY = DIFFICULTIES[0].id;
+  // The stream keys that ship a real board. A tier is only `playable` when its stream key is in here,
+  // so a roadmap level can never be entered even if a catalogue entry names it.
+  const PLAYABLE_STREAMS = new Set(['easy', 'medium', 'hard', 'hell', 'hell-expert']);
 
   // One storage namespace per level. Easy keeps the exact `shapeshift-easy:*` keys it shipped with,
   // so a save written before this round is read unchanged; every other level gets its own keys, so
@@ -350,15 +354,24 @@
   const HELL_HINDWING = [
     [322, 248], [150, 240], [-52, 276], [-78, 392], [28, 546], [176, 622], [352, 620], [430, 528], [424, 400], [334, 286],
   ];
+  // Hell Expert's wing carries fourteen cells and reaches a seventh row, whose outer cells (L13/L14 at
+  // col 3/4, row 7) sit a full row below Hell's deepest cell. The lobe keeps Hell's top and left
+  // silhouette - so the five boards still read as one butterfly family - and only deepens its lower
+  // flank so the two new bottom cells stay inside the wing the player is reasoning about.
+  const EXPERT_HINDWING = [
+    [324, 246], [150, 238], [-54, 278], [-84, 408], [10, 600], [180, 706], [366, 704], [452, 596], [448, 420], [336, 286],
+  ];
   const LEFT_PATH_FORE = smoothClosedPath(LEFT_FOREWING);
   const LEFT_PATH_HIND = smoothClosedPath(LEFT_HINDWING);
   const MEDIUM_PATH_HIND = smoothClosedPath(MEDIUM_HINDWING);
   const HARD_PATH_HIND = smoothClosedPath(HARD_HINDWING);
   const HELL_PATH_HIND = smoothClosedPath(HELL_HINDWING);
+  const EXPERT_PATH_HIND = smoothClosedPath(EXPERT_HINDWING);
 
   /** The hindwing lobe for a level: it grows with the wing, one lobe per value domain. */
   function hindPathFor(model) {
     const n = model.WING_VALUES.length;
+    if (n >= 14) return EXPERT_PATH_HIND;
     if (n >= 12) return HELL_PATH_HIND;
     if (n >= 10) return HARD_PATH_HIND;
     return n > 6 ? MEDIUM_PATH_HIND : LEFT_PATH_HIND;
@@ -366,9 +379,11 @@
 
   // The board frame. Easy, Medium and Hard share the five-row frame they shipped with. The 24-cell
   // Hell board reaches a sixth row (cells at y up to 614) plus a deeper hindwing, so its frame is
-  // taller. A taller frame would rescale every other level, so it is derived per level rather than
-  // made global, and the five-row levels keep their exact viewBox.
+  // taller; the 28-cell expert board reaches a seventh row (y up to 670) and is taller again. A taller
+  // frame would rescale every other level, so it is derived per level rather than made global, and the
+  // shorter levels keep their exact viewBox.
   function boardViewBox(model) {
+    if (model.CANVAS.rows >= 7) return '-100 -120 1140 848';
     return model.CANVAS.rows >= 6 ? '-100 -120 1140 748' : '-100 -120 1140 648';
   }
 
@@ -682,6 +697,7 @@
       if (difficulty === 'hard') return window.ShapeShiftDailyManifestHard;
       if (difficulty === 'medium') return window.ShapeShiftDailyManifestMedium;
       if (difficulty === 'hell') return window.ShapeShiftDailyManifestHell;
+      if (difficulty === 'hell-expert') return window.ShapeShiftDailyManifestHellExpert;
       return window.ShapeShiftDailyManifest;
     }
 
@@ -887,12 +903,33 @@
       };
     }
 
+    // The difficulty bar is an *addressed layer*: the player reads TIERS (Beginner | Easy | Medium |
+    // Hard | Hell), each tier maps to a permanent STREAM KEY, and every model lookup, save key,
+    // daily manifest and rule version below stays keyed by that stream key. `difficulty-regrade.js`
+    // owns the tier -> streamKey mapping and is date-driven (the season switch); without it the four
+    // legacy tiers are used, so the surface still works even if the module is ever absent.
+    const Regrade = E.Regrade;
+    const tierOptions = opts.regrade === 'season' ? { forced: true }
+      : opts.regrade === 'legacy' ? { forced: false } : undefined;
+    const TIERS = (Regrade ? Regrade.tiersForDate(dateKey, tierOptions) : TIER_FALLBACK)
+      .map((t) => ({ ...t, playable: PLAYABLE_STREAMS.has(t.streamKey) }));
+    const TIER_BY_ID = Object.fromEntries(TIERS.map((t) => [t.tier, t]));
+    const TIER_BY_STREAM = Object.fromEntries(TIERS.map((t) => [t.streamKey, t]));
+    // Resolve a level id to the stream key it opens: a tier id wins (the difficulty bar), else a raw
+    // stream key (the catalogue hands one of those). Null means "not reachable on this day".
+    const resolveStream = (id) => {
+      if (id != null && TIER_BY_ID[id] && TIER_BY_ID[id].playable) return TIER_BY_ID[id].streamKey;
+      if (id != null && PLAYABLE_STREAMS.has(id) && TIER_BY_STREAM[id]) return id;
+      return null;
+    };
+
     const sessions = new Map();
-    // The entry point may hand the mount a level to open on — the Universe catalogue opens Medium
-    // straight from its own tile. Only a playable level is honoured, so a stray id can never boot a
-    // board that does not exist; anything else falls back to the default level.
-    const requested = DIFFICULTY_BY_ID[opts.initialDifficulty];
-    let currentDifficulty = requested && requested.playable ? requested.id : DEFAULT_DIFFICULTY;
+    // The entry point may hand the mount a level to open on — the Universe catalogue opens a level
+    // straight from its own tile. Only a reachable level is honoured, so a stray id can never boot a
+    // board that does not exist; anything else falls back to the default tier (the softest ranked
+    // one, "Easy" — the 16-cell board from the season on).
+    const defaultStream = (TIER_BY_ID.easy || TIERS[0] || {}).streamKey || 'easy';
+    let currentDifficulty = resolveStream(opts.initialDifficulty) || defaultStream;
     // The mode is one player-wide preference, remembered across reloads: a free-play board opened
     // once comes back as a free-play board, not silently as the day's challenge. Default Daily.
     const storedMode = store.read(MODE_KEY);
@@ -1024,12 +1061,14 @@
     function buildBody() {
       const g = el('g', { id: 'bodyLayer', class: 'deco' });
       const bx = BODY_X;
-      // The sixth ceiling row and its fold seam: a five-row board keeps the shipped numbers, the
-      // six-row Hell board stretches its abdomen and seam one row deeper.
-      const deep = S.CANVAS.rows >= 6;
-      const bottom = deep ? 568 : 468;
-      const bend = deep ? 544 : 444;
-      const segRows = deep ? [236, 312, 388, 464] : [236, 312, 388];
+      // The seventh row and its fold seam: a five-row board keeps the shipped numbers, the six-row
+      // Hell board stretches its abdomen and seam one row deeper, and the seven-row expert board one
+      // row deeper again.
+      const rows = S.CANVAS.rows;
+      const deep = rows >= 6;
+      const bottom = rows >= 7 ? 668 : deep ? 568 : 468;
+      const bend = rows >= 7 ? 644 : deep ? 544 : 444;
+      const segRows = rows >= 7 ? [236, 312, 388, 464, 540] : deep ? [236, 312, 388, 464] : [236, 312, 388];
       // abdomen: one tapered shape, no row lines, so it never reads as four fillable boxes
       g.appendChild(el('path', {
         class: 'body-abdomen',
@@ -1048,7 +1087,7 @@
       g.appendChild(el('path', { class: 'antenna', d: `M ${bx + 8} 28 C ${bx + 38} -6, ${bx + 62} -40, ${bx + 94} -74` }));
       g.appendChild(el('circle', { class: 'antenna-tip', cx: bx - 94, cy: -74, r: 5 }));
       g.appendChild(el('circle', { class: 'antenna-tip', cx: bx + 94, cy: -74, r: 5 }));
-      g.appendChild(el('line', { class: 'fold-seam', x1: bx, y1: -92, x2: bx, y2: deep ? 586 : 486 }));
+      g.appendChild(el('line', { class: 'fold-seam', x1: bx, y1: -92, x2: bx, y2: rows >= 7 ? 686 : deep ? 586 : 486 }));
       return g;
     }
 
@@ -1073,17 +1112,19 @@
       g.appendChild(el('rect', { class: 'cell-face', x: x - CELL_HALF, y: y - CELL_HALF, width: CELL_HALF * 2, height: CELL_HALF * 2, rx: 18 }));
       g.appendChild(el('text', { class: 'cell-value', x, y, 'data-role': 'value', style: `font-size:${VALUE_FONT}px` }));
       const notes = {};
-      // One pencil mark per legal digit of the level: 1..6 on Easy, 1..8 on Medium, 1..10 on Hard.
-      // Up to eight digits keep the original three-column grid (a 1..8 domain simply gains a third
-      // row inside the same box). A ten-value domain switches to a four-column grid so 1..10 is a
-      // tidy 4x3 block and the two-character "10" still fits the box without shrinking the font.
+      // One pencil mark per legal digit of the level: 1..6 on Easy, 1..8 on Medium, 1..10 on Hard,
+      // 1..12 on Hell, 1..14 on the expert board. Up to eight digits keep the original three-column
+      // grid (a 1..8 domain simply gains a third row inside the same box). A ten/twelve-value domain
+      // switches to a four-column grid so it is a tidy block and the two-character "10" still fits; the
+      // fourteen-value expert domain switches to a five-column grid so 1..14 is a tidy 5x3 block.
       const noteCount = S.WING_VALUES.length;
-      const noteCols = noteCount > 8 ? 4 : 3;
+      const noteCols = noteCount >= 14 ? 5 : noteCount > 8 ? 4 : 3;
       for (let d = 1; d <= noteCount; d += 1) {
         const col = (d - 1) % noteCols;
         const row = Math.floor((d - 1) / noteCols);
-        const nx = noteCols === 4 ? x + col * 20 - 30 : x + (col - 1) * 25;
-        const ny = noteCols === 4 ? y + row * 20 - 20 : y + (row - 1) * 21;
+        let nx;
+        let ny;
+        if (noteCols === 5) { nx = x + (col - 2) * 20; ny = y + (row - 1) * 22; } else if (noteCols === 4) { nx = x + col * 20 - 30; ny = y + row * 20 - 20; } else { nx = x + (col - 1) * 25; ny = y + (row - 1) * 21; }
         const t = el('text', { class: 'note', x: nx, y: ny, 'data-note': d });
         g.appendChild(t);
         notes[d] = t;
@@ -1152,8 +1193,12 @@
       }
       nodes.timerLabel.textContent = game ? fmtTime(game.elapsedMs) : '00:00';
       // The level is the one the player is on, not a property of the board: it comes from the level
-      // bar, so it stays right even at the instant a switch is in flight.
-      nodes.difficultyLabel.textContent = (DIFFICULTY_BY_ID[currentDifficulty] || {}).label || currentDifficulty;
+      // bar, so it stays right even at the instant a switch is in flight. When the day has no tier
+      // for the stream (a legacy layout opened on the new expert board, say) the stream's own
+      // shipped label is used, so the header never invents a name.
+      const headerTier = TIER_BY_STREAM[currentDifficulty];
+      nodes.difficultyLabel.textContent = headerTier ? headerTier.label
+        : (Regrade ? Regrade.legacyLabelForStreamKey(currentDifficulty) : currentDifficulty);
       if (nodes.testBadge) nodes.testBadge.hidden = !TEST_DATE;
       if (DEBUG && game) {
         nodes.debugBar.hidden = false;
@@ -1335,12 +1380,12 @@
      */
     function renderDifficultySwitch() {
       if (!nodes.difficultySwitch) return;
-      nodes.difficultySwitch.innerHTML = DIFFICULTIES.map((level) => {
-        const active = level.id === currentDifficulty;
+      nodes.difficultySwitch.innerHTML = TIERS.map((level) => {
+        const active = level.streamKey === currentDifficulty;
         const soon = level.playable ? '' : ' <span class="difficulty-soon" aria-hidden="true">Soon</span>';
         return `<button type="button"`
-          + ` class="difficulty-option${active ? ' active' : ''}${level.playable ? '' : ' locked'}"`
-          + ` data-difficulty="${level.id}"`
+          + ` class="difficulty-option${active ? ' active' : ''}${level.playable ? '' : ' locked'}${level.beginner ? ' beginner' : ''}"`
+          + ` data-difficulty="${level.tier}"`
           + ` aria-pressed="${active}"`
           + (level.playable ? '' : ' aria-disabled="true" disabled')
           + ` title="${level.playable ? `Play ${level.label}` : `${level.label} - coming soon`}">`
@@ -1394,8 +1439,10 @@
      */
     function renderCopy() {
       const c = levelCopy();
-      // A ten-value board needs the tighter pencil-mark grid and type the CSS keys off this class.
+      // A ten-value board needs the tighter pencil-mark grid and type the CSS keys off this class; the
+      // fourteen-value expert board needs it tighter still.
       root.classList.toggle('ten-value', c.n >= 10);
+      root.classList.toggle('fourteen-value', c.n >= 14);
       const setText = (node, text) => { if (node) node.textContent = text; };
       setText(nodes.openSub, `Wing rule: each wing uses ${c.digits} once.`);
       setText(nodes.foldSub, `Mirror rule: each left/right pair sums to ${c.foldSum}.`);
@@ -1567,9 +1614,11 @@
      * listener is re-registered. Only a level marked playable may be entered, so a click on a
      * roadmap level changes nothing at all.
      */
-    function switchDifficulty(difficulty) {
-      const level = DIFFICULTY_BY_ID[difficulty];
-      if (!level || !level.playable || difficulty === currentDifficulty) {
+    function switchDifficulty(id) {
+      // The bar hands a tier id; the catalogue/test handle may hand a stream key. Both resolve to
+      // the one stream key that level is stored under, so switching never rewrites any record.
+      const target = resolveStream(id);
+      if (!target || target === currentDifficulty) {
         return;
       }
       // Leaving a level tears down anything its win moment had on screen, so a flight or a result
@@ -1579,7 +1628,7 @@
       closeConfirm();
       captureSession();
       const previous = currentDifficulty;
-      activateSession(currentMode, difficulty);
+      activateSession(currentMode, target);
       if (!game) {
         // A record with no resolvable puzzle must never leave the surface without a board.
         activateSession(currentMode, previous);
@@ -1723,17 +1772,19 @@
     function buildNumpad() {
       const pad = nodes.numpad;
       pad.innerHTML = '';
-      // An 8-value level gets a wider 4-column pad, a 10-value level a 5-column pad and the 12-value
-      // Hell level a 6-column pad, so 1..N still fills clean rows and the Erase key spans the full
-      // width underneath either way (see `.pad-8` / `.pad-10` / `.pad-12` in styles.css). Easy's six
-      // values keep the original three columns.
+      // An 8-value level gets a wider 4-column pad, a 10-value level a 5-column pad, the 12-value
+      // Hell level a 6-column pad and the 14-value expert level a 7-column pad, so 1..N still fills
+      // clean rows and the Erase key spans the full width underneath either way (see `.pad-8` /
+      // `.pad-10` / `.pad-12` / `.pad-14` in styles.css). Easy's six values keep the original three
+      // columns.
       const values = S.WING_VALUES.length;
       pad.classList.toggle('pad-8', values > 6 && values < 10);
       pad.classList.toggle('pad-10', values >= 10 && values < 12);
-      pad.classList.toggle('pad-12', values >= 12);
+      pad.classList.toggle('pad-12', values >= 12 && values < 14);
+      pad.classList.toggle('pad-14', values >= 14);
       // One key per legal digit of the level: 1..6 on Easy, 1..8 on Medium, 1..10 on Hard, 1..12 on
-      // Hell. A two-digit key (10, 11, 12) is a single control labelled with the whole value -
-      // clicking it enters that value, never "1" then "0".
+      // Hell, 1..14 on the expert board. A two-digit key (10, 11, 12, 13, 14) is a single control
+      // labelled with the whole value - clicking it enters that value, never "1" then "0".
       for (let d = 1; d <= values; d += 1) {
         const b = document.createElement('button');
         b.type = 'button';
@@ -1896,14 +1947,35 @@
         act(() => GS.restart(game));
         toast('Board reset to the starting clues.');
       });
+      // A *layered* hint: the first tap gives the idea only — the rule that fixes a cell and the
+      // cells that justify it — and only a second tap on the exact same deduction fills the value
+      // in. The idea is never the whole answer, so a hint teaches before it reveals. The staged
+      // deduction is recomputed against the live board every tap, so a stale one that no longer
+      // matches simply re-stages instead of filling a value the board no longer forces.
+      let stagedHint = null;
       nodes.hintBtn.addEventListener('click', () => {
         const h = GS.hint(game);
         if (!h) { toast('No hint available: there is no unique deduction from here.'); return; }
-        GS.selectCell(game, h.cell);
-        act(() => GS.input(game, h.value));
         const c = levelCopy();
-        const names = { A: `A wing already uses ${c.digits}`, B: `the fold sums to ${c.foldSum}`, C: `the vein must keep rising or falling`, unique: 'only one answer fits' };
-        toast(`<span class="rule">${names[h.rule] || h.rule}</span> \u2014 ${h.detail}.`, true);
+        const names = {
+          A: `a wing already uses ${c.digits}`,
+          B: `the fold sums to ${c.foldSum}`,
+          C: `a vein must keep rising or falling`,
+          D: `a shared cross-wing vein must keep rising or falling`,
+          unique: 'only one answer fits',
+        };
+        const same = Boolean(stagedHint) && stagedHint.cell === h.cell && stagedHint.value === h.value;
+        // Highlight where the reasoning applies (the cell, and through the board its wing or its
+        // fold partner) before any value appears.
+        selectCell(h.cell);
+        if (same) {
+          stagedHint = null;
+          act(() => GS.input(game, h.value));
+          toast(`<span class="rule">${names[h.rule] || h.rule}</span> \u2014 filled in.`, true);
+          return;
+        }
+        stagedHint = { cell: h.cell, value: h.value };
+        toast(`<span class="rule">${names[h.rule] || h.rule}</span> \u2014 ${h.detail}. <span class="rule">Tap Hint again to fill it.</span>`, true);
       });
 
       nodes.rulesBtn.addEventListener('click', () => nodes.rulesModal.classList.add('show'));
@@ -1982,7 +2054,9 @@
     /** The result card: the level, the real time, and the two exits — the daily line or Free Play stats. */
     function showCompleteModal() {
       if (!nodes.completeModal) return;
-      const level = (DIFFICULTY_BY_ID[currentDifficulty] || {}).label || currentDifficulty;
+      const level = TIER_BY_STREAM[currentDifficulty]
+        ? TIER_BY_STREAM[currentDifficulty].label
+        : (Regrade ? Regrade.legacyLabelForStreamKey(currentDifficulty) : currentDifficulty);
       if (nodes.completeDifficulty) nodes.completeDifficulty.textContent = level;
       if (nodes.completeTime) nodes.completeTime.textContent = `Time ${fmtTime(game ? game.elapsedMs : 0)}`;
       const freePlay = currentMode === 'freeplay';
@@ -2283,7 +2357,14 @@
       engine: E,
       game: () => game,
       history: () => history,
+      // `difficulty()` is the permanent stream key the record is stored under; `tier()` is the
+      // addressed display level the player is reading. They differ from the season on, and the
+      // regrade's whole promise is that no record is keyed by the tier.
       difficulty: () => currentDifficulty,
+      tier: () => (TIER_BY_STREAM[currentDifficulty] ? TIER_BY_STREAM[currentDifficulty].tier : null),
+      tiers: () => TIERS.map((t) => ({ tier: t.tier, streamKey: t.streamKey, label: t.label, playable: t.playable, ranking: t.ranking, beginner: t.beginner })),
+      regradeActive: () => Boolean(Regrade && Regrade.isRegradeActive(dateKey, tierOptions)),
+      regradeReport: () => (Regrade ? Regrade.dataProtectionReport() : null),
       image: {
         cellRect: (id) => refs.cells[id].querySelector('.cell-face').getBoundingClientRect(),
         boardRect: () => nodes.board.getBoundingClientRect(),

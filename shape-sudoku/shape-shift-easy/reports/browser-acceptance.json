@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-19T08:19:30.996Z",
+  "generatedAt": "2026-12-19T12:38:44.758Z",
   "engine": "webkit",
-  "base": "http://127.0.0.1:63306/index.html",
+  "base": "http://127.0.0.1:50517/index.html",
   "viewports": [
     "1440x900",
     "1280x720",
@@ -10,8 +10,8 @@
     "390x844",
     "360x800"
   ],
-  "total": 979,
-  "passed": 979,
+  "total": 1211,
+  "passed": 1211,
   "failed": 0,
   "ok": true,
   "results": [
@@ -634,6 +634,198 @@
       "detail": ""
     },
     {
+      "area": "layout-hell-expert/desktop-1440x900",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=1440 body=1440 window=1440"
+    },
+    {
+      "area": "layout-hell-expert/desktop-1440x900",
+      "name": "content reachable (fits or scrolls)",
+      "ok": true,
+      "detail": "fits=false scrolledTo=161"
+    },
+    {
+      "area": "layout-hell-expert/desktop-1440x900",
+      "name": "hittable #openBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/desktop-1440x900",
+      "name": "hittable #foldBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/desktop-1440x900",
+      "name": "hittable #notesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/desktop-1440x900",
+      "name": "hittable #eraseBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/desktop-1440x900",
+      "name": "hittable #undoBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/desktop-1440x900",
+      "name": "hittable #hintBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/desktop-1440x900",
+      "name": "hittable #restartBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/desktop-1440x900",
+      "name": "hittable #rulesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/desktop-1440x900",
+      "name": "hittable #numpad button[data-digit=\"1\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/desktop-1440x900",
+      "name": "hittable #numpad button[data-digit=\"2\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/desktop-1440x900",
+      "name": "hittable #numpad button[data-digit=\"3\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/desktop-1440x900",
+      "name": "hittable #numpad button[data-digit=\"4\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/desktop-1440x900",
+      "name": "hittable #numpad button[data-digit=\"5\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/desktop-1440x900",
+      "name": "hittable #numpad button[data-digit=\"6\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/desktop-1440x900",
+      "name": "hittable #numpad button[data-digit=\"7\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/desktop-1440x900",
+      "name": "hittable #numpad button[data-digit=\"8\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/desktop-1440x900",
+      "name": "hittable #numpad button[data-digit=\"9\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/desktop-1440x900",
+      "name": "hittable #numpad button[data-digit=\"10\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/desktop-1440x900",
+      "name": "hittable #numpad button[data-digit=\"11\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/desktop-1440x900",
+      "name": "hittable #numpad button[data-digit=\"12\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/desktop-1440x900",
+      "name": "hittable #numpad button[data-digit=\"13\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/desktop-1440x900",
+      "name": "hittable #numpad button[data-digit=\"14\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/desktop-1440x900",
+      "name": "hittable #padErase",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/desktop-1440x900",
+      "name": "hittable cell L1",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/desktop-1440x900",
+      "name": "hittable cell L7",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/desktop-1440x900",
+      "name": "hittable cell L14",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/desktop-1440x900",
+      "name": "hittable cell R1",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/desktop-1440x900",
+      "name": "hittable cell R7",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/desktop-1440x900",
+      "name": "hittable cell R14",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "viewport/1440x900",
+      "name": "no page errors (season)",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "area": "layout/laptop-1280x720",
       "name": "no horizontal overflow",
       "ok": true,
@@ -1248,6 +1440,198 @@
     {
       "area": "viewport/1280x720",
       "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "layout-hell-expert/laptop-1280x720",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=1280 body=1280 window=1280"
+    },
+    {
+      "area": "layout-hell-expert/laptop-1280x720",
+      "name": "content reachable (fits or scrolls)",
+      "ok": true,
+      "detail": "fits=true scrolledTo=0"
+    },
+    {
+      "area": "layout-hell-expert/laptop-1280x720",
+      "name": "hittable #openBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/laptop-1280x720",
+      "name": "hittable #foldBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/laptop-1280x720",
+      "name": "hittable #notesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/laptop-1280x720",
+      "name": "hittable #eraseBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/laptop-1280x720",
+      "name": "hittable #undoBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/laptop-1280x720",
+      "name": "hittable #hintBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/laptop-1280x720",
+      "name": "hittable #restartBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/laptop-1280x720",
+      "name": "hittable #rulesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/laptop-1280x720",
+      "name": "hittable #numpad button[data-digit=\"1\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/laptop-1280x720",
+      "name": "hittable #numpad button[data-digit=\"2\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/laptop-1280x720",
+      "name": "hittable #numpad button[data-digit=\"3\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/laptop-1280x720",
+      "name": "hittable #numpad button[data-digit=\"4\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/laptop-1280x720",
+      "name": "hittable #numpad button[data-digit=\"5\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/laptop-1280x720",
+      "name": "hittable #numpad button[data-digit=\"6\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/laptop-1280x720",
+      "name": "hittable #numpad button[data-digit=\"7\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/laptop-1280x720",
+      "name": "hittable #numpad button[data-digit=\"8\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/laptop-1280x720",
+      "name": "hittable #numpad button[data-digit=\"9\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/laptop-1280x720",
+      "name": "hittable #numpad button[data-digit=\"10\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/laptop-1280x720",
+      "name": "hittable #numpad button[data-digit=\"11\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/laptop-1280x720",
+      "name": "hittable #numpad button[data-digit=\"12\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/laptop-1280x720",
+      "name": "hittable #numpad button[data-digit=\"13\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/laptop-1280x720",
+      "name": "hittable #numpad button[data-digit=\"14\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/laptop-1280x720",
+      "name": "hittable #padErase",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/laptop-1280x720",
+      "name": "hittable cell L1",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/laptop-1280x720",
+      "name": "hittable cell L7",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/laptop-1280x720",
+      "name": "hittable cell L14",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/laptop-1280x720",
+      "name": "hittable cell R1",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/laptop-1280x720",
+      "name": "hittable cell R7",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/laptop-1280x720",
+      "name": "hittable cell R14",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "viewport/1280x720",
+      "name": "no page errors (season)",
       "ok": true,
       "detail": ""
     },
@@ -1870,6 +2254,198 @@
       "detail": ""
     },
     {
+      "area": "layout-hell-expert/discord-1226x560",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=1226 body=1226 window=1226"
+    },
+    {
+      "area": "layout-hell-expert/discord-1226x560",
+      "name": "content reachable (fits or scrolls)",
+      "ok": true,
+      "detail": "fits=true scrolledTo=0"
+    },
+    {
+      "area": "layout-hell-expert/discord-1226x560",
+      "name": "hittable #openBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/discord-1226x560",
+      "name": "hittable #foldBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/discord-1226x560",
+      "name": "hittable #notesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/discord-1226x560",
+      "name": "hittable #eraseBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/discord-1226x560",
+      "name": "hittable #undoBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/discord-1226x560",
+      "name": "hittable #hintBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/discord-1226x560",
+      "name": "hittable #restartBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/discord-1226x560",
+      "name": "hittable #rulesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/discord-1226x560",
+      "name": "hittable #numpad button[data-digit=\"1\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/discord-1226x560",
+      "name": "hittable #numpad button[data-digit=\"2\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/discord-1226x560",
+      "name": "hittable #numpad button[data-digit=\"3\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/discord-1226x560",
+      "name": "hittable #numpad button[data-digit=\"4\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/discord-1226x560",
+      "name": "hittable #numpad button[data-digit=\"5\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/discord-1226x560",
+      "name": "hittable #numpad button[data-digit=\"6\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/discord-1226x560",
+      "name": "hittable #numpad button[data-digit=\"7\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/discord-1226x560",
+      "name": "hittable #numpad button[data-digit=\"8\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/discord-1226x560",
+      "name": "hittable #numpad button[data-digit=\"9\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/discord-1226x560",
+      "name": "hittable #numpad button[data-digit=\"10\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/discord-1226x560",
+      "name": "hittable #numpad button[data-digit=\"11\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/discord-1226x560",
+      "name": "hittable #numpad button[data-digit=\"12\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/discord-1226x560",
+      "name": "hittable #numpad button[data-digit=\"13\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/discord-1226x560",
+      "name": "hittable #numpad button[data-digit=\"14\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/discord-1226x560",
+      "name": "hittable #padErase",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/discord-1226x560",
+      "name": "hittable cell L1",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/discord-1226x560",
+      "name": "hittable cell L7",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/discord-1226x560",
+      "name": "hittable cell L14",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/discord-1226x560",
+      "name": "hittable cell R1",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/discord-1226x560",
+      "name": "hittable cell R7",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/discord-1226x560",
+      "name": "hittable cell R14",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "viewport/1226x560",
+      "name": "no page errors (season)",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "area": "fold/discord-1226x560",
       "name": "left wing folds toward the body",
       "ok": true,
@@ -2280,6 +2856,66 @@
     {
       "area": "viewport/1226x560",
       "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "fold-hell-expert/discord-1226x560",
+      "name": "FOLD renders fourteen pair cards",
+      "ok": true,
+      "detail": "14"
+    },
+    {
+      "area": "fold-hell-expert/discord-1226x560",
+      "name": "each pair card holds two real cells (28 slots)",
+      "ok": true,
+      "detail": "28"
+    },
+    {
+      "area": "fold-hell-expert/discord-1226x560",
+      "name": "the pair cards are laid out in the widest grid",
+      "ok": true,
+      "detail": "columns=6"
+    },
+    {
+      "area": "fold-hell-expert/discord-1226x560",
+      "name": "the FOLD copy names the expert rule (pairs summing to 15)",
+      "ok": true,
+      "detail": "Folded, the board reads as 14 pairs: left and right at the same spot, each pair adding up to 15. Pick either cell of a pair and enter its digit."
+    },
+    {
+      "area": "fold-hell-expert/discord-1226x560",
+      "name": "the one-off guide also names the fold target 15",
+      "ok": true,
+      "detail": "The butterfly folds along its body, so the two wings meet: left and right at the same spot become a pair, and every pair adds up to 15. For example, a left cell"
+    },
+    {
+      "area": "fold-hell-expert/discord-1226x560",
+      "name": "every pair readout states the sum relation",
+      "ok": true,
+      "detail": "14 + ? = 15 | ? + 5 = 15"
+    },
+    {
+      "area": "fold-hell-expert/discord-1226x560",
+      "name": "folding the expert board causes no horizontal overflow",
+      "ok": true,
+      "detail": "true"
+    },
+    {
+      "area": "fold-hell-expert/discord-1226x560",
+      "name": "every expert pair slot is a hittable target",
+      "ok": true,
+      "detail": "all hittable"
+    },
+    {
+      "area": "fold-hell-expert/discord-1226x560",
+      "name": "a value typed in the FOLD workspace lands on the board",
+      "ok": true,
+      "detail": "R3 = 7 from the fold workspace"
+    },
+    {
+      "area": "viewport/1226x560",
+      "name": "no page errors (season)",
       "ok": true,
       "detail": ""
     },
@@ -2902,6 +3538,198 @@
       "detail": ""
     },
     {
+      "area": "layout-hell-expert/mini-1000x520",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=1000 body=1000 window=1000"
+    },
+    {
+      "area": "layout-hell-expert/mini-1000x520",
+      "name": "content reachable (fits or scrolls)",
+      "ok": true,
+      "detail": "fits=true scrolledTo=0"
+    },
+    {
+      "area": "layout-hell-expert/mini-1000x520",
+      "name": "hittable #openBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/mini-1000x520",
+      "name": "hittable #foldBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/mini-1000x520",
+      "name": "hittable #notesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/mini-1000x520",
+      "name": "hittable #eraseBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/mini-1000x520",
+      "name": "hittable #undoBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/mini-1000x520",
+      "name": "hittable #hintBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/mini-1000x520",
+      "name": "hittable #restartBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/mini-1000x520",
+      "name": "hittable #rulesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/mini-1000x520",
+      "name": "hittable #numpad button[data-digit=\"1\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/mini-1000x520",
+      "name": "hittable #numpad button[data-digit=\"2\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/mini-1000x520",
+      "name": "hittable #numpad button[data-digit=\"3\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/mini-1000x520",
+      "name": "hittable #numpad button[data-digit=\"4\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/mini-1000x520",
+      "name": "hittable #numpad button[data-digit=\"5\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/mini-1000x520",
+      "name": "hittable #numpad button[data-digit=\"6\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/mini-1000x520",
+      "name": "hittable #numpad button[data-digit=\"7\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/mini-1000x520",
+      "name": "hittable #numpad button[data-digit=\"8\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/mini-1000x520",
+      "name": "hittable #numpad button[data-digit=\"9\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/mini-1000x520",
+      "name": "hittable #numpad button[data-digit=\"10\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/mini-1000x520",
+      "name": "hittable #numpad button[data-digit=\"11\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/mini-1000x520",
+      "name": "hittable #numpad button[data-digit=\"12\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/mini-1000x520",
+      "name": "hittable #numpad button[data-digit=\"13\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/mini-1000x520",
+      "name": "hittable #numpad button[data-digit=\"14\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/mini-1000x520",
+      "name": "hittable #padErase",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/mini-1000x520",
+      "name": "hittable cell L1",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/mini-1000x520",
+      "name": "hittable cell L7",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/mini-1000x520",
+      "name": "hittable cell L14",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/mini-1000x520",
+      "name": "hittable cell R1",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/mini-1000x520",
+      "name": "hittable cell R7",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/mini-1000x520",
+      "name": "hittable cell R14",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "viewport/1000x520",
+      "name": "no page errors (season)",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "area": "layout/phone-390x844",
       "name": "no horizontal overflow",
       "ok": true,
@@ -3520,6 +4348,198 @@
       "detail": ""
     },
     {
+      "area": "layout-hell-expert/phone-390x844",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=390 body=390 window=390"
+    },
+    {
+      "area": "layout-hell-expert/phone-390x844",
+      "name": "content reachable (fits or scrolls)",
+      "ok": true,
+      "detail": "fits=false scrolledTo=527"
+    },
+    {
+      "area": "layout-hell-expert/phone-390x844",
+      "name": "hittable #openBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-390x844",
+      "name": "hittable #foldBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-390x844",
+      "name": "hittable #notesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-390x844",
+      "name": "hittable #eraseBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-390x844",
+      "name": "hittable #undoBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-390x844",
+      "name": "hittable #hintBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-390x844",
+      "name": "hittable #restartBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-390x844",
+      "name": "hittable #rulesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-390x844",
+      "name": "hittable #numpad button[data-digit=\"1\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-390x844",
+      "name": "hittable #numpad button[data-digit=\"2\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-390x844",
+      "name": "hittable #numpad button[data-digit=\"3\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-390x844",
+      "name": "hittable #numpad button[data-digit=\"4\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-390x844",
+      "name": "hittable #numpad button[data-digit=\"5\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-390x844",
+      "name": "hittable #numpad button[data-digit=\"6\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-390x844",
+      "name": "hittable #numpad button[data-digit=\"7\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-390x844",
+      "name": "hittable #numpad button[data-digit=\"8\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-390x844",
+      "name": "hittable #numpad button[data-digit=\"9\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-390x844",
+      "name": "hittable #numpad button[data-digit=\"10\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-390x844",
+      "name": "hittable #numpad button[data-digit=\"11\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-390x844",
+      "name": "hittable #numpad button[data-digit=\"12\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-390x844",
+      "name": "hittable #numpad button[data-digit=\"13\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-390x844",
+      "name": "hittable #numpad button[data-digit=\"14\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-390x844",
+      "name": "hittable #padErase",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-390x844",
+      "name": "hittable cell L1",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-390x844",
+      "name": "hittable cell L7",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-390x844",
+      "name": "hittable cell L14",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-390x844",
+      "name": "hittable cell R1",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-390x844",
+      "name": "hittable cell R7",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-390x844",
+      "name": "hittable cell R14",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "viewport/390x844",
+      "name": "no page errors (season)",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "area": "layout/phone-360x800",
       "name": "no horizontal overflow",
       "ok": true,
@@ -4134,6 +5154,198 @@
     {
       "area": "viewport/360x800",
       "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "layout-hell-expert/phone-360x800",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=360 body=360 window=360"
+    },
+    {
+      "area": "layout-hell-expert/phone-360x800",
+      "name": "content reachable (fits or scrolls)",
+      "ok": true,
+      "detail": "fits=false scrolledTo=563"
+    },
+    {
+      "area": "layout-hell-expert/phone-360x800",
+      "name": "hittable #openBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-360x800",
+      "name": "hittable #foldBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-360x800",
+      "name": "hittable #notesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-360x800",
+      "name": "hittable #eraseBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-360x800",
+      "name": "hittable #undoBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-360x800",
+      "name": "hittable #hintBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-360x800",
+      "name": "hittable #restartBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-360x800",
+      "name": "hittable #rulesBtn",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-360x800",
+      "name": "hittable #numpad button[data-digit=\"1\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-360x800",
+      "name": "hittable #numpad button[data-digit=\"2\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-360x800",
+      "name": "hittable #numpad button[data-digit=\"3\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-360x800",
+      "name": "hittable #numpad button[data-digit=\"4\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-360x800",
+      "name": "hittable #numpad button[data-digit=\"5\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-360x800",
+      "name": "hittable #numpad button[data-digit=\"6\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-360x800",
+      "name": "hittable #numpad button[data-digit=\"7\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-360x800",
+      "name": "hittable #numpad button[data-digit=\"8\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-360x800",
+      "name": "hittable #numpad button[data-digit=\"9\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-360x800",
+      "name": "hittable #numpad button[data-digit=\"10\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-360x800",
+      "name": "hittable #numpad button[data-digit=\"11\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-360x800",
+      "name": "hittable #numpad button[data-digit=\"12\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-360x800",
+      "name": "hittable #numpad button[data-digit=\"13\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-360x800",
+      "name": "hittable #numpad button[data-digit=\"14\"]",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-360x800",
+      "name": "hittable #padErase",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-360x800",
+      "name": "hittable cell L1",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-360x800",
+      "name": "hittable cell L7",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-360x800",
+      "name": "hittable cell L14",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-360x800",
+      "name": "hittable cell R1",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-360x800",
+      "name": "hittable cell R7",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "layout-hell-expert/phone-360x800",
+      "name": "hittable cell R14",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "area": "viewport/360x800",
+      "name": "no page errors (season)",
       "ok": true,
       "detail": ""
     },
@@ -5122,6 +6334,66 @@
       "detail": ""
     },
     {
+      "area": "geometry/hell-expert",
+      "name": "the board is a 28-cell expert butterfly",
+      "ok": true,
+      "detail": "28"
+    },
+    {
+      "area": "geometry/hell-expert",
+      "name": "all 28 expert number cells sit inside their wing silhouette",
+      "ok": true,
+      "detail": "all inside"
+    },
+    {
+      "area": "geometry/hell-expert",
+      "name": "no expert number cell covers the butterfly body",
+      "ok": true,
+      "detail": "clear of the body"
+    },
+    {
+      "area": "geometry/hell-expert",
+      "name": "the four expert-only cells (L13, L14, R13, R14) are drawn",
+      "ok": true,
+      "detail": "all present"
+    },
+    {
+      "area": "geometry/hell-expert",
+      "name": "folding really moves the expert wing cells",
+      "ok": true,
+      "detail": "moved"
+    },
+    {
+      "area": "geometry/hell-expert",
+      "name": "folded expert cells never overlap each other",
+      "ok": true,
+      "detail": "no overlap"
+    },
+    {
+      "area": "geometry/hell-expert",
+      "name": "folded expert cells never sit on the body",
+      "ok": true,
+      "detail": "clear"
+    },
+    {
+      "area": "geometry/hell-expert",
+      "name": "the expert cell targets are all hittable",
+      "ok": true,
+      "detail": "all hittable"
+    },
+    {
+      "area": "geometry/hell-expert",
+      "name": "an expert-only cell can be clicked and filled",
+      "ok": true,
+      "detail": "L14 selected and filled (5)"
+    },
+    {
+      "area": "viewport/1440x900",
+      "name": "no page errors (season)",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "area": "difficulty",
       "name": "the bar offers Easy, Medium, Hard and Hell in that order",
       "ok": true,
@@ -5192,6 +6464,126 @@
       "name": "no page errors",
       "ok": true,
       "detail": ""
+    },
+    {
+      "area": "regrade",
+      "name": "legacy: the bar is the four shipped tiers, in order",
+      "ok": true,
+      "detail": "[\"easy\",\"medium\",\"hard\",\"hell\"]"
+    },
+    {
+      "area": "regrade",
+      "name": "legacy: the labels are Easy, Medium, Hard, Hell",
+      "ok": true,
+      "detail": "[\"Easy\",\"Medium\",\"Hard\",\"Hell\"]"
+    },
+    {
+      "area": "regrade",
+      "name": "legacy: the regrade reports itself off",
+      "ok": true,
+      "detail": "false"
+    },
+    {
+      "area": "regrade",
+      "name": "legacy: each tier addresses its own stream key",
+      "ok": true,
+      "detail": "[[\"easy\",\"easy\"],[\"medium\",\"medium\"],[\"hard\",\"hard\"],[\"hell\",\"hell\"]]"
+    },
+    {
+      "area": "regrade",
+      "name": "season: the bar is Beginner | Easy | Medium | Hard | Hell, in order",
+      "ok": true,
+      "detail": "[\"beginner\",\"easy\",\"medium\",\"hard\",\"hell\"]"
+    },
+    {
+      "area": "regrade",
+      "name": "season: the labels read Beginner, Easy, Medium, Hard, Hell",
+      "ok": true,
+      "detail": "[\"Beginner\",\"Easy\",\"Medium\",\"Hard\",\"Hell\"]"
+    },
+    {
+      "area": "regrade",
+      "name": "season: the regrade reports itself on",
+      "ok": true,
+      "detail": "true"
+    },
+    {
+      "area": "regrade",
+      "name": "season: each tier addresses a stable stream key",
+      "ok": true,
+      "detail": "[[\"beginner\",\"easy\"],[\"easy\",\"medium\"],[\"medium\",\"hard\"],[\"hard\",\"hell\"],[\"hell\",\"hell-expert\"]]"
+    },
+    {
+      "area": "regrade",
+      "name": "season: Beginner is reachable but is not a ranked tier",
+      "ok": true,
+      "detail": "[[\"beginner\",false,true],[\"easy\",true,false],[\"medium\",true,false],[\"hard\",true,false],[\"hell\",true,false]]"
+    },
+    {
+      "area": "regrade",
+      "name": "the data-protection report keeps all four legacy keys and adds only hell-expert",
+      "ok": true,
+      "detail": "{\"seasonStart\":\"2026-12-20\",\"legacyKeys\":[\"easy\",\"medium\",\"hard\",\"hell\"],\"seasonKeys\":[\"easy\",\"medium\",\"hard\",\"hell\",\"hell-expert\"],\"preservedLegacyKeys\":true,\"addedStreamKeys\":[\"hell-expert\"],\"renamedStreamKeys\":[]}"
+    },
+    {
+      "area": "regrade",
+      "name": "the easy puzzle is identical under the legacy and season labels",
+      "ok": true,
+      "detail": "easy ≡ season \"beginner\" · shape-shift-easy-2026-12-19"
+    },
+    {
+      "area": "regrade",
+      "name": "the medium puzzle is identical under the legacy and season labels",
+      "ok": true,
+      "detail": "medium ≡ season \"easy\" · shape-shift-medium-2026-12-19"
+    },
+    {
+      "area": "regrade",
+      "name": "the hard puzzle is identical under the legacy and season labels",
+      "ok": true,
+      "detail": "hard ≡ season \"medium\" · shape-shift-hard-2026-12-19"
+    },
+    {
+      "area": "regrade",
+      "name": "the hell puzzle is identical under the legacy and season labels",
+      "ok": true,
+      "detail": "hell ≡ season \"hard\" · shape-shift-hell-2026-12-19"
+    },
+    {
+      "area": "regrade",
+      "name": "the season \"beginner\" tier opens the 12-cell board",
+      "ok": true,
+      "detail": "beginner -> easy · 12 cells · 4 clues"
+    },
+    {
+      "area": "regrade",
+      "name": "the season \"easy\" tier opens the 16-cell board",
+      "ok": true,
+      "detail": "easy -> medium · 16 cells · 5 clues"
+    },
+    {
+      "area": "regrade",
+      "name": "the season \"medium\" tier opens the 20-cell board",
+      "ok": true,
+      "detail": "medium -> hard · 20 cells · 6 clues"
+    },
+    {
+      "area": "regrade",
+      "name": "the season \"hard\" tier opens the 24-cell board",
+      "ok": true,
+      "detail": "hard -> hell · 24 cells · 8 clues"
+    },
+    {
+      "area": "regrade",
+      "name": "the season \"hell\" tier opens the 28-cell board",
+      "ok": true,
+      "detail": "hell -> hell-expert · 28 cells · 10 clues"
+    },
+    {
+      "area": "regrade",
+      "name": "switching across the five season tiers never leaks a board",
+      "ok": true,
+      "detail": "Beginner board intact after a full five-tier round trip"
     },
     {
       "area": "views-guide",
@@ -5443,25 +6835,25 @@
       "area": "free-play",
       "name": "Free Play switches on the same screen and is clearly marked",
       "ok": true,
-      "detail": "{\"mode\":\"freeplay\",\"id\":\"shape-shift-easy-free-242424614\",\"newHidden\":false,\"reminder\":\"Free Play · Unlimited puzzles\",\"active\":\"Free Play ∞\"}"
+      "detail": "{\"mode\":\"freeplay\",\"id\":\"shape-shift-easy-free-3412415164\",\"newHidden\":false,\"reminder\":\"Free Play · Unlimited puzzles\",\"active\":\"Free Play ∞\"}"
     },
     {
       "area": "free-play",
       "name": "the Free Play draw is a fresh, distinct puzzle",
       "ok": true,
-      "detail": "shape-shift-easy-free-242424614"
+      "detail": "shape-shift-easy-free-3412415164"
     },
     {
       "area": "free-play",
       "name": "Easy Free Play clears the full math gate (unique + fold + vein + no-guess)",
       "ok": true,
-      "detail": "{\"id\":\"shape-shift-easy-free-242424614\",\"difficulty\":\"easy\",\"givenCount\":4,\"domain\":6,\"completed\":false,\"unique\":true,\"foldsNecessary\":true,\"veinsNecessary\":true,\"legal\":true,\"logicSolved\":true,\"canonical\":\"L1=1,L4=6,R2=2,R3=5\",\"collision\":false}"
+      "detail": "{\"id\":\"shape-shift-easy-free-3412415164\",\"difficulty\":\"easy\",\"givenCount\":4,\"domain\":6,\"completed\":false,\"unique\":true,\"foldsNecessary\":true,\"veinsNecessary\":true,\"legal\":true,\"logicSolved\":true,\"canonical\":\"L3=3,L5=5,R4=1,R6=5\",\"collision\":false}"
     },
     {
       "area": "free-play",
       "name": "an Easy Free Play board never collides with the Daily manifest",
       "ok": true,
-      "detail": "L1=1,L4=6,R2=2,R3=5"
+      "detail": "L3=3,L5=5,R4=1,R6=5"
     },
     {
       "area": "free-play",
@@ -5479,13 +6871,13 @@
       "area": "free-play",
       "name": "re-entering Free Play resumes the same board",
       "ok": true,
-      "detail": "shape-shift-easy-free-242424614 vs shape-shift-easy-free-242424614"
+      "detail": "shape-shift-easy-free-3412415164 vs shape-shift-easy-free-3412415164"
     },
     {
       "area": "free-play",
       "name": "a reload comes back to the very same Free Play board",
       "ok": true,
-      "detail": "{\"mode\":\"freeplay\",\"id\":\"shape-shift-easy-free-242424614\"}"
+      "detail": "{\"mode\":\"freeplay\",\"id\":\"shape-shift-easy-free-3412415164\"}"
     },
     {
       "area": "free-play",
@@ -5497,13 +6889,13 @@
       "area": "free-play",
       "name": "declining the confirm keeps the board",
       "ok": true,
-      "detail": "{\"modal\":false,\"id\":\"shape-shift-easy-free-242424614\"}"
+      "detail": "{\"modal\":false,\"id\":\"shape-shift-easy-free-3412415164\"}"
     },
     {
       "area": "free-play",
       "name": "confirming New Puzzle draws a brand-new board that still clears the gate",
       "ok": true,
-      "detail": "{\"id\":\"shape-shift-easy-free-3727990040\",\"difficulty\":\"easy\",\"givenCount\":4,\"domain\":6,\"completed\":false,\"unique\":true,\"foldsNecessary\":true,\"veinsNecessary\":true,\"legal\":true,\"logicSolved\":true,\"canonical\":\"L1=2,L3=3,L4=5,L5=4\",\"collision\":false}"
+      "detail": "{\"id\":\"shape-shift-easy-free-304285973\",\"difficulty\":\"easy\",\"givenCount\":4,\"domain\":6,\"completed\":false,\"unique\":true,\"foldsNecessary\":true,\"veinsNecessary\":true,\"legal\":true,\"logicSolved\":true,\"canonical\":\"L1=1,R3=5,R4=1,R5=3\",\"collision\":false}"
     },
     {
       "area": "free-play",
@@ -5545,7 +6937,7 @@
       "area": "free-play",
       "name": "Play Again starts another board at once on the same screen",
       "ok": true,
-      "detail": "{\"id\":\"shape-shift-easy-free-1930676380\",\"modal\":false,\"completed\":false}"
+      "detail": "{\"id\":\"shape-shift-easy-free-3454412915\",\"modal\":false,\"completed\":false}"
     },
     {
       "area": "free-play",
@@ -5563,7 +6955,7 @@
       "area": "free-play",
       "name": "a rapid burst of New Puzzle requests draws exactly one board",
       "ok": true,
-      "detail": "{\"before\":\"shape-shift-easy-free-963261775\",\"changed\":1,\"last\":\"shape-shift-easy-free-532284342\",\"recentBefore\":4,\"recentAfter\":5}"
+      "detail": "{\"before\":\"shape-shift-easy-free-3960787750\",\"changed\":1,\"last\":\"shape-shift-easy-free-3717019560\",\"recentBefore\":4,\"recentAfter\":5}"
     },
     {
       "area": "free-play",
@@ -5581,25 +6973,25 @@
       "area": "free-play",
       "name": "Medium Free Play clears the full math gate (16 cells, 1-8, fold 9)",
       "ok": true,
-      "detail": "{\"id\":\"shape-shift-medium-free-1311873853\",\"difficulty\":\"medium\",\"givenCount\":5,\"domain\":8,\"completed\":false,\"unique\":true,\"foldsNecessary\":true,\"veinsNecessary\":true,\"legal\":true,\"logicSolved\":true,\"canonical\":\"L1=1,L2=4,L3=5,R4=2,R5=1\",\"collision\":false}"
+      "detail": "{\"id\":\"shape-shift-medium-free-3487892248\",\"difficulty\":\"medium\",\"givenCount\":5,\"domain\":8,\"completed\":false,\"unique\":true,\"foldsNecessary\":true,\"veinsNecessary\":true,\"legal\":true,\"logicSolved\":true,\"canonical\":\"L1=1,L3=6,R2=5,R5=2,R8=7\",\"collision\":false}"
     },
     {
       "area": "free-play",
       "name": "a Medium Free Play board never collides with the Daily manifest",
       "ok": true,
-      "detail": "L1=1,L2=4,L3=5,R4=2,R5=1"
+      "detail": "L1=1,L3=6,R2=5,R5=2,R8=7"
     },
     {
       "area": "free-play",
       "name": "each level draws its own Free Play board",
       "ok": true,
-      "detail": "{\"id\":\"shape-shift-easy-free-1899630491\",\"mode\":\"freeplay\"}"
+      "detail": "{\"id\":\"shape-shift-easy-free-4229802607\",\"mode\":\"freeplay\"}"
     },
     {
       "area": "free-play",
       "name": "switching level and back resumes the same Medium Free Play board with its move",
       "ok": true,
-      "detail": "{\"medBack\":\"shape-shift-medium-free-1311873853\",\"medFilled\":6}"
+      "detail": "{\"medBack\":\"shape-shift-medium-free-3487892248\",\"medFilled\":6}"
     },
     {
       "area": "free-play",
@@ -5611,7 +7003,7 @@
       "area": "free-play",
       "name": "each level owns its own Free Play save, keyed and labelled apart",
       "ok": true,
-      "detail": "{\"easy\":\"shape-shift-easy-free-1899630491\",\"medium\":\"shape-shift-medium-free-1311873853\"}"
+      "detail": "{\"easy\":\"shape-shift-easy-free-4229802607\",\"medium\":\"shape-shift-medium-free-3487892248\"}"
     },
     {
       "area": "free-play",
@@ -5623,19 +7015,19 @@
       "area": "free-play",
       "name": "Hard Free Play clears the full math gate (20 cells, 1-10, fold 11)",
       "ok": true,
-      "detail": "{\"id\":\"shape-shift-hard-free-1830912591\",\"difficulty\":\"hard\",\"givenCount\":6,\"domain\":10,\"completed\":false,\"unique\":true,\"foldsNecessary\":true,\"veinsNecessary\":true,\"legal\":true,\"logicSolved\":true,\"canonical\":\"L10=3,L1=8,L3=5,R4=10,R6=7,R9=5\",\"collision\":false}"
+      "detail": "{\"id\":\"shape-shift-hard-free-1480063695\",\"difficulty\":\"hard\",\"givenCount\":6,\"domain\":10,\"completed\":false,\"unique\":true,\"foldsNecessary\":true,\"veinsNecessary\":true,\"legal\":true,\"logicSolved\":true,\"canonical\":\"L10=1,L3=5,L7=10,L9=3,R6=3,R8=4\",\"collision\":false}"
     },
     {
       "area": "free-play",
       "name": "a Hard Free Play board never collides with the Daily manifest",
       "ok": true,
-      "detail": "L10=3,L1=8,L3=5,R4=10,R6=7,R9=5"
+      "detail": "L10=1,L3=5,L7=10,L9=3,R6=3,R8=4"
     },
     {
       "area": "free-play",
       "name": "the Hard Free Play draw is a fresh, distinct puzzle",
       "ok": true,
-      "detail": "shape-shift-hard-free-1830912591"
+      "detail": "shape-shift-hard-free-1480063695"
     },
     {
       "area": "free-play",
@@ -5665,19 +7057,19 @@
       "area": "free-play",
       "name": "Hell Free Play clears the full math gate (24 cells, 1-12, fold 13)",
       "ok": true,
-      "detail": "{\"id\":\"shape-shift-hell-free-850305177\",\"difficulty\":\"hell\",\"givenCount\":9,\"domain\":12,\"completed\":false,\"unique\":true,\"foldsNecessary\":true,\"veinsNecessary\":true,\"legal\":true,\"logicSolved\":true,\"canonical\":\"L10=4,L12=1,L5=2,L6=6,L7=11,L9=7,R1=3,R6=7,R9=6\",\"collision\":false}"
+      "detail": "{\"id\":\"shape-shift-hell-free-3392059187\",\"difficulty\":\"hell\",\"givenCount\":8,\"domain\":12,\"completed\":false,\"unique\":true,\"foldsNecessary\":true,\"veinsNecessary\":true,\"legal\":true,\"logicSolved\":true,\"canonical\":\"L10=4,L5=2,L6=7,L7=11,L9=10,R1=4,R2=5,R7=2\",\"collision\":false}"
     },
     {
       "area": "free-play",
       "name": "a Hell Free Play board never collides with the Daily manifest",
       "ok": true,
-      "detail": "L10=4,L12=1,L5=2,L6=6,L7=11,L9=7,R1=3,R6=7,R9=6"
+      "detail": "L10=4,L5=2,L6=7,L7=11,L9=10,R1=4,R2=5,R7=2"
     },
     {
       "area": "free-play",
       "name": "the Hell Free Play draw is a fresh, distinct puzzle",
       "ok": true,
-      "detail": "shape-shift-hell-free-850305177"
+      "detail": "shape-shift-hell-free-3392059187"
     },
     {
       "area": "free-play",
@@ -5689,7 +7081,7 @@
       "area": "free-play",
       "name": "three Hell Free Play games complete back-to-back, each recorded once",
       "ok": true,
-      "detail": "{\"completed\":3,\"bestMs\":0,\"lastMs\":1000}"
+      "detail": "{\"completed\":3,\"bestMs\":1000,\"lastMs\":1000}"
     },
     {
       "area": "free-play",
@@ -5707,7 +7099,7 @@
       "area": "free-play",
       "name": "the Tokyo day rolling over leaves the Free Play board exactly as it was",
       "ok": true,
-      "detail": "{\"mode\":\"freeplay\",\"id\":\"shape-shift-easy-free-2185635224\",\"completed\":false}"
+      "detail": "{\"mode\":\"freeplay\",\"id\":\"shape-shift-easy-free-707344102\",\"completed\":false}"
     },
     {
       "area": "free-play",
@@ -5719,7 +7111,7 @@
       "area": "free-play",
       "name": "the Free Play board is still there on the far side of midnight",
       "ok": true,
-      "detail": "shape-shift-easy-free-2185635224"
+      "detail": "shape-shift-easy-free-707344102"
     },
     {
       "area": "free-play",

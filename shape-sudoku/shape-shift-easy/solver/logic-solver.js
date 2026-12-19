@@ -9,6 +9,9 @@
  *   - Rule B  (fold): a cell can only keep v if its mirror can take FOLD_SUM - v.
  *   - Rule C  (rib monotonicity): a cell can only keep a value that some strictly monotonic
  *     completion of the rib still allows.
+ *   - Rule D  (cross-wing vein monotonicity, Hell expert only): the same reachability argument, but
+ *     on a vein that crosses the body, so it couples the two wings. It only exists on models that
+ *     declare cross veins; the reference BASIC solver omits it on purpose.
  *
  * If propagation reaches a full assignment, the puzzle is solvable by pure logic (no guessing).
  * If it stalls, the puzzle needs trial and error and is reported as such.
@@ -124,13 +127,43 @@ function propagateRuleC(domains, steps, model) {
   return changed;
 }
 
+/** Does the model declare cross-wing veins (the Hell expert board's Rule-D constraint)? */
+function hasCrossVeins(model = DEFAULT_MODEL) {
+  return typeof model.effectiveCrossVeins === 'function' && model.effectiveCrossVeins().length > 0;
+}
+
+/**
+ * Rule D: a cross-wing vein is one monotonic path, so a value survives on one of its cells only when
+ * some strictly monotonic completion of the whole path (the left cells, then the mirrored right
+ * cells) still allows it. This is the family the Hell expert board requires and no other level has.
+ * The reference BASIC solver (`options.useCrossVeins: false`) omits it on purpose - that is how the
+ * difficulty evidence shows a Hell board cannot be finished by the Easy / Medium / Hard rules alone.
+ */
+function propagateRuleD(domains, steps, model) {
+  let changed = false;
+  for (const vein of model.effectiveCrossVeins()) {
+    const feasible = ribFeasible(domains, vein.cells);
+    for (let i = 0; i < vein.cells.length; i += 1) {
+      const cell = vein.cells[i];
+      const doomed = [...domains[cell]].filter((v) => !feasible[i].has(v));
+      if (removeFrom(domains[cell], doomed, cell, 'D', `${vein.id} has no monotonic completion with this value`, steps)) changed = true;
+    }
+  }
+  return changed;
+}
+
 /**
  * Run the deduction rules to a fixpoint.
  * Returns the recorded steps, whether the board is fully solved, and which rule families were used.
+ * `options.useCrossVeins: false` forces the BASIC rule set (A/B/C) even on a model that has cross
+ * veins, which is what the difficulty evidence uses to prove a board needs Rule D.
  */
-function logicSolve(givens, model = DEFAULT_MODEL) {
+function logicSolve(givens, model = DEFAULT_MODEL, options = {}) {
   const domains = domainsFromGivens(givens, model);
   const steps = [];
+  // Rule D only exists on models that declare cross-wing veins (the Hell expert board). Existing
+  // levels are untouched: `hasCrossVeins` is false for them, so their propagation is identical.
+  const useCross = hasCrossVeins(model) && options.useCrossVeins !== false;
   let guard = 0;
 
   let changed = true;
@@ -139,6 +172,7 @@ function logicSolve(givens, model = DEFAULT_MODEL) {
     if (propagateRuleA(domains, steps, model)) changed = true;
     if (propagateRuleB(domains, steps, model)) changed = true;
     if (propagateRuleC(domains, steps, model)) changed = true;
+    if (useCross && propagateRuleD(domains, steps, model)) changed = true;
     guard += 1;
     if (guard > 1000) throw new Error('propagation did not settle');
   }
@@ -160,6 +194,7 @@ function logicSolve(givens, model = DEFAULT_MODEL) {
     usedRuleA: steps.some((s) => s.rule === 'A'),
     usedRuleB: steps.some((s) => s.rule === 'B'),
     usedRuleC: steps.some((s) => s.rule === 'C'),
+    usedRuleD: steps.some((s) => s.rule === 'D'),
     unsolvedCells: unsolved,
     domains,
     board,
@@ -173,7 +208,8 @@ function requiredRuleFamilies(givens, model = DEFAULT_MODEL) {
   if (result.usedRuleA) families.push('A');
   if (result.usedRuleB) families.push('B');
   if (result.usedRuleC) families.push('C');
+  if (result.usedRuleD) families.push('D');
   return { ...result, families };
 }
 
-module.exports = { VALUES, domainsFromGivens, logicSolve, requiredRuleFamilies };
+module.exports = { VALUES, domainsFromGivens, hasCrossVeins, logicSolve, requiredRuleFamilies };

@@ -102,6 +102,24 @@ const HELL_MIN_STEPS = 40;
 // apply to Easy/Medium/Hard) keeps the safety net bounded on the rare day that still misses.
 const HELL_MAX_ATTEMPTS = 900;
 const HELL_MAX_SWEEP = 60000;
+// Hell Expert is the round-10-final twenty-eight-cell model (a 14-cell wing, a 1..14 domain, three
+// chained five/six/five-cell ribs, a fold sum of 15) with two cross-wing veins that couple the two
+// wings. It is deliberately NOT the 24-cell board with clues removed: on top of the usual gate, its
+// gate requires that the BASIC solver (rules A/B/C) CANNOT finish the board - only the advanced
+// solver, which also applies the cross-wing veins (rule D), can. Its clue band is 9-10, about a
+// third of the board, the same ratio every other level uses; the difficulty comes from the rule you
+// must reach for, never from the step count.
+const HELL_EXPERT_SIZES = [9, 10];
+const HELL_EXPERT_MIN_STEPS = 40;
+// The 28-cell gate is the pickiest in the game, so one draw is given a deeper random search and, if
+// that key is barren, a fresh answer key rather than an exhaustive sweep of the barren key's
+// subsets. `maxSolutions` bounds how many keys one draw may try; the walk is finite either way.
+const HELL_EXPERT_MAX_ATTEMPTS = 400;
+const HELL_EXPERT_MAX_SOLUTIONS = 60;
+const HELL_EXPERT_MAX_SWEEP = 20000;
+// The gate answers only "exactly one?" and "at least two?", so its whole-list walks stop at the
+// second hit instead of counting thousands of tuples per candidate.
+const HELL_EXPERT_GATE_LIMIT = 2;
 // Hard's Stage-1 budget is deeper than Easy/Medium's 120. On a 20-cell board the gate is pickier, and
 // the measured Stage-1 hit distribution (reports/round9-daily-feasibility) has a thin tail: about
 // 1.75% of days need more than 120 random draws, and a single one that exhausts Stage 1 falls into
@@ -118,6 +136,7 @@ const DIFFICULTY_PROFILES = {
   medium: { difficulty: 'medium', sizes: MEDIUM_SIZES, minSteps: MEDIUM_MIN_STEPS, maxAttempts: DEFAULT_MAX_ATTEMPTS },
   hard: { difficulty: 'hard', sizes: HARD_SIZES, minSteps: HARD_MIN_STEPS, maxAttempts: HARD_MAX_ATTEMPTS },
   hell: { difficulty: 'hell', sizes: HELL_SIZES, minSteps: HELL_MIN_STEPS, maxAttempts: HELL_MAX_ATTEMPTS, maxSweep: HELL_MAX_SWEEP },
+  'hell-expert': { difficulty: 'hell-expert', sizes: HELL_EXPERT_SIZES, minSteps: HELL_EXPERT_MIN_STEPS, maxAttempts: HELL_EXPERT_MAX_ATTEMPTS, maxSolutions: HELL_EXPERT_MAX_SOLUTIONS, maxSweep: HELL_EXPERT_MAX_SWEEP, gateLimit: HELL_EXPERT_GATE_LIMIT, requireCross: true },
 };
 
 /** The generation parameters for a level, falling back to Easy for an unknown name. */
@@ -135,19 +154,52 @@ function generateSolution(rng, model = S) {
 }
 
 /**
+ * The no-guessing / level-shape checks, in isolation: (1) the recorded logic solver must finish the
+ * board with no guessing, (2) on a cross-wing level the BASIC solver (A/B/C only) must NOT be able
+ * to, so the puzzle genuinely needs a cross-wing (rule D) deduction, and (3) the deduction count
+ * must reach the level's floor. Returns the logic record and a rejection reason (null when it
+ * passes). `minSteps` is a soft, level-only filter - it never relaxes uniqueness or no-guessing.
+ */
+function logicGate(givens, minSteps, model, options) {
+  const logic = L.logicSolve(givens, model);
+  if (!logic.solved) return { logic, reason: 'needs-guessing' };
+  if (options.requireCross && L.hasCrossVeins(model)) {
+    const basic = L.logicSolve(givens, model, { useCrossVeins: false });
+    if (basic.solved) return { logic, reason: 'cross-not-needed' };
+  }
+  if (logic.stepCount < minSteps) return { logic, reason: 'too-shallow' };
+  return { logic, reason: null };
+}
+
+/**
  * Evaluate one candidate clue subset against the full gate, under one model.
  *
- * `minSteps` adds a *difficulty floor* on top of the correctness gate: when the recorded logic
- * solver needs fewer deductions than asked for, the candidate is rejected as `too-shallow`. That is
- * a soft, level-only filter - it never relaxes uniqueness (3), dual necessity (4) or no-guessing
- * (5); it only declines a puzzle that is correct but too quick for the level being generated.
+ * The gate walks whole solution lists to answer "exactly one?" / "at least two?". Levels whose
+ * model supports it pass a small `gateLimit` so those walks stop at the second hit; the default
+ * (no option) keeps every existing level counting exactly as it did.
+ *
+ * On the cross-wing (Hell expert) level the order is deliberately inverted: the cheap logic gates
+ * run FIRST, so the dear rule-subset walks inside `dualNecessity` (the no-fold walk couples both
+ * wings) only run on the few candidates that already pass them. The accepted set is identical -
+ * only the order of the checks, hence the rejection reason a loser is filed under, changes.
  */
-function evaluateClues(givens, minSteps = 0, model = S) {
-  const gate = model.dualNecessity(givens);
+function evaluateClues(givens, minSteps = 0, model = S, options = {}) {
+  const gateOf = () => (options.gateLimit != null
+    ? model.dualNecessity(givens, { limit: options.gateLimit })
+    : model.dualNecessity(givens));
+
+  if (options.requireCross && L.hasCrossVeins(model)) {
+    const { logic, reason } = logicGate(givens, minSteps, model, options);
+    if (reason) return { ok: false, gate: null, logic, reason };
+    const gate = gateOf();
+    if (!gate.pass) return { ok: false, gate, logic, reason: 'gate' };
+    return { ok: true, gate, logic, reason: null };
+  }
+
+  const gate = gateOf();
   if (!gate.pass) return { ok: false, gate, logic: null, reason: 'gate' };
-  const logic = L.logicSolve(givens, model);
-  if (!logic.solved) return { ok: false, gate, logic, reason: 'needs-guessing' };
-  if (logic.stepCount < minSteps) return { ok: false, gate, logic, reason: 'too-shallow' };
+  const { logic, reason } = logicGate(givens, minSteps, model, options);
+  if (reason) return { ok: false, gate, logic, reason };
   return { ok: true, gate, logic, reason: null };
 }
 
@@ -201,48 +253,64 @@ function generatePuzzle(seed, options = {}) {
   // and Hard leave `maxSweep` undefined and keep their exact previous behaviour.
   const maxSweep = options.maxSweep != null ? options.maxSweep : profile.maxSweep;
   const avoid = options.avoid instanceof Set ? options.avoid : new Set(options.avoid || []);
-  const solution = generateSolution(rng, model);
+  // How many fresh answer keys one draw may try before it gives up. 1 (the default, and every
+  // level but Hell expert) means the shipped behaviour: draw one solution, run the random search,
+  // then the exhaustive sweep. Hell expert raises it because its gate is so selective that a few
+  // solutions admit almost no qualifying clue subset at all; redrawing the answer key is far
+  // cheaper than sweeping that key's subsets, and the sweep is only walked after the last key.
+  const maxSolutions = options.maxSolutions || profile.maxSolutions || 1;
+  const gateLimit = options.gateLimit != null ? options.gateLimit : profile.gateLimit;
 
   let attempts = 0;
   let rejections = 0;
-  const rejectionReasons = { gate: 0, 'needs-guessing': 0, 'too-shallow': 0, duplicate: 0 };
+  const rejectionReasons = { gate: 0, 'needs-guessing': 0, 'too-shallow': 0, 'cross-not-needed': 0, duplicate: 0 };
+  const requireCross = options.requireCross != null ? options.requireCross : profile.requireCross;
 
   const consider = (givens) => {
-    const result = evaluateClues(givens, minSteps, model);
+    const result = evaluateClues(givens, minSteps, model, { requireCross, gateLimit });
     if (!result.ok) return { status: 'reject', reason: result.reason };
     if (avoid.has(model.canonicalSignature(givens))) return { status: 'reject', reason: 'duplicate' };
     return { status: 'accept', result };
   };
 
-  // Stage 1: bounded random search, deterministic for the seed.
-  for (let i = 0; i < maxAttempts; i += 1) {
-    attempts += 1;
-    const size = sizes[i % sizes.length];
-    const order = shuffle(model.CELL_IDS, rng).slice(0, size);
-    const givens = pickClues(solution, order);
-    const outcome = consider(givens);
-    if (outcome.status === 'accept') {
-      return finish(model, solution, givens, outcome.result, { seed: numericSeed, attempts, rejections, rejectionReasons, usedFallback: false });
-    }
-    rejections += 1;
-    rejectionReasons[outcome.reason] += 1;
-  }
+  const acceptance = { seed: numericSeed, attempts, rejections, rejectionReasons, usedFallback: false };
 
-  // Stage 2: deterministic exhaustive sweep over the level's sizes. Finite, so this always
-  // terminates; `maxSweep` (unset for Easy/Medium/Hard) additionally caps how far it walks.
-  let swept = 0;
-  for (const size of sizes) {
-    for (const subset of subsetsOfSize(size, model)) {
-      if (maxSweep != null && swept >= maxSweep) return null;
-      swept += 1;
+  for (let round = 0; round < maxSolutions; round += 1) {
+    const solution = generateSolution(rng, model);
+
+    // Stage 1: bounded random search, deterministic for the seed.
+    for (let i = 0; i < maxAttempts; i += 1) {
       attempts += 1;
-      const givens = pickClues(solution, subset);
+      const size = sizes[i % sizes.length];
+      const order = shuffle(model.CELL_IDS, rng).slice(0, size);
+      const givens = pickClues(solution, order);
       const outcome = consider(givens);
       if (outcome.status === 'accept') {
-        return finish(model, solution, givens, outcome.result, { seed: numericSeed, attempts, rejections, rejectionReasons, usedFallback: true });
+        return finish(model, solution, givens, outcome.result, { ...acceptance, attempts, rejections, rejectionReasons });
       }
       rejections += 1;
       rejectionReasons[outcome.reason] += 1;
+    }
+
+    // Stage 2: the deterministic exhaustive sweep over this key's clue sizes. Finite, so it always
+    // terminates; `maxSweep` (unset for Easy/Medium/Hard) caps how far it walks. On a level that
+    // redraws keys it is walked only once, after the last key, so a barren key never pays for it.
+    if (round === maxSolutions - 1) {
+      let swept = 0;
+      for (const size of sizes) {
+        for (const subset of subsetsOfSize(size, model)) {
+          if (maxSweep != null && swept >= maxSweep) return null;
+          swept += 1;
+          attempts += 1;
+          const givens = pickClues(solution, subset);
+          const outcome = consider(givens);
+          if (outcome.status === 'accept') {
+            return finish(model, solution, givens, outcome.result, { ...acceptance, attempts, rejections, rejectionReasons, usedFallback: true });
+          }
+          rejections += 1;
+          rejectionReasons[outcome.reason] += 1;
+        }
+      }
     }
   }
 
@@ -264,6 +332,7 @@ function finish(model, solution, givens, result, meta) {
       usedRuleA: result.logic.usedRuleA,
       usedRuleB: result.logic.usedRuleB,
       usedRuleC: result.logic.usedRuleC,
+      usedRuleD: result.logic.usedRuleD,
     },
     seed: meta.seed,
     canonical: model.canonicalSignature(givens),
@@ -285,6 +354,12 @@ module.exports = {
   HELL_MIN_STEPS,
   HELL_MAX_ATTEMPTS,
   HELL_MAX_SWEEP,
+  HELL_EXPERT_SIZES,
+  HELL_EXPERT_MIN_STEPS,
+  HELL_EXPERT_MAX_ATTEMPTS,
+  HELL_EXPERT_MAX_SOLUTIONS,
+  HELL_EXPERT_MAX_SWEEP,
+  HELL_EXPERT_GATE_LIMIT,
   DIFFICULTY_PROFILES,
   DEFAULT_MAX_ATTEMPTS,
   profileFor,

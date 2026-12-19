@@ -12,6 +12,7 @@ const assert = require('node:assert/strict');
 const S = require('../solver/shape-shift.js');
 const SM = require('../solver/shape-shift-medium.js');
 const SH = require('../solver/shape-shift-hard.js');
+const SHE = require('../solver/shape-shift-hell-expert.js');
 const manifest = require('../generator/manifest.js');
 const GS = require('./game-state.js');
 
@@ -60,6 +61,21 @@ function hardPuzzle() {
 const emptyCells = (puzzle) => S.CELL_IDS.filter((id) => puzzle.givens[id] == null);
 const mediumEmptyCells = (puzzle) => SM.CELL_IDS.filter((id) => puzzle.givens[id] == null);
 const hardEmptyCells = (puzzle) => SH.CELL_IDS.filter((id) => puzzle.givens[id] == null);
+
+/** The same, on the 28-cell Hell Expert butterfly (wing 1..14, fold 15, fourteen pairs). */
+function hellExpertPuzzle() {
+  const entry = manifest.buildManifest({ startDate: '2026-12-01', days: 1, difficulty: 'hell-expert' }).entries[0];
+  const solution = SHE.solve(entry.givens)[0];
+  return {
+    id: entry.id,
+    dateKey: entry.dateKey,
+    difficulty: entry.difficulty,
+    ruleVersion: entry.ruleVersion,
+    givens: entry.givens,
+    solution,
+  };
+}
+const hellExpertEmptyCells = (puzzle) => SHE.CELL_IDS.filter((id) => puzzle.givens[id] == null);
 
 test('a new game shows the clues and leaves the rest empty', () => {
   const puzzle = samplePuzzle();
@@ -538,5 +554,100 @@ test('a save that carries a ten round-trips through the Hard board', () => {
   assert.equal(restored.foldView, 'fold');
 
   const staleRules = { ...save, ruleVersion: 'shape-shift-medium-rules-v1' };
+  assert.equal(GS.applySave(GS.createGame(puzzle), staleRules).values[cell], null, 'a save from another level is ignored');
+});
+
+/* --------------------- Hell Expert plays on its own 28-cell butterfly --------------------- */
+
+test('a Hell Expert game is created on the 28-cell model: values 1..14, fold sum 15, fourteen pairs', () => {
+  const puzzle = hellExpertPuzzle();
+  const game = GS.createGame(puzzle);
+  assert.equal(game.model, SHE, 'the game is bound to the Hell Expert model');
+  assert.equal(game.model.CELL_IDS.length, 28);
+  assert.equal(game.model.WING_VALUES.length, 14);
+  assert.equal(game.model.FOLD_SUM, 15);
+  assert.equal(GS.foldPairs(game).length, 14);
+  assert.equal(GS.progress(game).total, 28);
+  for (const id of SHE.CELL_IDS) {
+    if (puzzle.givens[id] != null) assert.equal(game.values[id], puzzle.givens[id], `${id} clue`);
+    else assert.equal(game.values[id], null, `${id} empty`);
+  }
+});
+
+test('fourteen is one legal value on the Hell Expert board: input, notes, undo and erase', () => {
+  const puzzle = hellExpertPuzzle();
+  // Find an empty cell whose only correct value is fourteen, so the widest value is exercised alone.
+  const cell = hellExpertEmptyCells(puzzle).find((id) => puzzle.solution[id] === 14);
+  assert.ok(cell, 'the daily Hell Expert board has an empty cell whose answer is fourteen');
+
+  const game = GS.createGame(puzzle);
+  GS.selectCell(game, cell);
+  GS.input(game, 14);
+  assert.equal(game.values[cell], 14, 'fourteen is stored as a single value, never split into 1 and 4');
+  assert.deepEqual(game.notes[cell], []);
+
+  GS.undo(game);
+  assert.equal(game.values[cell], null, 'undo removes the fourteen cleanly');
+
+  // Notes record, show and erase fourteen without leaving a stray digit.
+  GS.setMode(game, 'notes');
+  GS.input(game, 14);
+  assert.deepEqual(game.notes[cell], [14], 'fourteen is a single pencil mark');
+  GS.input(game, 14);
+  assert.deepEqual(game.notes[cell], [], 'fourteen toggles off as one mark, not two');
+  GS.setMode(game, 'value');
+
+  GS.input(game, 14);
+  GS.erase(game);
+  assert.equal(game.values[cell], null, 'erase clears the fourteen');
+  assert.deepEqual(game.notes[cell], [], 'erase leaves no pencil marks behind');
+});
+
+test('a Hell Expert puzzle is played to a valid 28-cell solution, and its hint is real', () => {
+  const puzzle = hellExpertPuzzle();
+  const game = GS.createGame(puzzle);
+  for (const cell of hellExpertEmptyCells(puzzle)) {
+    GS.selectCell(game, cell);
+    GS.input(game, puzzle.solution[cell]);
+  }
+  assert.equal(game.completed, true);
+  assert.equal(SHE.isValidSolution(game.values), true);
+  assert.equal(GS.progress(game).conflicts, 0);
+
+  const hinted = GS.createGame(puzzle);
+  const h = GS.hint(hinted);
+  assert.ok(h, 'a hint is available');
+  assert.equal(h.value, puzzle.solution[h.cell]);
+  assert.match(h.cell, /^[LR]([1-9]|1[0-4])$/, 'the hinted cell is a Hell Expert cell');
+});
+
+test('Hell Expert and the other levels keep separate save slots keyed by their stream key', () => {
+  const expert = GS.createGame(hellExpertPuzzle());
+  const hard = GS.createGame(hardPuzzle());
+  assert.notEqual(GS.storageKey(expert), GS.storageKey(hard));
+  assert.match(GS.storageKey(expert), /^shapeshift-hell-expert:save:shape-shift-hell-expert-2026-12-01@shape-shift-hell-expert-rules-v1$/);
+
+  const expertSave = JSON.parse(JSON.stringify(GS.toSave(expert)));
+  expertSave.elapsedMs = 9999;
+  assert.equal(GS.applySave(GS.createGame(hardPuzzle()), expertSave).elapsedMs, 0, 'a Hell Expert save is ignored on the Hard board');
+  const hardSave = JSON.parse(JSON.stringify(GS.toSave(hard)));
+  hardSave.elapsedMs = 9999;
+  assert.equal(GS.applySave(GS.createGame(hellExpertPuzzle()), hardSave).elapsedMs, 0, 'a Hard save is ignored on the Hell Expert board');
+});
+
+test('a save that carries a fourteen round-trips through the Hell Expert board', () => {
+  const puzzle = hellExpertPuzzle();
+  const game = GS.createGame(puzzle);
+  const cell = hellExpertEmptyCells(puzzle).find((id) => puzzle.solution[id] === 14);
+  GS.selectCell(game, cell);
+  GS.input(game, 14);
+  GS.toggleFoldView(game);
+  const save = JSON.parse(JSON.stringify(GS.toSave(game)));
+
+  const restored = GS.applySave(GS.createGame(puzzle), save);
+  assert.equal(restored.values[cell], 14, 'the fourteen survives save / restore as one value');
+  assert.equal(restored.foldView, 'fold');
+
+  const staleRules = { ...save, ruleVersion: 'shape-shift-hell-rules-v1' };
   assert.equal(GS.applySave(GS.createGame(puzzle), staleRules).values[cell], null, 'a save from another level is ignored');
 });

@@ -1286,6 +1286,17 @@ async function switchToHell(page) {
 }
 
 /**
+ * Round 10 : the new Hell tier on a season page. On a season page the Hell button addresses the
+ * brand-new `hell-expert` stream key (28-cell board, 1..14 wing), so switching the tier - not the
+ * stream - is exactly what a player does.
+ */
+async function switchToHellExpert(page) {
+  await page.evaluate(() => window.__shapeShift.actions.setDifficulty('hell'));
+  await page.waitForFunction(() => window.__shapeShift.difficulty() === 'hell-expert'
+    && document.querySelectorAll('#board .cell').length === 28, null, { timeout: 8000 });
+}
+
+/**
  * Round 10 : the Hell 24-cell butterfly, on the real silhouettes.
  *
  * Hell's twelve-cell wing reaches to one more row and adds L11/L12 (the longest band), so the three
@@ -1490,6 +1501,353 @@ async function runHellFoldSuite(page, label, shotName) {
   });
 
   await page.screenshot({ path: path.join(SHOT_DIR, shotName) });
+}
+
+/**
+ * Round 10 : the new Hell Expert 28-cell butterfly, on the real silhouettes.
+ *
+ * The expert wing reaches a seventh row and adds L13/L14 (the longest band), so the same three
+ * questions are asked once more: does the wing outline hold every one of the twenty-eight cells, do
+ * the four expert-only cells (L13, L14, R13, R14) exist as real hit targets, and does folding really
+ * move the wing without piling cells on top of each other or onto the body.
+ */
+async function runHellExpertGeometrySuite(page) {
+  const area = 'geometry/hell-expert';
+  await switchToHellExpert(page);
+
+  const geo = await page.evaluate(() => {
+    const E = window.__shapeShift.engine;
+    const SH = E.Model.modelFor('hell-expert');
+    const board = document.getElementById('board');
+    const faces = Array.from(board.querySelectorAll('.wing-face'));
+    const body = Array.from(board.querySelectorAll('.body-abdomen, .body-thorax, .body-head'));
+    const inFill = (node, pt) => node.isPointInFill(new DOMPoint(pt.x, pt.y));
+    const centreOf = (id) => { const c = SH.CELLS.find((x) => x.id === id); return { x: 70 + (c.col - 1) * 100, y: 70 + (c.row - 1) * 100 }; };
+    const axis = (() => {
+      const [l, r] = SH.MIRROR_PAIRS[0];
+      return (centreOf(l).x + centreOf(r).x) / 2;
+    })();
+    const localOf = (id) => { const p = centreOf(id); return SH.wingOf(id) === 'left' ? p : { x: 2 * axis - p.x, y: p.y }; };
+    const lobesOf = (wing) => faces.filter((f) => f.classList.contains(wing === 'left' ? 'grad-l' : 'grad-r'));
+
+    const outside = [];
+    const onBody = [];
+    for (const id of SH.CELL_IDS) {
+      const pt = localOf(id);
+      if (!lobesOf(SH.wingOf(id)).some((f) => inFill(f, pt))) outside.push(id);
+      if (body.some((b) => inFill(b, pt))) onBody.push(id);
+    }
+
+    const boxes = () => SH.CELL_IDS.map((id) => {
+      const r = board.querySelector(`.cell[data-cell="${id}"] .cell-face`).getBoundingClientRect();
+      return { id, x: r.left, y: r.top, w: r.width, h: r.height };
+    });
+    const openBoxes = boxes();
+
+    const kill = document.createElement('style');
+    kill.textContent = '.board .wing{transition:none !important}';
+    document.head.appendChild(kill);
+    board.classList.add('is-fold');
+    void board.getBoundingClientRect();
+    const foldBoxes = boxes();
+    const bodyRects = Array.from(board.querySelectorAll('.body-abdomen, .body-thorax')).map((b) => b.getBoundingClientRect());
+    board.classList.remove('is-fold');
+    kill.remove();
+
+    const overlap = [];
+    for (let i = 0; i < foldBoxes.length; i += 1) {
+      for (let j = i + 1; j < foldBoxes.length; j += 1) {
+        const a = foldBoxes[i];
+        const d = foldBoxes[j];
+        if (a.x < d.x + d.w - 1 && d.x < a.x + a.w - 1 && a.y < d.y + d.h - 1 && d.y < a.y + a.h - 1) overlap.push(`${a.id}/${d.id}`);
+      }
+    }
+    const onBodyFolded = foldBoxes.filter((c) => {
+      const cx = c.x + c.w / 2;
+      const cy = c.y + c.h / 2;
+      return bodyRects.some((r) => cx > r.left && cx < r.right && cy > r.top && cy < r.bottom);
+    }).map((c) => c.id);
+    const notMoved = ['L1', 'R1'].filter((id) => {
+      const o = openBoxes.find((x) => x.id === id);
+      const f = foldBoxes.find((x) => x.id === id);
+      return Math.abs(o.x - f.x) < 1;
+    });
+    // The four cells that only the expert board has must exist in the DOM like any other.
+    const expertOnly = ['L13', 'L14', 'R13', 'R14'].filter((id) => !board.querySelector(`.cell[data-cell="${id}"]`));
+    return { outside, onBody, overlap, onBodyFolded, notMoved, expertOnly, cells: SH.CELL_IDS.length };
+  });
+
+  check(area, 'the board is a 28-cell expert butterfly', geo.cells === 28, String(geo.cells));
+  check(area, 'all 28 expert number cells sit inside their wing silhouette', geo.outside.length === 0,
+    geo.outside.join(',') || 'all inside');
+  check(area, 'no expert number cell covers the butterfly body', geo.onBody.length === 0,
+    geo.onBody.join(',') || 'clear of the body');
+  check(area, 'the four expert-only cells (L13, L14, R13, R14) are drawn', geo.expertOnly.length === 0,
+    geo.expertOnly.join(',') || 'all present');
+  check(area, 'folding really moves the expert wing cells', geo.notMoved.length === 0, geo.notMoved.join(',') || 'moved');
+  check(area, 'folded expert cells never overlap each other', geo.overlap.length === 0, geo.overlap.join(',') || 'no overlap');
+  check(area, 'folded expert cells never sit on the body', geo.onBodyFolded.length === 0, geo.onBodyFolded.join(',') || 'clear');
+
+  const unhittable = [];
+  for (const id of ['L1', 'L7', 'L14', 'R1', 'R7', 'R14']) {
+    const hit = await hitTest(page, `#board .cell[data-cell="${id}"]`);
+    if (!hit.ok) unhittable.push(`${id}:${hit.reason}`);
+  }
+  check(area, 'the expert cell targets are all hittable', unhittable.length === 0, unhittable.join(', ') || 'all hittable');
+
+  // A real click on an expert-only cell selects it and takes a digit from the 1..14 pad.
+  await guarded(area, 'an expert-only cell can be clicked and filled', async () => {
+    const filled = await page.evaluate(() => {
+      const api = window.__shapeShift;
+      api.actions.restart();
+      const doll = document.querySelector('#board .cell[data-cell="L14"] .cell-hit');
+      const r = doll.getBoundingClientRect();
+      doll.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
+      const selected = api.game().selected;
+      const g = api.game();
+      const SH = api.engine.Model.modelFor('hell-expert');
+      if (g.givens.L14 == null) api.actions.input(SH.solve(g.givens)[0].L14);
+      return { selected, value: api.game().values.L14 };
+    });
+    assert.strictEqual(filled.selected, 'L14', 'clicking L14 did not select it');
+    assert.ok(filled.value != null, 'L14 did not take a value from the pad');
+    return `L14 selected and filled (${filled.value})`;
+  });
+
+  await page.screenshot({ path: path.join(SHOT_DIR, 'hell-expert-28cell-board.png') });
+}
+
+/** The expert board's layout: no overflow, every control reachable (incl. digits 13 and 14), at each key viewport. */
+async function runHellExpertLayoutSuite(page, viewport) {
+  const area = `layout-hell-expert/${viewport.name}`;
+  await switchToHellExpert(page);
+  const o = await overflow(page);
+  check(area, 'no horizontal overflow', o.docScrollWidth <= o.winWidth + 1 && o.bodyScrollWidth <= o.winWidth + 1,
+    `doc=${o.docScrollWidth} body=${o.bodyScrollWidth} window=${o.winWidth}`);
+
+  const scroll = await canScroll(page);
+  check(area, 'content reachable (fits or scrolls)', scroll.fits || scroll.reached > 0,
+    `fits=${scroll.fits} scrolledTo=${scroll.reached}`);
+
+  const controls = ['#openBtn', '#foldBtn', '#notesBtn', '#eraseBtn', '#undoBtn', '#hintBtn', '#restartBtn', '#rulesBtn'];
+  for (let d = 1; d <= 14; d += 1) controls.push(`#numpad button[data-digit="${d}"]`);
+  controls.push('#padErase');
+  for (const sel of controls) {
+    const hit = await hitTest(page, sel);
+    check(area, `hittable ${sel}`, hit.ok, hit.reason);
+  }
+
+  for (const id of ['L1', 'L7', 'L14', 'R1', 'R7', 'R14']) {
+    const hit = await hitTest(page, `#board .cell[data-cell="${id}"]`);
+    check(area, `hittable cell ${id}`, hit.ok, hit.reason);
+  }
+
+  fs.mkdirSync(SHOT_DIR, { recursive: true });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: path.join(SHOT_DIR, `hell-expert-${viewport.name}.png`) });
+}
+
+/** The expert FOLD workspace: fourteen pair cards, each summing to 15, each a working two-cell control. */
+async function runHellExpertFoldSuite(page, label, shotName) {
+  const area = `fold-hell-expert/${label}`;
+  await switchToHellExpert(page);
+  await page.evaluate(() => {
+    window.localStorage.removeItem('shapeshift-hell-expert:fold-guide');
+    window.__shapeShift.actions.setFold('fold');
+  });
+  await page.waitForTimeout(650);
+
+  const fold = await page.evaluate(() => {
+    const cards = Array.from(document.querySelectorAll('#foldPairs .fold-pair'));
+    const text = document.getElementById('foldStripNote').textContent.replace(/\s+/g, ' ').trim();
+    const guide = document.getElementById('foldGuide').textContent.replace(/\s+/g, ' ').trim();
+    return {
+      count: cards.length,
+      slots: document.querySelectorAll('#foldPairs .fold-slot').length,
+      readouts: cards.map((c) => c.querySelector('.fold-pair-sum').textContent.trim()),
+      cols: getComputedStyle(document.getElementById('foldPairs')).gridTemplateColumns.split(' ').length,
+      text,
+      guide,
+      overflow: document.documentElement.scrollWidth <= window.innerWidth + 1,
+    };
+  });
+  check(area, 'FOLD renders fourteen pair cards', fold.count === 14, String(fold.count));
+  check(area, 'each pair card holds two real cells (28 slots)', fold.slots === 28, String(fold.slots));
+  check(area, 'the pair cards are laid out in the widest grid', fold.cols >= 5, `columns=${fold.cols}`);
+  check(area, 'the FOLD copy names the expert rule (pairs summing to 15)',
+    /\b14 pairs\b/i.test(fold.text) && /adding up to 15/.test(fold.text), fold.text.slice(0, 160));
+  check(area, 'the one-off guide also names the fold target 15',
+    /adds up to 15/.test(fold.guide), fold.guide.slice(0, 160));
+  const sample = fold.readouts.slice(0, 2).join(' | ');
+  check(area, 'every pair readout states the sum relation', fold.readouts.every((r) => /= 15/.test(r)), sample);
+  check(area, 'folding the expert board causes no horizontal overflow', fold.overflow, String(fold.overflow));
+
+  const unhittable = [];
+  for (const id of ['L1', 'L7', 'L14', 'R1', 'R7', 'R14']) {
+    const hit = await hitTest(page, `#foldPairs .fold-slot[data-cell="${id}"]`);
+    if (!hit.ok) unhittable.push(`${id}:${hit.reason}`);
+  }
+  check(area, 'every expert pair slot is a hittable target', unhittable.length === 0, unhittable.join(', ') || 'all hittable');
+
+  await guarded(area, 'a value typed in the FOLD workspace lands on the board', async () => {
+    const linked = await page.evaluate(() => {
+      const api = window.__shapeShift;
+      api.actions.restart();
+      const slot = document.querySelector('#foldPairs .fold-slot[data-cell="R3"]');
+      const r = slot.getBoundingClientRect();
+      slot.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
+      const selected = api.game().selected;
+      const g = api.game();
+      const SH = api.engine.Model.modelFor('hell-expert');
+      if (g.givens.R3 == null) api.actions.input(SH.solve(g.givens)[0].R3);
+      return { selected, board: api.game().values.R3, foldView: api.game().foldView };
+    });
+    assert.strictEqual(linked.selected, 'R3', 'the fold slot did not select its cell');
+    assert.ok(linked.board != null, 'the entry did not reach the board');
+    assert.strictEqual(linked.foldView, 'fold', 'folding was silently left');
+    return `R3 = ${linked.board} from the fold workspace`;
+  });
+
+  await page.screenshot({ path: path.join(SHOT_DIR, shotName) });
+}
+
+/**
+ * Round 10 : the difficulty regrade.
+ *
+ * The legacy layout (before the season) keeps the four shipped tiers and their four stream keys
+ * byte-for-byte. The season layout relabels them (Beginner | Easy | Medium | Hard | Hell), adds the
+ * brand-new expert board as Hell, and keeps every published puzzle, save and rule version keyed by
+ * the OLD stream key. The browser-level proof of that is: for each shipped key, the puzzle the legacy
+ * tier opens and the puzzle the season tier that addresses the same key opens are the SAME puzzle.
+ */
+async function runRegradeSuite(browser, base) {
+  const area = 'regrade';
+
+  const legacy = await openGame(browser, `${base}?regrade=legacy`, { width: 1440, height: 900 });
+  const season = await openGame(browser, `${base}?regrade=season`, { width: 1440, height: 900 });
+  try {
+    const readBar = (page) => page.evaluate(() => {
+      const api = window.__shapeShift;
+      const opts = Array.from(document.querySelectorAll('#difficultySwitch .difficulty-option'))
+        .map((b) => ({ id: b.dataset.difficulty, label: b.textContent.replace(/\s+/g, ' ').trim() }));
+      return {
+        opts,
+        tiers: api.tiers(),
+        regradeActive: api.regradeActive(),
+        report: api.regradeReport(),
+      };
+    });
+
+    const lbar = await readBar(legacy.page);
+    check(area, 'legacy: the bar is the four shipped tiers, in order',
+      JSON.stringify(lbar.opts.map((o) => o.id)) === JSON.stringify(['easy', 'medium', 'hard', 'hell']),
+      JSON.stringify(lbar.opts.map((o) => o.id)));
+    check(area, 'legacy: the labels are Easy, Medium, Hard, Hell',
+      JSON.stringify(lbar.opts.map((o) => o.label)) === JSON.stringify(['Easy', 'Medium', 'Hard', 'Hell']),
+      JSON.stringify(lbar.opts.map((o) => o.label)));
+    check(area, 'legacy: the regrade reports itself off', lbar.regradeActive === false, String(lbar.regradeActive));
+    check(area, 'legacy: each tier addresses its own stream key',
+      JSON.stringify(lbar.tiers.map((t) => [t.tier, t.streamKey]))
+        === JSON.stringify([['easy', 'easy'], ['medium', 'medium'], ['hard', 'hard'], ['hell', 'hell']]),
+      JSON.stringify(lbar.tiers.map((t) => [t.tier, t.streamKey])));
+
+    const sbar = await readBar(season.page);
+    check(area, 'season: the bar is Beginner | Easy | Medium | Hard | Hell, in order',
+      JSON.stringify(sbar.opts.map((o) => o.id)) === JSON.stringify(['beginner', 'easy', 'medium', 'hard', 'hell']),
+      JSON.stringify(sbar.opts.map((o) => o.id)));
+    check(area, 'season: the labels read Beginner, Easy, Medium, Hard, Hell',
+      JSON.stringify(sbar.opts.map((o) => o.label)) === JSON.stringify(['Beginner', 'Easy', 'Medium', 'Hard', 'Hell']),
+      JSON.stringify(sbar.opts.map((o) => o.label)));
+    check(area, 'season: the regrade reports itself on', sbar.regradeActive === true, String(sbar.regradeActive));
+    check(area, 'season: each tier addresses a stable stream key',
+      JSON.stringify(sbar.tiers.map((t) => [t.tier, t.streamKey]))
+        === JSON.stringify([['beginner', 'easy'], ['easy', 'medium'], ['medium', 'hard'], ['hard', 'hell'], ['hell', 'hell-expert']]),
+      JSON.stringify(sbar.tiers.map((t) => [t.tier, t.streamKey])));
+    check(area, 'season: Beginner is reachable but is not a ranked tier',
+      sbar.tiers[0].beginner === true && sbar.tiers[0].ranking === false
+        && sbar.tiers.slice(1).every((t) => t.ranking === true && t.beginner === false),
+      JSON.stringify(sbar.tiers.map((t) => [t.tier, t.ranking, t.beginner])));
+
+    const rep = sbar.report || {};
+    check(area, 'the data-protection report keeps all four legacy keys and adds only hell-expert',
+      rep.preservedLegacyKeys === true
+        && JSON.stringify(rep.addedStreamKeys) === JSON.stringify(['hell-expert'])
+        && JSON.stringify(rep.renamedStreamKeys) === JSON.stringify([]),
+      JSON.stringify(rep));
+
+    // For each shipped key, the legacy tier and the season tier that addresses the same key must open
+    // the very same puzzle - id, rule version and givens. This is the browser-level proof that the
+    // regrade relabels levels without touching a single published byte.
+    const pairsToCheck = [['easy', 'beginner'], ['medium', 'easy'], ['hard', 'medium'], ['hell', 'hard']];
+    for (const [legacyTier, seasonTier] of pairsToCheck) {
+      await guarded(area, `the ${legacyTier} puzzle is identical under the legacy and season labels`, async () => {
+        await legacy.page.evaluate((id) => window.__shapeShift.actions.setDifficulty(id), legacyTier);
+        await legacy.page.waitForFunction((id) => window.__shapeShift.difficulty() === id, legacyTier, { timeout: 5000 });
+        await season.page.evaluate((id) => window.__shapeShift.actions.setDifficulty(id), seasonTier);
+        await season.page.waitForFunction((id) => window.__shapeShift.difficulty() === id, legacyTier, { timeout: 5000 });
+        const grab = (page) => page.evaluate(() => {
+          const g = window.__shapeShift.game();
+          return { stream: window.__shapeShift.difficulty(), id: g.id, ruleVersion: g.ruleVersion, givens: JSON.stringify(g.givens) };
+        });
+        const a = await grab(legacy.page);
+        const b = await grab(season.page);
+        assert.strictEqual(a.stream, legacyTier, `legacy tier resolved to ${a.stream}`);
+        assert.strictEqual(b.stream, legacyTier, `season tier resolved to ${b.stream}`);
+        assert.strictEqual(b.id, a.id, `puzzle id differs: ${a.id} vs ${b.id}`);
+        assert.strictEqual(b.ruleVersion, a.ruleVersion, `rule version differs: ${a.ruleVersion} vs ${b.ruleVersion}`);
+        assert.strictEqual(b.givens, a.givens, 'the published givens differ under the two labels');
+        return `${legacyTier} ≡ season "${seasonTier}" · ${a.id}`;
+      });
+    }
+
+    // Every season tier opens the board its stream key ships: 12 / 16 / 20 / 24 / 28 cells.
+    const expected = [['beginner', 'easy', 12], ['easy', 'medium', 16], ['medium', 'hard', 20], ['hard', 'hell', 24], ['hell', 'hell-expert', 28]];
+    for (const [tier, stream, cells] of expected) {
+      await guarded(area, `the season "${tier}" tier opens the ${cells}-cell board`, async () => {
+        await season.page.evaluate((id) => window.__shapeShift.actions.setDifficulty(id), tier);
+        await season.page.waitForFunction((s) => window.__shapeShift.difficulty() === s, stream, { timeout: 8000 });
+        const got = await season.page.evaluate(() => {
+          const api = window.__shapeShift;
+          const g = api.game();
+          return {
+            tier: api.tier(), stream: api.difficulty(), cells: document.querySelectorAll('#board .cell').length,
+            pad: document.querySelectorAll('#numpad button[data-digit]').length, givens: Object.keys(g.givens).length,
+          };
+        });
+        assert.strictEqual(got.tier, tier, `active tier is ${got.tier}`);
+        assert.strictEqual(got.stream, stream, `active stream is ${got.stream}`);
+        assert.strictEqual(got.cells, cells, `board drew ${got.cells} cells`);
+        assert.strictEqual(got.pad, cells / 2, `number pad shows ${got.pad} digits`);
+        return `${tier} -> ${stream} · ${cells} cells · ${got.givens} clues`;
+      });
+    }
+
+    // Switching across all five season tiers must never leak one board into another.
+    await guarded(area, 'switching across the five season tiers never leaks a board', async () => {
+      const before = await season.page.evaluate(() => {
+        const api = window.__shapeShift;
+        api.actions.setDifficulty('beginner');
+        const S = api.engine.ShapeShift;
+        const g = api.game();
+        const id = S.CELL_IDS.find((c) => g.givens[c] == null);
+        api.actions.select(id);
+        api.actions.input(S.solve(g.givens)[0][id]);
+        return { stream: api.difficulty(), values: JSON.stringify(api.game().values), id: api.puzzle.id };
+      });
+      for (const tier of ['easy', 'medium', 'hard', 'hell', 'beginner']) {
+        await season.page.evaluate((id) => window.__shapeShift.actions.setDifficulty(id), tier);
+        await season.page.waitForTimeout(60);
+      }
+      const after = await season.page.evaluate(() => ({ stream: window.__shapeShift.difficulty(), values: JSON.stringify(window.__shapeShift.game().values), id: window.__shapeShift.puzzle.id }));
+      assert.strictEqual(after.stream, 'easy', `landed on ${after.stream}`);
+      assert.strictEqual(after.id, before.id, 'the Beginner daily changed while other tiers were open');
+      assert.strictEqual(after.values, before.values, 'the Beginner board changed while other tiers were open');
+      return 'Beginner board intact after a full five-tier round trip';
+    });
+  } finally {
+    await legacy.context.close().catch(() => {});
+    await season.context.close().catch(() => {});
+  }
 }
 
 /**
@@ -2717,6 +3075,17 @@ async function main() {
       await context.close().catch(() => {});
     }
   };
+  // The Hell Expert tier only exists on a season page (its stream key is added by the regrade), so its
+  // layout and fold suites open with `?regrade=season`.
+  const openAndRunSeason = async (viewport, fn) => {
+    const { context, page, errors } = await openGame(browser, `${base}?regrade=season`, viewport);
+    try {
+      await fn(page);
+    } finally {
+      check(`viewport/${viewport.width}x${viewport.height}`, 'no page errors (season)', errors.length === 0, errors.join(' | '));
+      await context.close().catch(() => {});
+    }
+  };
 
   try {
     browser = await webkit.launch();
@@ -2726,11 +3095,13 @@ async function main() {
       await suite(`layout-medium/${viewport.name}`, () => openAndRun(viewport, (page) => runMediumLayoutSuite(page, viewport)));
       await suite(`layout-hard/${viewport.name}`, () => openAndRun(viewport, (page) => runHardLayoutSuite(page, viewport)));
       await suite(`layout-hell/${viewport.name}`, () => openAndRun(viewport, (page) => runHellLayoutSuite(page, viewport)));
+      await suite(`layout-hell-expert/${viewport.name}`, () => openAndRunSeason(viewport, (page) => runHellExpertLayoutSuite(page, viewport)));
       if (viewport.name === 'discord-1226x560') {
         await suite(`fold/${viewport.name}`, () => openAndRun(viewport, (page) => runFoldSuite(page, viewport.name, 'discord-1226x560-fold.png')));
         await suite(`fold-medium/${viewport.name}`, () => openAndRun(viewport, (page) => runMediumFoldSuite(page, viewport.name, 'medium-discord-1226x560-fold.png')));
         await suite(`fold-hard/${viewport.name}`, () => openAndRun(viewport, (page) => runHardFoldSuite(page, viewport.name, 'hard-discord-1226x560-fold.png')));
         await suite(`fold-hell/${viewport.name}`, () => openAndRun(viewport, (page) => runHellFoldSuite(page, viewport.name, 'hell-discord-1226x560-fold.png')));
+        await suite(`fold-hell-expert/${viewport.name}`, () => openAndRunSeason(viewport, (page) => runHellExpertFoldSuite(page, viewport.name, 'hell-expert-discord-1226x560-fold.png')));
       }
     }
 
@@ -2751,7 +3122,9 @@ async function main() {
     await suite('geometry/medium', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runMediumGeometrySuite(page)));
     await suite('geometry/hard', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runHardGeometrySuite(page)));
     await suite('geometry/hell', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runHellGeometrySuite(page)));
+    await suite('geometry/hell-expert', () => openAndRunSeason({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runHellExpertGeometrySuite(page)));
     await suite('difficulty', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runDifficultySuite(page)));
+    await suite('regrade', () => runRegradeSuite(browser, base));
     await suite('views-guide', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runViewsGuideSuite(page)));
     await suite('debug-mode', () => runDebugSuite(browser, base));
     await suite('test-mode', () => runTestModeSuite(browser, base));

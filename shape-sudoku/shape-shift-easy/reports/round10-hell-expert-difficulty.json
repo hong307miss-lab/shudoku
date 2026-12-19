@@ -1,0 +1,2492 @@
+{
+  "samples": 12,
+  "startDate": "2026-12-01",
+  "spanDays": 400,
+  "models": {
+    "hard": {
+      "difficulty": "hard",
+      "modelId": "shape-shift-hard",
+      "canvas": {
+        "rows": 5,
+        "cols": 9
+      },
+      "wingCells": 10,
+      "fillableCells": 20,
+      "bodyDecorations": 5,
+      "values": 10,
+      "foldSum": 11,
+      "bands": 6,
+      "crossVeins": 0,
+      "effectiveCrossVeins": 0,
+      "bandSpace": null,
+      "solutionSpace": 2940,
+      "spaceNoCross": null,
+      "geometricSymmetries": 4,
+      "geometricIds": [
+        "identity",
+        "mirror",
+        "mirror+swapAC",
+        "swapAC"
+      ],
+      "symmetryOrder": 8,
+      "hasCrossVeins": false
+    },
+    "hell": {
+      "difficulty": "hell",
+      "modelId": "shape-shift-hell",
+      "canvas": {
+        "rows": 6,
+        "cols": 9
+      },
+      "wingCells": 12,
+      "fillableCells": 24,
+      "bodyDecorations": 6,
+      "values": 12,
+      "foldSum": 13,
+      "bands": 6,
+      "crossVeins": 0,
+      "effectiveCrossVeins": 0,
+      "bandSpace": null,
+      "solutionSpace": 17424,
+      "spaceNoCross": null,
+      "geometricSymmetries": 4,
+      "geometricIds": [
+        "identity",
+        "mirror",
+        "mirror+swapUL",
+        "swapUL"
+      ],
+      "symmetryOrder": 8,
+      "hasCrossVeins": false
+    },
+    "hell-expert": {
+      "difficulty": "hell-expert",
+      "modelId": "shape-shift-hell-expert",
+      "canvas": {
+        "rows": 7,
+        "cols": 9
+      },
+      "wingCells": 14,
+      "fillableCells": 28,
+      "bodyDecorations": 7,
+      "values": 14,
+      "foldSum": 15,
+      "bands": 6,
+      "crossVeins": 2,
+      "effectiveCrossVeins": 2,
+      "bandSpace": 149864,
+      "solutionSpace": 5670,
+      "spaceNoCross": 149864,
+      "geometricSymmetries": 2,
+      "geometricIds": [
+        "identity",
+        "mirror"
+      ],
+      "symmetryOrder": 4,
+      "hasCrossVeins": true
+    }
+  },
+  "summary": {
+    "hard": {
+      "samples": 12,
+      "basicSolverRate": 1,
+      "fullSolverRate": 1,
+      "daysNeedingRuleD": 0,
+      "givensMin": 5,
+      "givensMax": 6,
+      "stepsMin": 64,
+      "stepsMedian": 70,
+      "stepsMax": 74,
+      "avgSteps": 69.5,
+      "avgStepsA": 42.7,
+      "avgStepsB": 14.5,
+      "avgStepsC": 12.3,
+      "avgStepsD": 0,
+      "avgPasses": 3.3,
+      "avgAlternations": 3.7,
+      "avgChainDepth": 6.7,
+      "maxChainDepth": 10,
+      "avgLongestCrossWingRun": 14.5,
+      "maxLongestCrossWingRun": 15,
+      "avgLongestCrossVeinRun": 0,
+      "maxCrossVeinRuns": 0,
+      "avgBasicUnsolvedCells": 0,
+      "gatePassRate": 1
+    },
+    "hell": {
+      "samples": 12,
+      "basicSolverRate": 1,
+      "fullSolverRate": 1,
+      "daysNeedingRuleD": 0,
+      "givensMin": 8,
+      "givensMax": 9,
+      "stepsMin": 84,
+      "stepsMedian": 94,
+      "stepsMax": 106,
+      "avgSteps": 92.7,
+      "avgStepsA": 66.9,
+      "avgStepsB": 15.4,
+      "avgStepsC": 10.3,
+      "avgStepsD": 0,
+      "avgPasses": 2.8,
+      "avgAlternations": 3.2,
+      "avgChainDepth": 6.4,
+      "maxChainDepth": 8,
+      "avgLongestCrossWingRun": 15.4,
+      "maxLongestCrossWingRun": 16,
+      "avgLongestCrossVeinRun": 0,
+      "maxCrossVeinRuns": 0,
+      "avgBasicUnsolvedCells": 0,
+      "gatePassRate": 1
+    },
+    "hell-expert": {
+      "samples": 12,
+      "basicSolverRate": 0,
+      "fullSolverRate": 1,
+      "daysNeedingRuleD": 12,
+      "givensMin": 9,
+      "givensMax": 10,
+      "stepsMin": 108,
+      "stepsMedian": 130,
+      "stepsMax": 146,
+      "avgSteps": 127.3,
+      "avgStepsA": 89.2,
+      "avgStepsB": 18.7,
+      "avgStepsC": 15.3,
+      "avgStepsD": 4.2,
+      "avgPasses": 3.4,
+      "avgAlternations": 4.4,
+      "avgChainDepth": 11.5,
+      "maxChainDepth": 16,
+      "avgLongestCrossWingRun": 18.7,
+      "maxLongestCrossWingRun": 19,
+      "avgLongestCrossVeinRun": 4.2,
+      "maxCrossVeinRuns": 1,
+      "avgBasicUnsolvedCells": 7.8,
+      "gatePassRate": 1
+    }
+  },
+  "overlap": {
+    "stepCount": {
+      "hellMedian": 94,
+      "expertMedian": 130,
+      "shareOfExpertAtOrBelowHellMedian": 0
+    },
+    "passes": {
+      "hellMedian": 3,
+      "expertMedian": 3,
+      "shareOfExpertAtOrBelowHellMedian": 0.583
+    },
+    "alternations": {
+      "hellMedian": 3,
+      "expertMedian": 4,
+      "shareOfExpertAtOrBelowHellMedian": 0
+    },
+    "chainDepth": {
+      "hellMedian": 7,
+      "expertMedian": 11,
+      "shareOfExpertAtOrBelowHellMedian": 0
+    },
+    "longestCrossWingRun": {
+      "hellMedian": 15,
+      "expertMedian": 19,
+      "shareOfExpertAtOrBelowHellMedian": 0
+    }
+  },
+  "ruleDCaseStudy": {
+    "givenCount": 10,
+    "stepCount": 146,
+    "passes": 4,
+    "stepsByRule": {
+      "A": 102,
+      "B": 18,
+      "C": 14,
+      "D": 12
+    },
+    "crossVeinRuns": 1,
+    "longestCrossVeinRun": 12,
+    "chainDepth": 16,
+    "deepestStep": {
+      "rule": "A",
+      "cell": "R4",
+      "detail": "R7=3 already used in the wing",
+      "removed": [
+        3
+      ]
+    },
+    "deepestExplanation": "Wing rule on R4: R7=3 already used in the wing",
+    "deepestChain": [
+      "B:R10",
+      "C:R6",
+      "C:R7",
+      "C:R8",
+      "D:L6",
+      "D:L7",
+      "D:L8",
+      "D:R8",
+      "D:R7",
+      "D:L7",
+      "D:L8",
+      "D:L9",
+      "D:R9",
+      "D:R8",
+      "D:R7",
+      "A:R4"
+    ],
+    "basicUnsolvedCells": 10,
+    "givens": {
+      "L5": 14,
+      "R13": 6,
+      "L12": 6,
+      "L13": 9,
+      "R1": 12,
+      "R5": 1,
+      "L3": 5,
+      "L14": 10,
+      "R3": 10,
+      "L10": 1
+    }
+  },
+  "rows": [
+    {
+      "date": "2026-12-01",
+      "hardOk": true,
+      "hard": {
+        "givens": {
+          "L3": 9,
+          "R2": 5,
+          "L1": 2,
+          "R5": 4,
+          "R6": 6
+        },
+        "givenCount": 5,
+        "solved": true,
+        "stepCount": 72,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 39,
+          "B": 15,
+          "C": 18,
+          "D": 0
+        },
+        "usedRuleD": false,
+        "cellsTouched": 15,
+        "alternations": 4,
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "basicStepCount": 72,
+        "crossVeinRuns": 0,
+        "longestCrossVeinRun": 0,
+        "longestFoldRun": 15,
+        "longestCrossWingRun": 15,
+        "chainDepth": 7,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R10",
+          "detail": "V-RC has no monotonic completion with this value",
+          "removed": [
+            7,
+            8,
+            10
+          ]
+        },
+        "deepestChain": [
+          "A:R10",
+          "B:L10",
+          "B:R10",
+          "C:R7",
+          "C:R8",
+          "C:R9",
+          "C:R10"
+        ],
+        "solutions": 1,
+        "noFolds": 792,
+        "noVeins": 120,
+        "unique": true,
+        "foldsNecessary": true,
+        "veinsNecessary": true,
+        "gatePass": true
+      },
+      "hardId": "shape-shift-hard-2026-12-01",
+      "hellOk": true,
+      "hell": {
+        "givens": {
+          "R12": 12,
+          "R1": 3,
+          "L7": 6,
+          "R11": 10,
+          "R2": 5,
+          "R6": 8,
+          "R10": 4,
+          "L1": 10
+        },
+        "givenCount": 8,
+        "solved": true,
+        "stepCount": 84,
+        "passes": 2,
+        "stepsByRule": {
+          "A": 56,
+          "B": 16,
+          "C": 12,
+          "D": 0
+        },
+        "usedRuleD": false,
+        "cellsTouched": 16,
+        "alternations": 2,
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "basicStepCount": 84,
+        "crossVeinRuns": 0,
+        "longestCrossVeinRun": 0,
+        "longestFoldRun": 16,
+        "longestCrossWingRun": 16,
+        "chainDepth": 7,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R8",
+          "detail": "V-RM has no monotonic completion with this value",
+          "removed": [
+            9,
+            11
+          ]
+        },
+        "deepestChain": [
+          "A:R5",
+          "B:L5",
+          "B:R5",
+          "C:R3",
+          "C:R4",
+          "C:R5",
+          "C:R8"
+        ],
+        "solutions": 1,
+        "noFolds": 246,
+        "noVeins": 120,
+        "unique": true,
+        "foldsNecessary": true,
+        "veinsNecessary": true,
+        "gatePass": true
+      },
+      "hellId": "shape-shift-hell-2026-12-01",
+      "hell-expertOk": true,
+      "hell-expert": {
+        "givens": {
+          "L4": 6,
+          "L13": 8,
+          "L11": 13,
+          "R12": 3,
+          "R1": 4,
+          "L1": 11,
+          "L14": 3,
+          "R11": 2,
+          "R14": 12
+        },
+        "givenCount": 9,
+        "solved": true,
+        "stepCount": 142,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 93,
+          "B": 19,
+          "C": 24,
+          "D": 6
+        },
+        "usedRuleD": true,
+        "cellsTouched": 19,
+        "alternations": 5,
+        "basicSolved": false,
+        "basicUnsolvedCells": 14,
+        "basicStepCount": 124,
+        "crossVeinRuns": 1,
+        "longestCrossVeinRun": 6,
+        "longestFoldRun": 19,
+        "longestCrossWingRun": 19,
+        "chainDepth": 15,
+        "deepestStep": {
+          "rule": "A",
+          "cell": "R5",
+          "detail": "R7=11 already used in the wing",
+          "removed": [
+            11
+          ]
+        },
+        "deepestChain": [
+          "A:R10",
+          "B:L10",
+          "B:R10",
+          "C:R5",
+          "C:R6",
+          "C:R7",
+          "C:R8",
+          "C:R9",
+          "D:L7",
+          "D:L8",
+          "D:L9",
+          "D:R9",
+          "D:R8",
+          "D:R7",
+          "A:R5"
+        ],
+        "solutions": 1,
+        "noFolds": 2,
+        "noVeins": 40320,
+        "noCross": 2,
+        "unique": true,
+        "foldsNecessary": true,
+        "veinsNecessary": true,
+        "crossNecessary": true,
+        "gatePass": true
+      },
+      "hell-expertId": "shape-shift-hell-expert-2026-12-01"
+    },
+    {
+      "date": "2027-01-03",
+      "hardOk": true,
+      "hard": {
+        "givens": {
+          "L8": 5,
+          "L9": 8,
+          "R3": 5,
+          "L10": 9,
+          "R6": 9,
+          "R2": 7
+        },
+        "givenCount": 6,
+        "solved": true,
+        "stepCount": 70,
+        "passes": 4,
+        "stepsByRule": {
+          "A": 46,
+          "B": 14,
+          "C": 10,
+          "D": 0
+        },
+        "usedRuleD": false,
+        "cellsTouched": 14,
+        "alternations": 4,
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "basicStepCount": 70,
+        "crossVeinRuns": 0,
+        "longestCrossVeinRun": 0,
+        "longestFoldRun": 14,
+        "longestCrossWingRun": 14,
+        "chainDepth": 10,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R4",
+          "detail": "V-RB has no monotonic completion with this value",
+          "removed": [
+            4
+          ]
+        },
+        "deepestChain": [
+          "A:R4",
+          "B:L4",
+          "B:R4",
+          "C:R1",
+          "C:R4",
+          "C:R5",
+          "C:R7",
+          "A:R1",
+          "A:R5",
+          "C:R4"
+        ],
+        "solutions": 1,
+        "noFolds": 220,
+        "noVeins": 24,
+        "unique": true,
+        "foldsNecessary": true,
+        "veinsNecessary": true,
+        "gatePass": true
+      },
+      "hardId": "shape-shift-hard-2027-01-03",
+      "hellOk": true,
+      "hell": {
+        "givens": {
+          "R5": 12,
+          "L6": 4,
+          "L8": 10,
+          "L4": 2,
+          "R11": 6,
+          "R3": 7,
+          "L11": 7,
+          "R4": 11
+        },
+        "givenCount": 8,
+        "solved": true,
+        "stepCount": 106,
+        "passes": 4,
+        "stepsByRule": {
+          "A": 76,
+          "B": 16,
+          "C": 14,
+          "D": 0
+        },
+        "usedRuleD": false,
+        "cellsTouched": 16,
+        "alternations": 5,
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "basicStepCount": 106,
+        "crossVeinRuns": 0,
+        "longestCrossVeinRun": 0,
+        "longestFoldRun": 16,
+        "longestCrossWingRun": 16,
+        "chainDepth": 7,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R1",
+          "detail": "V-RU has no monotonic completion with this value",
+          "removed": [
+            2
+          ]
+        },
+        "deepestChain": [
+          "A:R12",
+          "B:L12",
+          "B:R12",
+          "C:R9",
+          "C:R10",
+          "A:R2",
+          "C:R1"
+        ],
+        "solutions": 1,
+        "noFolds": 120,
+        "noVeins": 720,
+        "unique": true,
+        "foldsNecessary": true,
+        "veinsNecessary": true,
+        "gatePass": true
+      },
+      "hellId": "shape-shift-hell-2027-01-03",
+      "hell-expertOk": true,
+      "hell-expert": {
+        "givens": {
+          "L13": 5,
+          "L6": 12,
+          "L3": 8,
+          "R2": 8,
+          "L1": 1,
+          "L11": 3,
+          "R12": 11,
+          "L8": 10,
+          "R1": 14,
+          "L2": 7
+        },
+        "givenCount": 10,
+        "solved": true,
+        "stepCount": 132,
+        "passes": 4,
+        "stepsByRule": {
+          "A": 94,
+          "B": 18,
+          "C": 18,
+          "D": 2
+        },
+        "usedRuleD": true,
+        "cellsTouched": 18,
+        "alternations": 6,
+        "basicSolved": false,
+        "basicUnsolvedCells": 8,
+        "basicStepCount": 120,
+        "crossVeinRuns": 1,
+        "longestCrossVeinRun": 2,
+        "longestFoldRun": 18,
+        "longestCrossWingRun": 18,
+        "chainDepth": 11,
+        "deepestStep": {
+          "rule": "A",
+          "cell": "R14",
+          "detail": "R5=1 already used in the wing",
+          "removed": [
+            1
+          ]
+        },
+        "deepestChain": [
+          "A:R10",
+          "B:L10",
+          "B:R10",
+          "C:R5",
+          "C:R7",
+          "C:R9",
+          "D:L9",
+          "D:R9",
+          "A:R4",
+          "C:R5",
+          "A:R14"
+        ],
+        "solutions": 1,
+        "noFolds": 2,
+        "noVeins": 720,
+        "noCross": 2,
+        "unique": true,
+        "foldsNecessary": true,
+        "veinsNecessary": true,
+        "crossNecessary": true,
+        "gatePass": true
+      },
+      "hell-expertId": "shape-shift-hell-expert-2027-01-03"
+    },
+    {
+      "date": "2027-02-06",
+      "hardOk": true,
+      "hard": {
+        "givens": {
+          "R9": 6,
+          "L8": 9,
+          "R7": 1,
+          "L3": 6,
+          "L10": 2,
+          "R1": 3
+        },
+        "givenCount": 6,
+        "solved": true,
+        "stepCount": 72,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 44,
+          "B": 14,
+          "C": 14,
+          "D": 0
+        },
+        "usedRuleD": false,
+        "cellsTouched": 14,
+        "alternations": 4,
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "basicStepCount": 72,
+        "crossVeinRuns": 0,
+        "longestCrossVeinRun": 0,
+        "longestFoldRun": 14,
+        "longestCrossWingRun": 14,
+        "chainDepth": 7,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R5",
+          "detail": "V-RB has no monotonic completion with this value",
+          "removed": [
+            7
+          ]
+        },
+        "deepestChain": [
+          "A:R4",
+          "B:L4",
+          "B:R4",
+          "C:R2",
+          "A:R6",
+          "C:R4",
+          "C:R5"
+        ],
+        "solutions": 1,
+        "noFolds": 144,
+        "noVeins": 24,
+        "unique": true,
+        "foldsNecessary": true,
+        "veinsNecessary": true,
+        "gatePass": true
+      },
+      "hardId": "shape-shift-hard-2027-02-06",
+      "hellOk": true,
+      "hell": {
+        "givens": {
+          "L4": 8,
+          "R9": 9,
+          "L3": 9,
+          "L6": 3,
+          "R10": 8,
+          "L12": 12,
+          "L11": 6,
+          "R11": 7
+        },
+        "givenCount": 8,
+        "solved": true,
+        "stepCount": 98,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 66,
+          "B": 16,
+          "C": 16,
+          "D": 0
+        },
+        "usedRuleD": false,
+        "cellsTouched": 16,
+        "alternations": 4,
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "basicStepCount": 98,
+        "crossVeinRuns": 0,
+        "longestCrossVeinRun": 0,
+        "longestFoldRun": 16,
+        "longestCrossWingRun": 16,
+        "chainDepth": 8,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R8",
+          "detail": "V-RM has no monotonic completion with this value",
+          "removed": [
+            6,
+            11
+          ]
+        },
+        "deepestChain": [
+          "A:R5",
+          "B:L5",
+          "B:R5",
+          "C:R1",
+          "C:R2",
+          "C:R5",
+          "C:R7",
+          "C:R8"
+        ],
+        "solutions": 1,
+        "noFolds": 192,
+        "noVeins": 120,
+        "unique": true,
+        "foldsNecessary": true,
+        "veinsNecessary": true,
+        "gatePass": true
+      },
+      "hellId": "shape-shift-hell-2027-02-06",
+      "hell-expertOk": true,
+      "hell-expert": {
+        "givens": {
+          "R2": 2,
+          "R11": 4,
+          "R3": 5,
+          "L14": 6,
+          "L8": 5,
+          "R4": 13,
+          "L3": 10,
+          "L12": 9,
+          "L4": 2,
+          "R14": 9
+        },
+        "givenCount": 10,
+        "solved": true,
+        "stepCount": 130,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 94,
+          "B": 18,
+          "C": 16,
+          "D": 2
+        },
+        "usedRuleD": true,
+        "cellsTouched": 18,
+        "alternations": 4,
+        "basicSolved": false,
+        "basicUnsolvedCells": 4,
+        "basicStepCount": 128,
+        "crossVeinRuns": 1,
+        "longestCrossVeinRun": 2,
+        "longestFoldRun": 18,
+        "longestCrossWingRun": 18,
+        "chainDepth": 11,
+        "deepestStep": {
+          "rule": "A",
+          "cell": "R13",
+          "detail": "R9=8 already used in the wing",
+          "removed": [
+            8
+          ]
+        },
+        "deepestChain": [
+          "A:R5",
+          "B:L5",
+          "B:R5",
+          "C:R1",
+          "C:R5",
+          "C:R6",
+          "C:R7",
+          "C:R9",
+          "D:L9",
+          "D:R9",
+          "A:R13"
+        ],
+        "solutions": 1,
+        "noFolds": 2,
+        "noVeins": 5040,
+        "noCross": 2,
+        "unique": true,
+        "foldsNecessary": true,
+        "veinsNecessary": true,
+        "crossNecessary": true,
+        "gatePass": true
+      },
+      "hell-expertId": "shape-shift-hell-expert-2027-02-06"
+    },
+    {
+      "date": "2027-03-11",
+      "hardOk": true,
+      "hard": {
+        "givens": {
+          "R4": 2,
+          "L8": 7,
+          "L7": 1,
+          "L5": 6,
+          "R1": 8
+        },
+        "givenCount": 5,
+        "solved": true,
+        "stepCount": 70,
+        "passes": 4,
+        "stepsByRule": {
+          "A": 43,
+          "B": 15,
+          "C": 12,
+          "D": 0
+        },
+        "usedRuleD": false,
+        "cellsTouched": 15,
+        "alternations": 5,
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "basicStepCount": 70,
+        "crossVeinRuns": 0,
+        "longestCrossVeinRun": 0,
+        "longestFoldRun": 15,
+        "longestCrossWingRun": 15,
+        "chainDepth": 7,
+        "deepestStep": {
+          "rule": "A",
+          "cell": "R6",
+          "detail": "R2=7 already used in the wing",
+          "removed": [
+            7
+          ]
+        },
+        "deepestChain": [
+          "A:R10",
+          "B:L10",
+          "B:R10",
+          "C:R9",
+          "A:R3",
+          "C:R2",
+          "A:R6"
+        ],
+        "solutions": 1,
+        "noFolds": 720,
+        "noVeins": 120,
+        "unique": true,
+        "foldsNecessary": true,
+        "veinsNecessary": true,
+        "gatePass": true
+      },
+      "hardId": "shape-shift-hard-2027-03-11",
+      "hellOk": true,
+      "hell": {
+        "givens": {
+          "L12": 12,
+          "L10": 7,
+          "L6": 10,
+          "R4": 4,
+          "R10": 6,
+          "R9": 10,
+          "L7": 6,
+          "L8": 2,
+          "L11": 8
+        },
+        "givenCount": 9,
+        "solved": true,
+        "stepCount": 86,
+        "passes": 2,
+        "stepsByRule": {
+          "A": 63,
+          "B": 15,
+          "C": 8,
+          "D": 0
+        },
+        "usedRuleD": false,
+        "cellsTouched": 15,
+        "alternations": 2,
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "basicStepCount": 86,
+        "crossVeinRuns": 0,
+        "longestCrossVeinRun": 0,
+        "longestFoldRun": 15,
+        "longestCrossWingRun": 15,
+        "chainDepth": 7,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R5",
+          "detail": "V-RU has no monotonic completion with this value",
+          "removed": [
+            8,
+            9,
+            12
+          ]
+        },
+        "deepestChain": [
+          "A:R5",
+          "B:L5",
+          "B:R5",
+          "C:R1",
+          "C:R2",
+          "C:R3",
+          "C:R5"
+        ],
+        "solutions": 1,
+        "noFolds": 207,
+        "noVeins": 24,
+        "unique": true,
+        "foldsNecessary": true,
+        "veinsNecessary": true,
+        "gatePass": true
+      },
+      "hellId": "shape-shift-hell-2027-03-11",
+      "hell-expertOk": true,
+      "hell-expert": {
+        "givens": {
+          "R10": 1,
+          "R14": 13,
+          "R3": 5,
+          "L6": 4,
+          "R2": 3,
+          "L14": 2,
+          "L4": 9,
+          "R11": 4,
+          "L2": 12
+        },
+        "givenCount": 9,
+        "solved": true,
+        "stepCount": 140,
+        "passes": 4,
+        "stepsByRule": {
+          "A": 99,
+          "B": 19,
+          "C": 16,
+          "D": 6
+        },
+        "usedRuleD": true,
+        "cellsTouched": 19,
+        "alternations": 4,
+        "basicSolved": false,
+        "basicUnsolvedCells": 12,
+        "basicStepCount": 126,
+        "crossVeinRuns": 1,
+        "longestCrossVeinRun": 6,
+        "longestFoldRun": 19,
+        "longestCrossWingRun": 19,
+        "chainDepth": 14,
+        "deepestStep": {
+          "rule": "A",
+          "cell": "R12",
+          "detail": "R7=10 already used in the wing",
+          "removed": [
+            10
+          ]
+        },
+        "deepestChain": [
+          "A:R9",
+          "B:L9",
+          "B:R9",
+          "C:R5",
+          "C:R7",
+          "C:R8",
+          "C:R9",
+          "D:L7",
+          "D:L8",
+          "D:L9",
+          "D:R9",
+          "D:R8",
+          "D:R7",
+          "A:R12"
+        ],
+        "solutions": 1,
+        "noFolds": 2,
+        "noVeins": 5040,
+        "noCross": 2,
+        "unique": true,
+        "foldsNecessary": true,
+        "veinsNecessary": true,
+        "crossNecessary": true,
+        "gatePass": true
+      },
+      "hell-expertId": "shape-shift-hell-expert-2027-03-11"
+    },
+    {
+      "date": "2027-04-13",
+      "hardOk": true,
+      "hard": {
+        "givens": {
+          "R9": 2,
+          "R4": 10,
+          "L2": 4,
+          "R1": 6,
+          "R5": 8
+        },
+        "givenCount": 5,
+        "solved": true,
+        "stepCount": 64,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 37,
+          "B": 15,
+          "C": 12,
+          "D": 0
+        },
+        "usedRuleD": false,
+        "cellsTouched": 15,
+        "alternations": 3,
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "basicStepCount": 64,
+        "crossVeinRuns": 0,
+        "longestCrossVeinRun": 0,
+        "longestFoldRun": 15,
+        "longestCrossWingRun": 15,
+        "chainDepth": 6,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R10",
+          "detail": "V-RC has no monotonic completion with this value",
+          "removed": [
+            3,
+            4,
+            5,
+            9
+          ]
+        },
+        "deepestChain": [
+          "A:R10",
+          "B:L10",
+          "B:R10",
+          "C:R7",
+          "C:R8",
+          "C:R10"
+        ],
+        "solutions": 1,
+        "noFolds": 453,
+        "noVeins": 120,
+        "unique": true,
+        "foldsNecessary": true,
+        "veinsNecessary": true,
+        "gatePass": true
+      },
+      "hardId": "shape-shift-hard-2027-04-13",
+      "hellOk": true,
+      "hell": {
+        "givens": {
+          "R1": 9,
+          "R9": 10,
+          "R2": 6,
+          "R11": 4,
+          "L2": 7,
+          "L8": 1,
+          "R12": 1,
+          "L10": 6,
+          "L9": 3
+        },
+        "givenCount": 9,
+        "solved": true,
+        "stepCount": 100,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 73,
+          "B": 15,
+          "C": 12,
+          "D": 0
+        },
+        "usedRuleD": false,
+        "cellsTouched": 15,
+        "alternations": 4,
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "basicStepCount": 100,
+        "crossVeinRuns": 0,
+        "longestCrossVeinRun": 0,
+        "longestFoldRun": 15,
+        "longestCrossWingRun": 15,
+        "chainDepth": 8,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R7",
+          "detail": "V-RM has no monotonic completion with this value",
+          "removed": [
+            2,
+            3
+          ]
+        },
+        "deepestChain": [
+          "A:R5",
+          "B:L5",
+          "B:R5",
+          "C:R3",
+          "C:R4",
+          "C:R5",
+          "C:R6",
+          "C:R7"
+        ],
+        "solutions": 1,
+        "noFolds": 60,
+        "noVeins": 120,
+        "unique": true,
+        "foldsNecessary": true,
+        "veinsNecessary": true,
+        "gatePass": true
+      },
+      "hellId": "shape-shift-hell-2027-04-13",
+      "hell-expertOk": true,
+      "hell-expert": {
+        "givens": {
+          "R12": 10,
+          "L1": 2,
+          "L4": 12,
+          "R2": 11,
+          "L13": 7,
+          "L8": 10,
+          "L2": 4,
+          "R4": 3,
+          "L14": 8
+        },
+        "givenCount": 9,
+        "solved": true,
+        "stepCount": 124,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 85,
+          "B": 19,
+          "C": 18,
+          "D": 2
+        },
+        "usedRuleD": true,
+        "cellsTouched": 19,
+        "alternations": 4,
+        "basicSolved": false,
+        "basicUnsolvedCells": 4,
+        "basicStepCount": 122,
+        "crossVeinRuns": 1,
+        "longestCrossVeinRun": 2,
+        "longestFoldRun": 19,
+        "longestCrossWingRun": 19,
+        "chainDepth": 10,
+        "deepestStep": {
+          "rule": "A",
+          "cell": "R3",
+          "detail": "R9=6 already used in the wing",
+          "removed": [
+            6
+          ]
+        },
+        "deepestChain": [
+          "A:R10",
+          "B:L10",
+          "B:R10",
+          "C:R5",
+          "C:R6",
+          "C:R7",
+          "C:R9",
+          "D:L9",
+          "D:R9",
+          "A:R3"
+        ],
+        "solutions": 1,
+        "noFolds": 2,
+        "noVeins": 5040,
+        "noCross": 2,
+        "unique": true,
+        "foldsNecessary": true,
+        "veinsNecessary": true,
+        "crossNecessary": true,
+        "gatePass": true
+      },
+      "hell-expertId": "shape-shift-hell-expert-2027-04-13"
+    },
+    {
+      "date": "2027-05-17",
+      "hardOk": true,
+      "hard": {
+        "givens": {
+          "L6": 5,
+          "R10": 3,
+          "R1": 9,
+          "L2": 7,
+          "R4": 1,
+          "L5": 6
+        },
+        "givenCount": 6,
+        "solved": true,
+        "stepCount": 66,
+        "passes": 2,
+        "stepsByRule": {
+          "A": 42,
+          "B": 14,
+          "C": 10,
+          "D": 0
+        },
+        "usedRuleD": false,
+        "cellsTouched": 14,
+        "alternations": 2,
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "basicStepCount": 66,
+        "crossVeinRuns": 0,
+        "longestCrossVeinRun": 0,
+        "longestFoldRun": 14,
+        "longestCrossWingRun": 14,
+        "chainDepth": 6,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R9",
+          "detail": "V-RC has no monotonic completion with this value",
+          "removed": [
+            2,
+            8,
+            10
+          ]
+        },
+        "deepestChain": [
+          "A:R9",
+          "B:L9",
+          "B:R9",
+          "C:R7",
+          "C:R8",
+          "C:R9"
+        ],
+        "solutions": 1,
+        "noFolds": 720,
+        "noVeins": 24,
+        "unique": true,
+        "foldsNecessary": true,
+        "veinsNecessary": true,
+        "gatePass": true
+      },
+      "hardId": "shape-shift-hard-2027-05-17",
+      "hellOk": true,
+      "hell": {
+        "givens": {
+          "L6": 5,
+          "L10": 8,
+          "L9": 10,
+          "L7": 9,
+          "L2": 7,
+          "R10": 5,
+          "R8": 1,
+          "R12": 9,
+          "R5": 12
+        },
+        "givenCount": 9,
+        "solved": true,
+        "stepCount": 94,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 69,
+          "B": 15,
+          "C": 10,
+          "D": 0
+        },
+        "usedRuleD": false,
+        "cellsTouched": 15,
+        "alternations": 4,
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "basicStepCount": 94,
+        "crossVeinRuns": 0,
+        "longestCrossVeinRun": 0,
+        "longestFoldRun": 15,
+        "longestCrossWingRun": 15,
+        "chainDepth": 6,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R4",
+          "detail": "V-RU has no monotonic completion with this value",
+          "removed": [
+            2,
+            7
+          ]
+        },
+        "deepestChain": [
+          "A:R4",
+          "B:L4",
+          "B:R4",
+          "C:R1",
+          "C:R3",
+          "C:R4"
+        ],
+        "solutions": 1,
+        "noFolds": 2700,
+        "noVeins": 24,
+        "unique": true,
+        "foldsNecessary": true,
+        "veinsNecessary": true,
+        "gatePass": true
+      },
+      "hellId": "shape-shift-hell-2027-05-17",
+      "hell-expertOk": true,
+      "hell-expert": {
+        "givens": {
+          "L6": 3,
+          "L14": 1,
+          "L4": 8,
+          "R5": 13,
+          "L11": 11,
+          "L10": 12,
+          "R7": 11,
+          "L13": 5,
+          "L3": 9
+        },
+        "givenCount": 9,
+        "solved": true,
+        "stepCount": 114,
+        "passes": 4,
+        "stepsByRule": {
+          "A": 79,
+          "B": 19,
+          "C": 12,
+          "D": 4
+        },
+        "usedRuleD": true,
+        "cellsTouched": 19,
+        "alternations": 5,
+        "basicSolved": false,
+        "basicUnsolvedCells": 10,
+        "basicStepCount": 102,
+        "crossVeinRuns": 1,
+        "longestCrossVeinRun": 4,
+        "longestFoldRun": 19,
+        "longestCrossWingRun": 19,
+        "chainDepth": 9,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R1",
+          "detail": "V-RU has no monotonic completion with this value",
+          "removed": [
+            2
+          ]
+        },
+        "deepestChain": [
+          "B:R10",
+          "C:R8",
+          "C:R9",
+          "D:L8",
+          "D:L9",
+          "D:R9",
+          "A:R12",
+          "A:R2",
+          "C:R1"
+        ],
+        "solutions": 1,
+        "noFolds": 2,
+        "noVeins": 120,
+        "noCross": 2,
+        "unique": true,
+        "foldsNecessary": true,
+        "veinsNecessary": true,
+        "crossNecessary": true,
+        "gatePass": true
+      },
+      "hell-expertId": "shape-shift-hell-expert-2027-05-17"
+    },
+    {
+      "date": "2027-06-19",
+      "hardOk": true,
+      "hard": {
+        "givens": {
+          "R5": 9,
+          "R2": 4,
+          "R9": 7,
+          "L3": 6,
+          "R6": 6,
+          "L7": 9
+        },
+        "givenCount": 6,
+        "solved": true,
+        "stepCount": 68,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 44,
+          "B": 14,
+          "C": 10,
+          "D": 0
+        },
+        "usedRuleD": false,
+        "cellsTouched": 14,
+        "alternations": 3,
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "basicStepCount": 68,
+        "crossVeinRuns": 0,
+        "longestCrossVeinRun": 0,
+        "longestFoldRun": 14,
+        "longestCrossWingRun": 14,
+        "chainDepth": 5,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R4",
+          "detail": "V-RA has no monotonic completion with this value",
+          "removed": [
+            1,
+            3
+          ]
+        },
+        "deepestChain": [
+          "A:R4",
+          "B:L4",
+          "B:R4",
+          "C:R1",
+          "C:R4"
+        ],
+        "solutions": 1,
+        "noFolds": 120,
+        "noVeins": 24,
+        "unique": true,
+        "foldsNecessary": true,
+        "veinsNecessary": true,
+        "gatePass": true
+      },
+      "hardId": "shape-shift-hard-2027-06-19",
+      "hellOk": true,
+      "hell": {
+        "givens": {
+          "R12": 11,
+          "L6": 6,
+          "L2": 7,
+          "R9": 3,
+          "R2": 6,
+          "R11": 8,
+          "R8": 2,
+          "L10": 9,
+          "L7": 8
+        },
+        "givenCount": 9,
+        "solved": true,
+        "stepCount": 90,
+        "passes": 2,
+        "stepsByRule": {
+          "A": 67,
+          "B": 15,
+          "C": 8,
+          "D": 0
+        },
+        "usedRuleD": false,
+        "cellsTouched": 15,
+        "alternations": 2,
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "basicStepCount": 90,
+        "crossVeinRuns": 0,
+        "longestCrossVeinRun": 0,
+        "longestFoldRun": 15,
+        "longestCrossWingRun": 15,
+        "chainDepth": 7,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R5",
+          "detail": "V-RU has no monotonic completion with this value",
+          "removed": [
+            1,
+            9,
+            10
+          ]
+        },
+        "deepestChain": [
+          "A:R5",
+          "B:L5",
+          "B:R5",
+          "C:R1",
+          "C:R3",
+          "C:R4",
+          "C:R5"
+        ],
+        "solutions": 1,
+        "noFolds": 210,
+        "noVeins": 24,
+        "unique": true,
+        "foldsNecessary": true,
+        "veinsNecessary": true,
+        "gatePass": true
+      },
+      "hellId": "shape-shift-hell-2027-06-19",
+      "hell-expertOk": true,
+      "hell-expert": {
+        "givens": {
+          "L2": 3,
+          "R3": 8,
+          "L8": 9,
+          "R14": 4,
+          "R12": 10,
+          "R4": 2,
+          "R11": 11,
+          "R5": 1,
+          "R10": 13
+        },
+        "givenCount": 9,
+        "solved": true,
+        "stepCount": 108,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 77,
+          "B": 19,
+          "C": 10,
+          "D": 2
+        },
+        "usedRuleD": true,
+        "cellsTouched": 19,
+        "alternations": 4,
+        "basicSolved": false,
+        "basicUnsolvedCells": 4,
+        "basicStepCount": 104,
+        "crossVeinRuns": 1,
+        "longestCrossVeinRun": 2,
+        "longestFoldRun": 19,
+        "longestCrossWingRun": 19,
+        "chainDepth": 9,
+        "deepestStep": {
+          "rule": "A",
+          "cell": "R13",
+          "detail": "R9=7 already used in the wing",
+          "removed": [
+            7
+          ]
+        },
+        "deepestChain": [
+          "A:R9",
+          "B:L9",
+          "B:R9",
+          "C:R6",
+          "C:R7",
+          "C:R9",
+          "D:L9",
+          "D:R9",
+          "A:R13"
+        ],
+        "solutions": 1,
+        "noFolds": 2,
+        "noVeins": 120,
+        "noCross": 2,
+        "unique": true,
+        "foldsNecessary": true,
+        "veinsNecessary": true,
+        "crossNecessary": true,
+        "gatePass": true
+      },
+      "hell-expertId": "shape-shift-hell-expert-2027-06-19"
+    },
+    {
+      "date": "2027-07-22",
+      "hardOk": true,
+      "hard": {
+        "givens": {
+          "R1": 1,
+          "L10": 9,
+          "L4": 1,
+          "L5": 3,
+          "R2": 3
+        },
+        "givenCount": 5,
+        "solved": true,
+        "stepCount": 74,
+        "passes": 4,
+        "stepsByRule": {
+          "A": 49,
+          "B": 15,
+          "C": 10,
+          "D": 0
+        },
+        "usedRuleD": false,
+        "cellsTouched": 15,
+        "alternations": 3,
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "basicStepCount": 74,
+        "crossVeinRuns": 0,
+        "longestCrossVeinRun": 0,
+        "longestFoldRun": 15,
+        "longestCrossWingRun": 15,
+        "chainDepth": 6,
+        "deepestStep": {
+          "rule": "A",
+          "cell": "L3",
+          "detail": "L9=7 already used in the wing",
+          "removed": [
+            7
+          ]
+        },
+        "deepestChain": [
+          "A:R9",
+          "B:L9",
+          "C:L7",
+          "C:L8",
+          "C:L9",
+          "A:L3"
+        ],
+        "solutions": 1,
+        "noFolds": 630,
+        "noVeins": 120,
+        "unique": true,
+        "foldsNecessary": true,
+        "veinsNecessary": true,
+        "gatePass": true
+      },
+      "hardId": "shape-shift-hard-2027-07-22",
+      "hellOk": true,
+      "hell": {
+        "givens": {
+          "L5": 12,
+          "L2": 4,
+          "R12": 3,
+          "R3": 8,
+          "R6": 7,
+          "R8": 12,
+          "R1": 10,
+          "L4": 11,
+          "L10": 8
+        },
+        "givenCount": 9,
+        "solved": true,
+        "stepCount": 90,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 69,
+          "B": 15,
+          "C": 6,
+          "D": 0
+        },
+        "usedRuleD": false,
+        "cellsTouched": 15,
+        "alternations": 3,
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "basicStepCount": 90,
+        "crossVeinRuns": 0,
+        "longestCrossVeinRun": 0,
+        "longestFoldRun": 15,
+        "longestCrossWingRun": 15,
+        "chainDepth": 5,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R11",
+          "detail": "V-RL has no monotonic completion with this value",
+          "removed": [
+            6,
+            11
+          ]
+        },
+        "deepestChain": [
+          "A:R11",
+          "B:L11",
+          "B:R11",
+          "C:R9",
+          "C:R11"
+        ],
+        "solutions": 1,
+        "noFolds": 27,
+        "noVeins": 6,
+        "unique": true,
+        "foldsNecessary": true,
+        "veinsNecessary": true,
+        "gatePass": true
+      },
+      "hellId": "shape-shift-hell-2027-07-22",
+      "hell-expertOk": true,
+      "hell-expert": {
+        "givens": {
+          "L5": 14,
+          "R13": 6,
+          "L12": 6,
+          "L13": 9,
+          "R1": 12,
+          "R5": 1,
+          "L3": 5,
+          "L14": 10,
+          "R3": 10,
+          "L10": 1
+        },
+        "givenCount": 10,
+        "solved": true,
+        "stepCount": 146,
+        "passes": 4,
+        "stepsByRule": {
+          "A": 102,
+          "B": 18,
+          "C": 14,
+          "D": 12
+        },
+        "usedRuleD": true,
+        "cellsTouched": 18,
+        "alternations": 4,
+        "basicSolved": false,
+        "basicUnsolvedCells": 10,
+        "basicStepCount": 138,
+        "crossVeinRuns": 1,
+        "longestCrossVeinRun": 12,
+        "longestFoldRun": 18,
+        "longestCrossWingRun": 18,
+        "chainDepth": 16,
+        "deepestStep": {
+          "rule": "A",
+          "cell": "R4",
+          "detail": "R7=3 already used in the wing",
+          "removed": [
+            3
+          ]
+        },
+        "deepestChain": [
+          "B:R10",
+          "C:R6",
+          "C:R7",
+          "C:R8",
+          "D:L6",
+          "D:L7",
+          "D:L8",
+          "D:R8",
+          "D:R7",
+          "D:L7",
+          "D:L8",
+          "D:L9",
+          "D:R9",
+          "D:R8",
+          "D:R7",
+          "A:R4"
+        ],
+        "solutions": 1,
+        "noFolds": 2,
+        "noVeins": 5040,
+        "noCross": 2,
+        "unique": true,
+        "foldsNecessary": true,
+        "veinsNecessary": true,
+        "crossNecessary": true,
+        "gatePass": true
+      },
+      "hell-expertId": "shape-shift-hell-expert-2027-07-22"
+    },
+    {
+      "date": "2027-08-25",
+      "hardOk": true,
+      "hard": {
+        "givens": {
+          "L8": 2,
+          "L6": 5,
+          "R5": 3,
+          "L9": 6,
+          "L10": 9
+        },
+        "givenCount": 5,
+        "solved": true,
+        "stepCount": 72,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 37,
+          "B": 15,
+          "C": 20,
+          "D": 0
+        },
+        "usedRuleD": false,
+        "cellsTouched": 15,
+        "alternations": 4,
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "basicStepCount": 72,
+        "crossVeinRuns": 0,
+        "longestCrossVeinRun": 0,
+        "longestFoldRun": 15,
+        "longestCrossWingRun": 15,
+        "chainDepth": 7,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R4",
+          "detail": "V-RA has no monotonic completion with this value",
+          "removed": [
+            7
+          ]
+        },
+        "deepestChain": [
+          "A:R4",
+          "B:L4",
+          "B:R4",
+          "C:R1",
+          "C:R2",
+          "C:R3",
+          "C:R4"
+        ],
+        "solutions": 1,
+        "noFolds": 770,
+        "noVeins": 120,
+        "unique": true,
+        "foldsNecessary": true,
+        "veinsNecessary": true,
+        "gatePass": true
+      },
+      "hardId": "shape-shift-hard-2027-08-25",
+      "hellOk": true,
+      "hell": {
+        "givens": {
+          "L2": 11,
+          "L3": 8,
+          "L5": 2,
+          "R6": 7,
+          "R4": 8,
+          "R9": 4,
+          "L12": 1,
+          "R5": 11,
+          "L10": 4
+        },
+        "givenCount": 9,
+        "solved": true,
+        "stepCount": 94,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 69,
+          "B": 15,
+          "C": 10,
+          "D": 0
+        },
+        "usedRuleD": false,
+        "cellsTouched": 15,
+        "alternations": 4,
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "basicStepCount": 94,
+        "crossVeinRuns": 0,
+        "longestCrossVeinRun": 0,
+        "longestFoldRun": 15,
+        "longestCrossWingRun": 15,
+        "chainDepth": 6,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R11",
+          "detail": "V-RL has no monotonic completion with this value",
+          "removed": [
+            1,
+            3,
+            6
+          ]
+        },
+        "deepestChain": [
+          "A:R8",
+          "B:L8",
+          "B:R8",
+          "C:R7",
+          "C:R8",
+          "C:R11"
+        ],
+        "solutions": 1,
+        "noFolds": 81,
+        "noVeins": 24,
+        "unique": true,
+        "foldsNecessary": true,
+        "veinsNecessary": true,
+        "gatePass": true
+      },
+      "hellId": "shape-shift-hell-2027-08-25",
+      "hell-expertOk": true,
+      "hell-expert": {
+        "givens": {
+          "R13": 9,
+          "R7": 12,
+          "R10": 2,
+          "R12": 5,
+          "L10": 13,
+          "L5": 1,
+          "R6": 13,
+          "R14": 10,
+          "L11": 12
+        },
+        "givenCount": 9,
+        "solved": true,
+        "stepCount": 128,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 87,
+          "B": 19,
+          "C": 18,
+          "D": 4
+        },
+        "usedRuleD": true,
+        "cellsTouched": 19,
+        "alternations": 5,
+        "basicSolved": false,
+        "basicUnsolvedCells": 12,
+        "basicStepCount": 112,
+        "crossVeinRuns": 1,
+        "longestCrossVeinRun": 4,
+        "longestFoldRun": 19,
+        "longestCrossWingRun": 19,
+        "chainDepth": 12,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R3",
+          "detail": "V-RU has no monotonic completion with this value",
+          "removed": [
+            7
+          ]
+        },
+        "deepestChain": [
+          "A:R9",
+          "B:L9",
+          "B:R9",
+          "C:R8",
+          "C:R9",
+          "D:L8",
+          "D:L9",
+          "D:R9",
+          "A:R4",
+          "C:R1",
+          "C:R2",
+          "C:R3"
+        ],
+        "solutions": 1,
+        "noFolds": 2,
+        "noVeins": 720,
+        "noCross": 2,
+        "unique": true,
+        "foldsNecessary": true,
+        "veinsNecessary": true,
+        "crossNecessary": true,
+        "gatePass": true
+      },
+      "hell-expertId": "shape-shift-hell-expert-2027-08-25"
+    },
+    {
+      "date": "2027-09-27",
+      "hardOk": true,
+      "hard": {
+        "givens": {
+          "R3": 2,
+          "R6": 4,
+          "R8": 8,
+          "L4": 10,
+          "R1": 6
+        },
+        "givenCount": 5,
+        "solved": true,
+        "stepCount": 72,
+        "passes": 4,
+        "stepsByRule": {
+          "A": 41,
+          "B": 15,
+          "C": 16,
+          "D": 0
+        },
+        "usedRuleD": false,
+        "cellsTouched": 15,
+        "alternations": 6,
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "basicStepCount": 72,
+        "crossVeinRuns": 0,
+        "longestCrossVeinRun": 0,
+        "longestFoldRun": 15,
+        "longestCrossWingRun": 15,
+        "chainDepth": 8,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R9",
+          "detail": "V-RC has no monotonic completion with this value",
+          "removed": [
+            7
+          ]
+        },
+        "deepestChain": [
+          "A:R7",
+          "B:L7",
+          "B:R7",
+          "C:R5",
+          "A:R2",
+          "A:R10",
+          "C:R7",
+          "C:R9"
+        ],
+        "solutions": 1,
+        "noFolds": 924,
+        "noVeins": 120,
+        "unique": true,
+        "foldsNecessary": true,
+        "veinsNecessary": true,
+        "gatePass": true
+      },
+      "hardId": "shape-shift-hard-2027-09-27",
+      "hellOk": true,
+      "hell": {
+        "givens": {
+          "L1": 5,
+          "R10": 9,
+          "L12": 11,
+          "R3": 5,
+          "R9": 11,
+          "R6": 3,
+          "R2": 6,
+          "R5": 1
+        },
+        "givenCount": 8,
+        "solved": true,
+        "stepCount": 88,
+        "passes": 4,
+        "stepsByRule": {
+          "A": 62,
+          "B": 16,
+          "C": 10,
+          "D": 0
+        },
+        "usedRuleD": false,
+        "cellsTouched": 16,
+        "alternations": 3,
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "basicStepCount": 88,
+        "crossVeinRuns": 0,
+        "longestCrossVeinRun": 0,
+        "longestFoldRun": 16,
+        "longestCrossWingRun": 16,
+        "chainDepth": 5,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R8",
+          "detail": "V-RM has no monotonic completion with this value",
+          "removed": [
+            4
+          ]
+        },
+        "deepestChain": [
+          "A:R8",
+          "B:L8",
+          "B:R8",
+          "C:R7",
+          "C:R8"
+        ],
+        "solutions": 1,
+        "noFolds": 900,
+        "noVeins": 24,
+        "unique": true,
+        "foldsNecessary": true,
+        "veinsNecessary": true,
+        "gatePass": true
+      },
+      "hellId": "shape-shift-hell-2027-09-27",
+      "hell-expertOk": true,
+      "hell-expert": {
+        "givens": {
+          "R5": 14,
+          "L1": 13,
+          "R7": 11,
+          "L4": 2,
+          "R13": 6,
+          "L12": 11,
+          "L3": 5,
+          "R12": 4,
+          "R14": 7
+        },
+        "givenCount": 9,
+        "solved": true,
+        "stepCount": 130,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 91,
+          "B": 19,
+          "C": 14,
+          "D": 6
+        },
+        "usedRuleD": true,
+        "cellsTouched": 19,
+        "alternations": 4,
+        "basicSolved": false,
+        "basicUnsolvedCells": 6,
+        "basicStepCount": 124,
+        "crossVeinRuns": 1,
+        "longestCrossVeinRun": 6,
+        "longestFoldRun": 19,
+        "longestCrossWingRun": 19,
+        "chainDepth": 12,
+        "deepestStep": {
+          "rule": "A",
+          "cell": "R2",
+          "detail": "R8=9 already used in the wing",
+          "removed": [
+            9
+          ]
+        },
+        "deepestChain": [
+          "A:R10",
+          "B:L10",
+          "B:R10",
+          "C:R6",
+          "C:R8",
+          "D:L8",
+          "D:R8",
+          "D:L8",
+          "D:L9",
+          "D:R9",
+          "D:R8",
+          "A:R2"
+        ],
+        "solutions": 1,
+        "noFolds": 2,
+        "noVeins": 720,
+        "noCross": 2,
+        "unique": true,
+        "foldsNecessary": true,
+        "veinsNecessary": true,
+        "crossNecessary": true,
+        "gatePass": true
+      },
+      "hell-expertId": "shape-shift-hell-expert-2027-09-27"
+    },
+    {
+      "date": "2027-10-30",
+      "hardOk": true,
+      "hard": {
+        "givens": {
+          "R1": 2,
+          "L3": 3,
+          "L5": 4,
+          "L4": 1,
+          "R6": 3,
+          "R9": 5
+        },
+        "givenCount": 6,
+        "solved": true,
+        "stepCount": 68,
+        "passes": 4,
+        "stepsByRule": {
+          "A": 46,
+          "B": 14,
+          "C": 8,
+          "D": 0
+        },
+        "usedRuleD": false,
+        "cellsTouched": 14,
+        "alternations": 3,
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "basicStepCount": 68,
+        "crossVeinRuns": 0,
+        "longestCrossVeinRun": 0,
+        "longestFoldRun": 14,
+        "longestCrossWingRun": 14,
+        "chainDepth": 5,
+        "deepestStep": {
+          "rule": "A",
+          "cell": "L10",
+          "detail": "L2=5 already used in the wing",
+          "removed": [
+            5
+          ]
+        },
+        "deepestChain": [
+          "B:L6",
+          "C:L7",
+          "C:L8",
+          "A:L2",
+          "A:L10"
+        ],
+        "solutions": 1,
+        "noFolds": 675,
+        "noVeins": 24,
+        "unique": true,
+        "foldsNecessary": true,
+        "veinsNecessary": true,
+        "gatePass": true
+      },
+      "hardId": "shape-shift-hard-2027-10-30",
+      "hellOk": true,
+      "hell": {
+        "givens": {
+          "L8": 11,
+          "L12": 1,
+          "R3": 4,
+          "R9": 5,
+          "R7": 6,
+          "R1": 1,
+          "L5": 2,
+          "L4": 4,
+          "R6": 10
+        },
+        "givenCount": 9,
+        "solved": true,
+        "stepCount": 88,
+        "passes": 2,
+        "stepsByRule": {
+          "A": 67,
+          "B": 15,
+          "C": 6,
+          "D": 0
+        },
+        "usedRuleD": false,
+        "cellsTouched": 15,
+        "alternations": 2,
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "basicStepCount": 88,
+        "crossVeinRuns": 0,
+        "longestCrossVeinRun": 0,
+        "longestFoldRun": 15,
+        "longestCrossWingRun": 15,
+        "chainDepth": 4,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "L11",
+          "detail": "V-LL has no monotonic completion with this value",
+          "removed": [
+            6,
+            10
+          ]
+        },
+        "deepestChain": [
+          "A:R11",
+          "B:L11",
+          "C:L10",
+          "C:L11"
+        ],
+        "solutions": 1,
+        "noFolds": 2100,
+        "noVeins": 6,
+        "unique": true,
+        "foldsNecessary": true,
+        "veinsNecessary": true,
+        "gatePass": true
+      },
+      "hellId": "shape-shift-hell-2027-10-30",
+      "hell-expertOk": true,
+      "hell-expert": {
+        "givens": {
+          "R4": 4,
+          "R5": 1,
+          "L7": 12,
+          "L1": 6,
+          "L13": 4,
+          "L8": 10,
+          "L5": 14,
+          "L14": 5,
+          "L3": 9
+        },
+        "givenCount": 9,
+        "solved": true,
+        "stepCount": 110,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 75,
+          "B": 19,
+          "C": 14,
+          "D": 2
+        },
+        "usedRuleD": true,
+        "cellsTouched": 19,
+        "alternations": 4,
+        "basicSolved": false,
+        "basicUnsolvedCells": 4,
+        "basicStepCount": 110,
+        "crossVeinRuns": 1,
+        "longestCrossVeinRun": 2,
+        "longestFoldRun": 19,
+        "longestCrossWingRun": 19,
+        "chainDepth": 8,
+        "deepestStep": {
+          "rule": "A",
+          "cell": "R2",
+          "detail": "R9=7 already used in the wing",
+          "removed": [
+            7
+          ]
+        },
+        "deepestChain": [
+          "A:R10",
+          "B:L10",
+          "B:R10",
+          "C:R6",
+          "C:R9",
+          "D:L9",
+          "D:R9",
+          "A:R2"
+        ],
+        "solutions": 1,
+        "noFolds": 2,
+        "noVeins": 720,
+        "noCross": 2,
+        "unique": true,
+        "foldsNecessary": true,
+        "veinsNecessary": true,
+        "crossNecessary": true,
+        "gatePass": true
+      },
+      "hell-expertId": "shape-shift-hell-expert-2027-10-30"
+    },
+    {
+      "date": "2027-12-03",
+      "hardOk": true,
+      "hard": {
+        "givens": {
+          "R4": 10,
+          "L3": 2,
+          "L5": 3,
+          "L2": 8,
+          "R10": 6,
+          "L7": 9
+        },
+        "givenCount": 6,
+        "solved": true,
+        "stepCount": 66,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 44,
+          "B": 14,
+          "C": 8,
+          "D": 0
+        },
+        "usedRuleD": false,
+        "cellsTouched": 14,
+        "alternations": 3,
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "basicStepCount": 66,
+        "crossVeinRuns": 0,
+        "longestCrossVeinRun": 0,
+        "longestFoldRun": 14,
+        "longestCrossWingRun": 14,
+        "chainDepth": 6,
+        "deepestStep": {
+          "rule": "A",
+          "cell": "R6",
+          "detail": "R9=5 already used in the wing",
+          "removed": [
+            5
+          ]
+        },
+        "deepestChain": [
+          "A:R9",
+          "B:L9",
+          "B:R9",
+          "C:R8",
+          "C:R9",
+          "A:R6"
+        ],
+        "solutions": 1,
+        "noFolds": 324,
+        "noVeins": 24,
+        "unique": true,
+        "foldsNecessary": true,
+        "veinsNecessary": true,
+        "gatePass": true
+      },
+      "hardId": "shape-shift-hard-2027-12-03",
+      "hellOk": true,
+      "hell": {
+        "givens": {
+          "L9": 2,
+          "R3": 3,
+          "R12": 6,
+          "L6": 9,
+          "R7": 8,
+          "L7": 5,
+          "R5": 1,
+          "L1": 4
+        },
+        "givenCount": 8,
+        "solved": true,
+        "stepCount": 94,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 66,
+          "B": 16,
+          "C": 12,
+          "D": 0
+        },
+        "usedRuleD": false,
+        "cellsTouched": 16,
+        "alternations": 3,
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "basicStepCount": 94,
+        "crossVeinRuns": 0,
+        "longestCrossVeinRun": 0,
+        "longestFoldRun": 16,
+        "longestCrossWingRun": 16,
+        "chainDepth": 7,
+        "deepestStep": {
+          "rule": "A",
+          "cell": "R2",
+          "detail": "R11=7 already used in the wing",
+          "removed": [
+            7
+          ]
+        },
+        "deepestChain": [
+          "A:R11",
+          "B:L11",
+          "B:R11",
+          "C:R8",
+          "C:R10",
+          "C:R11",
+          "A:R2"
+        ],
+        "solutions": 1,
+        "noFolds": 165,
+        "noVeins": 120,
+        "unique": true,
+        "foldsNecessary": true,
+        "veinsNecessary": true,
+        "gatePass": true
+      },
+      "hellId": "shape-shift-hell-2027-12-03",
+      "hell-expertOk": true,
+      "hell-expert": {
+        "givens": {
+          "L14": 13,
+          "R10": 13,
+          "L8": 9,
+          "L12": 6,
+          "R1": 14,
+          "R7": 5,
+          "L13": 7,
+          "R2": 11,
+          "L2": 4,
+          "L4": 12
+        },
+        "givenCount": 10,
+        "solved": true,
+        "stepCount": 124,
+        "passes": 4,
+        "stepsByRule": {
+          "A": 94,
+          "B": 18,
+          "C": 10,
+          "D": 2
+        },
+        "usedRuleD": true,
+        "cellsTouched": 18,
+        "alternations": 4,
+        "basicSolved": false,
+        "basicUnsolvedCells": 6,
+        "basicStepCount": 118,
+        "crossVeinRuns": 1,
+        "longestCrossVeinRun": 2,
+        "longestFoldRun": 18,
+        "longestCrossWingRun": 18,
+        "chainDepth": 11,
+        "deepestStep": {
+          "rule": "A",
+          "cell": "R11",
+          "detail": "R3=10 already used in the wing",
+          "removed": [
+            10
+          ]
+        },
+        "deepestChain": [
+          "A:R5",
+          "B:L5",
+          "B:R5",
+          "C:R3",
+          "C:R5",
+          "C:R6",
+          "C:R9",
+          "D:L9",
+          "D:R9",
+          "A:R3",
+          "A:R11"
+        ],
+        "solutions": 1,
+        "noFolds": 2,
+        "noVeins": 120,
+        "noCross": 2,
+        "unique": true,
+        "foldsNecessary": true,
+        "veinsNecessary": true,
+        "crossNecessary": true,
+        "gatePass": true
+      },
+      "hell-expertId": "shape-shift-hell-expert-2027-12-03"
+    }
+  ]
+}

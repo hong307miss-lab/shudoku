@@ -17,7 +17,7 @@
 const { hashSeed, generatePuzzle, profileFor } = require('./shape-shift-generator.js');
 
 const TIME_ZONE = 'Asia/Tokyo';
-const IMPLEMENTED_DIFFICULTIES = ['easy', 'medium', 'hard', 'hell'];
+const IMPLEMENTED_DIFFICULTIES = ['easy', 'medium', 'hard', 'hell', 'hell-expert'];
 const PLANNED_DIFFICULTIES = [];
 
 /** Calendar day in a specific IANA time zone, as YYYY-MM-DD. */

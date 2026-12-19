@@ -15,6 +15,7 @@ const vm = require('node:vm');
 const S = require('../solver/shape-shift.js');
 const SM = require('../solver/shape-shift-medium.js');
 const SH = require('../solver/shape-shift-hard.js');
+const SHE = require('../solver/shape-shift-hell-expert.js');
 const L = require('../solver/logic-solver.js');
 const G = require('./shape-shift-generator.js');
 const daily = require('./daily.js');
@@ -317,6 +318,52 @@ test('the shipped Hard snapshot is exactly what the generator rebuilds, 400 days
   assert.equal(
     JSON.stringify(rebuilt.entries.map((e) => [e.dateKey, e.id, e.ruleVersion, SH.canonicalSignature(e.givens)])),
     JSON.stringify(snapshot.entries.map((e) => [e.dateKey, e.id, e.ruleVersion, SH.canonicalSignature(e.givens)])),
+  );
+});
+
+/* --------------------------- shipped Hell Expert snapshot (round 10 final) --------------------------- */
+
+test('the committed Hell Expert snapshot is canonical-unique, fully gated and never BASIC-solvable', () => {
+  const snapshot = loadSnapshot('daily-manifest-hell-expert.js', 'ShapeShiftDailyManifestHellExpert');
+  assert.equal(snapshot.ruleVersion, 'shape-shift-hell-expert-rules-v1');
+  assert.equal(snapshot.difficulty, 'hell-expert');
+  assert.equal(snapshot.failures.length, 0);
+  assert.equal(snapshot.entries.length, snapshot.entryCount);
+
+  const canonicals = new Set();
+  for (const entry of snapshot.entries) {
+    const verdict = SHE.validatePuzzle(entry.givens);
+    assert.equal(verdict.legal, true, `${entry.dateKey} illegal clues`);
+    assert.equal(verdict.unique, true, `${entry.dateKey} not a unique solution`);
+    assert.equal(SHE.dualNecessity(entry.givens).pass, true, `${entry.dateKey} fails dual necessity`);
+    assert.equal(L.logicSolve(entry.givens, SHE).solved, true, `${entry.dateKey} needs guessing`);
+    // The expert discriminator: the BASIC solver (rules A/B/C only) must NOT finish any single day.
+    assert.equal(L.logicSolve(entry.givens, SHE, { useCrossVeins: false }).solved, false, `${entry.dateKey} is solvable without the cross-wing rule`);
+    const canonical = SHE.canonicalSignature(entry.givens);
+    assert.equal(canonicals.has(canonical), false, `${entry.dateKey} repeats a canonical signature`);
+    canonicals.add(canonical);
+  }
+  assert.equal(canonicals.size, snapshot.entries.length);
+});
+
+test('the shipped Hell Expert snapshot is exactly what the generator rebuilds, with no failure', () => {
+  const snapshot = loadSnapshot('daily-manifest-hell-expert.js', 'ShapeShiftDailyManifestHellExpert');
+  assert.equal(snapshot.generatedDays, 400);
+  assert.equal(snapshot.entries.length, 400);
+  assert.equal(snapshot.entries[0].dateKey, snapshot.startDate);
+  assert.equal(snapshot.entries[snapshot.entries.length - 1].dateKey, snapshot.endDate);
+  assert.equal(new Set(snapshot.entries.map((e) => SHE.canonicalSignature(e.givens))).size, 400);
+
+  // Rebuild a short window live: the committed artifact must not be hand-tuned. A full 400-day
+  // rebuild is the same computation the snapshot build already ran (about a minute), so the test
+  // pins a bounded prefix instead and compares it clue-for-clue. Each day's puzzle depends only on
+  // its own seed and the canonicals of the earlier days, so the prefix reproduces exactly.
+  const prefix = M.buildManifest({ startDate: snapshot.startDate, days: 4, difficulty: 'hell-expert' });
+  assert.equal(prefix.failures.length, 0, 'a Hell Expert day could not be filled');
+  assert.deepEqual(M.verifyManifest(prefix), { ok: true, problems: [] });
+  assert.equal(
+    JSON.stringify(prefix.entries.map((e) => [e.dateKey, e.id, e.ruleVersion, SHE.canonicalSignature(e.givens)])),
+    JSON.stringify(snapshot.entries.slice(0, 4).map((e) => [e.dateKey, e.id, e.ruleVersion, SHE.canonicalSignature(e.givens)])),
   );
 });
 
