@@ -49,8 +49,9 @@
     { tier: 'hell', streamKey: 'hell', label: 'Hell', ranking: true, beginner: false },
   ];
   // The stream keys that ship a real board. A tier is only `playable` when its stream key is in here,
-  // so a roadmap level can never be entered even if a catalogue entry names it.
-  const PLAYABLE_STREAMS = new Set(['easy', 'medium', 'hard', 'hell', 'hell-expert']);
+  // so a roadmap level can never be entered even if a catalogue entry names it. V3 adds the two new
+  // levels: `hard-ef` (24-cell + Balance/Triad) and `hell-efg` (28-cell + veins/Balance/Triad/Gap).
+  const PLAYABLE_STREAMS = new Set(['easy', 'medium', 'hard', 'hell', 'hell-expert', 'hard-ef', 'hell-efg']);
 
   // One storage namespace per level. Easy keeps the exact `shapeshift-easy:*` keys it shipped with,
   // so a save written before this round is read unchanged; every other level gets its own keys, so
@@ -156,6 +157,8 @@
           <div class="board-hintline shift-fold-hint" id="foldHint">Solve each wing on its own. A three-cell stroke must keep rising or falling.</div>
         </div>
 
+        <div class="rules-rail shift-rules-rail" id="rulesRail" role="group" aria-label="Active extra rules" hidden></div>
+
         <div class="views-guide shift-views-guide" id="viewsGuide" hidden>
           <p class="views-guide-title" data-role="views-title">Same 12 cells, two views</p>
           <ul class="views-guide-list">
@@ -209,6 +212,14 @@
               <span class="sub shift-done-sub" id="doneSub"></span>
             </span>
           </div>
+          <div class="banner shift-stuck-banner" id="stuckBanner" role="alert" aria-live="assertive">
+            <span aria-hidden="true">&#9888;&#65039;</span>
+            <span>
+              <span class="big shift-stuck-title" id="stuckTitle">Not solved yet</span><br />
+              <span class="sub shift-stuck-sub" id="stuckSub"></span>
+            </span>
+            <button class="btn shift-check-board" id="checkBoardBtn" type="button">Check Board</button>
+          </div>
         </div>
 
         <div class="panel card">
@@ -239,6 +250,8 @@
         <h3>3 &mdash; The veins</h3>
         <p data-role="rules-vein-p">Each wing has two long veins of three cells. Reading along a vein the digits must strictly increase or strictly decrease &mdash; they may not repeat and may not turn back. The direction is not fixed in advance.</p>
         <p class="note" data-role="rules-vein-note">The two short strokes in each wing are decoration only &mdash; they add no rule.</p>
+
+        <section class="rules-extra" data-role="rules-extra" hidden></section>
 
         <h3>OPEN and FOLD</h3>
         <p>These change how you <em>look</em> at the board, never the puzzle. The clues, your entries, the answer and the rules are identical in both views.</p>
@@ -644,6 +657,8 @@
       openBtn: pick('.shift-open-button'),
       foldBtn: pick('.shift-fold-button'),
       foldHint: pick('.shift-fold-hint'),
+      rulesRail: pick('#rulesRail'),
+      rulesExtra: pick('[data-role="rules-extra"]'),
       viewsGuide: pick('.shift-views-guide'),
       viewsGuideClose: pick('.shift-views-guide-close'),
       foldStrip: pick('.shift-fold-strip'),
@@ -657,6 +672,10 @@
       conflictLabel: pick('.shift-conflict-label'),
       doneBanner: pick('.shift-done-banner'),
       doneSub: pick('.shift-done-sub'),
+      stuckBanner: pick('.shift-stuck-banner'),
+      stuckTitle: pick('.shift-stuck-title'),
+      stuckSub: pick('.shift-stuck-sub'),
+      checkBoardBtn: pick('.shift-check-board'),
       numpad: pick('.shift-numpad'),
       notesBtn: pick('.shift-notes-button'),
       eraseBtn: pick('.shift-erase-button'),
@@ -698,6 +717,11 @@
       if (difficulty === 'medium') return window.ShapeShiftDailyManifestMedium;
       if (difficulty === 'hell') return window.ShapeShiftDailyManifestHell;
       if (difficulty === 'hell-expert') return window.ShapeShiftDailyManifestHellExpert;
+      // V3 levels ship their own frozen calendars, loaded from `daily-manifest-hard-ef.js` and
+      // `daily-manifest-hell-efg.js`. Their rule versions gate the snapshot, so a stale file is
+      // ignored and the date resolves live through the engine instead.
+      if (difficulty === 'hard-ef') return window.ShapeShiftDailyManifestHardEf;
+      if (difficulty === 'hell-efg') return window.ShapeShiftDailyManifestHellEfg;
       return window.ShapeShiftDailyManifest;
     }
 
@@ -909,12 +933,48 @@
     // owns the tier -> streamKey mapping and is date-driven (the season switch); without it the four
     // legacy tiers are used, so the surface still works even if the module is ever absent.
     const Regrade = E.Regrade;
-    const tierOptions = opts.regrade === 'season' ? { forced: true }
-      : opts.regrade === 'legacy' ? { forced: false } : undefined;
+    // The regrade switch is the deployment's own; a URL query parameter may only pin it when the
+    // answer-revealing test tooling is explicitly on (`?debug=1`). The production (Universe) caller
+    // passes neither, so no crafted link can move the season boundary or re-attribute a score.
+    const tierOptions = DEBUG && opts.regrade === 'season' ? { forced: true }
+      : DEBUG && opts.regrade === 'legacy' ? { forced: false } : undefined;
     const TIERS = (Regrade ? Regrade.tiersForDate(dateKey, tierOptions) : TIER_FALLBACK)
       .map((t) => ({ ...t, playable: PLAYABLE_STREAMS.has(t.streamKey) }));
     const TIER_BY_ID = Object.fromEntries(TIERS.map((t) => [t.tier, t]));
     const TIER_BY_STREAM = Object.fromEntries(TIERS.map((t) => [t.streamKey, t]));
+
+    // V3 dual-variant support. A tier may open more than one stream key: the Medium tier draws the
+    // 20-cell `hard` board or the 24-cell `hell` board. In Daily the day's pre-determined mapping picks
+    // one (see difficulty-regrade.js); in Free Play both are reachable, and the chosen variant is the
+    // stream key itself, so its rules, its save, its stats and its history stay fully isolated.
+    const FREE_PLAY_VARIANT_KEY = (tier) => `shapeshift-${tier}:freeplay:variant`;
+    const dualTierFor = (streamKey) => {
+      const tier = TIER_BY_STREAM[streamKey];
+      return tier && tier.variants && tier.variants.length > 1 ? tier : null;
+    };
+    // Which variant a *fresh* free-play entry into a dual tier opens: the tier's rotation counter,
+    // advanced each time so both boards are reached, unless a record already exists for one (resumed).
+    function freePlayVariantTarget(tier) {
+      const n = Number(store.read(FREE_PLAY_VARIANT_KEY(tier.tier))) || 0;
+      return tier.variants[n % tier.variants.length];
+    }
+    function bumpFreePlayVariant(tier) {
+      const n = Number(store.read(FREE_PLAY_VARIANT_KEY(tier.tier))) || 0;
+      store.write(FREE_PLAY_VARIANT_KEY(tier.tier), String(n + 1));
+    }
+    // Resolve a level id to the stream key it opens *in the given mode*: Daily pins a dual tier to the
+    // day's variant, Free Play may open either and resumes an existing record when there is one.
+    function resolveStreamForMode(mode, id) {
+      const base = resolveStream(id);
+      if (mode !== 'freeplay') return base;
+      const tier = id != null && TIER_BY_ID[id] ? TIER_BY_ID[id] : (base && TIER_BY_STREAM[base]);
+      if (!tier || !tier.playable || !tier.variants || tier.variants.length < 2) return base;
+      const existing = tier.variants.find((v) => sessions.has(`${'freeplay'}:${v}`) || readFreePlaySave(v));
+      if (existing) return existing;
+      const target = freePlayVariantTarget(tier);
+      bumpFreePlayVariant(tier);
+      return target;
+    }
     // Resolve a level id to the stream key it opens: a tier id wins (the difficulty bar), else a raw
     // stream key (the catalogue hands one of those). Null means "not reachable on this day".
     const resolveStream = (id) => {
@@ -924,16 +984,17 @@
     };
 
     const sessions = new Map();
-    // The entry point may hand the mount a level to open on — the Universe catalogue opens a level
-    // straight from its own tile. Only a reachable level is honoured, so a stray id can never boot a
-    // board that does not exist; anything else falls back to the default tier (the softest ranked
-    // one, "Easy" — the 16-cell board from the season on).
-    const defaultStream = (TIER_BY_ID.easy || TIERS[0] || {}).streamKey || 'easy';
-    let currentDifficulty = resolveStream(opts.initialDifficulty) || defaultStream;
     // The mode is one player-wide preference, remembered across reloads: a free-play board opened
     // once comes back as a free-play board, not silently as the day's challenge. Default Daily.
     const storedMode = store.read(MODE_KEY);
     let currentMode = MODE_BY_ID[storedMode] ? storedMode : DEFAULT_MODE;
+    // The entry point may hand the mount a level to open on — the Universe catalogue opens a level
+    // straight from its own tile. Only a reachable level is honoured, so a stray id can never boot a
+    // board that does not exist; anything else falls back to the default tier (the softest ranked
+    // one, "Easy" — the 16-cell board from the season on). A dual tier resolves to the day's variant
+    // in Daily and to a rotated, isolated variant in Free Play.
+    const defaultStream = (TIER_BY_ID.easy || TIERS[0] || {}).streamKey || 'easy';
+    let currentDifficulty = resolveStreamForMode(currentMode, opts.initialDifficulty) || defaultStream;
     // The live rule model of the active level. Rebound by `activateSession`, so every draw and every
     // render below always reads the geometry and the value domain of the level on screen.
     let S = MODEL.modelFor(currentDifficulty);
@@ -991,7 +1052,12 @@
       return [cx(cell.col), cy(cell.row)];
     };
 
-    const refs = { cells: {}, notes: {}, veins: [], wingFaces: [] };
+    const refs = { cells: {}, notes: {}, veins: [], wingFaces: [], ruleLines: [] };
+
+    // Which added rule the player has tapped in the rail, or null for "show them all". Only one at
+    // a time: the point of the focus is to make one relation legible against the rest, so the other
+    // lines dim while its cells light up.
+    let ruleFocus = null;
 
     /* ------------------------------ level copy ------------------------------ */
 
@@ -1137,6 +1203,150 @@
       return g;
     }
 
+    /**
+     * The added rule families as board lines: the V3 levels carry relations the wing/fold strokes do
+     * not show (Rule D's cross-wing veins, and Rules E Balance / F Triad / G Equal Gap). Each line is
+     * drawn from the live model's own anchors - the very coordinates the solver enforces - and tagged
+     * with its rule id, so the rail can dim every line except the one the player is reading. Nothing
+     * here reveals a value: a line only says which cells take part in which relation.
+     */
+    function extraRuleLayer() {
+      const group = el('g', { class: 'extra-rule-layer deco' });
+      const add = (ruleId, node) => {
+        node.setAttribute('data-rule', ruleId);
+        group.appendChild(node);
+        refs.ruleLines.push(node);
+      };
+      const line = (ruleId, cls, ids) => {
+        const d = ids.map((id, i) => {
+          const [x, y] = cellCenter(id);
+          return `${i === 0 ? 'M' : 'L'} ${x} ${y}`;
+        }).join(' ');
+        add(ruleId, el('path', { class: `rule-line ${cls}`, d }));
+      };
+      for (const vein of (typeof S.effectiveCrossVeins === 'function' ? S.effectiveCrossVeins() : [])) {
+        line('D', 'rule-cross', vein.cells);
+      }
+      for (const rule of (typeof S.extraRules === 'function' ? S.extraRules() : [])) {
+        if (rule.kind === 'balance') { for (const pair of rule.bridges) line(rule.id, 'rule-E', pair); }
+        else if (rule.kind === 'triad') line(rule.id, 'rule-F', rule.triad);
+        else if (rule.kind === 'gap') { for (const pair of rule.pairs) line(rule.id, 'rule-G', pair); }
+      }
+      return group;
+    }
+
+    /**
+     * Every added rule the active board actually enforces, as flat descriptors the rail and the
+     * Rules panel share: id, short label, the cells it involves, a one-line description and a short
+     * worked example built from the model's own anchors. Empty for a level whose whole rule set is
+     * the wing/fold/rib core, which keeps the rail hidden there.
+     */
+    function activeRuleList() {
+      // One entry per rule id: a family may own several lines on the board (Rule D draws one vein
+      // per crossing stroke, Rule E two bridges), but the player reads it as a single rule, so the
+      // cells are unioned and the worked example is taken from the first line.
+      const byId = new Map();
+      const push = (entry) => {
+        const seen = byId.get(entry.id);
+        if (seen) {
+          for (const id of entry.cells) if (!seen.cells.includes(id)) seen.cells.push(id);
+          return;
+        }
+        byId.set(entry.id, entry);
+      };
+      for (const vein of (typeof S.effectiveCrossVeins === 'function' ? S.effectiveCrossVeins() : [])) {
+        push({
+          id: 'D',
+          label: 'Cross-wing',
+          cells: vein.cells.slice(),
+          desc: 'Each stroke that crosses the body is a vein: along it the digits must strictly rise or strictly fall.',
+          sample: `follow ${vein.cells[0]} \u2192 ${vein.cells[vein.cells.length - 1]} without turning back`,
+        });
+      }
+      for (const rule of (typeof S.extraRules === 'function' ? S.extraRules() : [])) {
+        if (rule.kind === 'balance') {
+          const [[a, b], [c, d]] = rule.bridges;
+          push({
+            id: rule.id,
+            label: rule.label,
+            cells: rule.cells.slice(),
+            desc: 'Two bridges that are not mirror pairs carry the same digit sum.',
+            sample: `${a} + ${b} = ${c} + ${d}`,
+          });
+        } else if (rule.kind === 'triad') {
+          const [a, b, c] = rule.triad;
+          push({
+            id: rule.id,
+            label: rule.label,
+            cells: rule.cells.slice(),
+            desc: 'Three cells in a run: the middle one is exactly the average of the two ends.',
+            sample: `${a} + ${c} = 2 \u00d7 ${b}`,
+          });
+        } else if (rule.kind === 'gap') {
+          const [[a, b], [c, d]] = rule.pairs;
+          push({
+            id: rule.id,
+            label: rule.label,
+            cells: rule.cells.slice(),
+            desc: 'Two digit pairs share the same non-zero gap between their two digits.',
+            sample: `|${a} \u2212 ${b}| = |${c} \u2212 ${d}| \u2260 0`,
+          });
+        }
+      }
+      return Array.from(byId.values());
+    }
+
+    /** Apply the rail's focus: light the chosen rule's cells, dim every other rule's lines. */
+    function syncRuleFocus() {
+      root.dataset.ruleFocus = ruleFocus || '';
+      if (nodes.board) nodes.board.classList.toggle('rule-focusing', Boolean(ruleFocus));
+      for (const line of refs.ruleLines || []) {
+        line.classList.toggle('dimmed', Boolean(ruleFocus) && line.getAttribute('data-rule') !== ruleFocus);
+      }
+      if (nodes.rulesRail) {
+        nodes.rulesRail.querySelectorAll('.rule-chip').forEach((chip) => {
+          chip.setAttribute('aria-pressed', String(chip.dataset.rule === ruleFocus));
+        });
+      }
+    }
+
+    /**
+     * The rail of added-rule chips above the board. Every rule the board enforces gets one chip; a
+     * tap focuses it (and re-tap clears the focus), so a player can isolate one relation on a board
+     * that carries up to four. Hidden entirely on a level with no added rules.
+     */
+    function renderRulesRail() {
+      if (!nodes.rulesRail) return;
+      const rules = activeRuleList();
+      if (ruleFocus && !rules.some((r) => r.id === ruleFocus)) ruleFocus = null;
+      nodes.rulesRail.innerHTML = rules.length
+        ? `<span class="rules-rail-label">Extra rules</span>`
+          + rules.map((r) => `<button type="button" class="rule-chip rule-chip-${r.id}"`
+            + ` data-rule="${r.id}" aria-pressed="${ruleFocus === r.id}"`
+            + ` title="${r.desc}">`
+            + `<span class="rule-chip-tag" aria-hidden="true">${r.id}</span>${r.label}</button>`).join('')
+        : '';
+      nodes.rulesRail.hidden = rules.length === 0;
+      syncRuleFocus();
+    }
+
+    /**
+     * The Rules panel's added-rule section: every enforced rule named, explained and given a short
+     * worked example from the model's own anchors. The contract is that no key restriction lives
+     * only in the solver - if the board enforces it, the player can read it here.
+     */
+    function renderExtraRulesCopy() {
+      if (!nodes.rulesExtra) return;
+      const rules = activeRuleList();
+      nodes.rulesExtra.innerHTML = rules.length
+        ? `<h3>Added rules on this board</h3>`
+          + rules.map((r) => `<p class="rules-extra-item" data-rule="${r.id}">`
+            + `<b>${r.label} (${r.id})</b> \u2014 ${r.desc} `
+            + `For example, <code>${r.sample}</code>.</p>`).join('')
+        : '';
+      nodes.rulesExtra.hidden = rules.length === 0;
+    }
+
     function buildWingLayer(wing) {
       const group = el('g', { class: `wing wing-${wing}` });
       group.appendChild(wingVeins(wing));
@@ -1158,6 +1368,9 @@
       cellsLayer.appendChild(buildWingLayer('left'));
       cellsLayer.appendChild(buildWingLayer('right'));
       nodes.board.appendChild(cellsLayer);
+      // The added-rule lines sit above the cells so they are never hidden behind a cell face; they
+      // are inert (`deco`) and only the rail's focus changes how they read.
+      nodes.board.appendChild(extraRuleLayer());
     }
 
     /* ------------------------------ render ------------------------------ */
@@ -1214,6 +1427,10 @@
       const folded = game.foldView === 'fold';
       const wing = !folded && game.selected ? S.wingOf(game.selected) : null;
       const partner = folded ? GS.partnerOf(game) : null;
+      // The rail's focus, resolved once: the cells of the one rule the player is reading light up so
+      // a long cross-board line is legible as its endpoints.
+      const focus = ruleFocus ? activeRuleList().find((r) => r.id === ruleFocus) : null;
+      const focusCells = focus ? new Set(focus.cells) : null;
       for (const id of S.CELL_IDS) {
         const g = refs.cells[id];
         const value = game.values[id];
@@ -1224,6 +1441,7 @@
         g.classList.toggle('partner', partner === id && game.selected !== id);
         g.classList.toggle('conflict', bad.has(id));
         g.classList.toggle('solved', game.completed);
+        g.classList.toggle('rule-focus', Boolean(focusCells && focusCells.has(id)));
         g.querySelector('[data-role="value"]').textContent = value == null ? '' : String(value);
         for (let d = 1; d <= S.WING_VALUES.length; d += 1) {
           const noteNode = refs.notes[id][d];
@@ -1360,6 +1578,20 @@
       nodes.notesBtn.classList.toggle('toggled', game.mode === 'notes');
       nodes.notesBtn.setAttribute('aria-pressed', String(game.mode === 'notes'));
       nodes.doneBanner.classList.toggle('show', game.completed);
+      // A board can be filled completely and still be wrong (a broken cross-wing vein on the 28-cell
+      // board, or an added E/F/G line). That used to be a dead end: no completion, no message. Say it
+      // plainly, point at the flagged cells and offer the Check Board action, so a full board is
+      // never silent. Since conflicts() now covers every rule family, "full but not complete" always
+      // has at least one flagged cell behind this count.
+      const full = p.filled === p.total;
+      const stuck = full && !game.completed;
+      if (nodes.stuckBanner) {
+        nodes.stuckBanner.classList.toggle('show', stuck);
+        if (stuck) {
+          if (nodes.stuckTitle) nodes.stuckTitle.textContent = 'Not solved yet';
+          if (nodes.stuckSub) nodes.stuckSub.textContent = `${p.conflicts} cell${p.conflicts === 1 ? '' : 's'} break a rule. Tap Check Board to see which.`;
+        }
+      }
       if (game.completed) {
         // The banner says the board is done — never the answer, never an internal id. The finished
         // board stays exactly as the player left it, so it can be studied. Daily promises the next
@@ -1369,6 +1601,25 @@
           ? 'Free Play solved. Start a new puzzle whenever you like.'
           : `Next puzzle ${nextDailyLabel(game.dateKey)} at 00:00 Japan Time.`;
       }
+    }
+
+    /**
+     * Re-run the rule check on demand and make the offending cells obvious: repaint them from
+     * conflicts() and pulse them once. Returns the number of flagged cells so a caller (and the
+     * browser test) can assert on it. Reveals no value and never edits the board.
+     */
+    function checkBoard() {
+      const bad = GS.conflicts(game);
+      renderCells();
+      renderStatus();
+      if (nodes.board) {
+        nodes.board.classList.remove('shift-flagging');
+        // Force a reflow so the pulse restarts even when the button is pressed twice in a row.
+        void nodes.board.offsetWidth;
+        nodes.board.classList.add('shift-flagging');
+        window.setTimeout(() => nodes.board.classList.remove('shift-flagging'), 1400);
+      }
+      return bad.size;
     }
 
     /**
@@ -1472,6 +1723,9 @@
         nodes.rulesFoldLi.innerHTML = `<strong>FOLD</strong> &mdash; mirror rule: each left/right pair sums to ${c.foldSum}. Read the board as ${c.pairs} pairs instead.`;
       }
       setText(nodes.rulesTailNote, `Both views show the same ${c.cells} cells; only the rule the board is showing you changes.`);
+      // The added-rule section of the Rules panel is rebuilt from the live model, so a level that
+      // carries E/F/G (or the cross-wing veins) always explains them - never solver-only.
+      renderExtraRulesCopy();
     }
 
     function renderAll() {
@@ -1479,6 +1733,7 @@
       renderCells();
       renderFold();
       renderViewsGuide();
+      renderRulesRail();
       renderStatus();
     }
 
@@ -1616,8 +1871,9 @@
      */
     function switchDifficulty(id) {
       // The bar hands a tier id; the catalogue/test handle may hand a stream key. Both resolve to
-      // the one stream key that level is stored under, so switching never rewrites any record.
-      const target = resolveStream(id);
+      // the one stream key that level is stored under, so switching never rewrites any record. In
+      // Free Play a dual tier (Medium) may open either variant; Daily pins the day's own.
+      const target = resolveStreamForMode(currentMode, id);
       if (!target || target === currentDifficulty) {
         return;
       }
@@ -1661,12 +1917,17 @@
     function switchMode(mode) {
       if (!MODE_BY_ID[mode] || mode === currentMode) return;
       const previous = currentMode;
+      // A dual tier may open a different variant in Free Play than it does in Daily, and the two
+      // variants are physically different boards, so the geometry is re-checked across the switch.
+      const currentTier = TIER_BY_STREAM[currentDifficulty];
+      const target = resolveStreamForMode(mode, currentTier ? currentTier.tier : currentDifficulty) || currentDifficulty;
+      const geometryChanged = MODEL.modelFor(target) !== S;
       stopFlight();
       if (nodes.completeModal) nodes.completeModal.classList.remove('show');
       closeConfirm();
       captureSession();
       store.write(MODE_KEY, mode);
-      activateSession(mode, currentDifficulty);
+      activateSession(mode, target);
       if (!game) {
         // A mode with no resolvable board (an exhausted free-play draw) rolls straight back.
         store.write(MODE_KEY, previous);
@@ -1677,8 +1938,13 @@
           : 'That mode has no puzzle for today.');
         return;
       }
+      if (geometryChanged) {
+        rebuildBoard();
+        buildNumpad();
+      }
       renderCopy();
       renderAll();
+      renderDifficultySwitch();
       renderModeSwitch();
     }
 
@@ -1766,6 +2032,7 @@
       refs.notes = {};
       refs.veins = [];
       refs.wingFaces = [];
+      refs.ruleLines = [];
       buildBoard();
     }
 
@@ -2024,6 +2291,23 @@
       if (nodes.confirmCancel) nodes.confirmCancel.addEventListener('click', () => closeConfirm());
       if (nodes.confirmAccept) nodes.confirmAccept.addEventListener('click', () => { closeConfirm(); startNewPuzzle(); });
       if (nodes.confirmModal) nodes.confirmModal.addEventListener('click', (event) => { if (event.target === nodes.confirmModal) closeConfirm(); });
+
+      // Check Board: the deliberate second look at a full-but-wrong board. It repaints the flagged
+      // cells and pulses them, so a player who missed a cross-wing vein or an added E/F/G line can
+      // see exactly which cells to re-examine. It never reveals a value and never changes the board.
+      if (nodes.checkBoardBtn) nodes.checkBoardBtn.addEventListener('click', () => checkBoard());
+
+      // One delegated listener for the rail's whole lifetime. A tap focuses a rule's line and lights
+      // its cells; tapping the same chip again clears the focus. It never edits the board.
+      if (nodes.rulesRail) {
+        nodes.rulesRail.addEventListener('click', (event) => {
+          const chip = event.target.closest('.rule-chip');
+          if (!chip) return;
+          ruleFocus = ruleFocus === chip.dataset.rule ? null : chip.dataset.rule;
+          syncRuleFocus();
+          renderCells();
+        });
+      }
 
       if (DEBUG && nodes.debugReveal) {
         nodes.debugReveal.addEventListener('click', () => {
@@ -2365,6 +2649,11 @@
       tiers: () => TIERS.map((t) => ({ tier: t.tier, streamKey: t.streamKey, label: t.label, playable: t.playable, ranking: t.ranking, beginner: t.beginner })),
       regradeActive: () => Boolean(Regrade && Regrade.isRegradeActive(dateKey, tierOptions)),
       regradeReport: () => (Regrade ? Regrade.dataProtectionReport() : null),
+      // The added-rule surface, so acceptance can assert the board exposes exactly the rules it
+      // enforces and that focusing one lights the right cells and dims the rest.
+      rules: () => activeRuleList().map((r) => ({ id: r.id, label: r.label, sample: r.sample, cells: r.cells.slice() })),
+      ruleFocus: () => ruleFocus,
+      setRuleFocus: (id) => { ruleFocus = id || null; syncRuleFocus(); renderCells(); },
       image: {
         cellRect: (id) => refs.cells[id].querySelector('.cell-face').getBoundingClientRect(),
         boardRect: () => nodes.board.getBoundingClientRect(),
@@ -2381,6 +2670,7 @@
         toggleNotes: () => act(() => GS.setMode(game, game.mode === 'notes' ? 'value' : 'notes')),
         setFold: (v) => setFoldView(v),
         setDifficulty: (d) => switchDifficulty(d),
+        checkBoard: () => checkBoard(),
       },
       // Follows the active level, so a test can always ask for the board on screen right now.
       get puzzle() {

@@ -16,12 +16,18 @@
  * `window.ShapeShiftDailyManifestHell`, and the round-10-final expert board as
  * `window.ShapeShiftDailyManifestHellExpert`.
  *
+ * V3 adds two MORE snapshots for the new levels:
+ *   - `hard-ef`  (24 cells + Balance/Triad)  -> `window.ShapeShiftDailyManifestHardEf`,
+ *   - `hell-efg` (28 cells + veins/Balance/Triad/Gap) -> `window.ShapeShiftDailyManifestHellEfg`.
+ *
  * Usage:  node shape-sudoku/shape-shift-easy/reports/build-manifest-snapshot.js [days] [startDate] [difficulty]
- * Writes: shape-sudoku/shape-shift-easy/ui/daily-manifest.js              (easy)
- *         shape-sudoku/shape-shift-easy/ui/daily-manifest-medium.js      (medium)
- *         shape-sudoku/shape-shift-easy/ui/daily-manifest-hard.js        (hard)
- *         shape-sudoku/shape-shift-easy/ui/daily-manifest-hell.js       (hell)
- *         shape-sudoku/shape-shift-easy/ui/daily-manifest-hell-expert.js (hell-expert)
+ * Writes: shape-sudoku/shape-shift-easy/ui/daily-manifest.js                (easy)
+ *         shape-sudoku/shape-shift-easy/ui/daily-manifest-medium.js         (medium)
+ *         shape-sudoku/shape-shift-easy/ui/daily-manifest-hard.js           (hard)
+ *         shape-sudoku/shape-shift-easy/ui/daily-manifest-hell.js           (hell)
+ *         shape-sudoku/shape-shift-easy/ui/daily-manifest-hell-expert.js    (hell-expert)
+ *         shape-sudoku/shape-shift-easy/ui/daily-manifest-hard-ef.js        (hard-ef)
+ *         shape-sudoku/shape-shift-easy/ui/daily-manifest-hell-efg.js       (hell-efg)
  */
 
 const fs = require('node:fs');
@@ -40,6 +46,8 @@ const TARGETS = {
   hard: { file: 'daily-manifest-hard.js', global: 'ShapeShiftDailyManifestHard' },
   hell: { file: 'daily-manifest-hell.js', global: 'ShapeShiftDailyManifestHell' },
   'hell-expert': { file: 'daily-manifest-hell-expert.js', global: 'ShapeShiftDailyManifestHellExpert' },
+  'hard-ef': { file: 'daily-manifest-hard-ef.js', global: 'ShapeShiftDailyManifestHardEf' },
+  'hell-efg': { file: 'daily-manifest-hell-efg.js', global: 'ShapeShiftDailyManifestHellEfg' },
 };
 
 function buildSnapshot(days, startDate, difficulty = 'easy') {

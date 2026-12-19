@@ -14,7 +14,9 @@
     "./shape-shift-medium.js": "solver/shape-shift-medium.js",
     "./shape-shift-hard.js": "solver/shape-shift-hard.js",
     "./shape-shift-hell.js": "solver/shape-shift-hell.js",
-    "./shape-shift-hell-expert.js": "solver/shape-shift-hell-expert.js"
+    "./shape-shift-hell-expert.js": "solver/shape-shift-hell-expert.js",
+    "./shape-shift-hard-ef.js": "solver/shape-shift-hard-ef.js",
+    "./shape-shift-hell-efg.js": "solver/shape-shift-hell-efg.js"
   },
   "solver/logic-solver.js": {
     "./shape-shift.js": "solver/shape-shift.js"
@@ -38,7 +40,16 @@
     "../solver/logic-solver.js": "solver/logic-solver.js",
     "../solver/model.js": "solver/model.js"
   },
-  "solver/shape-shift-hell-expert.js": {}
+  "solver/shape-shift-hell-expert.js": {},
+  "solver/shape-shift-hard-ef.js": {
+    "./shape-shift-hell.js": "solver/shape-shift-hell.js",
+    "./extra-rules.js": "solver/extra-rules.js"
+  },
+  "solver/shape-shift-hell-efg.js": {
+    "./shape-shift-hell-expert.js": "solver/shape-shift-hell-expert.js",
+    "./extra-rules.js": "solver/extra-rules.js"
+  },
+  "solver/extra-rules.js": {}
 };
   modules["solver/shape-shift.js"] = function (module, exports, require) {
 'use strict';
@@ -2029,45 +2040,58 @@ module.exports = {
 'use strict';
 
 /**
- * Shape Shift - difficulty regrade (round 10 final).
+ * Shape Shift - difficulty regrade (V3 final).
  *
- * Round 10 final relabels the butterfly's levels without touching a single published puzzle, save,
- * score or rule version. The rule the whole design rests on:
+ * The whole design rests on one rule:
  *
  *   DISPLAY NAMES ARE A LAYER. STREAM KEYS ARE THE DATA.
  *
- * A "stream key" is the permanent id a level was shipped under (`easy`, `medium`, `hard`, `hell`).
- * It is what feeds the generator's seed, the daily manifest, the rule version and every storage key
- * (`shapeshift-<streamKey>:save`). A "tier" is what the player reads on the button and, from the
- * season date on, which board that button opens. Regrading only ever changes the tier -> streamKey
- * mapping; the stream keys - and therefore every byte of shipped data - stay exactly as they were.
+ * A "stream key" is the permanent id a level was shipped under (`easy`, `medium`, `hard`, `hell`,
+ * `hell-expert`, `hard-ef`, `hell-efg`). It is what feeds the generator's seed, the daily manifest,
+ * the rule version and every storage key (`shapeshift-<streamKey>:save`). A "tier" is what the
+ * player reads on the button and, from the season date on, which board that button opens. Regrading
+ * only ever changes the tier -> streamKey mapping; the stream keys - and therefore every byte of
+ * shipped data - stay exactly as they were.
  *
- * New tiers (from the season date):
+ * V3 tiers (from the season date):
  *   Beginner -> easy        (12-cell teaching board, kept reachable, NOT in the ranked tiers)
  *   Easy     -> medium      (16-cell board, was Medium)
- *   Medium   -> hard        (20-cell board, was Hard)
- *   Hard     -> hell        (24-cell board, was Hell)
- *   Hell     -> hell-expert (28-cell expert board, new this round)
+ *   Medium   -> hard | hell (DUAL VARIANT: the old 20-cell Hard stream and the old 24-cell Hell
+ *                            stream, one fixed board per calendar day - see `mediumVariantForDate`)
+ *   Hard     -> hard-ef     (24-cell board + the Balance (E) and Triad (F) families - NEW)
+ *   Hell     -> hell-efg    (28-cell expert board + the cross-wing veins (D) and E/F/G - NEW)
  *
  * Old tiers (before the season date, and the label every *historical* record keeps forever):
  *   Easy -> easy, Medium -> medium, Hard -> hard, Hell -> hell
+ *
+ * The Medium dual variant is a *date mapping*, not a coin toss: the same Tokyo calendar day always
+ * resolves to the same variant, so every player on a given day opens the same board and the same
+ * puzzle. It never mixes the two boards - the 20-cell and 24-cell puzzles stay in their own streams,
+ * each validated by its own rules and each carrying its own variant id (the stream key itself).
  *
  * Why nothing needs migrating:
  *   - The four legacy stream keys keep their geometry, rule version and daily stream byte-for-byte,
  *     so an old daily puzzle is regenerated identically and an old save still restores.
  *   - History is stored and shown by stream key, through `legacyLabelForStreamKey`, so a record made
  *     while `hell` meant "Hell (24-cell)" still reads "Hell" after the season - it is never rewritten
- *     to the new "Hard". The regrade is never applied to an already-recorded result.
- *   - The new expert board is a brand-new stream key (`hell-expert`) with its own rule version and
- *     its own daily stream, so it cannot collide with, or overwrite, any existing level.
+ *     to the new "Medium". The regrade is never applied to an already-recorded result.
+ *   - The two new boards are brand-new stream keys (`hard-ef`, `hell-efg`) with their own rule
+ *     versions and their own daily streams, so they cannot collide with, or overwrite, any level.
  *
- * The season date is the single, explicit switch: at and after `REGRADE_SEASON_START` (an Asia/Tokyo
- * calendar day) the new tiers are live for the daily challenge; before it the old ones are. This
- * module is pure and dependency-free, so both the release tools and the browser can share it.
+ * The season date is the single, explicit switch. It is a RELEASE STAMP - the Asia/Tokyo calendar
+ * day the V3 build is actually deployed - set here, in one place, when the build is cut. It is never
+ * read from a URL query parameter, so a crafted link can never move the season boundary or re-attribute
+ * an official score. `reports/stamp-season.js` writes this constant from the real deploy day.
+ *
+ * This module is pure and dependency-free, so both the release tools and the browser can share it.
  */
 
-/** The Asia/Tokyo calendar day the new tiers go live on. */
-const REGRADE_SEASON_START = '2026-12-20';
+/**
+ * The Asia/Tokyo calendar day the V3 tiers go live on. RELEASE STAMP: set to the actual deployment
+ * day by `reports/stamp-season.js` when the build is cut; not a speculative future date and not a URL
+ * parameter. Before this day the legacy tiers are live; from it onward the V3 tiers are.
+ */
+const REGRADE_SEASON_START = '2026-12-19';
 
 /** The four legacy tiers, in display order. Identity stream key, so old records keep their label. */
 const LEGACY_TIERS = [
@@ -2078,27 +2102,79 @@ const LEGACY_TIERS = [
 ];
 
 /**
- * The new tiers. Beginner is the old 12-cell board kept as a reachable teaching entry: it plays and
- * saves exactly as it always did, but it is not one of the four ranked daily tiers.
+ * The two boards the Medium tier rotates between. `hard` is the 20-cell stream shipped in round 9.1,
+ * `hell` the 24-cell stream shipped in round 10. The order is fixed and the epoch anchors the cycle,
+ * so the day -> variant mapping is pre-determined and identical for every player.
  */
-const SEASON_TIERS = [
+const MEDIUM_VARIANTS = ['hard', 'hell'];
+const MEDIUM_VARIANT_EPOCH = '2026-01-01';
+
+/**
+ * The V3 tiers in display order. Medium is the dual variant: its `streamKey` is resolved per day by
+ * `seasonTiers`, and its two candidate keys are carried on `variants` so the Free Play layer can draw
+ * from either while Daily pins the day's own.
+ */
+const SEASON_TIER_ORDER = [
   { tier: 'beginner', streamKey: 'easy', label: 'Beginner', ranking: false, beginner: true },
   { tier: 'easy', streamKey: 'medium', label: 'Easy', ranking: true, beginner: false },
-  { tier: 'medium', streamKey: 'hard', label: 'Medium', ranking: true, beginner: false },
-  { tier: 'hard', streamKey: 'hell', label: 'Hard', ranking: true, beginner: false },
-  { tier: 'hell', streamKey: 'hell-expert', label: 'Hell', ranking: true, beginner: false },
+  { tier: 'medium', label: 'Medium', ranking: true, beginner: false, variants: MEDIUM_VARIANTS },
+  { tier: 'hard', streamKey: 'hard-ef', label: 'Hard', ranking: true, beginner: false },
+  { tier: 'hell', streamKey: 'hell-efg', label: 'Hell', ranking: true, beginner: false },
 ];
 
 /**
  * The label a stream key carried when it was shipped. This is the ONLY mapping ever used to render a
- * stored result, so a historical record is never relabelled by the regrade.
+ * stored result, so a historical record is never relabelled by the regrade. A key shipped after the
+ * regrade has no shipped label of its own, so it falls back to the label it reads as today.
  */
 const LEGACY_LABELS = {
   easy: 'Easy',
   medium: 'Medium',
   hard: 'Hard',
   hell: 'Hell',
+  'hell-expert': 'Hell',
+  'hard-ef': 'Hard',
+  'hell-efg': 'Hell',
 };
+
+/** Integer day number for a YYYY-MM-DD key (UTC midnight), or NaN. */
+function dayNumber(dateKey) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateKey));
+  if (!m) return NaN;
+  return Math.floor(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) / 86400000);
+}
+
+/**
+ * The Medium variant (a stream key, `hard` or `hell`) for a day. Deterministic and pre-determined:
+ * the day's integer index modulo the variant count, anchored at `MEDIUM_VARIANT_EPOCH`. Every player
+ * on the same Tokyo day gets the same variant.
+ */
+function mediumVariantForDate(dateKey) {
+  const n = dayNumber(dateKey);
+  const epoch = dayNumber(MEDIUM_VARIANT_EPOCH);
+  if (!Number.isFinite(n) || !Number.isFinite(epoch)) return MEDIUM_VARIANTS[0];
+  const idx = (((n - epoch) % MEDIUM_VARIANTS.length) + MEDIUM_VARIANTS.length) % MEDIUM_VARIANTS.length;
+  return MEDIUM_VARIANTS[idx];
+}
+
+/** The V3 tier list for a day, with the Medium dual variant resolved to the day's own stream key. */
+function seasonTiers(dateKey) {
+  const variant = mediumVariantForDate(dateKey);
+  return SEASON_TIER_ORDER.map((t) => (t.variants ? { ...t, streamKey: variant } : { ...t }));
+}
+
+/** The V3 tier list frozen at the season start (used by the data-protection report). */
+const SEASON_TIERS = seasonTiers(REGRADE_SEASON_START);
+
+/** Every stream key the V3 tiers can open, across both Medium variants. Order = first appearance. */
+const SEASON_STREAM_KEYS = (() => {
+  const keys = [];
+  for (const t of SEASON_TIER_ORDER) {
+    const candidates = t.variants || [t.streamKey];
+    for (const k of candidates) if (k && !keys.includes(k)) keys.push(k);
+  }
+  return keys;
+})();
 
 /** Is `dateKey` (YYYY-MM-DD, Asia/Tokyo) on or after the season start? String compare is enough. */
 function isSeasonDate(dateKey) {
@@ -2106,19 +2182,18 @@ function isSeasonDate(dateKey) {
 }
 
 /**
- * The active tier list for a day. `options.forced === true` pins the season layout on and
+ * The active tier list for a day. `options.forced === true` pins the V3 layout on and
  * `options.forced === false` pins the legacy layout on - used by the acceptance harness and by a
  * deployment that ships the regrade before the season date. With no override the date decides.
  */
 function tiersForDate(dateKey, options = {}) {
   const season = options.forced != null ? Boolean(options.forced) : isSeasonDate(dateKey);
-  return season ? SEASON_TIERS : LEGACY_TIERS;
+  return season ? seasonTiers(dateKey) : LEGACY_TIERS;
 }
 
-/** True when the day shows the new tiers (regrade live). */
+/** True when the day shows the V3 tiers (regrade live). */
 function isRegradeActive(dateKey, options = {}) {
-  const season = options.forced != null ? Boolean(options.forced) : isSeasonDate(dateKey);
-  return season;
+  return options.forced != null ? Boolean(options.forced) : isSeasonDate(dateKey);
 }
 
 /** The tier for a tier id on a day, or null. */
@@ -2143,8 +2218,8 @@ function rankedTiersForDate(dateKey, options = {}) {
 }
 
 /**
- * The label for a stored result's stream key - always the legacy one, so history is immutable under
- * the regrade. An unknown key falls back to the key itself.
+ * The label for a stored result's stream key - the shipped one, so history is immutable under the
+ * regrade. An unknown key falls back to the key itself.
  */
 function legacyLabelForStreamKey(streamKey) {
   return LEGACY_LABELS[streamKey] || streamKey;
@@ -2152,12 +2227,12 @@ function legacyLabelForStreamKey(streamKey) {
 
 /**
  * The evidence that the regrade moves no data: every legacy stream key maps to exactly the same
- * board and the same rule version before and after the switch, and the only new key is additive.
+ * board and the same rule version before and after the switch, and the only new keys are additive.
  * Returns a plain record a test (and a report) can assert against.
  */
 function dataProtectionReport() {
   const legacyKeys = LEGACY_TIERS.map((t) => t.streamKey);
-  const seasonKeys = SEASON_TIERS.map((t) => t.streamKey);
+  const seasonKeys = SEASON_STREAM_KEYS.slice();
   const preserved = legacyKeys.every((key) => seasonKeys.includes(key)
     && legacyLabelForStreamKey(key) === (LEGACY_TIERS.find((t) => t.streamKey === key) || {}).label);
   const added = seasonKeys.filter((key) => !legacyKeys.includes(key));
@@ -2165,7 +2240,8 @@ function dataProtectionReport() {
     seasonStart: REGRADE_SEASON_START,
     legacyKeys,
     seasonKeys,
-    // The four shipped keys survive the regrade untouched; only `hell-expert` is new.
+    mediumVariants: MEDIUM_VARIANTS.slice(),
+    // The four shipped keys survive the regrade untouched; only `hard-ef` and `hell-efg` are new.
     preservedLegacyKeys: preserved,
     addedStreamKeys: added,
     renamedStreamKeys: [],
@@ -2176,7 +2252,14 @@ module.exports = {
   REGRADE_SEASON_START,
   LEGACY_TIERS,
   SEASON_TIERS,
+  SEASON_TIER_ORDER,
+  SEASON_STREAM_KEYS,
+  MEDIUM_VARIANTS,
+  MEDIUM_VARIANT_EPOCH,
   LEGACY_LABELS,
+  dayNumber,
+  mediumVariantForDate,
+  seasonTiers,
   isSeasonDate,
   isRegradeActive,
   tiersForDate,
@@ -2223,12 +2306,30 @@ const medium = require('./shape-shift-medium.js');
 const hard = require('./shape-shift-hard.js');
 const hell = require('./shape-shift-hell.js');
 const hellExpert = require('./shape-shift-hell-expert.js');
+const hardEf = require('./shape-shift-hard-ef.js');
+const hellEfg = require('./shape-shift-hell-efg.js');
 
 // Round 10 final: the twenty-eight-cell Hell expert board joins as a NEW, additive model under the
 // stable stream key `hell-expert`. The four existing entries keep their keys, geometries, rule
 // versions and daily streams byte-for-byte - the regrade is a naming layer on top (solver/
 // difficulty-regrade.js), so no published puzzle, save or score is ever reinterpreted.
-const MODELS = { easy, medium, hard, hell, 'hell-expert': hellExpert };
+//
+// V3 adds two MORE additive entries, again under new stream keys and with new rule versions:
+//   - `hard-ef`  the twenty-four-cell board plus the Balance (E) and Triad (F) families,
+//   - `hell-efg` the twenty-eight-cell expert board plus Balance (E), Triad (F) and Equal Gap (G)
+//                (its cross-wing veins, Rule D, are inherited from the expert base).
+// The five earlier entries are untouched, so no pre-V3 puzzle, save, score or canonical signature
+// changes. See solver/extra-rules.js for the new families and solver/shape-shift-{hard-ef,hell-efg}.js
+// for the chosen, machine-verified anchors.
+const MODELS = {
+  easy,
+  medium,
+  hard,
+  hell,
+  'hell-expert': hellExpert,
+  'hard-ef': hardEf,
+  'hell-efg': hellEfg,
+};
 
 /** The model for a difficulty, falling back to Easy for an unknown or unshipped name. */
 function modelFor(difficulty) {
@@ -2238,7 +2339,7 @@ function modelFor(difficulty) {
 /** The difficulty names that resolve to a real model. All four levels are now shipped. */
 const MODEL_DIFFICULTIES = Object.keys(MODELS);
 
-module.exports = { MODELS, MODEL_DIFFICULTIES, modelFor, easy, medium, hard, hell, hellExpert };
+module.exports = { MODELS, MODEL_DIFFICULTIES, modelFor, easy, medium, hard, hell, hellExpert, hardEf, hellEfg };
 
   };
   modules["solver/logic-solver.js"] = function (module, exports, require) {
@@ -2376,6 +2477,48 @@ function hasCrossVeins(model = DEFAULT_MODEL) {
   return typeof model.effectiveCrossVeins === 'function' && model.effectiveCrossVeins().length > 0;
 }
 
+/** Does the model declare extra families (V3's Balance / Triad / Equal Gap)? */
+function hasExtraRules(model = DEFAULT_MODEL) {
+  return typeof model.extraRules === 'function' && model.extraRules().length > 0;
+}
+
+/**
+ * Is `value` on `cell` supported by the rule? A value survives only when the rule's other cells can
+ * take SOME combination of their domain values that satisfies the relation with the value in place.
+ * This is plain arc consistency for the rule, which is exactly the deduction a player makes when
+ * three of the four bridge cells (or two of the three triad cells) are known.
+ */
+function extraSupported(rule, cell, value, domains) {
+  const others = rule.cells.filter((id) => id !== cell);
+  const assign = { [cell]: value };
+  const search = (i) => {
+    if (i === others.length) return rule.holds(assign);
+    for (const w of domains[others[i]]) {
+      assign[others[i]] = w;
+      if (search(i + 1)) return true;
+    }
+    return false;
+  };
+  return search(0);
+}
+
+/**
+ * Rule E / F / G: keep only values for which the extra relation still has a completion. On a model
+ * with no extra rules this is a no-op, so every pre-V3 level's propagation is byte-for-byte intact.
+ */
+function propagateExtra(domains, steps, model) {
+  let changed = false;
+  for (const rule of model.extraRules()) {
+    for (const cell of rule.cells) {
+      const doomed = [...domains[cell]].filter((v) => !extraSupported(rule, cell, v, domains));
+      if (removeFrom(domains[cell], doomed, cell, rule.id, `${rule.id} has no valid completion with this value`, steps)) {
+        changed = true;
+      }
+    }
+  }
+  return changed;
+}
+
 /**
  * Rule D: a cross-wing vein is one monotonic path, so a value survives on one of its cells only when
  * some strictly monotonic completion of the whole path (the left cells, then the mirrored right
@@ -2399,15 +2542,21 @@ function propagateRuleD(domains, steps, model) {
 /**
  * Run the deduction rules to a fixpoint.
  * Returns the recorded steps, whether the board is fully solved, and which rule families were used.
- * `options.useCrossVeins: false` forces the BASIC rule set (A/B/C) even on a model that has cross
- * veins, which is what the difficulty evidence uses to prove a board needs Rule D.
+ *
+ * `options.advanced: false` forces the BASIC rule set (A/B/C) on any model, dropping the cross veins
+ * (Rule D) and every extra family (E/F/G) even when the model declares them. That is what the
+ * difficulty evidence uses to prove a board genuinely needs an advanced deduction.
+ * (`options.useCrossVeins: false` is the older, D-only spelling and is still honoured.)
  */
 function logicSolve(givens, model = DEFAULT_MODEL, options = {}) {
   const domains = domainsFromGivens(givens, model);
   const steps = [];
+  const advanced = options.advanced !== false;
   // Rule D only exists on models that declare cross-wing veins (the Hell expert board). Existing
   // levels are untouched: `hasCrossVeins` is false for them, so their propagation is identical.
-  const useCross = hasCrossVeins(model) && options.useCrossVeins !== false;
+  const useCross = advanced && hasCrossVeins(model) && options.useCrossVeins !== false;
+  // Rule E/F/G only exist on the V3 wrapped models; on every earlier level this is a no-op.
+  const useExtra = advanced && hasExtraRules(model) && options.useExtra !== false;
   let guard = 0;
 
   let changed = true;
@@ -2417,6 +2566,7 @@ function logicSolve(givens, model = DEFAULT_MODEL, options = {}) {
     if (propagateRuleB(domains, steps, model)) changed = true;
     if (propagateRuleC(domains, steps, model)) changed = true;
     if (useCross && propagateRuleD(domains, steps, model)) changed = true;
+    if (useExtra && propagateExtra(domains, steps, model)) changed = true;
     guard += 1;
     if (guard > 1000) throw new Error('propagation did not settle');
   }
@@ -2439,6 +2589,9 @@ function logicSolve(givens, model = DEFAULT_MODEL, options = {}) {
     usedRuleB: steps.some((s) => s.rule === 'B'),
     usedRuleC: steps.some((s) => s.rule === 'C'),
     usedRuleD: steps.some((s) => s.rule === 'D'),
+    usedRuleE: steps.some((s) => s.rule === 'E'),
+    usedRuleF: steps.some((s) => s.rule === 'F'),
+    usedRuleG: steps.some((s) => s.rule === 'G'),
     unsolvedCells: unsolved,
     domains,
     board,
@@ -2453,10 +2606,13 @@ function requiredRuleFamilies(givens, model = DEFAULT_MODEL) {
   if (result.usedRuleB) families.push('B');
   if (result.usedRuleC) families.push('C');
   if (result.usedRuleD) families.push('D');
+  if (result.usedRuleE) families.push('E');
+  if (result.usedRuleF) families.push('F');
+  if (result.usedRuleG) families.push('G');
   return { ...result, families };
 }
 
-module.exports = { VALUES, domainsFromGivens, hasCrossVeins, logicSolve, requiredRuleFamilies };
+module.exports = { VALUES, domainsFromGivens, hasCrossVeins, hasExtraRules, logicSolve, requiredRuleFamilies };
 
   };
   modules["generator/shape-shift-generator.js"] = function (module, exports, require) {
@@ -2582,6 +2738,24 @@ const HELL_EXPERT_MAX_SWEEP = 20000;
 // The gate answers only "exactly one?" and "at least two?", so its whole-list walks stop at the
 // second hit instead of counting thousands of tuples per candidate.
 const HELL_EXPERT_GATE_LIMIT = 2;
+// Hard (V3) is the twenty-four-cell board with the Balance (E) and Triad (F) families added on top
+// of A/B/C. Its clue band is 7-8 cells; the gate is stricter than any earlier level because the new
+// rules must actually appear in the recorded solve (E and F both), so the band is a shade leaner
+// than the geometry alone would suggest. Difficulty comes from the extra rule, never the step count.
+const HARD_EF_SIZES = [7, 8];
+const HARD_EF_MIN_STEPS = 40;
+const HARD_EF_MAX_ATTEMPTS = 600;
+const HARD_EF_MAX_SWEEP = 60000;
+// Hell (V3) is the twenty-eight-cell expert board with Balance (E), Triad (F) and Equal Gap (G)
+// added, on top of the inherited cross-wing veins (D). Its clue band is 10-11 cells. The gate is
+// the strictest in the game: unique, fold-necessary, and the recorded solve must use D, E and F
+// (three advanced families) while the BASIC solver (A/B/C) must fail outright.
+const HELL_EFG_SIZES = [10, 11];
+const HELL_EFG_MIN_STEPS = 45;
+const HELL_EFG_MAX_ATTEMPTS = 400;
+const HELL_EFG_MAX_SOLUTIONS = 60;
+const HELL_EFG_MAX_SWEEP = 20000;
+const HELL_EFG_GATE_LIMIT = 2;
 // Hard's Stage-1 budget is deeper than Easy/Medium's 120. On a 20-cell board the gate is pickier, and
 // the measured Stage-1 hit distribution (reports/round9-daily-feasibility) has a thin tail: about
 // 1.75% of days need more than 120 random draws, and a single one that exhausts Stage 1 falls into
@@ -2599,6 +2773,8 @@ const DIFFICULTY_PROFILES = {
   hard: { difficulty: 'hard', sizes: HARD_SIZES, minSteps: HARD_MIN_STEPS, maxAttempts: HARD_MAX_ATTEMPTS },
   hell: { difficulty: 'hell', sizes: HELL_SIZES, minSteps: HELL_MIN_STEPS, maxAttempts: HELL_MAX_ATTEMPTS, maxSweep: HELL_MAX_SWEEP },
   'hell-expert': { difficulty: 'hell-expert', sizes: HELL_EXPERT_SIZES, minSteps: HELL_EXPERT_MIN_STEPS, maxAttempts: HELL_EXPERT_MAX_ATTEMPTS, maxSolutions: HELL_EXPERT_MAX_SOLUTIONS, maxSweep: HELL_EXPERT_MAX_SWEEP, gateLimit: HELL_EXPERT_GATE_LIMIT, requireCross: true },
+  'hard-ef': { difficulty: 'hard-ef', sizes: HARD_EF_SIZES, minSteps: HARD_EF_MIN_STEPS, maxAttempts: HARD_EF_MAX_ATTEMPTS, maxSweep: HARD_EF_MAX_SWEEP, gateLimit: HELL_EXPERT_GATE_LIMIT, requireAdvanced: true, requireRules: ['E', 'F'] },
+  'hell-efg': { difficulty: 'hell-efg', sizes: HELL_EFG_SIZES, minSteps: HELL_EFG_MIN_STEPS, maxAttempts: HELL_EFG_MAX_ATTEMPTS, maxSolutions: HELL_EFG_MAX_SOLUTIONS, maxSweep: HELL_EFG_MAX_SWEEP, gateLimit: HELL_EFG_GATE_LIMIT, requireAdvanced: true, requireRules: ['D', 'E', 'F', 'G'] },
 };
 
 /** The generation parameters for a level, falling back to Easy for an unknown name. */
@@ -2625,9 +2801,24 @@ function generateSolution(rng, model = S) {
 function logicGate(givens, minSteps, model, options) {
   const logic = L.logicSolve(givens, model);
   if (!logic.solved) return { logic, reason: 'needs-guessing' };
-  if (options.requireCross && L.hasCrossVeins(model)) {
+  // A level may demand that the BASIC rule set (A/B/C, no cross veins, no extra families) cannot
+  // finish the board, so the puzzle genuinely needs an advanced deduction. `requireAdvanced` is the
+  // V3 spelling (drops D and E/F/G); `requireCross` is the older D-only spelling.
+  if (options.requireAdvanced) {
+    const basic = L.logicSolve(givens, model, { advanced: false });
+    if (basic.solved) return { logic, reason: 'advanced-not-needed' };
+  } else if (options.requireCross && L.hasCrossVeins(model)) {
     const basic = L.logicSolve(givens, model, { useCrossVeins: false });
     if (basic.solved) return { logic, reason: 'cross-not-needed' };
+  }
+  // A level may also demand specific rule families actually appear in the recorded solve - the
+  // strongest possible statement that the new rule is load-bearing (a player has to reach for it).
+  if (options.requireRules && options.requireRules.length > 0) {
+    const used = {
+      A: logic.usedRuleA, B: logic.usedRuleB, C: logic.usedRuleC,
+      D: logic.usedRuleD, E: logic.usedRuleE, F: logic.usedRuleF, G: logic.usedRuleG,
+    };
+    if (options.requireRules.some((rule) => !used[rule])) return { logic, reason: 'rule-not-used' };
   }
   if (logic.stepCount < minSteps) return { logic, reason: 'too-shallow' };
   return { logic, reason: null };
@@ -2650,7 +2841,7 @@ function evaluateClues(givens, minSteps = 0, model = S, options = {}) {
     ? model.dualNecessity(givens, { limit: options.gateLimit })
     : model.dualNecessity(givens));
 
-  if (options.requireCross && L.hasCrossVeins(model)) {
+  if (options.requireCross || options.requireAdvanced) {
     const { logic, reason } = logicGate(givens, minSteps, model, options);
     if (reason) return { ok: false, gate: null, logic, reason };
     const gate = gateOf();
@@ -2725,11 +2916,13 @@ function generatePuzzle(seed, options = {}) {
 
   let attempts = 0;
   let rejections = 0;
-  const rejectionReasons = { gate: 0, 'needs-guessing': 0, 'too-shallow': 0, 'cross-not-needed': 0, duplicate: 0 };
+  const rejectionReasons = { gate: 0, 'needs-guessing': 0, 'too-shallow': 0, 'cross-not-needed': 0, 'advanced-not-needed': 0, 'rule-not-used': 0, duplicate: 0 };
   const requireCross = options.requireCross != null ? options.requireCross : profile.requireCross;
+  const requireAdvanced = options.requireAdvanced != null ? options.requireAdvanced : profile.requireAdvanced;
+  const requireRules = options.requireRules || profile.requireRules;
 
   const consider = (givens) => {
-    const result = evaluateClues(givens, minSteps, model, { requireCross, gateLimit });
+    const result = evaluateClues(givens, minSteps, model, { requireCross, requireAdvanced, requireRules, gateLimit });
     if (!result.ok) return { status: 'reject', reason: result.reason };
     if (avoid.has(model.canonicalSignature(givens))) return { status: 'reject', reason: 'duplicate' };
     return { status: 'accept', result };
@@ -2795,6 +2988,9 @@ function finish(model, solution, givens, result, meta) {
       usedRuleB: result.logic.usedRuleB,
       usedRuleC: result.logic.usedRuleC,
       usedRuleD: result.logic.usedRuleD,
+      usedRuleE: result.logic.usedRuleE,
+      usedRuleF: result.logic.usedRuleF,
+      usedRuleG: result.logic.usedRuleG,
     },
     seed: meta.seed,
     canonical: model.canonicalSignature(givens),
@@ -2822,6 +3018,10 @@ module.exports = {
   HELL_EXPERT_MAX_SOLUTIONS,
   HELL_EXPERT_MAX_SWEEP,
   HELL_EXPERT_GATE_LIMIT,
+  HARD_EF_SIZES,
+  HARD_EF_MIN_STEPS,
+  HELL_EFG_SIZES,
+  HELL_EFG_MIN_STEPS,
   DIFFICULTY_PROFILES,
   DEFAULT_MAX_ATTEMPTS,
   profileFor,
@@ -2856,7 +3056,7 @@ module.exports = {
 const { hashSeed, generatePuzzle, profileFor } = require('./shape-shift-generator.js');
 
 const TIME_ZONE = 'Asia/Tokyo';
-const IMPLEMENTED_DIFFICULTIES = ['easy', 'medium', 'hard', 'hell', 'hell-expert'];
+const IMPLEMENTED_DIFFICULTIES = ['easy', 'medium', 'hard', 'hell', 'hell-expert', 'hard-ef', 'hell-efg'];
 const PLANNED_DIFFICULTIES = [];
 
 /** Calendar day in a specific IANA time zone, as YYYY-MM-DD. */
@@ -3010,6 +3210,11 @@ const RULE_VERSIONS = {
   hard: 'shape-shift-hard-rules-v1',
   hell: 'shape-shift-hell-rules-v1',
   'hell-expert': 'shape-shift-hell-expert-rules-v1',
+  // V3: the two new levels get their own versions, so their daily streams and save keys are disjoint
+  // from every earlier level - an old 24-cell save can never restore onto the new 24-cell Hard board,
+  // and an old 28-cell expert save can never restore onto the new 28-cell Hell board.
+  'hard-ef': 'shape-shift-hard-ef-rules-v1',
+  'hell-efg': 'shape-shift-hell-efg-rules-v1',
 };
 
 /** The Easy rule version, kept as the default export for the shared release-layer contract. */
@@ -3363,7 +3568,19 @@ function restart(state) {
 
 /* ------------------------------ analysis ------------------------------ */
 
-/** Cells currently breaking a rule given the entries so far (duplicate in wing, fold sum, rib). */
+/**
+ * Cells currently breaking a rule given the entries so far. This is the one place the UI reads
+ * "which cells are wrong", so it must cover *every* rule family the model can enforce - otherwise a
+ * board can be filled completely, violate the one missing family (the cross-wing veins of the
+ * twenty-eight-cell board, or the added E/F/G lines), and then show no conflict at all: the player
+ * sees a full board, no completion and no reason. Keeping conflicts() a superset of the model's own
+ * `isValidSolution` makes "full but incomplete" imply "some cell is flagged", which is what the
+ * completion feedback relies on.
+ *
+ * Checks: a repeated digit in a wing (Rule A), a broken fold pair (Rule B), a non-monotonic rib
+ * (Rule C), a non-monotonic cross-wing vein (Rule D, models that define them) and any extra rule
+ * family a model declares as `extraViolations` (E/F/G).
+ */
 function conflicts(state) {
   const model = modelOf(state);
   const bad = new Set();
@@ -3384,6 +3601,16 @@ function conflicts(state) {
     const vals = vein.cells.map((id) => state.values[id]);
     if (vals.some((v) => v == null)) continue;
     if (!model.strictlyMonotonic(vals)) for (const id of vein.cells) bad.add(id);
+  }
+  if (typeof model.effectiveCrossVeins === 'function') {
+    for (const vein of model.effectiveCrossVeins()) {
+      const vals = vein.cells.map((id) => state.values[id]);
+      if (vals.some((v) => v == null)) continue;
+      if (!model.strictlyMonotonic(vals)) for (const id of vein.cells) bad.add(id);
+    }
+  }
+  if (typeof model.extraViolations === 'function') {
+    for (const id of model.extraViolations(state.values)) bad.add(id);
   }
   return bad;
 }
@@ -4255,6 +4482,479 @@ module.exports = {
   solve, isLegalClues, validatePuzzle,
   VALUE_RELABELINGS, symmetryTransforms, serializeGivens, applySymmetry, symmetryForms,
   canonicalSignature, equivalenceKind, geometricSymmetries, puzzleSymmetryGroup,
+};
+
+  };
+  modules["solver/shape-shift-hard-ef.js"] = function (module, exports, require) {
+'use strict';
+
+/**
+ * Shape Shift - Hard (V3) : the twenty-four-cell butterfly with two NEW rule families.
+ *
+ * This is NOT the twenty-four-cell `hell` stream and must never be confused with it: it has the same
+ * geometry (12-cell wing, fold sum 13, values 1..12, three chained five/four/five-cell ribs) but a
+ * strictly stronger rule set - it adds Rule E (Balance) and Rule F (Triad) on top of A/B/C. Its
+ * stream key (`hard-ef`), rule version and daily bank are all its own, so the older twenty-four-cell
+ * stream (which V3 re-grades into "Medium") is never reinterpreted.
+ *
+ * Anchors (chosen from the twenty-four-cell board's effective positions and machine-verified - see
+ * `reports/v3-difficulty-evidence.md`):
+ *   Rule E  bridges = [['L4','R12'], ['L3','R6']]      -> v(L4) + v(R12) = v(L3) + v(R6)
+ *   Rule F  triad   = ['R11','R6','R12']               -> v(R11) + v(R12) = 2 x v(R6)
+ * Both are non-mirror (L4's mirror is R4, not R12) and neither is implied by the fold rule. They
+ * share the cells R6 and R12, so a player must use the two together. On the empty clue set the
+ * extended rule space holds 606 of the board's 17424 fold-valid left wings, and dropping E (1342)
+ * or F (2274) both strictly enlarge it - each rule is non-redundant.
+ *
+ * The base `hell` module is not mutated; `wrapModel` returns a new object.
+ */
+
+const base = require('./shape-shift-hell.js');
+const { wrapModel } = require('./extra-rules.js');
+
+/**
+ * The single-hard-constraint board geometry guarantees an even value domain; anchors were searched
+ * for `withAll>=600`, per-rule necessity, coverage of both the upper and the lower band, and at
+ * least one shared node. The pair below is the chosen winner.
+ */
+const HARD_EF_ANCHORS = {
+  bridges: [['L4', 'R12'], ['L3', 'R6']],
+  triad: ['R11', 'R6', 'R12'],
+};
+
+const hardEf = wrapModel(base, {
+  difficulty: 'hard-ef',
+  modelId: 'shape-shift-hard-ef',
+  ...HARD_EF_ANCHORS,
+});
+
+hardEf.ANCHORS = HARD_EF_ANCHORS;
+
+module.exports = hardEf;
+
+  };
+  modules["solver/shape-shift-hell-efg.js"] = function (module, exports, require) {
+'use strict';
+
+/**
+ * Shape Shift - Hell (V3) : the twenty-eight-cell butterfly with all four advanced rule families.
+ *
+ * This is the V3 top level: the twenty-eight-cell expert geometry (14-cell wing, fold sum 15,
+ * values 1..14, three chained five/six/five-cell ribs) plus the cross-wing veins (Rule D, inherited
+ * from the expert base) plus THREE new families E, F and G. It is a NEW stream (`hell-efg`) with its
+ * own rule version and daily bank, so the older expert stream (Rule D only) is never overwritten.
+ *
+ * Anchors (chosen from the board's effective positions and machine-verified - see
+ * `reports/v3-difficulty-evidence.md`):
+ *   Rule E  bridges = [['L3','R12'], ['L9','R8']]      -> v(L3) + v(R12) = v(L9) + v(R8)
+ *   Rule F  triad   = ['R2','L9','L10']                -> v(R2) + v(L10) = 2 x v(L9)
+ *   Rule G  pairs   = [['L9','R1'], ['R9','R2']]       -> |v(L9)-v(R1)| = |v(R9)-v(R2)| != 0
+ * All three are non-mirror and none is implied by the fold rule. They share cells (L9 between E/F/G,
+ * R2 between F/G) so the chain is continuous, and the eight named cells spread from L3/R12 down to
+ * R1/R2 - not all heaped in the centre. On the empty clue set the extended rule space holds 84 of
+ * the board's 5670 fold-valid left wings; dropping E (436), F (262) or G (100) all strictly enlarge
+ * it - every rule is non-redundant. Rule D is inherited and stays load-bearing (the base's own
+ * cross-vein necessity).
+ *
+ * The base `hell-expert` module is not mutated; `wrapModel` returns a new object.
+ */
+
+const base = require('./shape-shift-hell-expert.js');
+const { wrapModel } = require('./extra-rules.js');
+
+const HELL_EFG_ANCHORS = {
+  bridges: [['L3', 'R12'], ['L9', 'R8']],
+  triad: ['R2', 'L9', 'L10'],
+  pairs: [['L9', 'R1'], ['R9', 'R2']],
+};
+
+const hellEfg = wrapModel(base, {
+  difficulty: 'hell-efg',
+  modelId: 'shape-shift-hell-efg',
+  ...HELL_EFG_ANCHORS,
+});
+
+hellEfg.ANCHORS = HELL_EFG_ANCHORS;
+
+module.exports = hellEfg;
+
+  };
+  modules["solver/extra-rules.js"] = function (module, exports, require) {
+'use strict';
+
+/**
+ * Shape Shift - the "V3" extra rule families (E / F / G) and the model wrapper that carries them.
+ *
+ * Round 10 final shipped the twenty-eight-cell expert board with the cross-wing veins (Rule D) as
+ * the top of the ladder. V3 re-grades the ladder and adds three NEW constraint families on top of
+ * the structural rules A (wing permutation), B (fold) and C (intra-wing rib) - and, for Hell, D:
+ *
+ *   Rule E - Balance.      Two NON-mirror cross-wing bridges carry the same digit sum:
+ *                          A + B = C + D. The four cells are chosen so the equation is not already
+ *                          implied by the fold rule (verified: dropping E frees solutions).
+ *   Rule F - Triad.        Three cells in a stated order form an arithmetic run centred on B:
+ *                          A + C = 2 x B.
+ *   Rule G - Equal Gap.    Two non-mirror digit pairs have the same NON-ZERO absolute gap:
+ *                          |a - b| = |c - d| and |a - b| != 0.
+ *
+ * None of these is a restatement of the fold relation (Rule B) - they were searched and then
+ * machine-verified (see `reports/v3-difficulty-evidence.md`): within a model's own rule-valid
+ * solution space every one of the configured rules is strictly non-redundant (dropping it frees at
+ * least one more solution) and the anchor set is closed under the rule-preserving symmetry group
+ * (mirror x complement), so canonical de-duplication stays exact.
+ *
+ * `wrapModel` turns a frozen base model (solver/shape-shift-hell.js or shape-shift-hell-expert.js)
+ * into a NEW model that shares its geometry byte-for-byte but adds the configured rules. The base
+ * model is never mutated, so every existing stream, save, score and canonical signature is
+ * untouched. The wrapped model exposes the same surface a model already had, plus:
+ *   - `EXTRA_RULES`     the configured rule descriptors (id, kind, cells),
+ *   - `extraRules()`    the same list,
+ *   - `extraViolations(board)`  the cells of any rule whose four/three cells are all filled yet the
+ *                               relation is broken - what the UI's Check Board highlights,
+ *   - `extraNecessity(givens)`  per-rule non-redundancy counts.
+ */
+
+const RULE_IDS = ['E', 'F', 'G'];
+
+/** Rule E - Balance: `bridges = [[a,b],[c,d]]`, holds iff a + b === c + d on a full board. */
+function balanceRule(bridges) {
+  const [[a, b], [c, d]] = bridges;
+  const cells = [...new Set([a, b, c, d])];
+  return {
+    id: 'E',
+    kind: 'balance',
+    label: 'Balance',
+    bridges,
+    cells,
+    holds: (board) => board[a] + board[b] === board[c] + board[d],
+  };
+}
+
+/** Rule F - Triad: `triad = [a, b, c]` with b the centre, holds iff a + c === 2 x b. */
+function triadRule(triad) {
+  const [a, b, c] = triad;
+  const cells = [...new Set([a, b, c])];
+  return {
+    id: 'F',
+    kind: 'triad',
+    label: 'Triad',
+    triad,
+    cells,
+    holds: (board) => board[a] + board[c] === 2 * board[b],
+  };
+}
+
+/** Rule G - Equal Gap: `pairs = [[a,b],[c,d]]`, holds iff |a-b| === |c-d| and non-zero. */
+function gapRule(pairs) {
+  const [[a, b], [c, d]] = pairs;
+  const cells = [...new Set([a, b, c, d])];
+  return {
+    id: 'G',
+    kind: 'gap',
+    label: 'Equal Gap',
+    pairs,
+    cells,
+    holds: (board) => {
+      const g1 = Math.abs(board[a] - board[b]);
+      const g2 = Math.abs(board[c] - board[d]);
+      return g1 === g2 && g1 !== 0;
+    },
+  };
+}
+
+/** Build the ordered list of extra rules from a config `{ bridges, triad, pairs }`. */
+function buildExtraRules(config = {}) {
+  const rules = [];
+  if (config.bridges) rules.push(balanceRule(config.bridges));
+  if (config.triad) rules.push(triadRule(config.triad));
+  if (config.pairs) rules.push(gapRule(config.pairs));
+  return rules;
+}
+
+/* ------------------------------ the wrapper ------------------------------ */
+
+const filledEntryFilter = (board) => Object.entries(board).filter(([, v]) => v !== null && v !== undefined);
+
+/**
+ * Turn `base` into a new model that additionally requires every configured extra rule.
+ *
+ * The geometry, the value domain, the fold constant, the ribs and the cross veins are inherited
+ * verbatim; only the pieces that must know about the extra rules are redefined. In particular the
+ * rule-preserving symmetry group is rebuilt from the reflection alone (the anchor sets are
+ * mirror-closed; the wing half-turn is deliberately NOT used because it does not preserve an E/F/G
+ * relation - reusing the twenty-four-cell order-4 group here would merge puzzles that are not
+ * actually equivalent).
+ */
+function wrapModel(base, config = {}) {
+  const rules = buildExtraRules(config);
+  const boardOfLeft = base.boardFromLeftWing;
+  const holdsAll = (board) => rules.every((r) => r.holds(board));
+  const holdsAllOnLeft = (left) => holdsAll(boardOfLeft(left));
+  const holdsExceptOnLeft = (skipId) => (left) => rules.every((r) => r.id === skipId || r.holds(boardOfLeft(left)));
+
+  let wrappedSolutionLefts = null;
+  /** Every base left wing that also satisfies every extra rule (the wrapped rule-space). */
+  function solutionLefts() {
+    if (wrappedSolutionLefts) return wrappedSolutionLefts;
+    wrappedSolutionLefts = base.solutionLefts().filter(holdsAllOnLeft);
+    return wrappedSolutionLefts;
+  }
+
+  /** Cells of any extra rule whose cells are all filled yet whose relation is broken. */
+  function extraViolations(board) {
+    const bad = new Set();
+    for (const rule of rules) {
+      if (rule.cells.some((c) => board[c] === null || board[c] === undefined)) continue;
+      if (!rule.holds(board)) for (const c of rule.cells) bad.add(c);
+    }
+    return bad;
+  }
+
+  const baseRuleDAll = typeof base.ruleDAll === 'function' ? base.ruleDAll : () => true;
+
+  /** A complete board is valid when the base rules AND every extra rule hold. */
+  function isValidSolution(board) {
+    return base.isValidSolution(board) && holdsAll(board);
+  }
+
+  /** Number of wrapped solutions agreeing with the clues, capped at `limit`. */
+  function countSolutions(givens, limit = Infinity) {
+    const constraints = filledEntryFilter(givens).map(([id, v]) => {
+      const index = Number(id.slice(1)) - 1;
+      return id[0] === 'L' ? [index, v] : [index, base.FOLD_SUM - v];
+    });
+    let count = 0;
+    for (const left of solutionLefts()) {
+      let ok = true;
+      for (let c = 0; c < constraints.length; c += 1) {
+        if (left[constraints[c][0]] !== constraints[c][1]) { ok = false; break; }
+      }
+      if (ok) { count += 1; if (count >= limit) return count; }
+    }
+    return count;
+  }
+
+  /**
+   * Wrapped solutions that survive when ONE extra rule is dropped (the non-redundancy counter):
+   * every OTHER extra rule still holds. On the empty clue set this is the "drop rule X" count the
+   * difficulty evidence reports.
+   */
+  function countSolutionsExcept(ruleId, givens, limit = Infinity) {
+    const cellConstraints = filledEntryFilter(givens).map(([id, v]) => {
+      const index = Number(id.slice(1)) - 1;
+      return id[0] === 'L' ? [index, v] : [index, base.FOLD_SUM - v];
+    });
+    const keep = holdsExceptOnLeft(ruleId);
+    let count = 0;
+    for (const left of base.solutionLefts()) {
+      if (!keep(left)) continue;
+      let ok = true;
+      for (let c = 0; c < cellConstraints.length; c += 1) {
+        if (left[cellConstraints[c][0]] !== cellConstraints[c][1]) { ok = false; break; }
+      }
+      if (ok) { count += 1; if (count >= limit) return count; }
+    }
+    return count;
+  }
+
+  /**
+   * Wrapped solutions when the FOLD rule (B) is dropped - the two wings become independent but must
+   * each be a monotone wing and together satisfy Rule D (if any) and every extra rule. Bounded: the
+   * search stops at `limit` (the gate only ever asks "at least two?").
+   */
+  function countSolutionsNoFolds(givens, limit = 2) {
+    const leftClues = [];
+    const rightClues = [];
+    for (const [id, v] of filledEntryFilter(givens)) {
+      (id[0] === 'L' ? leftClues : rightClues).push([Number(id.slice(1)) - 1, v]);
+    }
+    const match = (perm, clues) => clues.every(([i, v]) => perm[i] === v);
+    const leftOpts = base.solutionLefts().filter((perm) => match(perm, leftClues));
+    const rightOpts = base.solutionLefts().filter((perm) => match(perm, rightClues));
+    let count = 0;
+    for (const left of leftOpts) {
+      for (const right of rightOpts) {
+        const board = base.boardFromLeftRight(left, right);
+        if (baseRuleDAll(board) && holdsAll(board)) {
+          count += 1;
+          if (count >= limit) return count;
+        }
+      }
+    }
+    return count;
+  }
+
+  /**
+   * The publishability gate for a wrapped level. `full === 1` (unique under every rule) is the
+   * gate; the fold rule must also be load-bearing (dropping B frees a solution). The other
+   * load-bearing evidence - that the new rules are actually needed to SOLVE the board - is proven
+   * by the recorded logic solver (the generator requires the advanced families to appear, and the
+   * BASIC solver to fail), which is a stronger statement than a counterfactual count.
+   */
+  function dualNecessity(givens, options = {}) {
+    const limit = options.limit != null ? options.limit : Infinity;
+    const full = countSolutions(givens, limit);
+    if (full !== 1) {
+      return {
+        full, noFolds: null, noVeins: null, unique: false,
+        foldsNecessary: false, veinsNecessary: null, pass: false,
+      };
+    }
+    const noFolds = countSolutionsNoFolds(givens, 2);
+    return {
+      full,
+      noFolds,
+      noVeins: null,
+      unique: true,
+      foldsNecessary: noFolds >= 2,
+      veinsNecessary: null,
+      pass: noFolds >= 2,
+    };
+  }
+
+  /** Per-rule non-redundancy on a clue set: how many wrapped solutions survive dropping that rule. */
+  function extraNecessity(givens) {
+    const full = countSolutions(givens, Infinity);
+    const out = { full };
+    for (const rule of rules) {
+      const without = countSolutionsExcept(rule.id, givens, Infinity);
+      out[rule.id] = without;
+      out[`${rule.id}Necessary`] = without > full;
+    }
+    return out;
+  }
+
+  const solve = (givens) => base.solutionLefts()
+    .filter(holdsAllOnLeft)
+    .map(boardOfLeft)
+    .filter((b) => Object.entries(givens).every(([id, v]) => v == null || b[id] === v));
+
+  function validatePuzzle(givens) {
+    const legal = base.isLegalClues(givens);
+    const solutions = legal ? countSolutions(givens) : 0;
+    return {
+      legal,
+      solutions,
+      unique: legal && solutions === 1,
+      givenCount: Object.values(givens).filter((v) => v !== null && v !== undefined).length,
+    };
+  }
+
+  /* --- symmetry: rebuild from the reflection alone so canonical dedup stays exact --- */
+
+  const serialize = base.serializeGivens;
+  const mirrorMap = Object.fromEntries(base.CELL_IDS.map((id) => [id, (id[0] === 'L' ? 'R' : 'L') + id.slice(1)]));
+  const identityMap = Object.fromEntries(base.CELL_IDS.map((id) => [id, id]));
+  const GEOMETRIC_GENERATORS = [
+    { id: 'identity', map: identityMap },
+    { id: 'mirror', map: mirrorMap },
+  ];
+
+  let cachedGeometric = null;
+  function geometricSymmetries() {
+    if (cachedGeometric) return cachedGeometric;
+    const solutionKeys = new Set(solutionLefts().map((left) => serialize(boardOfLeft(left))));
+    const found = [];
+    for (const gen of GEOMETRIC_GENERATORS) {
+      const preserves = [...solutionKeys].every((key) => {
+        const board = {};
+        for (const pair of key.split(',')) { const [id, v] = pair.split('='); board[id] = Number(v); }
+        const moved = {};
+        for (const id of base.CELL_IDS) moved[gen.map[id]] = board[id];
+        return solutionKeys.has(serialize(moved));
+      });
+      if (!preserves) throw new Error(`Shape Shift wrapped model: generator "${gen.id}" is not a symmetry of the extended rule set`);
+      found.push({ id: gen.id, imageOf: gen.map });
+    }
+    cachedGeometric = found;
+    return found;
+  }
+
+  let cachedTransforms = null;
+  function symmetryTransforms() {
+    if (cachedTransforms) return cachedTransforms;
+    const list = [];
+    for (const g of geometricSymmetries()) {
+      for (const rel of base.VALUE_RELABELINGS) {
+        list.push({
+          id: g.id === 'identity' ? rel.id : `${g.id}+${rel.id}`,
+          cell: (id) => g.imageOf[id],
+          value: rel.value,
+        });
+      }
+    }
+    cachedTransforms = list;
+    return list;
+  }
+
+  function applySymmetry(givens, transform) {
+    const out = {};
+    for (const [id, v] of filledEntryFilter(givens)) out[transform.cell(id)] = transform.value(v);
+    return out;
+  }
+
+  function symmetryForms(givens) {
+    return symmetryTransforms().map((transform) => ({ transform: transform.id, givens: applySymmetry(givens, transform) }));
+  }
+
+  function canonicalSignature(givens) {
+    let best = null;
+    for (const { givens: form } of symmetryForms(givens)) {
+      const serialized = serialize(form);
+      if (best === null || serialized < best) best = serialized;
+    }
+    return best;
+  }
+
+  function equivalenceKind(a, b) {
+    const target = serialize(b);
+    if (serialize(a) === target) return 'identity';
+    for (const transform of symmetryTransforms()) {
+      if (transform.id === 'identity') continue;
+      if (serialize(applySymmetry(a, transform)) === target) return transform.id;
+    }
+    return null;
+  }
+
+  function puzzleSymmetryGroup() {
+    return geometricSymmetries().map((g) => ({ geometric: g.id, value: 'identity' }))
+      .concat(geometricSymmetries().map((g) => ({ geometric: g.id, value: 'complement' })));
+  }
+
+  const wrapped = Object.assign({}, base, {
+    MODEL_ID: config.modelId || `${base.MODEL_ID}+extra`,
+    DIFFICULTY: config.difficulty || base.DIFFICULTY,
+    EXTRA_RULES: rules,
+    extraRules: () => rules,
+    extraViolations,
+    isValidSolution,
+    solutionLefts,
+    countSolutions,
+    countSolutionsExcept,
+    countSolutionsNoFolds,
+    dualNecessity,
+    extraNecessity,
+    solve,
+    validatePuzzle,
+    symmetryTransforms,
+    applySymmetry,
+    symmetryForms,
+    canonicalSignature,
+    equivalenceKind,
+    geometricSymmetries,
+    puzzleSymmetryGroup,
+  });
+
+  return wrapped;
+}
+
+module.exports = {
+  RULE_IDS,
+  balanceRule,
+  triadRule,
+  gapRule,
+  buildExtraRules,
+  wrapModel,
 };
 
   };

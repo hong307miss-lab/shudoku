@@ -651,3 +651,37 @@ test('a save that carries a fourteen round-trips through the Hell Expert board',
   const staleRules = { ...save, ruleVersion: 'shape-shift-hell-rules-v1' };
   assert.equal(GS.applySave(GS.createGame(puzzle), staleRules).values[cell], null, 'a save from another level is ignored');
 });
+
+/* ---- §7: a full board is never silent — conflicts() must cover every rule family ---- */
+
+// The bug this guards: a 28-cell board could be filled so that Rule A, B and C all hold but a
+// cross-wing vein (Rule D) is broken. isValidSolution() then returned false (no completion, no
+// flight) while conflicts() — which only looked at the within-wing ribs — returned an empty set.
+// The player saw a full board, no win and nothing flagged. conflicts() now checks the cross veins
+// too, so "full and not complete" always implies "at least one flagged cell".
+test('a full Hell Expert board that breaks only a cross-wing vein is flagged, not silent', () => {
+  const board = SHE.bandLefts()
+    .map((left) => SHE.boardFromLeftWing(left))
+    .find((b) => SHE.ruleA(b) && SHE.ruleB(b) && SHE.ruleCAll(b) && !SHE.ruleDAll(b));
+  assert.ok(board, 'a full board that keeps A/B/C but breaks a cross-wing vein exists');
+
+  const game = GS.createGame({ id: 'probe', dateKey: '2026-12-01', difficulty: 'hell-expert', ruleVersion: 'probe-v1', givens: board });
+  const p = GS.progress(game);
+  assert.equal(p.filled, 28, 'every cell holds a digit');
+  assert.equal(game.completed, false, 'a cross-wing violation is not a solution');
+  assert.ok(p.conflicts > 0, 'the broken cross-wing cells are reported, so the full board is never silent');
+  assert.equal(SHE.isValidSolution(game.values), false);
+});
+
+test('the true Hell Expert solution completes cleanly with no flagged cells', () => {
+  const puzzle = hellExpertPuzzle();
+  const game = GS.createGame(puzzle);
+  for (const cell of hellExpertEmptyCells(puzzle)) {
+    GS.selectCell(game, cell);
+    GS.input(game, puzzle.solution[cell]);
+  }
+  const p = GS.progress(game);
+  assert.equal(p.filled, p.total, 'the board is full');
+  assert.equal(game.completed, true, 'a genuine solution completes');
+  assert.equal(p.conflicts, 0, 'and it flags nothing');
+});

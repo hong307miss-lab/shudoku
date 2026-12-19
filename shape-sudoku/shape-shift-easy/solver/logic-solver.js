@@ -132,6 +132,48 @@ function hasCrossVeins(model = DEFAULT_MODEL) {
   return typeof model.effectiveCrossVeins === 'function' && model.effectiveCrossVeins().length > 0;
 }
 
+/** Does the model declare extra families (V3's Balance / Triad / Equal Gap)? */
+function hasExtraRules(model = DEFAULT_MODEL) {
+  return typeof model.extraRules === 'function' && model.extraRules().length > 0;
+}
+
+/**
+ * Is `value` on `cell` supported by the rule? A value survives only when the rule's other cells can
+ * take SOME combination of their domain values that satisfies the relation with the value in place.
+ * This is plain arc consistency for the rule, which is exactly the deduction a player makes when
+ * three of the four bridge cells (or two of the three triad cells) are known.
+ */
+function extraSupported(rule, cell, value, domains) {
+  const others = rule.cells.filter((id) => id !== cell);
+  const assign = { [cell]: value };
+  const search = (i) => {
+    if (i === others.length) return rule.holds(assign);
+    for (const w of domains[others[i]]) {
+      assign[others[i]] = w;
+      if (search(i + 1)) return true;
+    }
+    return false;
+  };
+  return search(0);
+}
+
+/**
+ * Rule E / F / G: keep only values for which the extra relation still has a completion. On a model
+ * with no extra rules this is a no-op, so every pre-V3 level's propagation is byte-for-byte intact.
+ */
+function propagateExtra(domains, steps, model) {
+  let changed = false;
+  for (const rule of model.extraRules()) {
+    for (const cell of rule.cells) {
+      const doomed = [...domains[cell]].filter((v) => !extraSupported(rule, cell, v, domains));
+      if (removeFrom(domains[cell], doomed, cell, rule.id, `${rule.id} has no valid completion with this value`, steps)) {
+        changed = true;
+      }
+    }
+  }
+  return changed;
+}
+
 /**
  * Rule D: a cross-wing vein is one monotonic path, so a value survives on one of its cells only when
  * some strictly monotonic completion of the whole path (the left cells, then the mirrored right
@@ -155,15 +197,21 @@ function propagateRuleD(domains, steps, model) {
 /**
  * Run the deduction rules to a fixpoint.
  * Returns the recorded steps, whether the board is fully solved, and which rule families were used.
- * `options.useCrossVeins: false` forces the BASIC rule set (A/B/C) even on a model that has cross
- * veins, which is what the difficulty evidence uses to prove a board needs Rule D.
+ *
+ * `options.advanced: false` forces the BASIC rule set (A/B/C) on any model, dropping the cross veins
+ * (Rule D) and every extra family (E/F/G) even when the model declares them. That is what the
+ * difficulty evidence uses to prove a board genuinely needs an advanced deduction.
+ * (`options.useCrossVeins: false` is the older, D-only spelling and is still honoured.)
  */
 function logicSolve(givens, model = DEFAULT_MODEL, options = {}) {
   const domains = domainsFromGivens(givens, model);
   const steps = [];
+  const advanced = options.advanced !== false;
   // Rule D only exists on models that declare cross-wing veins (the Hell expert board). Existing
   // levels are untouched: `hasCrossVeins` is false for them, so their propagation is identical.
-  const useCross = hasCrossVeins(model) && options.useCrossVeins !== false;
+  const useCross = advanced && hasCrossVeins(model) && options.useCrossVeins !== false;
+  // Rule E/F/G only exist on the V3 wrapped models; on every earlier level this is a no-op.
+  const useExtra = advanced && hasExtraRules(model) && options.useExtra !== false;
   let guard = 0;
 
   let changed = true;
@@ -173,6 +221,7 @@ function logicSolve(givens, model = DEFAULT_MODEL, options = {}) {
     if (propagateRuleB(domains, steps, model)) changed = true;
     if (propagateRuleC(domains, steps, model)) changed = true;
     if (useCross && propagateRuleD(domains, steps, model)) changed = true;
+    if (useExtra && propagateExtra(domains, steps, model)) changed = true;
     guard += 1;
     if (guard > 1000) throw new Error('propagation did not settle');
   }
@@ -195,6 +244,9 @@ function logicSolve(givens, model = DEFAULT_MODEL, options = {}) {
     usedRuleB: steps.some((s) => s.rule === 'B'),
     usedRuleC: steps.some((s) => s.rule === 'C'),
     usedRuleD: steps.some((s) => s.rule === 'D'),
+    usedRuleE: steps.some((s) => s.rule === 'E'),
+    usedRuleF: steps.some((s) => s.rule === 'F'),
+    usedRuleG: steps.some((s) => s.rule === 'G'),
     unsolvedCells: unsolved,
     domains,
     board,
@@ -209,7 +261,10 @@ function requiredRuleFamilies(givens, model = DEFAULT_MODEL) {
   if (result.usedRuleB) families.push('B');
   if (result.usedRuleC) families.push('C');
   if (result.usedRuleD) families.push('D');
+  if (result.usedRuleE) families.push('E');
+  if (result.usedRuleF) families.push('F');
+  if (result.usedRuleG) families.push('G');
   return { ...result, families };
 }
 
-module.exports = { VALUES, domainsFromGivens, hasCrossVeins, logicSolve, requiredRuleFamilies };
+module.exports = { VALUES, domainsFromGivens, hasCrossVeins, hasExtraRules, logicSolve, requiredRuleFamilies };

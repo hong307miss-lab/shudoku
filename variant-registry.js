@@ -91,11 +91,20 @@
     },
     {
       // The one Shape variant that ships today. Its *difficulties* are a second axis below the
-      // variant. Each entry is keyed by a permanent STREAM KEY (`difficultyId`), which is what the
-      // board, its save, its score and its rule version are all stored under; the `displayName` is
-      // the tier the round-10 regrade shows for that stream. So `hell-expert` is the new 28-cell
-      // expert board and reads as "Hell", while `hell` (the 24-cell board) now reads as "Hard" —
-      // no published puzzle or player record is affected by the relabelling.
+      // variant, and from the V3 regrade each entry is a TIER (`difficultyId` is the tier id the
+      // card opens). The game's own regrade layer (solver/difficulty-regrade.js) resolves that tier
+      // to the permanent STREAM KEY the board, its save, its score and its rule version are stored
+      // under, so a card never addresses a stream directly and no record is ever re-keyed.
+      //
+      // The tiers are Beginner | Easy | Medium | Hard | Hell:
+      //   - Beginner -> `easy`    the 12-cell teaching board (reachable, but not a ranked tier);
+      //   - Easy     -> `medium`  the 16-cell board;
+      //   - Medium   -> `hard` (20-cell) or `hell` (24-cell), ONE fixed board per calendar day, so
+      //                          every player on the same day opens the same board and puzzle;
+      //   - Hard     -> `hard-ef` the 24-cell board plus the Balance (E) and Triad (F) families;
+      //   - Hell     -> `hell-efg` the 28-cell board plus the cross-wing veins (D) and E/F/G.
+      // A display name is a layer over a stream key: relabelling a level never reinterprets a
+      // published puzzle or a stored player record.
       //
       // It is listed first on purpose: the Shape series opens on the entry a player can actually
       // play, and every entry below it is a catalogue card that states its own status.
@@ -111,11 +120,11 @@
       supportedModes: ["single"],
       availableModes: ["single"],
       difficulties: [
-        { difficultyId: "easy", displayName: "Beginner", status: "available" },
-        { difficultyId: "medium", displayName: "Easy", status: "available" },
-        { difficultyId: "hard", displayName: "Medium", status: "available" },
-        { difficultyId: "hell", displayName: "Hard", status: "available" },
-        { difficultyId: "hell-expert", displayName: "Hell", status: "available" },
+        { difficultyId: "beginner", displayName: "Beginner", status: "available" },
+        { difficultyId: "easy", displayName: "Easy", status: "available" },
+        { difficultyId: "medium", displayName: "Medium", status: "available" },
+        { difficultyId: "hard", displayName: "Hard", status: "available" },
+        { difficultyId: "hell", displayName: "Hell", status: "available" },
       ],
       requirements: [],
     },

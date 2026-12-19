@@ -145,6 +145,21 @@ async function openGame(browser, base, viewport, extra = {}) {
   return { context, page, errors };
 }
 
+// V3 gating: `?date=` and `?regrade=` are only honoured behind `?debug=1`, and the default surface is
+// already the season one once the season start date has passed. To keep the shipped-surface suites
+// deterministic, legacy-era suites open and navigate with the explicit `debug=1&regrade=legacy` gate.
+// `withQuery` merges parameters into an existing URL (a null value removes the parameter) so a gate
+// survives in-suite navigation.
+function withQuery(url, params) {
+  const u = new URL(url);
+  for (const [k, v] of Object.entries(params)) {
+    if (v === null) u.searchParams.delete(k); else u.searchParams.set(k, v);
+  }
+  return u.href;
+}
+const LEGACY_GATE = { debug: '1', regrade: 'legacy' };
+const SEASON_GATE = { debug: '1', regrade: 'season' };
+
 const state = (page) => page.evaluate(() => {
   const g = window.__shapeShift.game();
   return { id: g.id, dateKey: g.dateKey, foldView: g.foldView, selected: g.selected, completed: g.completed, values: { ...g.values }, givens: { ...g.givens }, history: g.history.length, mode: g.mode, notes: JSON.parse(JSON.stringify(g.notes)) };
@@ -669,7 +684,7 @@ async function runInteractionSuite(page) {
   // 10. completing one day never overwrites another day's record
   await guarded(area, 'history is per date and is not overwritten', async () => {
     const day = await page.evaluate(() => window.__shapeShift.game().dateKey);
-    await page.goto(`${page.url().split('?')[0]}?date=2026-12-08`, { waitUntil: 'load' });
+    await page.goto(withQuery(page.url(), { date: '2026-12-08' }), { waitUntil: 'load' });
     await page.waitForFunction(() => window.__shapeShift && window.__shapeShift.game(), null, { timeout: 15000 });
     const sol2 = await page.evaluate(() => window.__shapeShift.engine.ShapeShift.solve(window.__shapeShift.game().givens)[0]);
     await page.evaluate((sol) => {
@@ -686,8 +701,7 @@ async function runInteractionSuite(page) {
 
   // 11. daily puzzle identity is stable for the same date
   await guarded(area, 'same date always loads the same puzzle', async () => {
-    const plain = page.url().split('?')[0];
-    await page.goto(plain, { waitUntil: 'load' });
+    await page.goto(withQuery(page.url(), { date: null }), { waitUntil: 'load' });
     await page.waitForFunction(() => window.__shapeShift && window.__shapeShift.game(), null, { timeout: 15000 });
     const first = await page.evaluate(() => ({ id: window.__shapeShift.puzzle.id, givens: JSON.stringify(window.__shapeShift.game().givens) }));
     await page.reload({ waitUntil: 'load' });
@@ -742,15 +756,32 @@ async function runPlayerSuite(page) {
     };
   });
 
-  check(area, 'heading is Shape Shift / Butterfly / Easy',
-    /Shape Shift/.test(ui.heading) && /Butterfly/.test(ui.heading) && /Easy/.test(ui.heading), ui.heading);
+  // "Normal play" is the production surface, which the deployment's own season decides. The level
+  // specific numbers (cell count, wing domain, fold sum) are therefore read from the LIVE model, so
+  // this suite stays true whichever season is active.
+  const surface = await page.evaluate(() => {
+    const api = window.__shapeShift;
+    const model = api.engine.Model.modelFor(api.game().difficulty);
+    return {
+      cells: model.CELL_IDS.length,
+      domain: model.WING_VALUES.length,
+      foldSum: model.FOLD_SUM,
+      label: document.getElementById('difficultyLabel').textContent.trim(),
+    };
+  });
+
+  check(area, 'heading is Shape Shift / Butterfly at the active level',
+    /Shape Shift/.test(ui.heading) && /Butterfly/.test(ui.heading)
+      && surface.label.length > 0 && ui.heading.includes(surface.label),
+    `${ui.heading} (label=${surface.label})`);
   check(area, 'normal play shows today on the Asia/Tokyo calendar', ui.dateLabel === todayInTokyo(),
     `shown=${ui.dateLabel} tokyo=${todayInTokyo()}`);
   check(area, 'no test-date badge in normal play', ui.testBadgeHidden, String(ui.testBadgeHidden));
   check(area, 'debug bar stays hidden in normal play', ui.debugHidden && !/\bdebug\b/i.test(ui.bodyClass),
     `hidden=${ui.debugHidden} class="${ui.bodyClass}"`);
-  check(area, 'cell ids are hidden in normal play', ui.cellIdCount === 12 && ui.cellIdVisible === 0,
-    `count=${ui.cellIdCount} visible=${ui.cellIdVisible}`);
+  check(area, 'cell ids are hidden in normal play',
+    ui.cellIdCount === surface.cells && ui.cellIdVisible === 0,
+    `count=${ui.cellIdCount} visible=${ui.cellIdVisible} expected=${surface.cells}`);
   check(area, 'rules dialog starts closed', ui.rulesHidden, String(ui.rulesHidden));
 
   const leaked = FORBIDDEN_IN_PLAY.filter((needle) => ui.bodyText.includes(needle));
@@ -764,8 +795,10 @@ async function runPlayerSuite(page) {
     const bad = FORBIDDEN_IN_PLAY.filter((needle) => text.includes(needle));
     await page.click('#rulesClose');
     assert.strictEqual(bad.length, 0, `rules leaked: ${bad.join(', ')}`);
-    assert.ok(/1\s*(to|\u2013|-)\s*6/.test(text) || text.includes('1\u20136'), 'rules must state the 1-6 wing rule');
-    assert.ok(/7/.test(text), 'rules must state the fold sum of 7');
+    assert.ok(new RegExp(`1\\s*(to|\\u2013|-)\\s*${surface.domain}`).test(text)
+      || text.includes(`1\u2013${surface.domain}`),
+      `rules must state the 1-${surface.domain} wing rule`);
+    assert.ok(text.includes(`sum to ${surface.foldSum}`), `rules must state the fold sum of ${surface.foldSum}`);
     return 'rules readable';
   });
 }
@@ -1286,13 +1319,13 @@ async function switchToHell(page) {
 }
 
 /**
- * Round 10 : the new Hell tier on a season page. On a season page the Hell button addresses the
- * brand-new `hell-expert` stream key (28-cell board, 1..14 wing), so switching the tier - not the
- * stream - is exactly what a player does.
+ * Round 10 / V3 : the new Hell tier on a season page. On a season page the Hell button addresses the
+ * brand-new `hell-efg` stream key (28-cell board, 1..14 wing, plus Balance/Triad/Equal Gap), so
+ * switching the tier - not the stream - is exactly what a player does.
  */
 async function switchToHellExpert(page) {
   await page.evaluate(() => window.__shapeShift.actions.setDifficulty('hell'));
-  await page.waitForFunction(() => window.__shapeShift.difficulty() === 'hell-expert'
+  await page.waitForFunction(() => window.__shapeShift.difficulty() === 'hell-efg'
     && document.querySelectorAll('#board .cell').length === 28, null, { timeout: 8000 });
 }
 
@@ -1517,7 +1550,7 @@ async function runHellExpertGeometrySuite(page) {
 
   const geo = await page.evaluate(() => {
     const E = window.__shapeShift.engine;
-    const SH = E.Model.modelFor('hell-expert');
+    const SH = E.Model.modelFor('hell-efg');
     const board = document.getElementById('board');
     const faces = Array.from(board.querySelectorAll('.wing-face'));
     const body = Array.from(board.querySelectorAll('.body-abdomen, .body-thorax, .body-head'));
@@ -1605,7 +1638,7 @@ async function runHellExpertGeometrySuite(page) {
       doll.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
       const selected = api.game().selected;
       const g = api.game();
-      const SH = api.engine.Model.modelFor('hell-expert');
+      const SH = api.engine.Model.modelFor('hell-efg');
       if (g.givens.L14 == null) api.actions.input(SH.solve(g.givens)[0].L14);
       return { selected, value: api.game().values.L14 };
     });
@@ -1652,7 +1685,7 @@ async function runHellExpertFoldSuite(page, label, shotName) {
   const area = `fold-hell-expert/${label}`;
   await switchToHellExpert(page);
   await page.evaluate(() => {
-    window.localStorage.removeItem('shapeshift-hell-expert:fold-guide');
+    window.localStorage.removeItem('shapeshift-hell-efg:fold-guide');
     window.__shapeShift.actions.setFold('fold');
   });
   await page.waitForTimeout(650);
@@ -1698,7 +1731,7 @@ async function runHellExpertFoldSuite(page, label, shotName) {
       slot.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
       const selected = api.game().selected;
       const g = api.game();
-      const SH = api.engine.Model.modelFor('hell-expert');
+      const SH = api.engine.Model.modelFor('hell-efg');
       if (g.givens.R3 == null) api.actions.input(SH.solve(g.givens)[0].R3);
       return { selected, board: api.game().values.R3, foldView: api.game().foldView };
     });
@@ -1712,19 +1745,190 @@ async function runHellExpertFoldSuite(page, label, shotName) {
 }
 
 /**
- * Round 10 : the difficulty regrade.
+ * V3 : the added-rule surface. A V3 board carries relations the wing/fold strokes cannot show (Rule
+ * D's cross-wing veins, and rules E Balance / F Triad / G Equal Gap). The brief's contract is that no
+ * key restriction lives only in the solver: every rule the board enforces must appear both as a rail
+ * chip the player can tap and as an explained line in the Rules panel. This suite proves that against
+ * the very state the UI renders, and that focusing one rule lights its cells while dimming the rest.
+ */
+async function runExtraRulesSuite(page) {
+  const area = 'extra-rules';
+
+  // Hard (season) addresses the brand-new hard-ef stream: 24 cells, rules E and F, no D.
+  await page.evaluate(() => window.__shapeShift.actions.setDifficulty('hard'));
+  await page.waitForFunction(() => window.__shapeShift.difficulty() === 'hard-ef'
+    && document.querySelectorAll('#board .cell').length === 24, null, { timeout: 8000 });
+  const hard = await page.evaluate(() => {
+    const api = window.__shapeShift;
+    const rail = document.getElementById('rulesRail');
+    const extra = document.querySelector('[data-role="rules-extra"]');
+    return {
+      rules: api.rules().map((r) => r.id),
+      samples: api.rules().map((r) => r.sample),
+      chips: Array.from(rail.querySelectorAll('.rule-chip')).map((c) => c.dataset.rule),
+      railHidden: rail.hidden,
+      items: Array.from(extra.querySelectorAll('.rules-extra-item')).map((p) => p.dataset.rule),
+      extraHidden: extra.hidden,
+    };
+  });
+  check(area, 'Hard (hard-ef) enforces exactly the E and F families', JSON.stringify(hard.rules) === JSON.stringify(['E', 'F']), JSON.stringify(hard.rules));
+  check(area, 'Hard shows one rail chip per enforced rule', JSON.stringify(hard.chips) === JSON.stringify(['E', 'F']) && hard.railHidden === false, JSON.stringify(hard.chips));
+  check(area, 'Hard names every enforced rule in the Rules panel', JSON.stringify(hard.items) === JSON.stringify(['E', 'F']) && hard.extraHidden === false, JSON.stringify(hard.items));
+
+  // Hell (season) addresses hell-efg: 28 cells, rules D, E, F and G.
+  await switchToHellExpert(page);
+  const hell = await page.evaluate(() => {
+    const api = window.__shapeShift;
+    const rail = document.getElementById('rulesRail');
+    const extra = document.querySelector('[data-role="rules-extra"]');
+    return {
+      rules: api.rules().map((r) => r.id),
+      samples: api.rules().map((r) => r.sample),
+      chips: Array.from(rail.querySelectorAll('.rule-chip')).map((c) => c.dataset.rule),
+      items: Array.from(extra.querySelectorAll('.rules-extra-item')).map((p) => p.dataset.rule),
+    };
+  });
+  check(area, 'Hell (hell-efg) enforces D, E, F and G with no duplicate chip', JSON.stringify(hell.rules) === JSON.stringify(['D', 'E', 'F', 'G']), JSON.stringify(hell.rules));
+  check(area, 'Hell shows one rail chip per enforced rule', JSON.stringify(hell.chips) === JSON.stringify(['D', 'E', 'F', 'G']), JSON.stringify(hell.chips));
+  check(area, 'Hell names every enforced rule in the Rules panel', JSON.stringify(hell.items) === JSON.stringify(['D', 'E', 'F', 'G']), JSON.stringify(hell.items));
+  check(area, 'every enforced rule carries a readable worked example', hell.samples.every((s) => typeof s === 'string' && s.length > 3), JSON.stringify(hell.samples));
+
+  await guarded(area, 'tapping a rule chip lights its cells and dims the rest', async () => {
+    const focus = await page.evaluate(() => {
+      const api = window.__shapeShift;
+      const fRule = api.rules().find((r) => r.id === 'F');
+      api.setRuleFocus('F');
+      const lines = Array.from(document.querySelectorAll('#board .rule-line'));
+      return {
+        focus: api.ruleFocus(),
+        fCells: fRule.cells.slice(),
+        dimmed: Array.from(new Set(lines.filter((l) => l.classList.contains('dimmed')).map((l) => l.getAttribute('data-rule')))),
+        litCells: Array.from(document.querySelectorAll('#board .cell.rule-focus')).map((c) => c.dataset.cell),
+        pressed: Array.from(document.querySelectorAll('#rulesRail .rule-chip'))
+          .filter((c) => c.getAttribute('aria-pressed') === 'true').map((c) => c.dataset.rule),
+      };
+    });
+    assert.strictEqual(focus.focus, 'F', 'the chip did not focus its rule');
+    assert.deepStrictEqual(focus.pressed, ['F'], 'the rail did not mark exactly the focused chip pressed');
+    assert.ok(!focus.dimmed.includes('F'), 'the focused rule lines were dimmed');
+    assert.ok(focus.dimmed.length > 0, 'no other rule lines were dimmed');
+    assert.strictEqual(focus.litCells.slice().sort().join(','), focus.fCells.slice().sort().join(','),
+      `focus lit ${focus.litCells.join(',')}, expected ${focus.fCells.join(',')}`);
+    return `focus F lit ${focus.litCells.length} cells, dimmed ${focus.dimmed.join('/')}`;
+  });
+
+  await page.evaluate(() => window.__shapeShift.setRuleFocus(null));
+  const cleared = await page.evaluate(() => ({
+    focus: window.__shapeShift.ruleFocus(),
+    dimmed: document.querySelectorAll('#board .rule-line.dimmed').length,
+    lit: document.querySelectorAll('#board .cell.rule-focus').length,
+  }));
+  check(area, 'clearing the focus dims nothing and lights nothing', cleared.focus === null && cleared.dimmed === 0 && cleared.lit === 0, JSON.stringify(cleared));
+
+  await page.screenshot({ path: path.join(SHOT_DIR, 'hell-efg-extra-rules.png') });
+
+  // §7 - the completion feedback on the NEW board. Because hell-efg adds E/F/G on top of the base
+  // rules, a finished board can satisfy every A/B/C/D rule and still break an added family. That
+  // case must read as "full but not solved" (a rule-conflict count plus the Check Board affordance),
+  // never as a silent dead end, and a finished board that satisfies every rule must play the win.
+  // The conflicting board is built from the base model itself: the wrapped model has one solution
+  // per clue set, but the base model has several, so one of them breaks the new rules - a real
+  // violating completion rather than a synthetic counter.
+  await guarded(area, 'a hell-efg board that breaks only E/F/G is flagged, not completed', async () => {
+    await page.evaluate(() => window.__shapeShift.actions.restart());
+    await page.waitForTimeout(60);
+    const built = await page.evaluate(() => {
+      const api = window.__shapeShift;
+      const base = api.engine.Model.modelFor('hell-expert');
+      const wrap = api.engine.Model.modelFor('hell-efg');
+      const givens = api.game().givens;
+      const violating = base.solve(givens).find((b) => wrap.extraViolations(b).size > 0);
+      if (!violating) return { found: false };
+      for (const id of wrap.CELL_IDS.filter((c) => givens[c] == null)) { api.actions.select(id); api.actions.input(violating[id]); }
+      const s = api.game();
+      return {
+        found: true,
+        completed: s.completed,
+        ...api.engine.GameState.progress(s),
+        stuck: document.getElementById('stuckBanner').classList.contains('show'),
+        title: document.getElementById('stuckTitle').textContent,
+        sub: document.getElementById('stuckSub').textContent,
+        done: document.getElementById('doneBanner').classList.contains('show'),
+        flying: api.flightActive(),
+        modal: api.completeModalVisible(),
+      };
+    });
+    assert.ok(built.found, 'the wrapped model exposed no base-legal but extra-illegal completion');
+    assert.strictEqual(built.completed, false, 'a rule-breaking full board was reported complete');
+    assert.strictEqual(built.filled, built.total, `board not full (${built.filled}/${built.total})`);
+    assert.ok(built.conflicts > 0, 'the E/F/G conflict was invisible to the player');
+    assert.strictEqual(built.stuck, true, 'the stuck banner never showed on a full-but-wrong board');
+    assert.strictEqual(built.title, 'Not solved yet', built.title);
+    assert.ok(/break a rule/.test(built.sub) && /Check Board/.test(built.sub), built.sub);
+    assert.strictEqual(built.done, false, 'the done banner showed on an unsolved board');
+    assert.strictEqual(built.flying, false, 'the win flight ran on an unsolved board');
+    assert.strictEqual(built.modal, false, 'the result card showed on an unsolved board');
+    const checkBtn = await page.evaluate(() => {
+      const b = document.getElementById('checkBoardBtn');
+      return { present: Boolean(b), visible: b ? getComputedStyle(b).display !== 'none' : false };
+    });
+    assert.ok(checkBtn.present && checkBtn.visible, 'Check Board is not offered');
+    return `full=${built.filled}/${built.total} conflicts=${built.conflicts}`;
+  });
+
+  await guarded(area, 'Check Board points at the cells that break a rule', async () => {
+    const flagged = await page.evaluate(() => {
+      const api = window.__shapeShift;
+      const n = api.actions.checkBoard();
+      return {
+        n,
+        pulsing: document.getElementById('board').classList.contains('shift-flagging'),
+        marked: Array.from(document.querySelectorAll('#board .cell.conflict')).map((c) => c.dataset.cell),
+      };
+    });
+    assert.ok(flagged.n > 0, `checkBoard flagged ${flagged.n} cells`);
+    assert.strictEqual(flagged.pulsing, true, 'the board did not pulse after Check Board');
+    assert.strictEqual(flagged.marked.length, flagged.n, `marked ${flagged.marked.length} of ${flagged.n}`);
+    return `flagged ${flagged.n}: ${flagged.marked.join(',')}`;
+  });
+
+  await guarded(area, 'a fully valid hell-efg board plays the win', async () => {
+    await page.evaluate(() => window.__shapeShift.actions.restart());
+    await page.waitForTimeout(60);
+    await solveBoard(page);
+    const flying = await mountedFlight(page);
+    assert.strictEqual(flying.active, true, 'the win flight did not start on a valid board');
+    await page.waitForFunction(() => window.__shapeShift.completeModalVisible(), null, { timeout: 8000 });
+    const done = await page.evaluate(() => ({
+      modal: window.__shapeShift.completeModalVisible(),
+      flying: window.__shapeShift.flightActive(),
+      banner: document.getElementById('doneBanner').classList.contains('show'),
+      stuck: document.getElementById('stuckBanner').classList.contains('show'),
+      completed: window.__shapeShift.game().completed,
+    }));
+    assert.strictEqual(done.completed, true, 'a valid board was not reported complete');
+    assert.strictEqual(done.modal, true, 'the result card did not arrive');
+    assert.strictEqual(done.flying, false, 'the flight did not retire when the card arrived');
+    assert.strictEqual(done.banner, true, 'the done banner did not show');
+    assert.strictEqual(done.stuck, false, 'the stuck banner showed on a solved board');
+    return 'flight -> card -> banner';
+  });
+}
+
+/**
+ * Round 10 / V3 : the difficulty regrade.
  *
  * The legacy layout (before the season) keeps the four shipped tiers and their four stream keys
  * byte-for-byte. The season layout relabels them (Beginner | Easy | Medium | Hard | Hell), adds the
- * brand-new expert board as Hell, and keeps every published puzzle, save and rule version keyed by
- * the OLD stream key. The browser-level proof of that is: for each shipped key, the puzzle the legacy
- * tier opens and the puzzle the season tier that addresses the same key opens are the SAME puzzle.
+ * two brand-new V3 boards as Hard and Hell, and keeps every published puzzle, save and rule version
+ * keyed by the OLD stream key. The browser-level proof of that is: for each shipped key the season
+ * still addresses, the legacy tier and the season tier that share the key open the SAME puzzle.
  */
 async function runRegradeSuite(browser, base) {
   const area = 'regrade';
 
-  const legacy = await openGame(browser, `${base}?regrade=legacy`, { width: 1440, height: 900 });
-  const season = await openGame(browser, `${base}?regrade=season`, { width: 1440, height: 900 });
+  const legacy = await openGame(browser, withQuery(base, LEGACY_GATE), { width: 1440, height: 900 });
+  const season = await openGame(browser, withQuery(base, SEASON_GATE), { width: 1440, height: 900 });
   try {
     const readBar = (page) => page.evaluate(() => {
       const api = window.__shapeShift;
@@ -1759,32 +1963,42 @@ async function runRegradeSuite(browser, base) {
       JSON.stringify(sbar.opts.map((o) => o.label)) === JSON.stringify(['Beginner', 'Easy', 'Medium', 'Hard', 'Hell']),
       JSON.stringify(sbar.opts.map((o) => o.label)));
     check(area, 'season: the regrade reports itself on', sbar.regradeActive === true, String(sbar.regradeActive));
-    check(area, 'season: each tier addresses a stable stream key',
-      JSON.stringify(sbar.tiers.map((t) => [t.tier, t.streamKey]))
-        === JSON.stringify([['beginner', 'easy'], ['easy', 'medium'], ['medium', 'hard'], ['hard', 'hell'], ['hell', 'hell-expert']]),
-      JSON.stringify(sbar.tiers.map((t) => [t.tier, t.streamKey])));
+    // The Medium tier is the one DUAL tier: its stream key is the day's pre-determined variant, so it
+    // is resolved to one of the two shipped keys rather than a fixed one.
+    const mediumStream = (sbar.tiers.find((t) => t.tier === 'medium') || {}).streamKey;
+    const mapping = sbar.tiers.map((t) => [t.tier, t.streamKey]);
+    check(area, 'season: the four stable tiers address their V3 stream keys; Medium the day\'s variant',
+      mapping.length === 5
+        && mapping[0][0] === 'beginner' && mapping[0][1] === 'easy'
+        && mapping[1][0] === 'easy' && mapping[1][1] === 'medium'
+        && mapping[2][0] === 'medium' && (mapping[2][1] === 'hard' || mapping[2][1] === 'hell')
+        && mapping[3][0] === 'hard' && mapping[3][1] === 'hard-ef'
+        && mapping[4][0] === 'hell' && mapping[4][1] === 'hell-efg',
+      JSON.stringify(mapping));
     check(area, 'season: Beginner is reachable but is not a ranked tier',
       sbar.tiers[0].beginner === true && sbar.tiers[0].ranking === false
         && sbar.tiers.slice(1).every((t) => t.ranking === true && t.beginner === false),
       JSON.stringify(sbar.tiers.map((t) => [t.tier, t.ranking, t.beginner])));
 
     const rep = sbar.report || {};
-    check(area, 'the data-protection report keeps all four legacy keys and adds only hell-expert',
+    check(area, 'the data-protection report keeps all four legacy keys and adds only hard-ef and hell-efg',
       rep.preservedLegacyKeys === true
-        && JSON.stringify(rep.addedStreamKeys) === JSON.stringify(['hell-expert'])
+        && JSON.stringify(rep.addedStreamKeys) === JSON.stringify(['hard-ef', 'hell-efg'])
         && JSON.stringify(rep.renamedStreamKeys) === JSON.stringify([]),
       JSON.stringify(rep));
 
-    // For each shipped key, the legacy tier and the season tier that addresses the same key must open
-    // the very same puzzle - id, rule version and givens. This is the browser-level proof that the
-    // regrade relabels levels without touching a single published byte.
-    const pairsToCheck = [['easy', 'beginner'], ['medium', 'easy'], ['hard', 'medium'], ['hell', 'hard']];
+    // For each shipped key the season still addresses, the legacy tier and the season tier that share
+    // the key must open the very same puzzle - id, rule version and givens. This is the browser-level
+    // proof that the regrade relabels levels without touching a single published byte. The Medium tier
+    // is checked against whichever of the two shipped streams the day picked; the two new V3 streams
+    // (hard-ef, hell-efg) are brand-new and never claim an old puzzle.
+    const pairsToCheck = [['easy', 'beginner'], ['medium', 'easy'], [mediumStream, 'medium']];
     for (const [legacyTier, seasonTier] of pairsToCheck) {
       await guarded(area, `the ${legacyTier} puzzle is identical under the legacy and season labels`, async () => {
         await legacy.page.evaluate((id) => window.__shapeShift.actions.setDifficulty(id), legacyTier);
         await legacy.page.waitForFunction((id) => window.__shapeShift.difficulty() === id, legacyTier, { timeout: 5000 });
         await season.page.evaluate((id) => window.__shapeShift.actions.setDifficulty(id), seasonTier);
-        await season.page.waitForFunction((id) => window.__shapeShift.difficulty() === id, legacyTier, { timeout: 5000 });
+        await season.page.waitForFunction((s) => window.__shapeShift.difficulty() === s, legacyTier, { timeout: 8000 });
         const grab = (page) => page.evaluate(() => {
           const g = window.__shapeShift.game();
           return { stream: window.__shapeShift.difficulty(), id: g.id, ruleVersion: g.ruleVersion, givens: JSON.stringify(g.givens) };
@@ -1796,12 +2010,16 @@ async function runRegradeSuite(browser, base) {
         assert.strictEqual(b.id, a.id, `puzzle id differs: ${a.id} vs ${b.id}`);
         assert.strictEqual(b.ruleVersion, a.ruleVersion, `rule version differs: ${a.ruleVersion} vs ${b.ruleVersion}`);
         assert.strictEqual(b.givens, a.givens, 'the published givens differ under the two labels');
-        return `${legacyTier} ≡ season "${seasonTier}" · ${a.id}`;
+        return `${legacyTier} \u2261 season "${seasonTier}" \u00b7 ${a.id}`;
       });
     }
 
-    // Every season tier opens the board its stream key ships: 12 / 16 / 20 / 24 / 28 cells.
-    const expected = [['beginner', 'easy', 12], ['easy', 'medium', 16], ['medium', 'hard', 20], ['hard', 'hell', 24], ['hell', 'hell-expert', 28]];
+    // Every season tier opens the board its stream key ships: 12 / 16 / (20 or 24) / 24 / 28 cells.
+    const mediumCells = mediumStream === 'hard' ? 20 : 24;
+    const expected = [
+      ['beginner', 'easy', 12], ['easy', 'medium', 16], ['medium', mediumStream, mediumCells],
+      ['hard', 'hard-ef', 24], ['hell', 'hell-efg', 28],
+    ];
     for (const [tier, stream, cells] of expected) {
       await guarded(area, `the season "${tier}" tier opens the ${cells}-cell board`, async () => {
         await season.page.evaluate((id) => window.__shapeShift.actions.setDifficulty(id), tier);
@@ -1818,7 +2036,7 @@ async function runRegradeSuite(browser, base) {
         assert.strictEqual(got.stream, stream, `active stream is ${got.stream}`);
         assert.strictEqual(got.cells, cells, `board drew ${got.cells} cells`);
         assert.strictEqual(got.pad, cells / 2, `number pad shows ${got.pad} digits`);
-        return `${tier} -> ${stream} · ${cells} cells · ${got.givens} clues`;
+        return `${tier} -> ${stream} \u00b7 ${cells} cells \u00b7 ${got.givens} clues`;
       });
     }
 
@@ -2266,7 +2484,8 @@ async function runViewsGuideSuite(page) {
 /** The separate debug mode: it may show ids and reveal the answer, but only behind `?debug=1`. */
 async function runDebugSuite(browser, base) {
   const area = 'debug-mode';
-  const { context, page } = await openGame(browser, `${base}?debug=1`, { width: 1440, height: 900 });
+  // `base` already carries the debug gate (opened via the legacy gate), so debug mode is on.
+  const { context, page } = await openGame(browser, base, { width: 1440, height: 900 });
   try {
     const debug = await page.evaluate(() => {
       const bar = document.getElementById('debugBar');
@@ -2304,12 +2523,35 @@ async function runDebugSuite(browser, base) {
   }
 }
 
-/** `?date=` is an explicit test mode: it must flag itself and keep the published puzzle untouched. */
+/**
+ * `?date=` is an explicit test mode. Because it can re-attribute a day's record it is honoured only
+ * behind `?debug=1`: a stray (or shared) `?date=` must be ignored, and only the debug-gated page may
+ * open the requested day - which then flags itself and keeps the published puzzle byte-identical.
+ */
 async function runTestModeSuite(browser, base) {
   const area = 'test-mode';
-  const { context, page } = await openGame(browser, `${base}?date=2026-12-07`, { width: 1440, height: 900 });
+  // 1. The production-safety half: no `?debug=1`, so the override is dropped.
+  const plain = await openGame(browser, withQuery(base, { debug: null, date: '2026-12-07' }), { width: 1440, height: 900 });
   try {
-    const t = await page.evaluate(() => {
+    const t = await plain.page.evaluate(() => {
+      const badge = document.getElementById('testBadge');
+      return {
+        dateLabel: document.getElementById('dateLabel').textContent.trim(),
+        badgeVisible: !badge.hidden && getComputedStyle(badge).display !== 'none',
+        id: window.__shapeShift.game().id,
+      };
+    });
+    check(area, 'a stray ?date= is ignored without ?debug=1',
+      t.dateLabel === todayInTokyo() && !t.badgeVisible && t.id !== 'shape-shift-easy-2026-12-07',
+      JSON.stringify(t));
+  } finally {
+    await plain.context.close().catch(() => {});
+  }
+
+  // 2. The tooling half: `?debug=1` unlocks the override, which flags itself.
+  const gated = await openGame(browser, withQuery(base, { date: '2026-12-07' }), { width: 1440, height: 900 });
+  try {
+    const t = await gated.page.evaluate(() => {
       const badge = document.getElementById('testBadge');
       const bar = document.getElementById('debugBar');
       const g = window.__shapeShift.game();
@@ -2317,22 +2559,22 @@ async function runTestModeSuite(browser, base) {
       return {
         dateLabel: document.getElementById('dateLabel').textContent.trim(),
         badgeVisible: !badge.hidden && getComputedStyle(badge).display !== 'none',
-        debugHidden: bar.hidden || getComputedStyle(bar).display === 'none',
+        debugVisible: !bar.hidden && getComputedStyle(bar).display !== 'none',
         id: g.id,
         givens: JSON.stringify(g.givens),
         snapshotGivens: snap ? JSON.stringify(snap.givens) : null,
       };
     });
-    check(area, '?date= shows the requested day', t.dateLabel === '2026-12-07', t.dateLabel);
+    check(area, 'behind ?debug=1, ?date= shows the requested day', t.dateLabel === '2026-12-07', t.dateLabel);
     check(area, '?date= flags itself as a test date', t.badgeVisible, String(t.badgeVisible));
-    check(area, '?date= does not switch on debug', t.debugHidden, String(t.debugHidden));
+    check(area, '?date= is only reachable with the debug tooling on', t.debugVisible, String(t.debugVisible));
     check(area, '?date= resolves the published puzzle id', t.id === 'shape-shift-easy-2026-12-07', t.id);
     check(area, '?date= uses the immutable published givens',
       t.snapshotGivens != null && t.givens === t.snapshotGivens,
       t.snapshotGivens == null ? 'no manifest entry for that day'
         : t.givens === t.snapshotGivens ? 'matches the manifest snapshot' : 'differs from the manifest');
   } finally {
-    await context.close().catch(() => {});
+    await gated.context.close().catch(() => {});
   }
 }
 
@@ -2945,7 +3187,7 @@ async function runFreePlaySuite(browser, base) {
 
   /* --- Tokyo midnight rollover must not touch an open Free Play board --- */
   {
-    const { context, page, errors } = await openGame(browser, `${base}?date=2026-12-07`, { width: 1440, height: 900 });
+    const { context, page, errors } = await openGame(browser, withQuery(base, { date: '2026-12-07' }), { width: 1440, height: 900 });
     try {
       await page.evaluate(() => window.localStorage.clear());
       await page.reload({ waitUntil: 'load' });
@@ -2957,7 +3199,7 @@ async function runFreePlaySuite(browser, base) {
       await enterOne(page);
       await page.evaluate(() => window.__shapeShift.saveNow());
 
-      await page.goto(`${base}?date=2026-12-08`, { waitUntil: 'load' });
+      await page.goto(withQuery(base, { date: '2026-12-08' }), { waitUntil: 'load' });
       await waitGame(page);
       const after = await page.evaluate(() => ({ mode: window.__shapeShift.mode(), id: window.__shapeShift.game().id, completed: window.__shapeShift.game().completed }));
       check(area, 'the Tokyo day rolling over leaves the Free Play board exactly as it was',
@@ -2988,6 +3230,16 @@ async function runFreePlaySuite(browser, base) {
       await waitGame(page);
       await page.click('.mode-option[data-mode="freeplay"]');
       await page.waitForTimeout(120);
+      // This suite runs on the gated legacy surface, so `?debug=1` and its bar are on. A player's
+      // own link never carries the gate, so drop the debug chrome before measuring the layout - it
+      // would otherwise push the board down and reflow everything below it.
+      await page.evaluate(() => {
+        const app = document.querySelector('.shiftshift-app');
+        if (app) app.classList.remove('debug');
+        const bar = document.getElementById('debugBar');
+        if (bar) bar.hidden = true;
+      });
+      await page.waitForTimeout(80);
 
       const o = await overflow(page);
       check(area, `${vp.name}: the mode switch adds no horizontal overflow`,
@@ -3066,8 +3318,11 @@ async function main() {
   const port = server.address().port;
   const base = `http://127.0.0.1:${port}/index.html`;
   let browser = null;
+  // Legacy-era suites pin the shipped four-tier surface with `?debug=1&regrade=legacy` so they stay
+  // deterministic regardless of the current season date; the V3 surface is covered by the dedicated
+  // regrade / extra-rules / hell-expert suites (which open with `?debug=1&regrade=season`).
   const openAndRun = async (viewport, fn) => {
-    const { context, page, errors } = await openGame(browser, base, viewport);
+    const { context, page, errors } = await openGame(browser, withQuery(base, LEGACY_GATE), viewport);
     try {
       await fn(page);
     } finally {
@@ -3075,14 +3330,25 @@ async function main() {
       await context.close().catch(() => {});
     }
   };
-  // The Hell Expert tier only exists on a season page (its stream key is added by the regrade), so its
-  // layout and fold suites open with `?regrade=season`.
+  // The Hell Expert tier and the E/F/G rules only exist on a season page (their stream keys are added
+  // by the regrade), so their layout, fold and geometry suites open with `?debug=1&regrade=season`.
   const openAndRunSeason = async (viewport, fn) => {
-    const { context, page, errors } = await openGame(browser, `${base}?regrade=season`, viewport);
+    const { context, page, errors } = await openGame(browser, withQuery(base, SEASON_GATE), viewport);
     try {
       await fn(page);
     } finally {
       check(`viewport/${viewport.width}x${viewport.height}`, 'no page errors (season)', errors.length === 0, errors.join(' | '));
+      await context.close().catch(() => {});
+    }
+  };
+  // The player-facing surface must be measured with no tooling at all: a plain URL is exactly what a
+  // player's shared link resolves to, so the deployment's own season decides what they see.
+  const openAndRunPlain = async (viewport, fn) => {
+    const { context, page, errors } = await openGame(browser, base, viewport);
+    try {
+      await fn(page);
+    } finally {
+      check(`viewport/${viewport.width}x${viewport.height}`, 'no page errors (plain)', errors.length === 0, errors.join(' | '));
       await context.close().catch(() => {});
     }
   };
@@ -3117,26 +3383,28 @@ async function main() {
 
     await suite('fold/phone-390x844', () => openAndRun({ width: 390, height: 844, name: 'phone-390x844' }, (page) => runFoldSuite(page, 'phone-390x844', 'phone-390x844-fold.png')));
 
-    await suite('player', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runPlayerSuite(page)));
+    await suite('player', () => openAndRunPlain({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runPlayerSuite(page)));
     await suite('geometry', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runGeometrySuite(page)));
     await suite('geometry/medium', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runMediumGeometrySuite(page)));
     await suite('geometry/hard', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runHardGeometrySuite(page)));
     await suite('geometry/hell', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runHellGeometrySuite(page)));
     await suite('geometry/hell-expert', () => openAndRunSeason({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runHellExpertGeometrySuite(page)));
+    await suite('extra-rules', () => openAndRunSeason({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runExtraRulesSuite(page)));
     await suite('difficulty', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runDifficultySuite(page)));
+    const legacyBase = withQuery(base, LEGACY_GATE);
     await suite('regrade', () => runRegradeSuite(browser, base));
     await suite('views-guide', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runViewsGuideSuite(page)));
-    await suite('debug-mode', () => runDebugSuite(browser, base));
-    await suite('test-mode', () => runTestModeSuite(browser, base));
+    await suite('debug-mode', () => runDebugSuite(browser, legacyBase));
+    await suite('test-mode', () => runTestModeSuite(browser, legacyBase));
 
-    await suite('game-feel/sound', () => runGameFeelSwitchSuite(browser, base));
-    await suite('game-feel/completion', () => runGameFeelCompletionSuite(browser, base));
-    await suite('game-feel/responsive', () => runGameFeelResponsiveSuite(browser, base));
-    await suite('game-feel/reduced-motion', () => runGameFeelReducedSuite(browser, base));
+    await suite('game-feel/sound', () => runGameFeelSwitchSuite(browser, legacyBase));
+    await suite('game-feel/completion', () => runGameFeelCompletionSuite(browser, legacyBase));
+    await suite('game-feel/responsive', () => runGameFeelResponsiveSuite(browser, legacyBase));
+    await suite('game-feel/reduced-motion', () => runGameFeelReducedSuite(browser, legacyBase));
 
-    await suite('free-play', () => runFreePlaySuite(browser, base));
+    await suite('free-play', () => runFreePlaySuite(browser, legacyBase));
 
-    await suite('reduced-motion', () => runReducedMotionSuite(browser, base));
+    await suite('reduced-motion', () => runReducedMotionSuite(browser, legacyBase));
   } finally {
     if (browser) await browser.close().catch(() => {});
     server.close();

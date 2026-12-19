@@ -120,6 +120,24 @@ const HELL_EXPERT_MAX_SWEEP = 20000;
 // The gate answers only "exactly one?" and "at least two?", so its whole-list walks stop at the
 // second hit instead of counting thousands of tuples per candidate.
 const HELL_EXPERT_GATE_LIMIT = 2;
+// Hard (V3) is the twenty-four-cell board with the Balance (E) and Triad (F) families added on top
+// of A/B/C. Its clue band is 7-8 cells; the gate is stricter than any earlier level because the new
+// rules must actually appear in the recorded solve (E and F both), so the band is a shade leaner
+// than the geometry alone would suggest. Difficulty comes from the extra rule, never the step count.
+const HARD_EF_SIZES = [7, 8];
+const HARD_EF_MIN_STEPS = 40;
+const HARD_EF_MAX_ATTEMPTS = 600;
+const HARD_EF_MAX_SWEEP = 60000;
+// Hell (V3) is the twenty-eight-cell expert board with Balance (E), Triad (F) and Equal Gap (G)
+// added, on top of the inherited cross-wing veins (D). Its clue band is 10-11 cells. The gate is
+// the strictest in the game: unique, fold-necessary, and the recorded solve must use D, E and F
+// (three advanced families) while the BASIC solver (A/B/C) must fail outright.
+const HELL_EFG_SIZES = [10, 11];
+const HELL_EFG_MIN_STEPS = 45;
+const HELL_EFG_MAX_ATTEMPTS = 400;
+const HELL_EFG_MAX_SOLUTIONS = 60;
+const HELL_EFG_MAX_SWEEP = 20000;
+const HELL_EFG_GATE_LIMIT = 2;
 // Hard's Stage-1 budget is deeper than Easy/Medium's 120. On a 20-cell board the gate is pickier, and
 // the measured Stage-1 hit distribution (reports/round9-daily-feasibility) has a thin tail: about
 // 1.75% of days need more than 120 random draws, and a single one that exhausts Stage 1 falls into
@@ -137,6 +155,8 @@ const DIFFICULTY_PROFILES = {
   hard: { difficulty: 'hard', sizes: HARD_SIZES, minSteps: HARD_MIN_STEPS, maxAttempts: HARD_MAX_ATTEMPTS },
   hell: { difficulty: 'hell', sizes: HELL_SIZES, minSteps: HELL_MIN_STEPS, maxAttempts: HELL_MAX_ATTEMPTS, maxSweep: HELL_MAX_SWEEP },
   'hell-expert': { difficulty: 'hell-expert', sizes: HELL_EXPERT_SIZES, minSteps: HELL_EXPERT_MIN_STEPS, maxAttempts: HELL_EXPERT_MAX_ATTEMPTS, maxSolutions: HELL_EXPERT_MAX_SOLUTIONS, maxSweep: HELL_EXPERT_MAX_SWEEP, gateLimit: HELL_EXPERT_GATE_LIMIT, requireCross: true },
+  'hard-ef': { difficulty: 'hard-ef', sizes: HARD_EF_SIZES, minSteps: HARD_EF_MIN_STEPS, maxAttempts: HARD_EF_MAX_ATTEMPTS, maxSweep: HARD_EF_MAX_SWEEP, gateLimit: HELL_EXPERT_GATE_LIMIT, requireAdvanced: true, requireRules: ['E', 'F'] },
+  'hell-efg': { difficulty: 'hell-efg', sizes: HELL_EFG_SIZES, minSteps: HELL_EFG_MIN_STEPS, maxAttempts: HELL_EFG_MAX_ATTEMPTS, maxSolutions: HELL_EFG_MAX_SOLUTIONS, maxSweep: HELL_EFG_MAX_SWEEP, gateLimit: HELL_EFG_GATE_LIMIT, requireAdvanced: true, requireRules: ['D', 'E', 'F', 'G'] },
 };
 
 /** The generation parameters for a level, falling back to Easy for an unknown name. */
@@ -163,9 +183,24 @@ function generateSolution(rng, model = S) {
 function logicGate(givens, minSteps, model, options) {
   const logic = L.logicSolve(givens, model);
   if (!logic.solved) return { logic, reason: 'needs-guessing' };
-  if (options.requireCross && L.hasCrossVeins(model)) {
+  // A level may demand that the BASIC rule set (A/B/C, no cross veins, no extra families) cannot
+  // finish the board, so the puzzle genuinely needs an advanced deduction. `requireAdvanced` is the
+  // V3 spelling (drops D and E/F/G); `requireCross` is the older D-only spelling.
+  if (options.requireAdvanced) {
+    const basic = L.logicSolve(givens, model, { advanced: false });
+    if (basic.solved) return { logic, reason: 'advanced-not-needed' };
+  } else if (options.requireCross && L.hasCrossVeins(model)) {
     const basic = L.logicSolve(givens, model, { useCrossVeins: false });
     if (basic.solved) return { logic, reason: 'cross-not-needed' };
+  }
+  // A level may also demand specific rule families actually appear in the recorded solve - the
+  // strongest possible statement that the new rule is load-bearing (a player has to reach for it).
+  if (options.requireRules && options.requireRules.length > 0) {
+    const used = {
+      A: logic.usedRuleA, B: logic.usedRuleB, C: logic.usedRuleC,
+      D: logic.usedRuleD, E: logic.usedRuleE, F: logic.usedRuleF, G: logic.usedRuleG,
+    };
+    if (options.requireRules.some((rule) => !used[rule])) return { logic, reason: 'rule-not-used' };
   }
   if (logic.stepCount < minSteps) return { logic, reason: 'too-shallow' };
   return { logic, reason: null };
@@ -188,7 +223,7 @@ function evaluateClues(givens, minSteps = 0, model = S, options = {}) {
     ? model.dualNecessity(givens, { limit: options.gateLimit })
     : model.dualNecessity(givens));
 
-  if (options.requireCross && L.hasCrossVeins(model)) {
+  if (options.requireCross || options.requireAdvanced) {
     const { logic, reason } = logicGate(givens, minSteps, model, options);
     if (reason) return { ok: false, gate: null, logic, reason };
     const gate = gateOf();
@@ -263,11 +298,13 @@ function generatePuzzle(seed, options = {}) {
 
   let attempts = 0;
   let rejections = 0;
-  const rejectionReasons = { gate: 0, 'needs-guessing': 0, 'too-shallow': 0, 'cross-not-needed': 0, duplicate: 0 };
+  const rejectionReasons = { gate: 0, 'needs-guessing': 0, 'too-shallow': 0, 'cross-not-needed': 0, 'advanced-not-needed': 0, 'rule-not-used': 0, duplicate: 0 };
   const requireCross = options.requireCross != null ? options.requireCross : profile.requireCross;
+  const requireAdvanced = options.requireAdvanced != null ? options.requireAdvanced : profile.requireAdvanced;
+  const requireRules = options.requireRules || profile.requireRules;
 
   const consider = (givens) => {
-    const result = evaluateClues(givens, minSteps, model, { requireCross, gateLimit });
+    const result = evaluateClues(givens, minSteps, model, { requireCross, requireAdvanced, requireRules, gateLimit });
     if (!result.ok) return { status: 'reject', reason: result.reason };
     if (avoid.has(model.canonicalSignature(givens))) return { status: 'reject', reason: 'duplicate' };
     return { status: 'accept', result };
@@ -333,6 +370,9 @@ function finish(model, solution, givens, result, meta) {
       usedRuleB: result.logic.usedRuleB,
       usedRuleC: result.logic.usedRuleC,
       usedRuleD: result.logic.usedRuleD,
+      usedRuleE: result.logic.usedRuleE,
+      usedRuleF: result.logic.usedRuleF,
+      usedRuleG: result.logic.usedRuleG,
     },
     seed: meta.seed,
     canonical: model.canonicalSignature(givens),
@@ -360,6 +400,10 @@ module.exports = {
   HELL_EXPERT_MAX_SOLUTIONS,
   HELL_EXPERT_MAX_SWEEP,
   HELL_EXPERT_GATE_LIMIT,
+  HARD_EF_SIZES,
+  HARD_EF_MIN_STEPS,
+  HELL_EFG_SIZES,
+  HELL_EFG_MIN_STEPS,
   DIFFICULTY_PROFILES,
   DEFAULT_MAX_ATTEMPTS,
   profileFor,

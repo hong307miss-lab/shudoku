@@ -2701,20 +2701,23 @@ function handleUniverseHomeClick(event) {
  * first paint that "Playability First" puts ahead of everything else.
  * ----------------------------------------------------------------- */
 
-// The butterfly levels that have been generated, verified and wired to play. These are STREAM keys
-// (the permanent id a board, save, score and rule version is keyed by), not display tiers: Easy,
-// Medium, Hard, Hell and the round-10-final expert board (stream `hell-expert`). The display tier a
-// stream shows is decided at play time by the difficulty regrade.
-const SHAPE_SHIFT_PLAYABLE_DIFFICULTIES = new Set(["easy", "medium", "hard", "hell", "hell-expert"]);
+// The butterfly tiers that have been generated, verified and wired to play. These are TIER ids
+// (Beginner | Easy | Medium | Hard | Hell), not stream keys: the game's own regrade layer resolves a
+// tier to the permanent stream key the board, save, score and rule version are keyed by, so the
+// lobby never addresses a stream directly and a relabelled level can never reinterpret a shipped
+// record. Medium is a dual tier (the 20-cell `hard` stream or the 24-cell `hell` stream, one fixed
+// board per day), Hard is the new `hard-ef` stream and Hell the new `hell-efg` stream.
+const SHAPE_SHIFT_PLAYABLE_DIFFICULTIES = new Set(["beginner", "easy", "medium", "hard", "hell"]);
 const SHAPE_SHIFT_ASSET_BASE = "./shape-sudoku/shape-shift-easy/ui/";
-const SHAPE_SHIFT_ASSET_VERSION = "20261219-shape-shift-round10-final";
+const SHAPE_SHIFT_ASSET_VERSION = "20261219-shape-shift-v3";
 const SHAPE_SHIFT_STYLESHEET = `${SHAPE_SHIFT_ASSET_BASE}styles.css?v=${SHAPE_SHIFT_ASSET_VERSION}`;
 // Order matters: the engine defines `window.ShapeShiftEngine`, the frozen daily manifests are read
-// by the UI at its own load time (Easy under `ShapeShiftDailyManifest`, Medium — the 16-cell board
-// on fold 9 — under `ShapeShiftDailyManifestMedium`, Hard — the 20-cell board on fold 11 — under
-// `ShapeShiftDailyManifestHard`, Hell — the 24-cell board on fold 13 — under
-// `ShapeShiftDailyManifestHell`, the expert board — 28 cells on fold 15 — under
-// `ShapeShiftDailyManifestHellExpert`), and `app.js` defines `window.ShapeShiftUI`.
+// by the UI at its own load time (Beginner under `ShapeShiftDailyManifest`, Easy — the 16-cell board
+// on fold 9 — under `ShapeShiftDailyManifestMedium`, Medium — 20 cells under `...Hard` or 24 cells
+// under `...Hell` — under `ShapeShiftDailyManifestHard` / `ShapeShiftDailyManifestHell`, Hard — the
+// 24-cell board plus Balance/Triad — under `ShapeShiftDailyManifestHardEf`, Hell — 28 cells plus the
+// cross-wing veins and E/F/G — under `ShapeShiftDailyManifestHellEfg`, and the round-10 expert board
+// under `ShapeShiftDailyManifestHellExpert`), and `app.js` defines `window.ShapeShiftUI`.
 const SHAPE_SHIFT_SCRIPTS = [
   `${SHAPE_SHIFT_ASSET_BASE}engine.js?v=${SHAPE_SHIFT_ASSET_VERSION}`,
   `${SHAPE_SHIFT_ASSET_BASE}daily-manifest.js?v=${SHAPE_SHIFT_ASSET_VERSION}`,
@@ -2722,6 +2725,8 @@ const SHAPE_SHIFT_SCRIPTS = [
   `${SHAPE_SHIFT_ASSET_BASE}daily-manifest-hard.js?v=${SHAPE_SHIFT_ASSET_VERSION}`,
   `${SHAPE_SHIFT_ASSET_BASE}daily-manifest-hell.js?v=${SHAPE_SHIFT_ASSET_VERSION}`,
   `${SHAPE_SHIFT_ASSET_BASE}daily-manifest-hell-expert.js?v=${SHAPE_SHIFT_ASSET_VERSION}`,
+  `${SHAPE_SHIFT_ASSET_BASE}daily-manifest-hard-ef.js?v=${SHAPE_SHIFT_ASSET_VERSION}`,
+  `${SHAPE_SHIFT_ASSET_BASE}daily-manifest-hell-efg.js?v=${SHAPE_SHIFT_ASSET_VERSION}`,
   `${SHAPE_SHIFT_ASSET_BASE}app.js?v=${SHAPE_SHIFT_ASSET_VERSION}`,
 ];
 
@@ -2743,7 +2748,8 @@ function getVariantDifficultyGrid() {
   universeVariantDifficulties = document.createElement("div");
   universeVariantDifficulties.className = "universe-variant-grid universe-difficulty-grid";
   universeVariantDifficulties.id = "universe-variant-difficulties";
-  // Four levels read as the same 2x2 block the four Classic modes use.
+  // The tiers share the two-column rhythm the four Classic modes use; with five tiers (V3) it
+  // reads as a 2 + 2 + 1 block, which still wraps cleanly on a phone and never forces a scrollbar.
   universeVariantDifficulties.dataset.grid = "modes";
 
   const actions = universeVariantPane.querySelector(".universe-variant-actions");

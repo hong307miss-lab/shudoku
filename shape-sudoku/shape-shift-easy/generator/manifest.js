@@ -51,6 +51,11 @@ const RULE_VERSIONS = {
   hard: 'shape-shift-hard-rules-v1',
   hell: 'shape-shift-hell-rules-v1',
   'hell-expert': 'shape-shift-hell-expert-rules-v1',
+  // V3: the two new levels get their own versions, so their daily streams and save keys are disjoint
+  // from every earlier level - an old 24-cell save can never restore onto the new 24-cell Hard board,
+  // and an old 28-cell expert save can never restore onto the new 28-cell Hell board.
+  'hard-ef': 'shape-shift-hard-ef-rules-v1',
+  'hell-efg': 'shape-shift-hell-efg-rules-v1',
 };
 
 /** The Easy rule version, kept as the default export for the shared release-layer contract. */

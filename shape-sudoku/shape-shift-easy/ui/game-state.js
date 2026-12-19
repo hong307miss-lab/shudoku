@@ -182,7 +182,19 @@ function restart(state) {
 
 /* ------------------------------ analysis ------------------------------ */
 
-/** Cells currently breaking a rule given the entries so far (duplicate in wing, fold sum, rib). */
+/**
+ * Cells currently breaking a rule given the entries so far. This is the one place the UI reads
+ * "which cells are wrong", so it must cover *every* rule family the model can enforce - otherwise a
+ * board can be filled completely, violate the one missing family (the cross-wing veins of the
+ * twenty-eight-cell board, or the added E/F/G lines), and then show no conflict at all: the player
+ * sees a full board, no completion and no reason. Keeping conflicts() a superset of the model's own
+ * `isValidSolution` makes "full but incomplete" imply "some cell is flagged", which is what the
+ * completion feedback relies on.
+ *
+ * Checks: a repeated digit in a wing (Rule A), a broken fold pair (Rule B), a non-monotonic rib
+ * (Rule C), a non-monotonic cross-wing vein (Rule D, models that define them) and any extra rule
+ * family a model declares as `extraViolations` (E/F/G).
+ */
 function conflicts(state) {
   const model = modelOf(state);
   const bad = new Set();
@@ -203,6 +215,16 @@ function conflicts(state) {
     const vals = vein.cells.map((id) => state.values[id]);
     if (vals.some((v) => v == null)) continue;
     if (!model.strictlyMonotonic(vals)) for (const id of vein.cells) bad.add(id);
+  }
+  if (typeof model.effectiveCrossVeins === 'function') {
+    for (const vein of model.effectiveCrossVeins()) {
+      const vals = vein.cells.map((id) => state.values[id]);
+      if (vals.some((v) => v == null)) continue;
+      if (!model.strictlyMonotonic(vals)) for (const id of vein.cells) bad.add(id);
+    }
+  }
+  if (typeof model.extraViolations === 'function') {
+    for (const id of model.extraViolations(state.values)) bad.add(id);
   }
   return bad;
 }

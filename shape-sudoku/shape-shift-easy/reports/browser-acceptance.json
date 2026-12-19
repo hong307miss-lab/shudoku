@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-19T12:38:44.758Z",
+  "generatedAt": "2026-12-19T17:43:42.278Z",
   "engine": "webkit",
-  "base": "http://127.0.0.1:50517/index.html",
+  "base": "http://127.0.0.1:55182/index.html",
   "viewports": [
     "1440x900",
     "1280x720",
@@ -10,8 +10,8 @@
     "390x844",
     "360x800"
   ],
-  "total": 1211,
-  "passed": 1211,
+  "total": 1224,
+  "passed": 1224,
   "failed": 0,
   "ok": true,
   "results": [
@@ -25,7 +25,7 @@
       "area": "layout/desktop-1440x900",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=false scrolledTo=25 scrollHeight=925 clientHeight=900"
+      "detail": "fits=false scrolledTo=95 scrollHeight=995 clientHeight=900"
     },
     {
       "area": "layout/desktop-1440x900",
@@ -139,7 +139,7 @@
       "area": "layout-medium/desktop-1440x900",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=false scrolledTo=25"
+      "detail": "fits=false scrolledTo=95"
     },
     {
       "area": "layout-medium/desktop-1440x900",
@@ -295,7 +295,7 @@
       "area": "layout-hard/desktop-1440x900",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=false scrolledTo=25"
+      "detail": "fits=false scrolledTo=95"
     },
     {
       "area": "layout-hard/desktop-1440x900",
@@ -463,7 +463,7 @@
       "area": "layout-hell/desktop-1440x900",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=false scrolledTo=107"
+      "detail": "fits=false scrolledTo=177"
     },
     {
       "area": "layout-hell/desktop-1440x900",
@@ -643,7 +643,7 @@
       "area": "layout-hell-expert/desktop-1440x900",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=false scrolledTo=161"
+      "detail": "fits=false scrolledTo=271"
     },
     {
       "area": "layout-hell-expert/desktop-1440x900",
@@ -1453,7 +1453,7 @@
       "area": "layout-hell-expert/laptop-1280x720",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=true scrolledTo=0"
+      "detail": "fits=false scrolledTo=10"
     },
     {
       "area": "layout-hell-expert/laptop-1280x720",
@@ -1645,7 +1645,7 @@
       "area": "layout/discord-1226x560",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=true scrolledTo=0 scrollHeight=560 clientHeight=560"
+      "detail": "fits=false scrolledTo=23 scrollHeight=583 clientHeight=560"
     },
     {
       "area": "layout/discord-1226x560",
@@ -1759,7 +1759,7 @@
       "area": "layout-medium/discord-1226x560",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=true scrolledTo=0"
+      "detail": "fits=false scrolledTo=23"
     },
     {
       "area": "layout-medium/discord-1226x560",
@@ -1915,7 +1915,7 @@
       "area": "layout-hard/discord-1226x560",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=true scrolledTo=0"
+      "detail": "fits=false scrolledTo=23"
     },
     {
       "area": "layout-hard/discord-1226x560",
@@ -2083,7 +2083,7 @@
       "area": "layout-hell/discord-1226x560",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=true scrolledTo=0"
+      "detail": "fits=false scrolledTo=23"
     },
     {
       "area": "layout-hell/discord-1226x560",
@@ -2263,7 +2263,7 @@
       "area": "layout-hell-expert/discord-1226x560",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=true scrolledTo=0"
+      "detail": "fits=false scrolledTo=65"
     },
     {
       "area": "layout-hell-expert/discord-1226x560",
@@ -2479,7 +2479,7 @@
       "area": "fold/discord-1226x560",
       "name": "every folded pair states its sum",
       "ok": true,
-      "detail": "? + 2 = 7 | 6 + 1 = 7 ✓ | ? + ? = 7 | ? + ? = 7 | ? + ? = 7 | 4 + ? = 7"
+      "detail": "2 + 5 = 7 ✓ | ? + ? = 7 | ? + ? = 7 | ? + 4 = 7 | ? + ? = 7 | 6 + ? = 7"
     },
     {
       "area": "fold/discord-1226x560",
@@ -2503,7 +2503,7 @@
       "area": "fold/discord-1226x560",
       "name": "the pair workspace sits below the butterfly, never over its body",
       "ok": true,
-      "detail": "stripTop=423.8 boardBottom=413.8"
+      "detail": "stripTop=489.8 boardBottom=479.8"
     },
     {
       "area": "fold/discord-1226x560",
@@ -2533,19 +2533,19 @@
       "area": "fold/discord-1226x560",
       "name": "clicking a folded slot selects that cell",
       "ok": true,
-      "detail": "L1"
+      "detail": "L2"
     },
     {
       "area": "fold/discord-1226x560",
       "name": "the board marks the same cell as selected",
       "ok": true,
-      "detail": "[\"L1\"]"
+      "detail": "[\"L2\"]"
     },
     {
       "area": "fold/discord-1226x560",
       "name": "the board marks the mirror partner",
       "ok": true,
-      "detail": "[\"R1\"]"
+      "detail": "[\"R2\"]"
     },
     {
       "area": "fold/discord-1226x560",
@@ -2593,7 +2593,7 @@
       "area": "fold/discord-1226x560",
       "name": "a clue slot cannot be overwritten",
       "ok": true,
-      "detail": "value=6 clue=6"
+      "detail": "value=2 clue=2"
     },
     {
       "area": "fold/discord-1226x560",
@@ -2617,7 +2617,7 @@
       "area": "fold/discord-1226x560",
       "name": "switching view keeps the puzzle id",
       "ok": true,
-      "detail": "shape-shift-easy-2026-12-19"
+      "detail": "shape-shift-easy-2026-12-20"
     },
     {
       "area": "fold/discord-1226x560",
@@ -2653,19 +2653,19 @@
       "area": "fold/discord-1226x560",
       "name": "the broken pair reads as bad while folded",
       "ok": true,
-      "detail": "bad,ok,ok,ok,ok,ok"
+      "detail": "ok,bad,ok,ok,ok,ok"
     },
     {
       "area": "fold/discord-1226x560",
       "name": "the intact pairs read as good while folded",
       "ok": true,
-      "detail": "bad,ok,ok,ok,ok,ok"
+      "detail": "ok,bad,ok,ok,ok,ok"
     },
     {
       "area": "fold/discord-1226x560",
       "name": "a wrong entry stays wrong through the view switch",
       "ok": true,
-      "detail": "conflicts=5/5"
+      "detail": "conflicts=3/3"
     },
     {
       "area": "fold/discord-1226x560",
@@ -2713,7 +2713,7 @@
       "area": "fold-medium/discord-1226x560",
       "name": "every pair readout states the sum relation",
       "ok": true,
-      "detail": "? + 8 = 9 | ? + ? = 9"
+      "detail": "? + 1 = 9 | 6 + ? = 9"
     },
     {
       "area": "fold-medium/discord-1226x560",
@@ -2731,7 +2731,7 @@
       "area": "fold-medium/discord-1226x560",
       "name": "a value typed in the FOLD workspace lands on the board",
       "ok": true,
-      "detail": "R3 = 6 from the fold workspace"
+      "detail": "R3 = 4 from the fold workspace"
     },
     {
       "area": "viewport/1226x560",
@@ -2773,7 +2773,7 @@
       "area": "fold-hard/discord-1226x560",
       "name": "every pair readout states the sum relation",
       "ok": true,
-      "detail": "? + 2 = 11 | ? + 3 = 11"
+      "detail": "? + 4 = 11 | ? + ? = 11"
     },
     {
       "area": "fold-hard/discord-1226x560",
@@ -2791,7 +2791,7 @@
       "area": "fold-hard/discord-1226x560",
       "name": "a value typed in the FOLD workspace lands on the board",
       "ok": true,
-      "detail": "R3 = 5 from the fold workspace"
+      "detail": "R3 = 8 from the fold workspace"
     },
     {
       "area": "viewport/1226x560",
@@ -2833,7 +2833,7 @@
       "area": "fold-hell/discord-1226x560",
       "name": "every pair readout states the sum relation",
       "ok": true,
-      "detail": "? + ? = 13 | ? + 5 = 13"
+      "detail": "? + 4 = 13 | ? + ? = 13"
     },
     {
       "area": "fold-hell/discord-1226x560",
@@ -2851,7 +2851,7 @@
       "area": "fold-hell/discord-1226x560",
       "name": "a value typed in the FOLD workspace lands on the board",
       "ok": true,
-      "detail": "R3 = 6 from the fold workspace"
+      "detail": "R3 = 8 from the fold workspace"
     },
     {
       "area": "viewport/1226x560",
@@ -2893,7 +2893,7 @@
       "area": "fold-hell-expert/discord-1226x560",
       "name": "every pair readout states the sum relation",
       "ok": true,
-      "detail": "14 + ? = 15 | ? + 5 = 15"
+      "detail": "? + ? = 15 | ? + ? = 15"
     },
     {
       "area": "fold-hell-expert/discord-1226x560",
@@ -2911,7 +2911,7 @@
       "area": "fold-hell-expert/discord-1226x560",
       "name": "a value typed in the FOLD workspace lands on the board",
       "ok": true,
-      "detail": "R3 = 7 from the fold workspace"
+      "detail": "R3 = 10 from the fold workspace"
     },
     {
       "area": "viewport/1226x560",
@@ -2929,7 +2929,7 @@
       "area": "layout/mini-1000x520",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=true scrolledTo=0 scrollHeight=520 clientHeight=520"
+      "detail": "fits=false scrolledTo=23 scrollHeight=543 clientHeight=520"
     },
     {
       "area": "layout/mini-1000x520",
@@ -3043,7 +3043,7 @@
       "area": "layout-medium/mini-1000x520",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=true scrolledTo=0"
+      "detail": "fits=false scrolledTo=23"
     },
     {
       "area": "layout-medium/mini-1000x520",
@@ -3199,7 +3199,7 @@
       "area": "layout-hard/mini-1000x520",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=true scrolledTo=0"
+      "detail": "fits=false scrolledTo=23"
     },
     {
       "area": "layout-hard/mini-1000x520",
@@ -3367,7 +3367,7 @@
       "area": "layout-hell/mini-1000x520",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=true scrolledTo=0"
+      "detail": "fits=false scrolledTo=23"
     },
     {
       "area": "layout-hell/mini-1000x520",
@@ -3547,7 +3547,7 @@
       "area": "layout-hell-expert/mini-1000x520",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=true scrolledTo=0"
+      "detail": "fits=false scrolledTo=98"
     },
     {
       "area": "layout-hell-expert/mini-1000x520",
@@ -3739,7 +3739,7 @@
       "area": "layout/phone-390x844",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=false scrolledTo=386 scrollHeight=1230 clientHeight=844"
+      "detail": "fits=false scrolledTo=472 scrollHeight=1316 clientHeight=844"
     },
     {
       "area": "layout/phone-390x844",
@@ -3853,7 +3853,7 @@
       "area": "layout-medium/phone-390x844",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=false scrolledTo=442"
+      "detail": "fits=false scrolledTo=528"
     },
     {
       "area": "layout-medium/phone-390x844",
@@ -4009,7 +4009,7 @@
       "area": "layout-hard/phone-390x844",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=false scrolledTo=454"
+      "detail": "fits=false scrolledTo=540"
     },
     {
       "area": "layout-hard/phone-390x844",
@@ -4177,7 +4177,7 @@
       "area": "layout-hell/phone-390x844",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=false scrolledTo=479"
+      "detail": "fits=false scrolledTo=565"
     },
     {
       "area": "layout-hell/phone-390x844",
@@ -4357,7 +4357,7 @@
       "area": "layout-hell-expert/phone-390x844",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=false scrolledTo=527"
+      "detail": "fits=false scrolledTo=689"
     },
     {
       "area": "layout-hell-expert/phone-390x844",
@@ -4549,7 +4549,7 @@
       "area": "layout/phone-360x800",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=false scrolledTo=428 scrollHeight=1228 clientHeight=800"
+      "detail": "fits=false scrolledTo=514 scrollHeight=1314 clientHeight=800"
     },
     {
       "area": "layout/phone-360x800",
@@ -4663,7 +4663,7 @@
       "area": "layout-medium/phone-360x800",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=false scrolledTo=484"
+      "detail": "fits=false scrolledTo=570"
     },
     {
       "area": "layout-medium/phone-360x800",
@@ -4819,7 +4819,7 @@
       "area": "layout-hard/phone-360x800",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=false scrolledTo=496"
+      "detail": "fits=false scrolledTo=582"
     },
     {
       "area": "layout-hard/phone-360x800",
@@ -4987,7 +4987,7 @@
       "area": "layout-hell/phone-360x800",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=false scrolledTo=518"
+      "detail": "fits=false scrolledTo=604"
     },
     {
       "area": "layout-hell/phone-360x800",
@@ -5167,7 +5167,7 @@
       "area": "layout-hell-expert/phone-360x800",
       "name": "content reachable (fits or scrolls)",
       "ok": true,
-      "detail": "fits=false scrolledTo=563"
+      "detail": "fits=false scrolledTo=725"
     },
     {
       "area": "layout-hell-expert/phone-360x800",
@@ -5383,7 +5383,7 @@
       "area": "fold/desktop-1440x900",
       "name": "every folded pair states its sum",
       "ok": true,
-      "detail": "? + 2 = 7 | 6 + 1 = 7 ✓ | ? + ? = 7 | ? + ? = 7 | ? + ? = 7 | 4 + ? = 7"
+      "detail": "2 + 5 = 7 ✓ | ? + ? = 7 | ? + ? = 7 | ? + 4 = 7 | ? + ? = 7 | 6 + ? = 7"
     },
     {
       "area": "fold/desktop-1440x900",
@@ -5407,7 +5407,7 @@
       "area": "fold/desktop-1440x900",
       "name": "the pair workspace sits below the butterfly, never over its body",
       "ok": true,
-      "detail": "stripTop=896.0 boardBottom=886.0"
+      "detail": "stripTop=966.0 boardBottom=956.0"
     },
     {
       "area": "fold/desktop-1440x900",
@@ -5437,19 +5437,19 @@
       "area": "fold/desktop-1440x900",
       "name": "clicking a folded slot selects that cell",
       "ok": true,
-      "detail": "L1"
+      "detail": "L2"
     },
     {
       "area": "fold/desktop-1440x900",
       "name": "the board marks the same cell as selected",
       "ok": true,
-      "detail": "[\"L1\"]"
+      "detail": "[\"L2\"]"
     },
     {
       "area": "fold/desktop-1440x900",
       "name": "the board marks the mirror partner",
       "ok": true,
-      "detail": "[\"R1\"]"
+      "detail": "[\"R2\"]"
     },
     {
       "area": "fold/desktop-1440x900",
@@ -5497,7 +5497,7 @@
       "area": "fold/desktop-1440x900",
       "name": "a clue slot cannot be overwritten",
       "ok": true,
-      "detail": "value=6 clue=6"
+      "detail": "value=2 clue=2"
     },
     {
       "area": "fold/desktop-1440x900",
@@ -5521,7 +5521,7 @@
       "area": "fold/desktop-1440x900",
       "name": "switching view keeps the puzzle id",
       "ok": true,
-      "detail": "shape-shift-easy-2026-12-19"
+      "detail": "shape-shift-easy-2026-12-20"
     },
     {
       "area": "fold/desktop-1440x900",
@@ -5557,19 +5557,19 @@
       "area": "fold/desktop-1440x900",
       "name": "the broken pair reads as bad while folded",
       "ok": true,
-      "detail": "bad,ok,ok,ok,ok,ok"
+      "detail": "ok,bad,ok,ok,ok,ok"
     },
     {
       "area": "fold/desktop-1440x900",
       "name": "the intact pairs read as good while folded",
       "ok": true,
-      "detail": "bad,ok,ok,ok,ok,ok"
+      "detail": "ok,bad,ok,ok,ok,ok"
     },
     {
       "area": "fold/desktop-1440x900",
       "name": "a wrong entry stays wrong through the view switch",
       "ok": true,
-      "detail": "conflicts=5/5"
+      "detail": "conflicts=3/3"
     },
     {
       "area": "fold/desktop-1440x900",
@@ -5617,7 +5617,7 @@
       "area": "fold-medium/desktop-1440x900",
       "name": "every pair readout states the sum relation",
       "ok": true,
-      "detail": "? + 8 = 9 | ? + ? = 9"
+      "detail": "? + 1 = 9 | 6 + ? = 9"
     },
     {
       "area": "fold-medium/desktop-1440x900",
@@ -5635,7 +5635,7 @@
       "area": "fold-medium/desktop-1440x900",
       "name": "a value typed in the FOLD workspace lands on the board",
       "ok": true,
-      "detail": "R3 = 6 from the fold workspace"
+      "detail": "R3 = 4 from the fold workspace"
     },
     {
       "area": "viewport/1440x900",
@@ -5677,7 +5677,7 @@
       "area": "fold-hard/desktop-1440x900",
       "name": "every pair readout states the sum relation",
       "ok": true,
-      "detail": "? + 2 = 11 | ? + 3 = 11"
+      "detail": "? + 4 = 11 | ? + ? = 11"
     },
     {
       "area": "fold-hard/desktop-1440x900",
@@ -5695,7 +5695,7 @@
       "area": "fold-hard/desktop-1440x900",
       "name": "a value typed in the FOLD workspace lands on the board",
       "ok": true,
-      "detail": "R3 = 5 from the fold workspace"
+      "detail": "R3 = 8 from the fold workspace"
     },
     {
       "area": "viewport/1440x900",
@@ -5737,7 +5737,7 @@
       "area": "fold-hell/desktop-1440x900",
       "name": "every pair readout states the sum relation",
       "ok": true,
-      "detail": "? + ? = 13 | ? + 5 = 13"
+      "detail": "? + 4 = 13 | ? + ? = 13"
     },
     {
       "area": "fold-hell/desktop-1440x900",
@@ -5755,7 +5755,7 @@
       "area": "fold-hell/desktop-1440x900",
       "name": "a value typed in the FOLD workspace lands on the board",
       "ok": true,
-      "detail": "R3 = 6 from the fold workspace"
+      "detail": "R3 = 8 from the fold workspace"
     },
     {
       "area": "viewport/1440x900",
@@ -5767,13 +5767,13 @@
       "area": "interaction",
       "name": "given cell rejects input",
       "ok": true,
-      "detail": "L2 stays 6"
+      "detail": "R4 stays 4"
     },
     {
       "area": "interaction",
       "name": "entry then undo restores the cell",
       "ok": true,
-      "detail": "L1: 5 -> null"
+      "detail": "L2: 1 -> null"
     },
     {
       "area": "interaction",
@@ -5809,13 +5809,13 @@
       "area": "interaction",
       "name": "reload restores the saved position",
       "ok": true,
-      "detail": "L1=5 survived"
+      "detail": "L2=1 survived"
     },
     {
       "area": "interaction",
       "name": "correct completion is detected",
       "ok": true,
-      "detail": "recorded 2026-12-19|easy"
+      "detail": "recorded 2026-12-20|easy"
     },
     {
       "area": "interaction",
@@ -5827,19 +5827,19 @@
       "area": "interaction",
       "name": "a wrong full board is not reported complete",
       "ok": true,
-      "detail": "filled=12 conflicts=5"
+      "detail": "filled=12 conflicts=3"
     },
     {
       "area": "interaction",
       "name": "history is per date and is not overwritten",
       "ok": true,
-      "detail": "2026-12-19|easy, 2026-12-08|easy"
+      "detail": "2026-12-20|easy, 2026-12-08|easy"
     },
     {
       "area": "interaction",
       "name": "same date always loads the same puzzle",
       "ok": true,
-      "detail": "shape-shift-easy-2026-12-19, and 2026-12-08 -> shape-shift-easy-2026-12-08"
+      "detail": "shape-shift-easy-2026-12-20, and 2026-12-08 -> shape-shift-easy-2026-12-08"
     },
     {
       "area": "viewport/1440x900",
@@ -5881,7 +5881,7 @@
       "area": "fold/phone-390x844",
       "name": "every folded pair states its sum",
       "ok": true,
-      "detail": "? + 2 = 7 | 6 + 1 = 7 ✓ | ? + ? = 7 | ? + ? = 7 | ? + ? = 7 | 4 + ? = 7"
+      "detail": "2 + 5 = 7 ✓ | ? + ? = 7 | ? + ? = 7 | ? + 4 = 7 | ? + ? = 7 | 6 + ? = 7"
     },
     {
       "area": "fold/phone-390x844",
@@ -5905,7 +5905,7 @@
       "area": "fold/phone-390x844",
       "name": "the pair workspace sits below the butterfly, never over its body",
       "ok": true,
-      "detail": "stripTop=804.2 boardBottom=794.2"
+      "detail": "stripTop=890.2 boardBottom=880.2"
     },
     {
       "area": "fold/phone-390x844",
@@ -5935,19 +5935,19 @@
       "area": "fold/phone-390x844",
       "name": "clicking a folded slot selects that cell",
       "ok": true,
-      "detail": "L1"
+      "detail": "L2"
     },
     {
       "area": "fold/phone-390x844",
       "name": "the board marks the same cell as selected",
       "ok": true,
-      "detail": "[\"L1\"]"
+      "detail": "[\"L2\"]"
     },
     {
       "area": "fold/phone-390x844",
       "name": "the board marks the mirror partner",
       "ok": true,
-      "detail": "[\"R1\"]"
+      "detail": "[\"R2\"]"
     },
     {
       "area": "fold/phone-390x844",
@@ -5995,7 +5995,7 @@
       "area": "fold/phone-390x844",
       "name": "a clue slot cannot be overwritten",
       "ok": true,
-      "detail": "value=6 clue=6"
+      "detail": "value=2 clue=2"
     },
     {
       "area": "fold/phone-390x844",
@@ -6019,7 +6019,7 @@
       "area": "fold/phone-390x844",
       "name": "switching view keeps the puzzle id",
       "ok": true,
-      "detail": "shape-shift-easy-2026-12-19"
+      "detail": "shape-shift-easy-2026-12-20"
     },
     {
       "area": "fold/phone-390x844",
@@ -6055,19 +6055,19 @@
       "area": "fold/phone-390x844",
       "name": "the broken pair reads as bad while folded",
       "ok": true,
-      "detail": "bad,ok,ok,ok,ok,ok"
+      "detail": "ok,bad,ok,ok,ok,ok"
     },
     {
       "area": "fold/phone-390x844",
       "name": "the intact pairs read as good while folded",
       "ok": true,
-      "detail": "bad,ok,ok,ok,ok,ok"
+      "detail": "ok,bad,ok,ok,ok,ok"
     },
     {
       "area": "fold/phone-390x844",
       "name": "a wrong entry stays wrong through the view switch",
       "ok": true,
-      "detail": "conflicts=5/5"
+      "detail": "conflicts=3/3"
     },
     {
       "area": "fold/phone-390x844",
@@ -6083,15 +6083,15 @@
     },
     {
       "area": "player",
-      "name": "heading is Shape Shift / Butterfly / Easy",
+      "name": "heading is Shape Shift / Butterfly at the active level",
       "ok": true,
-      "detail": "Shape Shift Butterfly · Easy"
+      "detail": "Shape Shift Butterfly · Easy (label=Easy)"
     },
     {
       "area": "player",
       "name": "normal play shows today on the Asia/Tokyo calendar",
       "ok": true,
-      "detail": "shown=2026-12-19 tokyo=2026-12-19"
+      "detail": "shown=2026-12-20 tokyo=2026-12-20"
     },
     {
       "area": "player",
@@ -6109,7 +6109,7 @@
       "area": "player",
       "name": "cell ids are hidden in normal play",
       "ok": true,
-      "detail": "count=12 visible=0"
+      "detail": "count=16 visible=0 expected=16"
     },
     {
       "area": "player",
@@ -6131,7 +6131,7 @@
     },
     {
       "area": "viewport/1440x900",
-      "name": "no page errors",
+      "name": "no page errors (plain)",
       "ok": true,
       "detail": ""
     },
@@ -6217,7 +6217,7 @@
       "area": "geometry/medium",
       "name": "a Medium-only cell can be clicked and filled",
       "ok": true,
-      "detail": "L8 selected and filled (4)"
+      "detail": "L8 selected and filled (7)"
     },
     {
       "area": "viewport/1440x900",
@@ -6325,7 +6325,7 @@
       "area": "geometry/hell",
       "name": "a Hell-only cell can be clicked and filled",
       "ok": true,
-      "detail": "L12 selected and filled (1)"
+      "detail": "L12 selected and filled (3)"
     },
     {
       "area": "viewport/1440x900",
@@ -6385,7 +6385,85 @@
       "area": "geometry/hell-expert",
       "name": "an expert-only cell can be clicked and filled",
       "ok": true,
-      "detail": "L14 selected and filled (5)"
+      "detail": "L14 selected and filled (11)"
+    },
+    {
+      "area": "viewport/1440x900",
+      "name": "no page errors (season)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "extra-rules",
+      "name": "Hard (hard-ef) enforces exactly the E and F families",
+      "ok": true,
+      "detail": "[\"E\",\"F\"]"
+    },
+    {
+      "area": "extra-rules",
+      "name": "Hard shows one rail chip per enforced rule",
+      "ok": true,
+      "detail": "[\"E\",\"F\"]"
+    },
+    {
+      "area": "extra-rules",
+      "name": "Hard names every enforced rule in the Rules panel",
+      "ok": true,
+      "detail": "[\"E\",\"F\"]"
+    },
+    {
+      "area": "extra-rules",
+      "name": "Hell (hell-efg) enforces D, E, F and G with no duplicate chip",
+      "ok": true,
+      "detail": "[\"D\",\"E\",\"F\",\"G\"]"
+    },
+    {
+      "area": "extra-rules",
+      "name": "Hell shows one rail chip per enforced rule",
+      "ok": true,
+      "detail": "[\"D\",\"E\",\"F\",\"G\"]"
+    },
+    {
+      "area": "extra-rules",
+      "name": "Hell names every enforced rule in the Rules panel",
+      "ok": true,
+      "detail": "[\"D\",\"E\",\"F\",\"G\"]"
+    },
+    {
+      "area": "extra-rules",
+      "name": "every enforced rule carries a readable worked example",
+      "ok": true,
+      "detail": "[\"follow L6 → R6 without turning back\",\"L3 + R12 = L9 + R8\",\"R2 + L10 = 2 × L9\",\"|L9 − R1| = |R9 − R2| ≠ 0\"]"
+    },
+    {
+      "area": "extra-rules",
+      "name": "tapping a rule chip lights its cells and dims the rest",
+      "ok": true,
+      "detail": "focus F lit 3 cells, dimmed D/E/G"
+    },
+    {
+      "area": "extra-rules",
+      "name": "clearing the focus dims nothing and lights nothing",
+      "ok": true,
+      "detail": "{\"focus\":null,\"dimmed\":0,\"lit\":0}"
+    },
+    {
+      "area": "extra-rules",
+      "name": "a hell-efg board that breaks only E/F/G is flagged, not completed",
+      "ok": true,
+      "detail": "full=28/28 conflicts=5"
+    },
+    {
+      "area": "extra-rules",
+      "name": "Check Board points at the cells that break a rule",
+      "ok": true,
+      "detail": "flagged 5: L9,L10,R1,R2,R9"
+    },
+    {
+      "area": "extra-rules",
+      "name": "a fully valid hell-efg board plays the win",
+      "ok": true,
+      "detail": "flight -> card -> banner"
     },
     {
       "area": "viewport/1440x900",
@@ -6421,7 +6499,7 @@
       "area": "difficulty",
       "name": "clicking Hell switches in place to Hell's own 24-cell butterfly",
       "ok": true,
-      "detail": "shape-shift-hell-2026-12-19 · 8 clues · 24 cells · 12 pairs"
+      "detail": "shape-shift-hell-2026-12-20 · 9 clues · 24 cells · 12 pairs"
     },
     {
       "area": "difficulty",
@@ -6433,13 +6511,13 @@
       "area": "difficulty",
       "name": "clicking Medium switches in place to Medium's own 16-cell board",
       "ok": true,
-      "detail": "shape-shift-medium-2026-12-19 · 5 clues · 16 cells · 8 pairs"
+      "detail": "shape-shift-medium-2026-12-20 · 4 clues · 16 cells · 8 pairs"
     },
     {
       "area": "difficulty",
       "name": "clicking Hard switches in place to Hard's own 20-cell butterfly",
       "ok": true,
-      "detail": "shape-shift-hard-2026-12-19 · 6 clues · 20 cells · 10 pairs"
+      "detail": "shape-shift-hard-2026-12-20 · 6 clues · 20 cells · 10 pairs"
     },
     {
       "area": "difficulty",
@@ -6509,9 +6587,9 @@
     },
     {
       "area": "regrade",
-      "name": "season: each tier addresses a stable stream key",
+      "name": "season: the four stable tiers address their V3 stream keys; Medium the day's variant",
       "ok": true,
-      "detail": "[[\"beginner\",\"easy\"],[\"easy\",\"medium\"],[\"medium\",\"hard\"],[\"hard\",\"hell\"],[\"hell\",\"hell-expert\"]]"
+      "detail": "[[\"beginner\",\"easy\"],[\"easy\",\"medium\"],[\"medium\",\"hell\"],[\"hard\",\"hard-ef\"],[\"hell\",\"hell-efg\"]]"
     },
     {
       "area": "regrade",
@@ -6521,33 +6599,27 @@
     },
     {
       "area": "regrade",
-      "name": "the data-protection report keeps all four legacy keys and adds only hell-expert",
+      "name": "the data-protection report keeps all four legacy keys and adds only hard-ef and hell-efg",
       "ok": true,
-      "detail": "{\"seasonStart\":\"2026-12-20\",\"legacyKeys\":[\"easy\",\"medium\",\"hard\",\"hell\"],\"seasonKeys\":[\"easy\",\"medium\",\"hard\",\"hell\",\"hell-expert\"],\"preservedLegacyKeys\":true,\"addedStreamKeys\":[\"hell-expert\"],\"renamedStreamKeys\":[]}"
+      "detail": "{\"seasonStart\":\"2026-12-19\",\"legacyKeys\":[\"easy\",\"medium\",\"hard\",\"hell\"],\"seasonKeys\":[\"easy\",\"medium\",\"hard\",\"hell\",\"hard-ef\",\"hell-efg\"],\"mediumVariants\":[\"hard\",\"hell\"],\"preservedLegacyKeys\":true,\"addedStreamKeys\":[\"hard-ef\",\"hell-efg\"],\"renamedStreamKeys\":[]}"
     },
     {
       "area": "regrade",
       "name": "the easy puzzle is identical under the legacy and season labels",
       "ok": true,
-      "detail": "easy ≡ season \"beginner\" · shape-shift-easy-2026-12-19"
+      "detail": "easy ≡ season \"beginner\" · shape-shift-easy-2026-12-20"
     },
     {
       "area": "regrade",
       "name": "the medium puzzle is identical under the legacy and season labels",
       "ok": true,
-      "detail": "medium ≡ season \"easy\" · shape-shift-medium-2026-12-19"
-    },
-    {
-      "area": "regrade",
-      "name": "the hard puzzle is identical under the legacy and season labels",
-      "ok": true,
-      "detail": "hard ≡ season \"medium\" · shape-shift-hard-2026-12-19"
+      "detail": "medium ≡ season \"easy\" · shape-shift-medium-2026-12-20"
     },
     {
       "area": "regrade",
       "name": "the hell puzzle is identical under the legacy and season labels",
       "ok": true,
-      "detail": "hell ≡ season \"hard\" · shape-shift-hell-2026-12-19"
+      "detail": "hell ≡ season \"medium\" · shape-shift-hell-2026-12-20"
     },
     {
       "area": "regrade",
@@ -6559,25 +6631,25 @@
       "area": "regrade",
       "name": "the season \"easy\" tier opens the 16-cell board",
       "ok": true,
-      "detail": "easy -> medium · 16 cells · 5 clues"
+      "detail": "easy -> medium · 16 cells · 4 clues"
     },
     {
       "area": "regrade",
-      "name": "the season \"medium\" tier opens the 20-cell board",
+      "name": "the season \"medium\" tier opens the 24-cell board",
       "ok": true,
-      "detail": "medium -> hard · 20 cells · 6 clues"
+      "detail": "medium -> hell · 24 cells · 9 clues"
     },
     {
       "area": "regrade",
       "name": "the season \"hard\" tier opens the 24-cell board",
       "ok": true,
-      "detail": "hard -> hell · 24 cells · 8 clues"
+      "detail": "hard -> hard-ef · 24 cells · 7 clues"
     },
     {
       "area": "regrade",
       "name": "the season \"hell\" tier opens the 28-cell board",
       "ok": true,
-      "detail": "hell -> hell-expert · 28 cells · 10 clues"
+      "detail": "hell -> hell-efg · 28 cells · 10 clues"
     },
     {
       "area": "regrade",
@@ -6655,7 +6727,7 @@
       "area": "debug-mode",
       "name": "debug info carries the puzzle id and rule version",
       "ok": true,
-      "detail": "shape-shift-easy-2026-12-19 · rule shape-shift-easy-rules-v3 · 4 clues"
+      "detail": "shape-shift-easy-2026-12-20 · rule shape-shift-easy-rules-v3 · 4 clues"
     },
     {
       "area": "debug-mode",
@@ -6671,7 +6743,13 @@
     },
     {
       "area": "test-mode",
-      "name": "?date= shows the requested day",
+      "name": "a stray ?date= is ignored without ?debug=1",
+      "ok": true,
+      "detail": "{\"dateLabel\":\"2026-12-20\",\"badgeVisible\":false,\"id\":\"shape-shift-medium-2026-12-20\"}"
+    },
+    {
+      "area": "test-mode",
+      "name": "behind ?debug=1, ?date= shows the requested day",
       "ok": true,
       "detail": "2026-12-07"
     },
@@ -6683,7 +6761,7 @@
     },
     {
       "area": "test-mode",
-      "name": "?date= does not switch on debug",
+      "name": "?date= is only reachable with the debug tooling on",
       "ok": true,
       "detail": "true"
     },
@@ -6769,25 +6847,25 @@
       "area": "game-feel/completion",
       "name": "the solved day is recorded exactly once",
       "ok": true,
-      "detail": "2026-12-19|easy"
+      "detail": "2026-12-20|easy"
     },
     {
       "area": "game-feel/completion",
       "name": "reloading an already-solved day replays neither the flight nor the card",
       "ok": true,
-      "detail": "{\"modal\":false,\"flying\":false,\"banner\":true,\"bannerTitle\":\"Completed Today\",\"bannerSub\":\"Next puzzle Dec 20 at 00:00 Japan Time.\",\"completed\":true}"
+      "detail": "{\"modal\":false,\"flying\":false,\"banner\":true,\"bannerTitle\":\"Completed Today\",\"bannerSub\":\"Next puzzle Dec 21 at 00:00 Japan Time.\",\"completed\":true}"
     },
     {
       "area": "game-feel/completion",
       "name": "the solved day reads Completed Today with the next reset",
       "ok": true,
-      "detail": "Completed Today / Next puzzle Dec 20 at 00:00 Japan Time."
+      "detail": "Completed Today / Next puzzle Dec 21 at 00:00 Japan Time."
     },
     {
       "area": "game-feel/completion",
       "name": "reloading never records the day a second time",
       "ok": true,
-      "detail": "2026-12-19|easy"
+      "detail": "2026-12-20|easy"
     },
     {
       "area": "game-feel/completion",
@@ -6811,7 +6889,7 @@
       "area": "game-feel/responsive",
       "name": "Medium records its own day",
       "ok": true,
-      "detail": "2026-12-19|medium"
+      "detail": "2026-12-20|medium"
     },
     {
       "area": "game-feel/reduced-motion",
@@ -6835,49 +6913,49 @@
       "area": "free-play",
       "name": "Free Play switches on the same screen and is clearly marked",
       "ok": true,
-      "detail": "{\"mode\":\"freeplay\",\"id\":\"shape-shift-easy-free-3412415164\",\"newHidden\":false,\"reminder\":\"Free Play · Unlimited puzzles\",\"active\":\"Free Play ∞\"}"
+      "detail": "{\"mode\":\"freeplay\",\"id\":\"shape-shift-easy-free-2044980961\",\"newHidden\":false,\"reminder\":\"Free Play · Unlimited puzzles\",\"active\":\"Free Play ∞\"}"
     },
     {
       "area": "free-play",
       "name": "the Free Play draw is a fresh, distinct puzzle",
       "ok": true,
-      "detail": "shape-shift-easy-free-3412415164"
+      "detail": "shape-shift-easy-free-2044980961"
     },
     {
       "area": "free-play",
       "name": "Easy Free Play clears the full math gate (unique + fold + vein + no-guess)",
       "ok": true,
-      "detail": "{\"id\":\"shape-shift-easy-free-3412415164\",\"difficulty\":\"easy\",\"givenCount\":4,\"domain\":6,\"completed\":false,\"unique\":true,\"foldsNecessary\":true,\"veinsNecessary\":true,\"legal\":true,\"logicSolved\":true,\"canonical\":\"L3=3,L5=5,R4=1,R6=5\",\"collision\":false}"
+      "detail": "{\"id\":\"shape-shift-easy-free-2044980961\",\"difficulty\":\"easy\",\"givenCount\":3,\"domain\":6,\"completed\":false,\"unique\":true,\"foldsNecessary\":true,\"veinsNecessary\":true,\"legal\":true,\"logicSolved\":true,\"canonical\":\"L4=2,L6=4,R5=4\",\"collision\":false}"
     },
     {
       "area": "free-play",
       "name": "an Easy Free Play board never collides with the Daily manifest",
       "ok": true,
-      "detail": "L3=3,L5=5,R4=1,R6=5"
+      "detail": "L4=2,L6=4,R5=4"
     },
     {
       "area": "free-play",
       "name": "Daily keeps its own board while Free Play is live",
       "ok": true,
-      "detail": "shape-shift-easy-2026-12-19"
+      "detail": "shape-shift-easy-2026-12-20"
     },
     {
       "area": "free-play",
       "name": "returning to Daily restores the untouched original board",
       "ok": true,
-      "detail": "{\"mode\":\"daily\",\"id\":\"shape-shift-easy-2026-12-19\",\"value\":5}"
+      "detail": "{\"mode\":\"daily\",\"id\":\"shape-shift-easy-2026-12-20\",\"value\":2}"
     },
     {
       "area": "free-play",
       "name": "re-entering Free Play resumes the same board",
       "ok": true,
-      "detail": "shape-shift-easy-free-3412415164 vs shape-shift-easy-free-3412415164"
+      "detail": "shape-shift-easy-free-2044980961 vs shape-shift-easy-free-2044980961"
     },
     {
       "area": "free-play",
       "name": "a reload comes back to the very same Free Play board",
       "ok": true,
-      "detail": "{\"mode\":\"freeplay\",\"id\":\"shape-shift-easy-free-3412415164\"}"
+      "detail": "{\"mode\":\"freeplay\",\"id\":\"shape-shift-easy-free-2044980961\"}"
     },
     {
       "area": "free-play",
@@ -6889,13 +6967,13 @@
       "area": "free-play",
       "name": "declining the confirm keeps the board",
       "ok": true,
-      "detail": "{\"modal\":false,\"id\":\"shape-shift-easy-free-3412415164\"}"
+      "detail": "{\"modal\":false,\"id\":\"shape-shift-easy-free-2044980961\"}"
     },
     {
       "area": "free-play",
       "name": "confirming New Puzzle draws a brand-new board that still clears the gate",
       "ok": true,
-      "detail": "{\"id\":\"shape-shift-easy-free-304285973\",\"difficulty\":\"easy\",\"givenCount\":4,\"domain\":6,\"completed\":false,\"unique\":true,\"foldsNecessary\":true,\"veinsNecessary\":true,\"legal\":true,\"logicSolved\":true,\"canonical\":\"L1=1,R3=5,R4=1,R5=3\",\"collision\":false}"
+      "detail": "{\"id\":\"shape-shift-easy-free-3557176149\",\"difficulty\":\"easy\",\"givenCount\":4,\"domain\":6,\"completed\":false,\"unique\":true,\"foldsNecessary\":true,\"veinsNecessary\":true,\"legal\":true,\"logicSolved\":true,\"canonical\":\"L3=2,L4=4,L5=5,L6=6\",\"collision\":false}"
     },
     {
       "area": "free-play",
@@ -6937,7 +7015,7 @@
       "area": "free-play",
       "name": "Play Again starts another board at once on the same screen",
       "ok": true,
-      "detail": "{\"id\":\"shape-shift-easy-free-3454412915\",\"modal\":false,\"completed\":false}"
+      "detail": "{\"id\":\"shape-shift-easy-free-964051453\",\"modal\":false,\"completed\":false}"
     },
     {
       "area": "free-play",
@@ -6955,7 +7033,7 @@
       "area": "free-play",
       "name": "a rapid burst of New Puzzle requests draws exactly one board",
       "ok": true,
-      "detail": "{\"before\":\"shape-shift-easy-free-3960787750\",\"changed\":1,\"last\":\"shape-shift-easy-free-3717019560\",\"recentBefore\":4,\"recentAfter\":5}"
+      "detail": "{\"before\":\"shape-shift-easy-free-766862771\",\"changed\":1,\"last\":\"shape-shift-easy-free-1036535289\",\"recentBefore\":4,\"recentAfter\":5}"
     },
     {
       "area": "free-play",
@@ -6973,37 +7051,37 @@
       "area": "free-play",
       "name": "Medium Free Play clears the full math gate (16 cells, 1-8, fold 9)",
       "ok": true,
-      "detail": "{\"id\":\"shape-shift-medium-free-3487892248\",\"difficulty\":\"medium\",\"givenCount\":5,\"domain\":8,\"completed\":false,\"unique\":true,\"foldsNecessary\":true,\"veinsNecessary\":true,\"legal\":true,\"logicSolved\":true,\"canonical\":\"L1=1,L3=6,R2=5,R5=2,R8=7\",\"collision\":false}"
+      "detail": "{\"id\":\"shape-shift-medium-free-322651849\",\"difficulty\":\"medium\",\"givenCount\":5,\"domain\":8,\"completed\":false,\"unique\":true,\"foldsNecessary\":true,\"veinsNecessary\":true,\"legal\":true,\"logicSolved\":true,\"canonical\":\"L1=1,L3=5,L4=7,R5=7,R6=5\",\"collision\":false}"
     },
     {
       "area": "free-play",
       "name": "a Medium Free Play board never collides with the Daily manifest",
       "ok": true,
-      "detail": "L1=1,L3=6,R2=5,R5=2,R8=7"
+      "detail": "L1=1,L3=5,L4=7,R5=7,R6=5"
     },
     {
       "area": "free-play",
       "name": "each level draws its own Free Play board",
       "ok": true,
-      "detail": "{\"id\":\"shape-shift-easy-free-4229802607\",\"mode\":\"freeplay\"}"
+      "detail": "{\"id\":\"shape-shift-easy-free-1324519374\",\"mode\":\"freeplay\"}"
     },
     {
       "area": "free-play",
       "name": "switching level and back resumes the same Medium Free Play board with its move",
       "ok": true,
-      "detail": "{\"medBack\":\"shape-shift-medium-free-3487892248\",\"medFilled\":6}"
+      "detail": "{\"medBack\":\"shape-shift-medium-free-322651849\",\"medFilled\":6}"
     },
     {
       "area": "free-play",
       "name": "Medium Daily keeps its original board, untouched by Free Play",
       "ok": true,
-      "detail": "{\"mode\":\"daily\",\"id\":\"shape-shift-medium-2026-12-19\",\"value\":1}"
+      "detail": "{\"mode\":\"daily\",\"id\":\"shape-shift-medium-2026-12-20\",\"value\":8}"
     },
     {
       "area": "free-play",
       "name": "each level owns its own Free Play save, keyed and labelled apart",
       "ok": true,
-      "detail": "{\"easy\":\"shape-shift-easy-free-4229802607\",\"medium\":\"shape-shift-medium-free-3487892248\"}"
+      "detail": "{\"easy\":\"shape-shift-easy-free-1324519374\",\"medium\":\"shape-shift-medium-free-322651849\"}"
     },
     {
       "area": "free-play",
@@ -7015,19 +7093,19 @@
       "area": "free-play",
       "name": "Hard Free Play clears the full math gate (20 cells, 1-10, fold 11)",
       "ok": true,
-      "detail": "{\"id\":\"shape-shift-hard-free-1480063695\",\"difficulty\":\"hard\",\"givenCount\":6,\"domain\":10,\"completed\":false,\"unique\":true,\"foldsNecessary\":true,\"veinsNecessary\":true,\"legal\":true,\"logicSolved\":true,\"canonical\":\"L10=1,L3=5,L7=10,L9=3,R6=3,R8=4\",\"collision\":false}"
+      "detail": "{\"id\":\"shape-shift-hard-free-1745996114\",\"difficulty\":\"hard\",\"givenCount\":5,\"domain\":10,\"completed\":false,\"unique\":true,\"foldsNecessary\":true,\"veinsNecessary\":true,\"legal\":true,\"logicSolved\":true,\"canonical\":\"L10=2,L3=6,L5=9,R6=3,R8=7\",\"collision\":false}"
     },
     {
       "area": "free-play",
       "name": "a Hard Free Play board never collides with the Daily manifest",
       "ok": true,
-      "detail": "L10=1,L3=5,L7=10,L9=3,R6=3,R8=4"
+      "detail": "L10=2,L3=6,L5=9,R6=3,R8=7"
     },
     {
       "area": "free-play",
       "name": "the Hard Free Play draw is a fresh, distinct puzzle",
       "ok": true,
-      "detail": "shape-shift-hard-free-1480063695"
+      "detail": "shape-shift-hard-free-1745996114"
     },
     {
       "area": "free-play",
@@ -7057,19 +7135,19 @@
       "area": "free-play",
       "name": "Hell Free Play clears the full math gate (24 cells, 1-12, fold 13)",
       "ok": true,
-      "detail": "{\"id\":\"shape-shift-hell-free-3392059187\",\"difficulty\":\"hell\",\"givenCount\":8,\"domain\":12,\"completed\":false,\"unique\":true,\"foldsNecessary\":true,\"veinsNecessary\":true,\"legal\":true,\"logicSolved\":true,\"canonical\":\"L10=4,L5=2,L6=7,L7=11,L9=10,R1=4,R2=5,R7=2\",\"collision\":false}"
+      "detail": "{\"id\":\"shape-shift-hell-free-3504536444\",\"difficulty\":\"hell\",\"givenCount\":9,\"domain\":12,\"completed\":false,\"unique\":true,\"foldsNecessary\":true,\"veinsNecessary\":true,\"legal\":true,\"logicSolved\":true,\"canonical\":\"L10=4,L1=1,L4=11,L5=12,L6=9,L7=5,R11=6,R12=5,R6=4\",\"collision\":false}"
     },
     {
       "area": "free-play",
       "name": "a Hell Free Play board never collides with the Daily manifest",
       "ok": true,
-      "detail": "L10=4,L5=2,L6=7,L7=11,L9=10,R1=4,R2=5,R7=2"
+      "detail": "L10=4,L1=1,L4=11,L5=12,L6=9,L7=5,R11=6,R12=5,R6=4"
     },
     {
       "area": "free-play",
       "name": "the Hell Free Play draw is a fresh, distinct puzzle",
       "ok": true,
-      "detail": "shape-shift-hell-free-3392059187"
+      "detail": "shape-shift-hell-free-3504536444"
     },
     {
       "area": "free-play",
@@ -7081,7 +7159,7 @@
       "area": "free-play",
       "name": "three Hell Free Play games complete back-to-back, each recorded once",
       "ok": true,
-      "detail": "{\"completed\":3,\"bestMs\":1000,\"lastMs\":1000}"
+      "detail": "{\"completed\":3,\"bestMs\":0,\"lastMs\":0}"
     },
     {
       "area": "free-play",
@@ -7099,7 +7177,7 @@
       "area": "free-play",
       "name": "the Tokyo day rolling over leaves the Free Play board exactly as it was",
       "ok": true,
-      "detail": "{\"mode\":\"freeplay\",\"id\":\"shape-shift-easy-free-707344102\",\"completed\":false}"
+      "detail": "{\"mode\":\"freeplay\",\"id\":\"shape-shift-easy-free-1821897495\",\"completed\":false}"
     },
     {
       "area": "free-play",
@@ -7111,7 +7189,7 @@
       "area": "free-play",
       "name": "the Free Play board is still there on the far side of midnight",
       "ok": true,
-      "detail": "shape-shift-easy-free-707344102"
+      "detail": "shape-shift-easy-free-1821897495"
     },
     {
       "area": "free-play",

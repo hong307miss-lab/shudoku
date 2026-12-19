@@ -31,12 +31,30 @@ const medium = require('./shape-shift-medium.js');
 const hard = require('./shape-shift-hard.js');
 const hell = require('./shape-shift-hell.js');
 const hellExpert = require('./shape-shift-hell-expert.js');
+const hardEf = require('./shape-shift-hard-ef.js');
+const hellEfg = require('./shape-shift-hell-efg.js');
 
 // Round 10 final: the twenty-eight-cell Hell expert board joins as a NEW, additive model under the
 // stable stream key `hell-expert`. The four existing entries keep their keys, geometries, rule
 // versions and daily streams byte-for-byte - the regrade is a naming layer on top (solver/
 // difficulty-regrade.js), so no published puzzle, save or score is ever reinterpreted.
-const MODELS = { easy, medium, hard, hell, 'hell-expert': hellExpert };
+//
+// V3 adds two MORE additive entries, again under new stream keys and with new rule versions:
+//   - `hard-ef`  the twenty-four-cell board plus the Balance (E) and Triad (F) families,
+//   - `hell-efg` the twenty-eight-cell expert board plus Balance (E), Triad (F) and Equal Gap (G)
+//                (its cross-wing veins, Rule D, are inherited from the expert base).
+// The five earlier entries are untouched, so no pre-V3 puzzle, save, score or canonical signature
+// changes. See solver/extra-rules.js for the new families and solver/shape-shift-{hard-ef,hell-efg}.js
+// for the chosen, machine-verified anchors.
+const MODELS = {
+  easy,
+  medium,
+  hard,
+  hell,
+  'hell-expert': hellExpert,
+  'hard-ef': hardEf,
+  'hell-efg': hellEfg,
+};
 
 /** The model for a difficulty, falling back to Easy for an unknown or unshipped name. */
 function modelFor(difficulty) {
@@ -46,4 +64,4 @@ function modelFor(difficulty) {
 /** The difficulty names that resolve to a real model. All four levels are now shipped. */
 const MODEL_DIFFICULTIES = Object.keys(MODELS);
 
-module.exports = { MODELS, MODEL_DIFFICULTIES, modelFor, easy, medium, hard, hell, hellExpert };
+module.exports = { MODELS, MODEL_DIFFICULTIES, modelFor, easy, medium, hard, hell, hellExpert, hardEf, hellEfg };

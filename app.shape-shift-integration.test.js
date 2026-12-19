@@ -63,7 +63,7 @@ function extractFunctionSource(functionName, source = appSource) {
  * ----------------------------------------------------------------- */
 
 test("only a shipped level is reachable; every other level returns unchanged", () => {
-  assert.match(appSource, /const SHAPE_SHIFT_PLAYABLE_DIFFICULTIES = new Set\(\["easy", "medium", "hard", "hell", "hell-expert"\]\);/);
+  assert.match(appSource, /const SHAPE_SHIFT_PLAYABLE_DIFFICULTIES = new Set\(\["beginner", "easy", "medium", "hard", "hell"\]\);/);
 
   const openSource = extractFunctionSource("openShapeShiftDifficulty");
   // The guard is the first statement: a difficulty the lobby did not ship can never smuggle a player

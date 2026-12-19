@@ -539,6 +539,23 @@
 .shiftshift-app .banner .big { font-size: 15px; }
 .shiftshift-app .banner .sub { font-size: 12px; color: var(--muted); font-weight: 500; }
 
+/* The full-but-wrong banner. It is deliberately not the green "solved" banner: a warm warning tone,
+   a compact Check Board action, and it never covers the board. */
+.shiftshift-app .shift-stuck-banner {
+  background: linear-gradient(135deg, rgba(255, 122, 122, 0.18), rgba(255, 196, 92, 0.12));
+  border-color: rgba(255, 122, 122, 0.55);
+}
+.shiftshift-app .shift-stuck-banner .sub { color: var(--text); opacity: 0.82; }
+.shiftshift-app .shift-check-board {
+  margin-left: auto; white-space: nowrap; padding: 8px 12px; font-size: 12px; font-weight: 700;
+}
+/* Check Board pulses the cells it flags, once, so a missed cross-wing vein or E/F/G line stands out. */
+.shiftshift-app .board.shift-flagging .cell.conflict .cell-face { animation: shift-flag-pulse 0.45s ease-in-out 3; }
+@keyframes shift-flag-pulse {
+  0%, 100% { stroke-width: 4; }
+  50% { stroke-width: 9; }
+}
+
 .shiftshift-app .numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .shiftshift-app .numpad button {
   appearance: none; border: 1px solid var(--stroke); cursor: pointer;
@@ -1150,3 +1167,79 @@ body[data-runtime-kind="discord"] .shiftshift-app .views-guide .btn { padding: 5
 @media (max-height: 700px) and (min-width: 760px) {
   body[data-runtime-kind="discord"] .shiftshift-app .board-panel { padding: 8px 10px; }
 }
+
+/* ------------------------------- added rules (V3) -------------------------------
+   Rules E (Balance), F (Triad) and G (Equal Gap), plus Rule D's cross-wing veins, are
+   relations the wing/fold strokes do not show, so each is drawn as its own tagged line
+   and given a chip in the rail above the board. A tapped chip lights that rule's cells
+   and dims every other rule's line, so a board carrying four added rules still reads
+   one at a time. Nothing here is a bare solver-only fact: the same rule set is spelled
+   out with a worked example in the Rules panel (`.rules-extra`). */
+
+.shiftshift-app .rules-rail {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  margin: 0 0 10px;
+}
+.shiftshift-app .rules-rail[hidden] { display: none; }
+.shiftshift-app .rules-rail-label {
+  font-size: 10.5px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase;
+  color: var(--muted); white-space: nowrap;
+}
+.shiftshift-app .rule-chip {
+  appearance: none; border: 1px solid var(--stroke-strong); cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 12px 5px 6px; border-radius: 999px;
+  background: rgba(8, 14, 28, 0.6); color: var(--muted);
+  font: inherit; font-size: 11.5px; font-weight: 700; letter-spacing: 0.4px;
+  white-space: nowrap;
+  transition: color 160ms ease, background 160ms ease, border-color 160ms ease;
+}
+.shiftshift-app .rule-chip:hover { color: var(--text); }
+.shiftshift-app .rule-chip[aria-pressed="true"] { color: var(--text); background: rgba(56, 225, 255, 0.16); }
+.shiftshift-app .rule-chip-tag {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; border-radius: 999px;
+  font-size: 10.5px; font-weight: 800; color: #06121f;
+  background: linear-gradient(135deg, var(--cyan), var(--violet));
+}
+.shiftshift-app .rule-chip-D .rule-chip-tag { background: linear-gradient(135deg, #ffb347, #ff7a59); }
+.shiftshift-app .rule-chip-E { border-color: rgba(120, 235, 205, 0.5); }
+.shiftshift-app .rule-chip-E .rule-chip-tag { background: linear-gradient(135deg, #7bebcd, #38e1ff); }
+.shiftshift-app .rule-chip-F { border-color: rgba(180, 160, 255, 0.5); }
+.shiftshift-app .rule-chip-F .rule-chip-tag { background: linear-gradient(135deg, #b4a0ff, #a879ff); }
+.shiftshift-app .rule-chip-G { border-color: rgba(255, 150, 190, 0.5); }
+.shiftshift-app .rule-chip-G .rule-chip-tag { background: linear-gradient(135deg, #ff96be, #ff6ec7); }
+
+.shiftshift-app .board .extra-rule-layer { pointer-events: none; }
+.shiftshift-app .board .rule-line {
+  fill: none; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round;
+  transition: opacity 200ms ease;
+}
+.shiftshift-app .board .rule-line.dimmed { opacity: 0.12; }
+.shiftshift-app .board .rule-cross { stroke: rgba(255, 176, 96, 0.72); stroke-dasharray: 13 9; }
+.shiftshift-app .board .rule-E { stroke: rgba(120, 235, 205, 0.78); stroke-dasharray: 3 8; }
+.shiftshift-app .board .rule-F { stroke: rgba(180, 160, 255, 0.82); stroke-dasharray: 11 7; }
+.shiftshift-app .board .rule-G { stroke: rgba(255, 150, 190, 0.78); stroke-dasharray: 5 5; }
+/* With a rule focused, its own line reads as the loud one and every other added rule dims. */
+.shiftshift-app .board.rule-focusing .rule-line:not(.dimmed) { stroke-width: 4.2; }
+
+.shiftshift-app .board .cell.rule-focus .cell-face {
+  stroke: #ffd479; stroke-width: 3.4;
+  filter: drop-shadow(0 0 6px rgba(255, 212, 121, 0.6));
+}
+
+.shiftshift-app .rules-extra { margin: 4px 0 0; }
+.shiftshift-app .rules-extra[hidden] { display: none; }
+.shiftshift-app .rules-extra h3 {
+  margin: 18px 0 6px; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; color: var(--cyan);
+}
+.shiftshift-app .rules-extra .rules-extra-item {
+  font-size: 13.5px; line-height: 1.68; color: #cddaf2; margin: 0 0 8px;
+}
+.shiftshift-app .rules-extra .rules-extra-item b { color: var(--text); }
+.shiftshift-app .rules-extra code {
+  font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12.5px; padding: 1px 6px; border-radius: 6px;
+  background: rgba(56, 225, 255, 0.12); color: var(--player);
+}
+

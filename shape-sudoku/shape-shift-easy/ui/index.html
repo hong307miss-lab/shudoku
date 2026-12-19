@@ -17,11 +17,13 @@
     its overlay. Everything the player sees is built by the module, so this page and the in-Universe
     view are always the same game.
 
-    The query parameters below exist only for this demo shell and the browser acceptance run:
+    The query parameters below exist only for this demo shell and the browser acceptance run. They are
+    TEST TOOLING and are ignored unless `?debug=1` is also present, so a shared link can never move
+    the season boundary or re-attribute an official score - the season is the deployment's own.
+      ?debug=1          switch on the answer-revealing tooling (and the params below)
       ?date=YYYY-MM-DD  play a specific challenge day and flag it as a test date
-      ?debug=1          switch on the answer-revealing tooling
       ?fold=1           open the board folded (presentation only)
-      ?regrade=season   force the round-10 tiers on (Beginner | Easy | Medium | Hard | Hell)
+      ?regrade=season   force the V3 tiers on (Beginner | Easy | Medium | Hard | Hell)
       ?regrade=legacy   force the pre-season tiers on (Easy | Medium | Hard | Hell)
       ?difficulty=ID    open on a level (a tier id or a stream key)
     The production (Universe) caller passes none of them.
@@ -34,15 +36,20 @@
   <script src="daily-manifest-hard.js"></script>
   <script src="daily-manifest-hell.js"></script>
   <script src="daily-manifest-hell-expert.js"></script>
+  <script src="daily-manifest-hard-ef.js"></script>
+  <script src="daily-manifest-hell-efg.js"></script>
   <script src="app.js"></script>
   <script>
     (function () {
       var params = new URLSearchParams(window.location.search);
+      var debug = params.get('debug') === '1';
       window.ShapeShiftUI.mount(document.getElementById('shape-shift-root'), {
-        date: params.get('date') || null,
-        debug: params.get('debug') === '1',
+        // The season/difficulty overrides are test-only: without `?debug=1` the deployment's own
+        // season decides, so a URL can never change official attribution.
+        debug: debug,
+        date: debug ? (params.get('date') || null) : null,
         fold: params.get('fold') === '1',
-        regrade: params.get('regrade') || null,
+        regrade: debug ? (params.get('regrade') || null) : null,
         initialDifficulty: params.get('difficulty') || null,
       });
     })();

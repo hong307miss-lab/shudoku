@@ -1,0 +1,3714 @@
+{
+  "samples": 12,
+  "startDate": "2026-12-19",
+  "spanDays": 400,
+  "models": {
+    "hard": {
+      "difficulty": "hard",
+      "modelId": "shape-shift-hard",
+      "wingCells": 10,
+      "fillableCells": 20,
+      "values": 10,
+      "foldSum": 11,
+      "bands": 6,
+      "crossVeins": 0,
+      "effectiveCrossVeins": 0,
+      "extraRules": [],
+      "solutionSpace": 2940,
+      "bandSpace": null,
+      "spaceNoCross": null,
+      "geometricSymmetries": 4,
+      "geometricIds": [
+        "identity",
+        "mirror",
+        "mirror+swapAC",
+        "swapAC"
+      ],
+      "symmetryOrder": 8
+    },
+    "hell": {
+      "difficulty": "hell",
+      "modelId": "shape-shift-hell",
+      "wingCells": 12,
+      "fillableCells": 24,
+      "values": 12,
+      "foldSum": 13,
+      "bands": 6,
+      "crossVeins": 0,
+      "effectiveCrossVeins": 0,
+      "extraRules": [],
+      "solutionSpace": 17424,
+      "bandSpace": null,
+      "spaceNoCross": null,
+      "geometricSymmetries": 4,
+      "geometricIds": [
+        "identity",
+        "mirror",
+        "mirror+swapUL",
+        "swapUL"
+      ],
+      "symmetryOrder": 8
+    },
+    "hard-ef": {
+      "difficulty": "hard-ef",
+      "modelId": "shape-shift-hard-ef",
+      "wingCells": 12,
+      "fillableCells": 24,
+      "values": 12,
+      "foldSum": 13,
+      "bands": 6,
+      "crossVeins": 0,
+      "effectiveCrossVeins": 0,
+      "extraRules": [
+        {
+          "id": "E",
+          "kind": "balance",
+          "cells": [
+            "L4",
+            "R12",
+            "L3",
+            "R6"
+          ]
+        },
+        {
+          "id": "F",
+          "kind": "triad",
+          "cells": [
+            "R11",
+            "R6",
+            "R12"
+          ]
+        }
+      ],
+      "solutionSpace": 606,
+      "bandSpace": null,
+      "spaceNoCross": null,
+      "geometricSymmetries": 2,
+      "geometricIds": [
+        "identity",
+        "mirror"
+      ],
+      "symmetryOrder": 4
+    },
+    "hell-efg": {
+      "difficulty": "hell-efg",
+      "modelId": "shape-shift-hell-efg",
+      "wingCells": 14,
+      "fillableCells": 28,
+      "values": 14,
+      "foldSum": 15,
+      "bands": 6,
+      "crossVeins": 2,
+      "effectiveCrossVeins": 2,
+      "extraRules": [
+        {
+          "id": "E",
+          "kind": "balance",
+          "cells": [
+            "L3",
+            "R12",
+            "L9",
+            "R8"
+          ]
+        },
+        {
+          "id": "F",
+          "kind": "triad",
+          "cells": [
+            "R2",
+            "L9",
+            "L10"
+          ]
+        },
+        {
+          "id": "G",
+          "kind": "gap",
+          "cells": [
+            "L9",
+            "R1",
+            "R9",
+            "R2"
+          ]
+        }
+      ],
+      "solutionSpace": 84,
+      "bandSpace": 149864,
+      "spaceNoCross": 149864,
+      "geometricSymmetries": 2,
+      "geometricIds": [
+        "identity",
+        "mirror"
+      ],
+      "symmetryOrder": 4
+    }
+  },
+  "extraNecessity": {
+    "hard-ef": {
+      "difficulty": "hard-ef",
+      "full": 606,
+      "perRule": [
+        {
+          "id": "E",
+          "kind": "balance",
+          "cells": [
+            "L4",
+            "R12",
+            "L3",
+            "R6"
+          ],
+          "without": 1342,
+          "necessary": true
+        },
+        {
+          "id": "F",
+          "kind": "triad",
+          "cells": [
+            "R11",
+            "R6",
+            "R12"
+          ],
+          "without": 2274,
+          "necessary": true
+        }
+      ]
+    },
+    "hell-efg": {
+      "difficulty": "hell-efg",
+      "full": 84,
+      "perRule": [
+        {
+          "id": "E",
+          "kind": "balance",
+          "cells": [
+            "L3",
+            "R12",
+            "L9",
+            "R8"
+          ],
+          "without": 436,
+          "necessary": true
+        },
+        {
+          "id": "F",
+          "kind": "triad",
+          "cells": [
+            "R2",
+            "L9",
+            "L10"
+          ],
+          "without": 262,
+          "necessary": true
+        },
+        {
+          "id": "G",
+          "kind": "gap",
+          "cells": [
+            "L9",
+            "R1",
+            "R9",
+            "R2"
+          ],
+          "without": 100,
+          "necessary": true
+        }
+      ]
+    }
+  },
+  "summary": {
+    "hard": {
+      "samples": 12,
+      "uniqueRate": 1,
+      "foldsNecessaryRate": 1,
+      "gatePassRate": 1,
+      "fullSolverRate": 1,
+      "basicSolverRate": 1,
+      "avgBasicUnsolvedCells": 0,
+      "givensMin": 5,
+      "givensMax": 6,
+      "stepsMin": 61,
+      "stepsMedian": 68,
+      "stepsMax": 76,
+      "avgSteps": 68.1,
+      "avgStepsA": 42.8,
+      "avgStepsB": 13.9,
+      "avgStepsC": 11.3,
+      "avgStepsD": 0,
+      "avgStepsE": 0,
+      "avgStepsF": 0,
+      "avgStepsG": 0,
+      "avgPasses": 3.1,
+      "avgAlternations": 3.7,
+      "avgChainDepth": 5.7,
+      "maxChainDepth": 7,
+      "avgLongestCrossWingRun": 13.9,
+      "maxLongestCrossWingRun": 15,
+      "avgAdvancedFamilyCount": 0,
+      "daysWithThreeOrMoreAdvanced": 0,
+      "daysUsingD": 0,
+      "daysUsingE": 0,
+      "daysUsingF": 0,
+      "daysUsingG": 0,
+      "daysDIndispensible": 0,
+      "daysEIndispensible": 0,
+      "daysFIndispensible": 0,
+      "daysGIndispensible": 0,
+      "daysUsingBothEF": 0,
+      "daysUsingAllAdvanced": 0
+    },
+    "hell": {
+      "samples": 12,
+      "uniqueRate": 1,
+      "foldsNecessaryRate": 1,
+      "gatePassRate": 1,
+      "fullSolverRate": 1,
+      "basicSolverRate": 1,
+      "avgBasicUnsolvedCells": 0,
+      "givensMin": 8,
+      "givensMax": 9,
+      "stepsMin": 70,
+      "stepsMedian": 88,
+      "stepsMax": 100,
+      "avgSteps": 88,
+      "avgStepsA": 63.8,
+      "avgStepsB": 15.4,
+      "avgStepsC": 8.8,
+      "avgStepsD": 0,
+      "avgStepsE": 0,
+      "avgStepsF": 0,
+      "avgStepsG": 0,
+      "avgPasses": 2.5,
+      "avgAlternations": 2.6,
+      "avgChainDepth": 5.7,
+      "maxChainDepth": 7,
+      "avgLongestCrossWingRun": 15.4,
+      "maxLongestCrossWingRun": 16,
+      "avgAdvancedFamilyCount": 0,
+      "daysWithThreeOrMoreAdvanced": 0,
+      "daysUsingD": 0,
+      "daysUsingE": 0,
+      "daysUsingF": 0,
+      "daysUsingG": 0,
+      "daysDIndispensible": 0,
+      "daysEIndispensible": 0,
+      "daysFIndispensible": 0,
+      "daysGIndispensible": 0,
+      "daysUsingBothEF": 0,
+      "daysUsingAllAdvanced": 0
+    },
+    "hard-ef": {
+      "samples": 12,
+      "uniqueRate": 1,
+      "foldsNecessaryRate": 1,
+      "gatePassRate": 1,
+      "fullSolverRate": 1,
+      "basicSolverRate": 0,
+      "avgBasicUnsolvedCells": 8.7,
+      "givensMin": 7,
+      "givensMax": 8,
+      "stepsMin": 87,
+      "stepsMedian": 102,
+      "stepsMax": 109,
+      "avgSteps": 100.4,
+      "avgStepsA": 63.8,
+      "avgStepsB": 19.8,
+      "avgStepsC": 13.8,
+      "avgStepsD": 0,
+      "avgStepsE": 1.6,
+      "avgStepsF": 1.5,
+      "avgStepsG": 0,
+      "avgPasses": 3.3,
+      "avgAlternations": 6.8,
+      "avgChainDepth": 9.1,
+      "maxChainDepth": 14,
+      "avgLongestCrossWingRun": 16,
+      "maxLongestCrossWingRun": 17,
+      "avgAdvancedFamilyCount": 2,
+      "daysWithThreeOrMoreAdvanced": 0,
+      "daysUsingD": 0,
+      "daysUsingE": 12,
+      "daysUsingF": 12,
+      "daysUsingG": 0,
+      "daysDIndispensible": 0,
+      "daysEIndispensible": 2,
+      "daysFIndispensible": 8,
+      "daysGIndispensible": 0,
+      "daysUsingBothEF": 12,
+      "daysUsingAllAdvanced": 0
+    },
+    "hell-efg": {
+      "samples": 12,
+      "uniqueRate": 1,
+      "foldsNecessaryRate": 1,
+      "gatePassRate": 1,
+      "fullSolverRate": 1,
+      "basicSolverRate": 0,
+      "avgBasicUnsolvedCells": 10,
+      "givensMin": 10,
+      "givensMax": 11,
+      "stepsMin": 129,
+      "stepsMedian": 138,
+      "stepsMax": 149,
+      "avgSteps": 138.2,
+      "avgStepsA": 97.1,
+      "avgStepsB": 20.4,
+      "avgStepsC": 13.2,
+      "avgStepsD": 3,
+      "avgStepsE": 1.8,
+      "avgStepsF": 1.5,
+      "avgStepsG": 1.2,
+      "avgPasses": 3.7,
+      "avgAlternations": 9.3,
+      "avgChainDepth": 10.2,
+      "maxChainDepth": 15,
+      "avgLongestCrossWingRun": 17.4,
+      "maxLongestCrossWingRun": 18,
+      "avgAdvancedFamilyCount": 4,
+      "daysWithThreeOrMoreAdvanced": 12,
+      "daysUsingD": 12,
+      "daysUsingE": 12,
+      "daysUsingF": 12,
+      "daysUsingG": 12,
+      "daysDIndispensible": 0,
+      "daysEIndispensible": 8,
+      "daysFIndispensible": 3,
+      "daysGIndispensible": 0,
+      "daysUsingBothEF": 12,
+      "daysUsingAllAdvanced": 12
+    }
+  },
+  "overlap": {
+    "stepCount": {
+      "hardMedian": 102,
+      "hellMedian": 138,
+      "shareOfHellAtOrBelowHardMedian": 0
+    },
+    "passes": {
+      "hardMedian": 3,
+      "hellMedian": 4,
+      "shareOfHellAtOrBelowHardMedian": 0.417
+    },
+    "alternations": {
+      "hardMedian": 7,
+      "hellMedian": 10,
+      "shareOfHellAtOrBelowHardMedian": 0
+    },
+    "chainDepth": {
+      "hardMedian": 9,
+      "hellMedian": 11,
+      "shareOfHellAtOrBelowHardMedian": 0.417
+    },
+    "longestCrossWingRun": {
+      "hardMedian": 16,
+      "hellMedian": 17,
+      "shareOfHellAtOrBelowHardMedian": 0
+    },
+    "advancedFamilyCount": {
+      "hardMedian": 2,
+      "hellMedian": 4,
+      "shareOfHellAtOrBelowHardMedian": 0
+    }
+  },
+  "hardCaseStudy": {
+    "date": "2027-11-17",
+    "id": "shape-shift-hard-ef-2027-11-17",
+    "givenCount": 7,
+    "stepCount": 109,
+    "passes": 4,
+    "stepsByRule": {
+      "A": 65,
+      "B": 21,
+      "C": 20,
+      "D": 0,
+      "E": 1,
+      "F": 2,
+      "G": 0
+    },
+    "advancedFamilies": [
+      "E",
+      "F"
+    ],
+    "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBBBCCCCCCCCCCCCCCCCEFFAAAABBBBAACCCC",
+    "crossWingSteps": 21,
+    "longestCrossWingRun": 17,
+    "chainDepth": 14,
+    "deepestChain": [
+      "A:R5",
+      "B:L5",
+      "B:R5",
+      "C:R4",
+      "C:R5",
+      "C:R6",
+      "E:R12",
+      "F:R6",
+      "F:R12",
+      "A:R4",
+      "B:L4",
+      "A:L10",
+      "C:L8",
+      "C:L9"
+    ],
+    "deepestExplanation": "Band rule on L9: V-LL has no monotonic completion with this value",
+    "basicUnsolvedCells": 14,
+    "solvableWithout": {
+      "E": true,
+      "F": false
+    },
+    "givens": {
+      "R7": 7,
+      "L3": 7,
+      "L11": 9,
+      "R3": 6,
+      "R1": 10,
+      "L1": 3,
+      "L2": 4
+    }
+  },
+  "hellCaseStudy": {
+    "date": "2027-02-24",
+    "id": "shape-shift-hell-efg-2027-02-24",
+    "givenCount": 11,
+    "stepCount": 140,
+    "passes": 3,
+    "stepsByRule": {
+      "A": 99,
+      "B": 19,
+      "C": 14,
+      "D": 4,
+      "E": 2,
+      "F": 1,
+      "G": 1
+    },
+    "advancedFamilies": [
+      "D",
+      "E",
+      "F",
+      "G"
+    ],
+    "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBBBCCCCCCCCCCCCCCDDDDEEFGAAAAAABB",
+    "crossWingSteps": 23,
+    "longestCrossWingRun": 17,
+    "chainDepth": 15,
+    "deepestChain": [
+      "A:R5",
+      "B:L5",
+      "B:R5",
+      "C:R1",
+      "C:R5",
+      "C:R8",
+      "C:R9",
+      "D:L8",
+      "D:L9",
+      "D:R9",
+      "D:R8",
+      "E:L9",
+      "G:R9",
+      "A:R14",
+      "B:L14"
+    ],
+    "deepestExplanation": "Fold rule on L14: R14 cannot hold 15-v",
+    "basicUnsolvedCells": 6,
+    "solvableWithout": {
+      "D": true,
+      "E": false,
+      "F": true,
+      "G": true
+    },
+    "givens": {
+      "R4": 12,
+      "R7": 11,
+      "L2": 13,
+      "L11": 10,
+      "L3": 11,
+      "R3": 4,
+      "L13": 8,
+      "R11": 5,
+      "R6": 13,
+      "L4": 3,
+      "L12": 9
+    }
+  },
+  "rows": [
+    {
+      "date": "2026-12-19",
+      "hardOk": true,
+      "hard": {
+        "givens": {
+          "R8": 9,
+          "L6": 5,
+          "R5": 3,
+          "L3": 6,
+          "L10": 10
+        },
+        "givenCount": 5,
+        "solved": true,
+        "stepCount": 76,
+        "passes": 4,
+        "stepsByRule": {
+          "A": 47,
+          "B": 15,
+          "C": 14,
+          "D": 0,
+          "E": 0,
+          "F": 0,
+          "G": 0
+        },
+        "advancedFamilies": [],
+        "advancedFamilyCount": 0,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBCCCCCCCCCCCCAAAAAACCAAAA",
+        "crossWingSteps": 15,
+        "alternations": 5,
+        "longestCrossWingRun": 15,
+        "longestAdvancedRun": 0,
+        "chainDepth": 6,
+        "deepestStep": {
+          "rule": "A",
+          "cell": "L9",
+          "detail": "L2=4 already used in the wing",
+          "removed": [
+            4
+          ]
+        },
+        "deepestChain": [
+          "A:R9",
+          "B:L9",
+          "C:L7",
+          "A:L1",
+          "C:L2",
+          "A:L9"
+        ],
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "solvableWithout": {},
+        "solutions": 1,
+        "noFolds": 1260,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hardId": "shape-shift-hard-2026-12-19",
+      "hellOk": true,
+      "hell": {
+        "givens": {
+          "R3": 10,
+          "L8": 12,
+          "R4": 11,
+          "R12": 7,
+          "L9": 10,
+          "R5": 12,
+          "L6": 5,
+          "R10": 4,
+          "R7": 6
+        },
+        "givenCount": 9,
+        "solved": true,
+        "stepCount": 88,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 67,
+          "B": 15,
+          "C": 6,
+          "D": 0,
+          "E": 0,
+          "F": 0,
+          "G": 0
+        },
+        "advancedFamilies": [],
+        "advancedFamilyCount": 0,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBCCCCCCAAAA",
+        "crossWingSteps": 15,
+        "alternations": 3,
+        "longestCrossWingRun": 15,
+        "longestAdvancedRun": 0,
+        "chainDepth": 5,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R2",
+          "detail": "V-RU has no monotonic completion with this value",
+          "removed": [
+            2
+          ]
+        },
+        "deepestChain": [
+          "A:R2",
+          "B:L2",
+          "B:R2",
+          "C:R1",
+          "C:R2"
+        ],
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "solvableWithout": {},
+        "solutions": 1,
+        "noFolds": 1176,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hellId": "shape-shift-hell-2026-12-19",
+      "hard-efOk": true,
+      "hard-ef": {
+        "givens": {
+          "L10": 8,
+          "L11": 6,
+          "L2": 9,
+          "L1": 11,
+          "L4": 2,
+          "L5": 1,
+          "R2": 4
+        },
+        "givenCount": 7,
+        "solved": true,
+        "stepCount": 87,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 53,
+          "B": 16,
+          "C": 14,
+          "D": 0,
+          "E": 2,
+          "F": 2,
+          "G": 0
+        },
+        "advancedFamilies": [
+          "E",
+          "F"
+        ],
+        "advancedFamilyCount": 2,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBCCCCCCCCCCCCCCEEFFAAAAAABBBBB",
+        "crossWingSteps": 16,
+        "alternations": 6,
+        "longestCrossWingRun": 11,
+        "longestAdvancedRun": 4,
+        "chainDepth": 10,
+        "deepestStep": {
+          "rule": "B",
+          "cell": "R3",
+          "detail": "L3 cannot hold 13-v",
+          "removed": [
+            6
+          ]
+        },
+        "deepestChain": [
+          "A:L12",
+          "B:R12",
+          "C:R8",
+          "C:R9",
+          "C:R12",
+          "F:R6",
+          "F:R12",
+          "A:R3",
+          "B:L3",
+          "B:R3"
+        ],
+        "basicSolved": false,
+        "basicUnsolvedCells": 8,
+        "solvableWithout": {
+          "E": true,
+          "F": false
+        },
+        "solutions": 1,
+        "noFolds": 2,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hard-efId": "shape-shift-hard-ef-2026-12-19",
+      "hell-efgOk": true,
+      "hell-efg": {
+        "givens": {
+          "L8": 6,
+          "R13": 10,
+          "L13": 5,
+          "L11": 11,
+          "R14": 13,
+          "R4": 7,
+          "L14": 2,
+          "L6": 3,
+          "L7": 4,
+          "R6": 12,
+          "R5": 14
+        },
+        "givenCount": 11,
+        "solved": true,
+        "stepCount": 141,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 101,
+          "B": 19,
+          "C": 14,
+          "D": 2,
+          "E": 2,
+          "F": 2,
+          "G": 1
+        },
+        "advancedFamilies": [
+          "D",
+          "E",
+          "F",
+          "G"
+        ],
+        "advancedFamilyCount": 4,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBBBCCCCCCCCCCCCCCDDEEFFGAAAAAAAABB",
+        "crossWingSteps": 21,
+        "alternations": 8,
+        "longestCrossWingRun": 17,
+        "longestAdvancedRun": 7,
+        "chainDepth": 8,
+        "deepestStep": {
+          "rule": "A",
+          "cell": "L1",
+          "detail": "L10=12 already used in the wing",
+          "removed": [
+            12
+          ]
+        },
+        "deepestChain": [
+          "A:R10",
+          "B:L10",
+          "B:R10",
+          "C:R9",
+          "D:L9",
+          "F:R2",
+          "F:L10",
+          "A:L1"
+        ],
+        "basicSolved": false,
+        "basicUnsolvedCells": 12,
+        "solvableWithout": {
+          "D": true,
+          "E": false,
+          "F": false,
+          "G": true
+        },
+        "solutions": 1,
+        "noFolds": 2,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hell-efgId": "shape-shift-hell-efg-2026-12-19"
+    },
+    {
+      "date": "2027-01-21",
+      "hardOk": true,
+      "hard": {
+        "givens": {
+          "L4": 3,
+          "L2": 7,
+          "R3": 7,
+          "R8": 6,
+          "L7": 9,
+          "L1": 10
+        },
+        "givenCount": 6,
+        "solved": true,
+        "stepCount": 62,
+        "passes": 2,
+        "stepsByRule": {
+          "A": 40,
+          "B": 14,
+          "C": 8,
+          "D": 0,
+          "E": 0,
+          "F": 0,
+          "G": 0
+        },
+        "advancedFamilies": [],
+        "advancedFamilyCount": 0,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBCCCCCCCC",
+        "crossWingSteps": 14,
+        "alternations": 2,
+        "longestCrossWingRun": 14,
+        "longestAdvancedRun": 0,
+        "chainDepth": 5,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R10",
+          "detail": "V-RC has no monotonic completion with this value",
+          "removed": [
+            3,
+            5,
+            9
+          ]
+        },
+        "deepestChain": [
+          "A:R10",
+          "B:L10",
+          "B:R10",
+          "C:R9",
+          "C:R10"
+        ],
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "solvableWithout": {},
+        "solutions": 1,
+        "noFolds": 540,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hardId": "shape-shift-hard-2027-01-21",
+      "hellOk": true,
+      "hell": {
+        "givens": {
+          "L4": 7,
+          "L8": 12,
+          "L11": 3,
+          "L3": 6,
+          "L2": 5,
+          "R10": 9,
+          "L7": 10,
+          "R12": 11,
+          "L1": 1
+        },
+        "givenCount": 9,
+        "solved": true,
+        "stepCount": 78,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 59,
+          "B": 15,
+          "C": 4,
+          "D": 0,
+          "E": 0,
+          "F": 0,
+          "G": 0
+        },
+        "advancedFamilies": [],
+        "advancedFamilyCount": 0,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBCCCCAAAA",
+        "crossWingSteps": 15,
+        "alternations": 3,
+        "longestCrossWingRun": 15,
+        "longestAdvancedRun": 0,
+        "chainDepth": 5,
+        "deepestStep": {
+          "rule": "A",
+          "cell": "L9",
+          "detail": "L6=9 already used in the wing",
+          "removed": [
+            9
+          ]
+        },
+        "deepestChain": [
+          "A:R6",
+          "B:L6",
+          "C:L5",
+          "C:L6",
+          "A:L9"
+        ],
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "solvableWithout": {},
+        "solutions": 1,
+        "noFolds": 252,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hellId": "shape-shift-hell-2027-01-21",
+      "hard-efOk": true,
+      "hard-ef": {
+        "givens": {
+          "L7": 7,
+          "L9": 3,
+          "R3": 8,
+          "L4": 6,
+          "L1": 2,
+          "R12": 2,
+          "L12": 11,
+          "R7": 6
+        },
+        "givenCount": 8,
+        "solved": true,
+        "stepCount": 105,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 67,
+          "B": 20,
+          "C": 16,
+          "D": 0,
+          "E": 1,
+          "F": 1,
+          "G": 0
+        },
+        "advancedFamilies": [
+          "E",
+          "F"
+        ],
+        "advancedFamilyCount": 2,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBBCCCCCCCCCCCCCCCCEFAAAAABBBB",
+        "crossWingSteps": 20,
+        "alternations": 6,
+        "longestCrossWingRun": 16,
+        "longestAdvancedRun": 2,
+        "chainDepth": 6,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R8",
+          "detail": "V-RM has no monotonic completion with this value",
+          "removed": [
+            1,
+            3,
+            4,
+            5
+          ]
+        },
+        "deepestChain": [
+          "A:R8",
+          "B:L8",
+          "B:R8",
+          "C:R5",
+          "C:R6",
+          "C:R8"
+        ],
+        "basicSolved": false,
+        "basicUnsolvedCells": 8,
+        "solvableWithout": {
+          "E": true,
+          "F": true
+        },
+        "solutions": 1,
+        "noFolds": 2,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hard-efId": "shape-shift-hard-ef-2027-01-21",
+      "hell-efgOk": true,
+      "hell-efg": {
+        "givens": {
+          "R4": 8,
+          "R2": 13,
+          "L6": 12,
+          "R10": 12,
+          "R5": 1,
+          "R7": 4,
+          "L5": 14,
+          "R8": 5,
+          "L2": 2,
+          "R14": 2,
+          "L10": 3
+        },
+        "givenCount": 11,
+        "solved": true,
+        "stepCount": 137,
+        "passes": 4,
+        "stepsByRule": {
+          "A": 96,
+          "B": 21,
+          "C": 14,
+          "D": 2,
+          "E": 2,
+          "F": 1,
+          "G": 1
+        },
+        "advancedFamilies": [
+          "D",
+          "E",
+          "F",
+          "G"
+        ],
+        "advancedFamilyCount": 4,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBBBCCCCCCCCCCCCDDFGAAAACCEEAAABBBB",
+        "crossWingSteps": 23,
+        "alternations": 10,
+        "longestCrossWingRun": 17,
+        "longestAdvancedRun": 4,
+        "chainDepth": 7,
+        "deepestStep": {
+          "rule": "B",
+          "cell": "L13",
+          "detail": "R13 cannot hold 15-v",
+          "removed": [
+            6
+          ]
+        },
+        "deepestChain": [
+          "F:L9",
+          "G:R9",
+          "A:R12",
+          "E:L3",
+          "E:R12",
+          "A:R13",
+          "B:L13"
+        ],
+        "basicSolved": false,
+        "basicUnsolvedCells": 10,
+        "solvableWithout": {
+          "D": true,
+          "E": false,
+          "F": true,
+          "G": true
+        },
+        "solutions": 1,
+        "noFolds": 2,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hell-efgId": "shape-shift-hell-efg-2027-01-21"
+    },
+    {
+      "date": "2027-02-24",
+      "hardOk": true,
+      "hard": {
+        "givens": {
+          "L10": 7,
+          "R6": 6,
+          "L7": 1,
+          "L2": 3,
+          "R5": 2,
+          "R10": 4
+        },
+        "givenCount": 6,
+        "solved": true,
+        "stepCount": 76,
+        "passes": 4,
+        "stepsByRule": {
+          "A": 48,
+          "B": 14,
+          "C": 14,
+          "D": 0,
+          "E": 0,
+          "F": 0,
+          "G": 0
+        },
+        "advancedFamilies": [],
+        "advancedFamilyCount": 0,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBCCCCCCCCCCCCAACCAAAA",
+        "crossWingSteps": 14,
+        "alternations": 5,
+        "longestCrossWingRun": 14,
+        "longestAdvancedRun": 0,
+        "chainDepth": 7,
+        "deepestStep": {
+          "rule": "A",
+          "cell": "R3",
+          "detail": "R9=5 already used in the wing",
+          "removed": [
+            5
+          ]
+        },
+        "deepestChain": [
+          "A:R4",
+          "B:L4",
+          "B:R4",
+          "C:R1",
+          "A:R8",
+          "C:R9",
+          "A:R3"
+        ],
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "solvableWithout": {},
+        "solutions": 1,
+        "noFolds": 90,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hardId": "shape-shift-hard-2027-02-24",
+      "hellOk": true,
+      "hell": {
+        "givens": {
+          "L11": 6,
+          "R4": 8,
+          "L10": 9,
+          "L9": 11,
+          "R10": 4,
+          "L7": 10,
+          "L12": 3,
+          "R1": 12,
+          "R12": 10
+        },
+        "givenCount": 9,
+        "solved": true,
+        "stepCount": 94,
+        "passes": 2,
+        "stepsByRule": {
+          "A": 67,
+          "B": 15,
+          "C": 12,
+          "D": 0,
+          "E": 0,
+          "F": 0,
+          "G": 0
+        },
+        "advancedFamilies": [],
+        "advancedFamilyCount": 0,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBCCCCCCCCCCCC",
+        "crossWingSteps": 15,
+        "alternations": 2,
+        "longestCrossWingRun": 15,
+        "longestAdvancedRun": 0,
+        "chainDepth": 6,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R5",
+          "detail": "V-RU has no monotonic completion with this value",
+          "removed": [
+            9,
+            11
+          ]
+        },
+        "deepestChain": [
+          "A:R5",
+          "B:L5",
+          "B:R5",
+          "C:R2",
+          "C:R3",
+          "C:R5"
+        ],
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "solvableWithout": {},
+        "solutions": 1,
+        "noFolds": 36,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hellId": "shape-shift-hell-2027-02-24",
+      "hard-efOk": true,
+      "hard-ef": {
+        "givens": {
+          "L2": 8,
+          "R1": 1,
+          "R10": 6,
+          "L10": 7,
+          "R6": 10,
+          "L5": 2,
+          "L6": 3,
+          "L7": 10
+        },
+        "givenCount": 8,
+        "solved": true,
+        "stepCount": 100,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 67,
+          "B": 17,
+          "C": 12,
+          "D": 0,
+          "E": 3,
+          "F": 1,
+          "G": 0
+        },
+        "advancedFamilies": [
+          "E",
+          "F"
+        ],
+        "advancedFamilyCount": 2,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBBCCCCCCCCCCCCEEEFAAAAAB",
+        "crossWingSteps": 17,
+        "alternations": 6,
+        "longestCrossWingRun": 16,
+        "longestAdvancedRun": 4,
+        "chainDepth": 9,
+        "deepestStep": {
+          "rule": "A",
+          "cell": "L11",
+          "detail": "L3=6 already used in the wing",
+          "removed": [
+            6
+          ]
+        },
+        "deepestChain": [
+          "B:R7",
+          "C:R8",
+          "C:R9",
+          "C:R11",
+          "C:R12",
+          "E:L4",
+          "E:R12",
+          "E:L3",
+          "A:L11"
+        ],
+        "basicSolved": false,
+        "basicUnsolvedCells": 8,
+        "solvableWithout": {
+          "E": true,
+          "F": true
+        },
+        "solutions": 1,
+        "noFolds": 2,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hard-efId": "shape-shift-hard-ef-2027-02-24",
+      "hell-efgOk": true,
+      "hell-efg": {
+        "givens": {
+          "R4": 12,
+          "R7": 11,
+          "L2": 13,
+          "L11": 10,
+          "L3": 11,
+          "R3": 4,
+          "L13": 8,
+          "R11": 5,
+          "R6": 13,
+          "L4": 3,
+          "L12": 9
+        },
+        "givenCount": 11,
+        "solved": true,
+        "stepCount": 140,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 99,
+          "B": 19,
+          "C": 14,
+          "D": 4,
+          "E": 2,
+          "F": 1,
+          "G": 1
+        },
+        "advancedFamilies": [
+          "D",
+          "E",
+          "F",
+          "G"
+        ],
+        "advancedFamilyCount": 4,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBBBCCCCCCCCCCCCCCDDDDEEFGAAAAAABB",
+        "crossWingSteps": 23,
+        "alternations": 8,
+        "longestCrossWingRun": 17,
+        "longestAdvancedRun": 8,
+        "chainDepth": 15,
+        "deepestStep": {
+          "rule": "B",
+          "cell": "L14",
+          "detail": "R14 cannot hold 15-v",
+          "removed": [
+            5
+          ]
+        },
+        "deepestChain": [
+          "A:R5",
+          "B:L5",
+          "B:R5",
+          "C:R1",
+          "C:R5",
+          "C:R8",
+          "C:R9",
+          "D:L8",
+          "D:L9",
+          "D:R9",
+          "D:R8",
+          "E:L9",
+          "G:R9",
+          "A:R14",
+          "B:L14"
+        ],
+        "basicSolved": false,
+        "basicUnsolvedCells": 6,
+        "solvableWithout": {
+          "D": true,
+          "E": false,
+          "F": true,
+          "G": true
+        },
+        "solutions": 1,
+        "noFolds": 2,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hell-efgId": "shape-shift-hell-efg-2027-02-24"
+    },
+    {
+      "date": "2027-03-29",
+      "hardOk": true,
+      "hard": {
+        "givens": {
+          "R3": 5,
+          "R5": 6,
+          "L4": 9,
+          "L7": 2,
+          "R2": 8
+        },
+        "givenCount": 5,
+        "solved": true,
+        "stepCount": 68,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 39,
+          "B": 15,
+          "C": 14,
+          "D": 0,
+          "E": 0,
+          "F": 0,
+          "G": 0
+        },
+        "advancedFamilies": [],
+        "advancedFamilyCount": 0,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBCCCCCCCCCCAACCCC",
+        "crossWingSteps": 15,
+        "alternations": 4,
+        "longestCrossWingRun": 15,
+        "longestAdvancedRun": 0,
+        "chainDepth": 6,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R10",
+          "detail": "V-RC has no monotonic completion with this value",
+          "removed": [
+            4,
+            7,
+            10
+          ]
+        },
+        "deepestChain": [
+          "A:R10",
+          "B:L10",
+          "B:R10",
+          "C:R8",
+          "C:R9",
+          "C:R10"
+        ],
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "solvableWithout": {},
+        "solutions": 1,
+        "noFolds": 720,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hardId": "shape-shift-hard-2027-03-29",
+      "hellOk": true,
+      "hell": {
+        "givens": {
+          "R1": 4,
+          "L4": 5,
+          "R11": 11,
+          "R12": 12,
+          "L12": 1,
+          "L6": 8,
+          "L5": 3,
+          "R7": 2,
+          "L7": 11
+        },
+        "givenCount": 9,
+        "solved": true,
+        "stepCount": 100,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 75,
+          "B": 15,
+          "C": 10,
+          "D": 0,
+          "E": 0,
+          "F": 0,
+          "G": 0
+        },
+        "advancedFamilies": [],
+        "advancedFamilyCount": 0,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBCCCCCCCCCCAAAAAAAA",
+        "crossWingSteps": 15,
+        "alternations": 3,
+        "longestCrossWingRun": 15,
+        "longestAdvancedRun": 0,
+        "chainDepth": 5,
+        "deepestStep": {
+          "rule": "A",
+          "cell": "L9",
+          "detail": "L3=6 already used in the wing",
+          "removed": [
+            6
+          ]
+        },
+        "deepestChain": [
+          "A:R3",
+          "B:L3",
+          "C:L2",
+          "C:L3",
+          "A:L9"
+        ],
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "solvableWithout": {},
+        "solutions": 1,
+        "noFolds": 156,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hellId": "shape-shift-hell-2027-03-29",
+      "hard-efOk": true,
+      "hard-ef": {
+        "givens": {
+          "R9": 3,
+          "L6": 4,
+          "R7": 4,
+          "L1": 11,
+          "R2": 5,
+          "L12": 2,
+          "L2": 8
+        },
+        "givenCount": 7,
+        "solved": true,
+        "stepCount": 106,
+        "passes": 4,
+        "stepsByRule": {
+          "A": 64,
+          "B": 19,
+          "C": 20,
+          "D": 0,
+          "E": 2,
+          "F": 1,
+          "G": 0
+        },
+        "advancedFamilies": [
+          "E",
+          "F"
+        ],
+        "advancedFamilyCount": 2,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBBBCCCCCCCCCCCCCCEEFAAABBCCAACCCC",
+        "crossWingSteps": 19,
+        "alternations": 9,
+        "longestCrossWingRun": 17,
+        "longestAdvancedRun": 3,
+        "chainDepth": 7,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R11",
+          "detail": "V-RL has no monotonic completion with this value",
+          "removed": [
+            1,
+            6,
+            12
+          ]
+        },
+        "deepestChain": [
+          "A:R8",
+          "B:L8",
+          "B:R8",
+          "C:R5",
+          "C:R8",
+          "C:R10",
+          "C:R11"
+        ],
+        "basicSolved": false,
+        "basicUnsolvedCells": 10,
+        "solvableWithout": {
+          "E": true,
+          "F": false
+        },
+        "solutions": 1,
+        "noFolds": 2,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hard-efId": "shape-shift-hard-ef-2027-03-29",
+      "hell-efgOk": true,
+      "hell-efg": {
+        "givens": {
+          "R11": 4,
+          "R14": 14,
+          "L6": 3,
+          "L11": 11,
+          "R6": 12,
+          "R8": 9,
+          "L7": 5,
+          "L5": 2,
+          "R4": 7,
+          "R7": 10,
+          "L10": 12
+        },
+        "givenCount": 11,
+        "solved": true,
+        "stepCount": 137,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 100,
+          "B": 19,
+          "C": 12,
+          "D": 2,
+          "E": 2,
+          "F": 1,
+          "G": 1
+        },
+        "advancedFamilies": [
+          "D",
+          "E",
+          "F",
+          "G"
+        ],
+        "advancedFamilyCount": 4,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBBBCCCCCCCCCCCCDDEEFGAAAAAAABB",
+        "crossWingSteps": 21,
+        "alternations": 8,
+        "longestCrossWingRun": 17,
+        "longestAdvancedRun": 6,
+        "chainDepth": 7,
+        "deepestStep": {
+          "rule": "B",
+          "cell": "L13",
+          "detail": "R13 cannot hold 15-v",
+          "removed": [
+            9
+          ]
+        },
+        "deepestChain": [
+          "B:R10",
+          "C:R9",
+          "D:L9",
+          "E:L3",
+          "E:R12",
+          "A:R13",
+          "B:L13"
+        ],
+        "basicSolved": false,
+        "basicUnsolvedCells": 12,
+        "solvableWithout": {
+          "D": true,
+          "E": false,
+          "F": true,
+          "G": true
+        },
+        "solutions": 1,
+        "noFolds": 2,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hell-efgId": "shape-shift-hell-efg-2027-03-29"
+    },
+    {
+      "date": "2027-05-01",
+      "hardOk": true,
+      "hard": {
+        "givens": {
+          "R3": 5,
+          "L1": 1,
+          "L9": 5,
+          "L10": 9,
+          "R7": 8
+        },
+        "givenCount": 5,
+        "solved": true,
+        "stepCount": 72,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 41,
+          "B": 15,
+          "C": 16,
+          "D": 0,
+          "E": 0,
+          "F": 0,
+          "G": 0
+        },
+        "advancedFamilies": [],
+        "advancedFamilyCount": 0,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBCCCCCCCCCCCCAAAACCCC",
+        "crossWingSteps": 15,
+        "alternations": 4,
+        "longestCrossWingRun": 15,
+        "longestAdvancedRun": 0,
+        "chainDepth": 6,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R6",
+          "detail": "V-RB has no monotonic completion with this value",
+          "removed": [
+            1,
+            3,
+            9
+          ]
+        },
+        "deepestChain": [
+          "A:R6",
+          "B:L6",
+          "B:R6",
+          "C:R4",
+          "C:R5",
+          "C:R6"
+        ],
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "solvableWithout": {},
+        "solutions": 1,
+        "noFolds": 300,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hardId": "shape-shift-hard-2027-05-01",
+      "hellOk": true,
+      "hell": {
+        "givens": {
+          "L3": 10,
+          "R5": 1,
+          "R9": 11,
+          "R4": 2,
+          "R2": 9,
+          "R6": 5,
+          "R7": 8,
+          "R1": 10
+        },
+        "givenCount": 8,
+        "solved": true,
+        "stepCount": 70,
+        "passes": 2,
+        "stepsByRule": {
+          "A": 46,
+          "B": 16,
+          "C": 8,
+          "D": 0,
+          "E": 0,
+          "F": 0,
+          "G": 0
+        },
+        "advancedFamilies": [],
+        "advancedFamilyCount": 0,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBBCCCCCCCC",
+        "crossWingSteps": 16,
+        "alternations": 2,
+        "longestCrossWingRun": 16,
+        "longestAdvancedRun": 0,
+        "chainDepth": 5,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "L12",
+          "detail": "V-LL has no monotonic completion with this value",
+          "removed": [
+            1,
+            6,
+            7
+          ]
+        },
+        "deepestChain": [
+          "B:L7",
+          "C:L8",
+          "C:L10",
+          "C:L11",
+          "C:L12"
+        ],
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "solvableWithout": {},
+        "solutions": 1,
+        "noFolds": 3600,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hellId": "shape-shift-hell-2027-05-01",
+      "hard-efOk": true,
+      "hard-ef": {
+        "givens": {
+          "L9": 9,
+          "R6": 10,
+          "R3": 5,
+          "L3": 8,
+          "L8": 10,
+          "R10": 7,
+          "L1": 12,
+          "R5": 12
+        },
+        "givenCount": 8,
+        "solved": true,
+        "stepCount": 102,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 68,
+          "B": 21,
+          "C": 10,
+          "D": 0,
+          "E": 2,
+          "F": 1,
+          "G": 0
+        },
+        "advancedFamilies": [
+          "E",
+          "F"
+        ],
+        "advancedFamilyCount": 2,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBBCCCCCCCCCCEEFAAAABBBBB",
+        "crossWingSteps": 21,
+        "alternations": 6,
+        "longestCrossWingRun": 16,
+        "longestAdvancedRun": 3,
+        "chainDepth": 11,
+        "deepestStep": {
+          "rule": "B",
+          "cell": "R7",
+          "detail": "L7 cannot hold 13-v",
+          "removed": [
+            6
+          ]
+        },
+        "deepestChain": [
+          "A:R12",
+          "B:L12",
+          "B:R12",
+          "C:R11",
+          "C:R12",
+          "E:L4",
+          "E:R12",
+          "F:R11",
+          "A:R7",
+          "B:L7",
+          "B:R7"
+        ],
+        "basicSolved": false,
+        "basicUnsolvedCells": 8,
+        "solvableWithout": {
+          "E": false,
+          "F": false
+        },
+        "solutions": 1,
+        "noFolds": 2,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hard-efId": "shape-shift-hard-ef-2027-05-01",
+      "hell-efgOk": true,
+      "hell-efg": {
+        "givens": {
+          "R10": 12,
+          "R12": 9,
+          "R6": 2,
+          "L10": 3,
+          "L7": 12,
+          "R7": 3,
+          "L11": 4,
+          "L13": 10,
+          "R11": 11,
+          "L5": 14
+        },
+        "givenCount": 10,
+        "solved": true,
+        "stepCount": 149,
+        "passes": 4,
+        "stepsByRule": {
+          "A": 99,
+          "B": 25,
+          "C": 14,
+          "D": 4,
+          "E": 3,
+          "F": 2,
+          "G": 2
+        },
+        "advancedFamilies": [
+          "D",
+          "E",
+          "F",
+          "G"
+        ],
+        "advancedFamilyCount": 4,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBBBBCCCCCCCCCCCCCCDDDDEEFFGGAAAAAAABBBBBBEAAB",
+        "crossWingSteps": 29,
+        "alternations": 11,
+        "longestCrossWingRun": 18,
+        "longestAdvancedRun": 10,
+        "chainDepth": 11,
+        "deepestStep": {
+          "rule": "E",
+          "cell": "R8",
+          "detail": "E has no valid completion with this value",
+          "removed": [
+            4
+          ]
+        },
+        "deepestChain": [
+          "A:R9",
+          "B:L9",
+          "B:R9",
+          "C:R8",
+          "C:R9",
+          "D:L8",
+          "D:L9",
+          "D:R9",
+          "D:R8",
+          "E:L3",
+          "E:R8"
+        ],
+        "basicSolved": false,
+        "basicUnsolvedCells": 12,
+        "solvableWithout": {
+          "D": true,
+          "E": true,
+          "F": true,
+          "G": true
+        },
+        "solutions": 1,
+        "noFolds": 2,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hell-efgId": "shape-shift-hell-efg-2027-05-01"
+    },
+    {
+      "date": "2027-06-04",
+      "hardOk": true,
+      "hard": {
+        "givens": {
+          "R2": 5,
+          "L8": 5,
+          "R5": 4,
+          "R3": 8,
+          "R4": 9,
+          "L1": 8
+        },
+        "givenCount": 6,
+        "solved": true,
+        "stepCount": 62,
+        "passes": 2,
+        "stepsByRule": {
+          "A": 40,
+          "B": 14,
+          "C": 8,
+          "D": 0,
+          "E": 0,
+          "F": 0,
+          "G": 0
+        },
+        "advancedFamilies": [],
+        "advancedFamilyCount": 0,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBCCCCCCCC",
+        "crossWingSteps": 14,
+        "alternations": 2,
+        "longestCrossWingRun": 14,
+        "longestAdvancedRun": 0,
+        "chainDepth": 7,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R10",
+          "detail": "V-RC has no monotonic completion with this value",
+          "removed": [
+            1,
+            2,
+            7
+          ]
+        },
+        "deepestChain": [
+          "A:R7",
+          "B:L7",
+          "B:R7",
+          "C:R6",
+          "C:R7",
+          "C:R9",
+          "C:R10"
+        ],
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "solvableWithout": {},
+        "solutions": 1,
+        "noFolds": 60,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hardId": "shape-shift-hard-2027-06-04",
+      "hellOk": true,
+      "hell": {
+        "givens": {
+          "L4": 5,
+          "R12": 2,
+          "L10": 9,
+          "R1": 1,
+          "L2": 7,
+          "R7": 10,
+          "R9": 5,
+          "L7": 3
+        },
+        "givenCount": 8,
+        "solved": true,
+        "stepCount": 96,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 66,
+          "B": 16,
+          "C": 14,
+          "D": 0,
+          "E": 0,
+          "F": 0,
+          "G": 0
+        },
+        "advancedFamilies": [],
+        "advancedFamilyCount": 0,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBBCCCCCCCCCCCCCCAA",
+        "crossWingSteps": 16,
+        "alternations": 3,
+        "longestCrossWingRun": 16,
+        "longestAdvancedRun": 0,
+        "chainDepth": 6,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R8",
+          "detail": "V-RM has no monotonic completion with this value",
+          "removed": [
+            11,
+            12
+          ]
+        },
+        "deepestChain": [
+          "A:R8",
+          "B:L8",
+          "B:R8",
+          "C:R5",
+          "C:R6",
+          "C:R8"
+        ],
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "solvableWithout": {},
+        "solutions": 1,
+        "noFolds": 24,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hellId": "shape-shift-hell-2027-06-04",
+      "hard-efOk": true,
+      "hard-ef": {
+        "givens": {
+          "R7": 8,
+          "R3": 6,
+          "L8": 1,
+          "L1": 2,
+          "R2": 10,
+          "L9": 4,
+          "L2": 3,
+          "R4": 4
+        },
+        "givenCount": 8,
+        "solved": true,
+        "stepCount": 107,
+        "passes": 4,
+        "stepsByRule": {
+          "A": 70,
+          "B": 21,
+          "C": 12,
+          "D": 0,
+          "E": 2,
+          "F": 2,
+          "G": 0
+        },
+        "advancedFamilies": [
+          "E",
+          "F"
+        ],
+        "advancedFamilyCount": 2,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBBCCCCCCCCCCEEFFAAAABBBBBCCAA",
+        "crossWingSteps": 21,
+        "alternations": 8,
+        "longestCrossWingRun": 16,
+        "longestAdvancedRun": 4,
+        "chainDepth": 10,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "L10",
+          "detail": "V-LL has no monotonic completion with this value",
+          "removed": [
+            8
+          ]
+        },
+        "deepestChain": [
+          "B:R1",
+          "C:R5",
+          "C:R6",
+          "E:R12",
+          "E:R6",
+          "F:R11",
+          "F:R6",
+          "A:R12",
+          "B:L12",
+          "C:L10"
+        ],
+        "basicSolved": false,
+        "basicUnsolvedCells": 10,
+        "solvableWithout": {
+          "E": false,
+          "F": false
+        },
+        "solutions": 1,
+        "noFolds": 2,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hard-efId": "shape-shift-hard-ef-2027-06-04",
+      "hell-efgOk": true,
+      "hell-efg": {
+        "givens": {
+          "R3": 10,
+          "L7": 11,
+          "R13": 8,
+          "L5": 13,
+          "L12": 6,
+          "L11": 4,
+          "L3": 5,
+          "L14": 14,
+          "R7": 4,
+          "R5": 2
+        },
+        "givenCount": 10,
+        "solved": true,
+        "stepCount": 145,
+        "passes": 4,
+        "stepsByRule": {
+          "A": 96,
+          "B": 21,
+          "C": 16,
+          "D": 6,
+          "E": 1,
+          "F": 3,
+          "G": 2
+        },
+        "advancedFamilies": [
+          "D",
+          "E",
+          "F",
+          "G"
+        ],
+        "advancedFamilyCount": 4,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBBBBCCCCCCCCCCCCCCCCDDDDDDFFFGGAAAAAAABEABB",
+        "crossWingSteps": 27,
+        "alternations": 10,
+        "longestCrossWingRun": 18,
+        "longestAdvancedRun": 11,
+        "chainDepth": 14,
+        "deepestStep": {
+          "rule": "A",
+          "cell": "R4",
+          "detail": "R9=7 already used in the wing",
+          "removed": [
+            7
+          ]
+        },
+        "deepestChain": [
+          "A:R10",
+          "B:L10",
+          "B:R10",
+          "C:R6",
+          "C:R8",
+          "D:L8",
+          "D:R8",
+          "D:L8",
+          "D:L9",
+          "F:R2",
+          "F:L9",
+          "G:R1",
+          "G:R9",
+          "A:R4"
+        ],
+        "basicSolved": false,
+        "basicUnsolvedCells": 12,
+        "solvableWithout": {
+          "D": true,
+          "E": false,
+          "F": false,
+          "G": true
+        },
+        "solutions": 1,
+        "noFolds": 2,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hell-efgId": "shape-shift-hell-efg-2027-06-04"
+    },
+    {
+      "date": "2027-07-07",
+      "hardOk": true,
+      "hard": {
+        "givens": {
+          "L7": 9,
+          "L10": 1,
+          "R3": 6,
+          "R6": 5,
+          "R9": 7,
+          "R8": 3
+        },
+        "givenCount": 6,
+        "solved": true,
+        "stepCount": 66,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 44,
+          "B": 14,
+          "C": 8,
+          "D": 0,
+          "E": 0,
+          "F": 0,
+          "G": 0
+        },
+        "advancedFamilies": [],
+        "advancedFamilyCount": 0,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBCCCCCCCCAAAA",
+        "crossWingSteps": 14,
+        "alternations": 3,
+        "longestCrossWingRun": 14,
+        "longestAdvancedRun": 0,
+        "chainDepth": 5,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R2",
+          "detail": "V-RA has no monotonic completion with this value",
+          "removed": [
+            1,
+            9
+          ]
+        },
+        "deepestChain": [
+          "A:R4",
+          "B:L4",
+          "B:R4",
+          "C:R1",
+          "C:R2"
+        ],
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "solvableWithout": {},
+        "solutions": 1,
+        "noFolds": 756,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hardId": "shape-shift-hard-2027-07-07",
+      "hellOk": true,
+      "hell": {
+        "givens": {
+          "L6": 5,
+          "L12": 12,
+          "R9": 9,
+          "R2": 7,
+          "R1": 11,
+          "R8": 12,
+          "R6": 8,
+          "L11": 8
+        },
+        "givenCount": 8,
+        "solved": true,
+        "stepCount": 94,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 64,
+          "B": 16,
+          "C": 14,
+          "D": 0,
+          "E": 0,
+          "F": 0,
+          "G": 0
+        },
+        "advancedFamilies": [],
+        "advancedFamilyCount": 0,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBBCCCCCCCCCCAACCCC",
+        "crossWingSteps": 16,
+        "alternations": 4,
+        "longestCrossWingRun": 16,
+        "longestAdvancedRun": 0,
+        "chainDepth": 7,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R7",
+          "detail": "V-RM has no monotonic completion with this value",
+          "removed": [
+            2,
+            3,
+            4,
+            6
+          ]
+        },
+        "deepestChain": [
+          "A:R5",
+          "B:L5",
+          "B:R5",
+          "C:R3",
+          "C:R4",
+          "C:R5",
+          "C:R7"
+        ],
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "solvableWithout": {},
+        "solutions": 1,
+        "noFolds": 560,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hellId": "shape-shift-hell-2027-07-07",
+      "hard-efOk": true,
+      "hard-ef": {
+        "givens": {
+          "R10": 7,
+          "L3": 9,
+          "L2": 10,
+          "R7": 8,
+          "L11": 4,
+          "L4": 8,
+          "R8": 1
+        },
+        "givenCount": 7,
+        "solved": true,
+        "stepCount": 97,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 62,
+          "B": 20,
+          "C": 12,
+          "D": 0,
+          "E": 1,
+          "F": 2,
+          "G": 0
+        },
+        "advancedFamilies": [
+          "E",
+          "F"
+        ],
+        "advancedFamilyCount": 2,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBBBCCCCCCCCCCCCEFFAAABBB",
+        "crossWingSteps": 20,
+        "alternations": 6,
+        "longestCrossWingRun": 17,
+        "longestAdvancedRun": 3,
+        "chainDepth": 10,
+        "deepestStep": {
+          "rule": "B",
+          "cell": "L5",
+          "detail": "R5 cannot hold 13-v",
+          "removed": [
+            2
+          ]
+        },
+        "deepestChain": [
+          "A:R6",
+          "B:L6",
+          "B:R6",
+          "C:R5",
+          "C:R6",
+          "E:R12",
+          "F:R6",
+          "F:R12",
+          "A:R5",
+          "B:L5"
+        ],
+        "basicSolved": false,
+        "basicUnsolvedCells": 6,
+        "solvableWithout": {
+          "E": true,
+          "F": false
+        },
+        "solutions": 1,
+        "noFolds": 2,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hard-efId": "shape-shift-hard-ef-2027-07-07",
+      "hell-efgOk": true,
+      "hell-efg": {
+        "givens": {
+          "L1": 1,
+          "R5": 1,
+          "L14": 13,
+          "L7": 11,
+          "R8": 5,
+          "L5": 14,
+          "R14": 2,
+          "R11": 10,
+          "L4": 7,
+          "R4": 8,
+          "L10": 3
+        },
+        "givenCount": 11,
+        "solved": true,
+        "stepCount": 138,
+        "passes": 4,
+        "stepsByRule": {
+          "A": 100,
+          "B": 19,
+          "C": 12,
+          "D": 2,
+          "E": 3,
+          "F": 1,
+          "G": 1
+        },
+        "advancedFamilies": [
+          "D",
+          "E",
+          "F",
+          "G"
+        ],
+        "advancedFamilyCount": 4,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBBBCCCCCCCCCCCCDDEEFGAAAAAABBEA",
+        "crossWingSteps": 21,
+        "alternations": 10,
+        "longestCrossWingRun": 17,
+        "longestAdvancedRun": 6,
+        "chainDepth": 10,
+        "deepestStep": {
+          "rule": "B",
+          "cell": "L12",
+          "detail": "R12 cannot hold 15-v",
+          "removed": [
+            9
+          ]
+        },
+        "deepestChain": [
+          "B:R10",
+          "C:R6",
+          "C:R9",
+          "D:L9",
+          "E:R12",
+          "E:L9",
+          "F:R2",
+          "G:R9",
+          "A:R12",
+          "B:L12"
+        ],
+        "basicSolved": false,
+        "basicUnsolvedCells": 10,
+        "solvableWithout": {
+          "D": true,
+          "E": true,
+          "F": true,
+          "G": true
+        },
+        "solutions": 1,
+        "noFolds": 2,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hell-efgId": "shape-shift-hell-efg-2027-07-07"
+    },
+    {
+      "date": "2027-08-09",
+      "hardOk": true,
+      "hard": {
+        "givens": {
+          "R8": 5,
+          "L4": 8,
+          "L6": 5,
+          "L1": 1,
+          "L8": 6,
+          "L7": 3
+        },
+        "givenCount": 6,
+        "solved": true,
+        "stepCount": 61,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 38,
+          "B": 9,
+          "C": 14,
+          "D": 0,
+          "E": 0,
+          "F": 0,
+          "G": 0
+        },
+        "advancedFamilies": [],
+        "advancedFamilyCount": 0,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBCCCCCCCCCCAAAACCCC",
+        "crossWingSteps": 9,
+        "alternations": 4,
+        "longestCrossWingRun": 9,
+        "longestAdvancedRun": 0,
+        "chainDepth": 4,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R10",
+          "detail": "V-RC has no monotonic completion with this value",
+          "removed": [
+            4,
+            7,
+            9
+          ]
+        },
+        "deepestChain": [
+          "A:L10",
+          "B:R10",
+          "C:R9",
+          "C:R10"
+        ],
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "solvableWithout": {},
+        "solutions": 1,
+        "noFolds": 370,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hardId": "shape-shift-hard-2027-08-09",
+      "hellOk": true,
+      "hell": {
+        "givens": {
+          "R8": 12,
+          "L1": 4,
+          "L7": 3,
+          "R6": 3,
+          "L2": 5,
+          "R12": 1,
+          "L10": 6,
+          "L6": 10,
+          "L11": 8
+        },
+        "givenCount": 9,
+        "solved": true,
+        "stepCount": 86,
+        "passes": 2,
+        "stepsByRule": {
+          "A": 63,
+          "B": 15,
+          "C": 8,
+          "D": 0,
+          "E": 0,
+          "F": 0,
+          "G": 0
+        },
+        "advancedFamilies": [],
+        "advancedFamilyCount": 0,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBCCCCCCCC",
+        "crossWingSteps": 15,
+        "alternations": 2,
+        "longestCrossWingRun": 15,
+        "longestAdvancedRun": 0,
+        "chainDepth": 6,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R5",
+          "detail": "V-RU has no monotonic completion with this value",
+          "removed": [
+            4,
+            6,
+            11
+          ]
+        },
+        "deepestChain": [
+          "A:R5",
+          "B:L5",
+          "B:R5",
+          "C:R3",
+          "C:R4",
+          "C:R5"
+        ],
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "solvableWithout": {},
+        "solutions": 1,
+        "noFolds": 840,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hellId": "shape-shift-hell-2027-08-09",
+      "hard-efOk": true,
+      "hard-ef": {
+        "givens": {
+          "L7": 5,
+          "R2": 7,
+          "R5": 2,
+          "L12": 12,
+          "L1": 2,
+          "R9": 10,
+          "R3": 6,
+          "R7": 8
+        },
+        "givenCount": 8,
+        "solved": true,
+        "stepCount": 103,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 65,
+          "B": 20,
+          "C": 14,
+          "D": 0,
+          "E": 2,
+          "F": 2,
+          "G": 0
+        },
+        "advancedFamilies": [
+          "E",
+          "F"
+        ],
+        "advancedFamilyCount": 2,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBBCCCCCCCCCCCCEEFFAAABBBBCC",
+        "crossWingSteps": 20,
+        "alternations": 7,
+        "longestCrossWingRun": 16,
+        "longestAdvancedRun": 4,
+        "chainDepth": 9,
+        "deepestStep": {
+          "rule": "A",
+          "cell": "R4",
+          "detail": "R6=3 already used in the wing",
+          "removed": [
+            3
+          ]
+        },
+        "deepestChain": [
+          "A:R8",
+          "B:L8",
+          "B:R8",
+          "C:R6",
+          "E:L4",
+          "E:R6",
+          "F:R11",
+          "F:R6",
+          "A:R4"
+        ],
+        "basicSolved": false,
+        "basicUnsolvedCells": 8,
+        "solvableWithout": {
+          "E": true,
+          "F": false
+        },
+        "solutions": 1,
+        "noFolds": 2,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hard-efId": "shape-shift-hard-ef-2027-08-09",
+      "hell-efgOk": true,
+      "hell-efg": {
+        "givens": {
+          "L8": 10,
+          "R10": 12,
+          "L10": 3,
+          "R8": 5,
+          "L5": 14,
+          "R6": 2,
+          "L1": 1,
+          "L4": 7,
+          "L14": 12,
+          "L12": 6,
+          "R5": 1
+        },
+        "givenCount": 11,
+        "solved": true,
+        "stepCount": 132,
+        "passes": 4,
+        "stepsByRule": {
+          "A": 94,
+          "B": 20,
+          "C": 12,
+          "D": 2,
+          "E": 1,
+          "F": 2,
+          "G": 1
+        },
+        "advancedFamilies": [
+          "D",
+          "E",
+          "F",
+          "G"
+        ],
+        "advancedFamilyCount": 4,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBBBCCCCCCCCCCCCDDFFGAAAABEABB",
+        "crossWingSteps": 22,
+        "alternations": 10,
+        "longestCrossWingRun": 17,
+        "longestAdvancedRun": 5,
+        "chainDepth": 11,
+        "deepestStep": {
+          "rule": "B",
+          "cell": "R11",
+          "detail": "L11 cannot hold 15-v",
+          "removed": [
+            11
+          ]
+        },
+        "deepestChain": [
+          "A:R9",
+          "B:L9",
+          "B:R9",
+          "C:R7",
+          "C:R9",
+          "D:L9",
+          "F:R2",
+          "F:L9",
+          "E:L3",
+          "A:L11",
+          "B:R11"
+        ],
+        "basicSolved": false,
+        "basicUnsolvedCells": 10,
+        "solvableWithout": {
+          "D": true,
+          "E": false,
+          "F": false,
+          "G": true
+        },
+        "solutions": 1,
+        "noFolds": 2,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hell-efgId": "shape-shift-hell-efg-2027-08-09"
+    },
+    {
+      "date": "2027-09-12",
+      "hardOk": true,
+      "hard": {
+        "givens": {
+          "L6": 2,
+          "R5": 4,
+          "L4": 9,
+          "L3": 6,
+          "R8": 6
+        },
+        "givenCount": 5,
+        "solved": true,
+        "stepCount": 66,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 39,
+          "B": 15,
+          "C": 12,
+          "D": 0,
+          "E": 0,
+          "F": 0,
+          "G": 0
+        },
+        "advancedFamilies": [],
+        "advancedFamilyCount": 0,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBCCCCCCCCCCAACC",
+        "crossWingSteps": 15,
+        "alternations": 4,
+        "longestCrossWingRun": 15,
+        "longestAdvancedRun": 0,
+        "chainDepth": 4,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "L2",
+          "detail": "V-LA has no monotonic completion with this value",
+          "removed": [
+            1,
+            8,
+            10
+          ]
+        },
+        "deepestChain": [
+          "A:R2",
+          "B:L2",
+          "C:L1",
+          "C:L2"
+        ],
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "solvableWithout": {},
+        "solutions": 1,
+        "noFolds": 594,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hardId": "shape-shift-hard-2027-09-12",
+      "hellOk": true,
+      "hell": {
+        "givens": {
+          "R6": 8,
+          "L4": 4,
+          "R7": 3,
+          "R5": 12,
+          "R3": 6,
+          "R2": 4,
+          "L1": 12,
+          "R12": 11,
+          "L8": 11
+        },
+        "givenCount": 9,
+        "solved": true,
+        "stepCount": 84,
+        "passes": 2,
+        "stepsByRule": {
+          "A": 63,
+          "B": 15,
+          "C": 6,
+          "D": 0,
+          "E": 0,
+          "F": 0,
+          "G": 0
+        },
+        "advancedFamilies": [],
+        "advancedFamilyCount": 0,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBCCCCCC",
+        "crossWingSteps": 15,
+        "alternations": 2,
+        "longestCrossWingRun": 15,
+        "longestAdvancedRun": 0,
+        "chainDepth": 6,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R11",
+          "detail": "V-RL has no monotonic completion with this value",
+          "removed": [
+            5,
+            7
+          ]
+        },
+        "deepestChain": [
+          "A:R11",
+          "B:L11",
+          "B:R11",
+          "C:R9",
+          "C:R10",
+          "C:R11"
+        ],
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "solvableWithout": {},
+        "solutions": 1,
+        "noFolds": 2790,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hellId": "shape-shift-hell-2027-09-12",
+      "hard-efOk": true,
+      "hard-ef": {
+        "givens": {
+          "R6": 9,
+          "L7": 9,
+          "R7": 4,
+          "R3": 8,
+          "L8": 11,
+          "L2": 10,
+          "L10": 7
+        },
+        "givenCount": 7,
+        "solved": true,
+        "stepCount": 97,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 61,
+          "B": 21,
+          "C": 12,
+          "D": 0,
+          "E": 1,
+          "F": 2,
+          "G": 0
+        },
+        "advancedFamilies": [
+          "E",
+          "F"
+        ],
+        "advancedFamilyCount": 2,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBBBCCCCCCCCCCCCEFFAABBBB",
+        "crossWingSteps": 21,
+        "alternations": 6,
+        "longestCrossWingRun": 17,
+        "longestAdvancedRun": 3,
+        "chainDepth": 9,
+        "deepestStep": {
+          "rule": "B",
+          "cell": "L4",
+          "detail": "R4 cannot hold 13-v",
+          "removed": [
+            2
+          ]
+        },
+        "deepestChain": [
+          "A:R5",
+          "B:L5",
+          "C:L1",
+          "C:L4",
+          "E:R12",
+          "F:R11",
+          "F:R12",
+          "A:R4",
+          "B:L4"
+        ],
+        "basicSolved": false,
+        "basicUnsolvedCells": 8,
+        "solvableWithout": {
+          "E": true,
+          "F": false
+        },
+        "solutions": 1,
+        "noFolds": 2,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hard-efId": "shape-shift-hard-ef-2027-09-12",
+      "hell-efgOk": true,
+      "hell-efg": {
+        "givens": {
+          "R5": 14,
+          "L14": 5,
+          "L2": 13,
+          "L12": 9,
+          "R14": 10,
+          "L7": 3,
+          "R11": 4,
+          "R10": 3,
+          "L5": 1,
+          "L6": 2
+        },
+        "givenCount": 10,
+        "solved": true,
+        "stepCount": 143,
+        "passes": 5,
+        "stepsByRule": {
+          "A": 101,
+          "B": 21,
+          "C": 12,
+          "D": 4,
+          "E": 3,
+          "F": 1,
+          "G": 1
+        },
+        "advancedFamilies": [
+          "D",
+          "E",
+          "F",
+          "G"
+        ],
+        "advancedFamilyCount": 4,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBBBBCCCCCCCCCCCCDDDDEEFGAAAAAAABBEAAAABAA",
+        "crossWingSteps": 25,
+        "alternations": 12,
+        "longestCrossWingRun": 18,
+        "longestAdvancedRun": 8,
+        "chainDepth": 11,
+        "deepestStep": {
+          "rule": "E",
+          "cell": "R8",
+          "detail": "E has no valid completion with this value",
+          "removed": [
+            11
+          ]
+        },
+        "deepestChain": [
+          "A:R9",
+          "B:L9",
+          "B:R9",
+          "C:R8",
+          "C:R9",
+          "D:L8",
+          "D:L9",
+          "D:R9",
+          "D:R8",
+          "E:L3",
+          "E:R8"
+        ],
+        "basicSolved": false,
+        "basicUnsolvedCells": 10,
+        "solvableWithout": {
+          "D": true,
+          "E": false,
+          "F": true,
+          "G": true
+        },
+        "solutions": 1,
+        "noFolds": 2,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hell-efgId": "shape-shift-hell-efg-2027-09-12"
+    },
+    {
+      "date": "2027-10-15",
+      "hardOk": true,
+      "hard": {
+        "givens": {
+          "R3": 4,
+          "L6": 4,
+          "L1": 2,
+          "R10": 3,
+          "R7": 10,
+          "L8": 5
+        },
+        "givenCount": 6,
+        "solved": true,
+        "stepCount": 70,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 46,
+          "B": 14,
+          "C": 10,
+          "D": 0,
+          "E": 0,
+          "F": 0,
+          "G": 0
+        },
+        "advancedFamilies": [],
+        "advancedFamilyCount": 0,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBCCCCCCCCAAAACC",
+        "crossWingSteps": 14,
+        "alternations": 4,
+        "longestCrossWingRun": 14,
+        "longestAdvancedRun": 0,
+        "chainDepth": 6,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R5",
+          "detail": "V-RB has no monotonic completion with this value",
+          "removed": [
+            1,
+            8
+          ]
+        },
+        "deepestChain": [
+          "A:R4",
+          "B:L4",
+          "B:R4",
+          "C:R2",
+          "C:R4",
+          "C:R5"
+        ],
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "solvableWithout": {},
+        "solutions": 1,
+        "noFolds": 800,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hardId": "shape-shift-hard-2027-10-15",
+      "hellOk": true,
+      "hell": {
+        "givens": {
+          "R5": 12,
+          "L3": 5,
+          "R7": 9,
+          "L2": 7,
+          "L1": 11,
+          "R9": 5,
+          "L10": 9,
+          "R6": 11
+        },
+        "givenCount": 8,
+        "solved": true,
+        "stepCount": 90,
+        "passes": 2,
+        "stepsByRule": {
+          "A": 64,
+          "B": 16,
+          "C": 10,
+          "D": 0,
+          "E": 0,
+          "F": 0,
+          "G": 0
+        },
+        "advancedFamilies": [],
+        "advancedFamilyCount": 0,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBBCCCCCCCCCC",
+        "crossWingSteps": 16,
+        "alternations": 2,
+        "longestCrossWingRun": 16,
+        "longestAdvancedRun": 0,
+        "chainDepth": 6,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R12",
+          "detail": "V-RL has no monotonic completion with this value",
+          "removed": [
+            3,
+            7,
+            10
+          ]
+        },
+        "deepestChain": [
+          "A:R12",
+          "B:L12",
+          "B:R12",
+          "C:R8",
+          "C:R11",
+          "C:R12"
+        ],
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "solvableWithout": {},
+        "solutions": 1,
+        "noFolds": 784,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hellId": "shape-shift-hell-2027-10-15",
+      "hard-efOk": true,
+      "hard-ef": {
+        "givens": {
+          "R9": 11,
+          "L8": 1,
+          "R12": 4,
+          "R3": 3,
+          "R10": 8,
+          "L7": 6,
+          "R7": 7,
+          "L4": 11
+        },
+        "givenCount": 8,
+        "solved": true,
+        "stepCount": 99,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 65,
+          "B": 20,
+          "C": 12,
+          "D": 0,
+          "E": 1,
+          "F": 1,
+          "G": 0
+        },
+        "advancedFamilies": [
+          "E",
+          "F"
+        ],
+        "advancedFamilyCount": 2,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBBCCCCCCCCCCEFAAABBBBCC",
+        "crossWingSteps": 20,
+        "alternations": 7,
+        "longestCrossWingRun": 16,
+        "longestAdvancedRun": 2,
+        "chainDepth": 7,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R6",
+          "detail": "V-RM has no monotonic completion with this value",
+          "removed": [
+            1,
+            9,
+            10
+          ]
+        },
+        "deepestChain": [
+          "A:R5",
+          "B:L5",
+          "B:R5",
+          "C:R1",
+          "C:R2",
+          "C:R5",
+          "C:R6"
+        ],
+        "basicSolved": false,
+        "basicUnsolvedCells": 8,
+        "solvableWithout": {
+          "E": true,
+          "F": true
+        },
+        "solutions": 1,
+        "noFolds": 2,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hard-efId": "shape-shift-hard-ef-2027-10-15",
+      "hell-efgOk": true,
+      "hell-efg": {
+        "givens": {
+          "R12": 6,
+          "R5": 14,
+          "R14": 9,
+          "L1": 14,
+          "R7": 11,
+          "R8": 10,
+          "L14": 6,
+          "R11": 5,
+          "L11": 10,
+          "R4": 12
+        },
+        "givenCount": 10,
+        "solved": true,
+        "stepCount": 129,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 88,
+          "B": 21,
+          "C": 14,
+          "D": 2,
+          "E": 1,
+          "F": 2,
+          "G": 1
+        },
+        "advancedFamilies": [
+          "D",
+          "E",
+          "F",
+          "G"
+        ],
+        "advancedFamilyCount": 4,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBBBBCCCCCCCCCCCCCCDDEFFGAAAAAABBB",
+        "crossWingSteps": 23,
+        "alternations": 8,
+        "longestCrossWingRun": 18,
+        "longestAdvancedRun": 6,
+        "chainDepth": 9,
+        "deepestStep": {
+          "rule": "A",
+          "cell": "R10",
+          "detail": "R2=2 already used in the wing",
+          "removed": [
+            2
+          ]
+        },
+        "deepestChain": [
+          "A:R10",
+          "B:L10",
+          "B:R10",
+          "C:R6",
+          "C:R9",
+          "D:L9",
+          "D:R9",
+          "G:R2",
+          "A:R10"
+        ],
+        "basicSolved": false,
+        "basicUnsolvedCells": 10,
+        "solvableWithout": {
+          "D": true,
+          "E": true,
+          "F": true,
+          "G": true
+        },
+        "solutions": 1,
+        "noFolds": 2,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hell-efgId": "shape-shift-hell-efg-2027-10-15"
+    },
+    {
+      "date": "2027-11-17",
+      "hardOk": true,
+      "hard": {
+        "givens": {
+          "L4": 8,
+          "R6": 7,
+          "L2": 5,
+          "R10": 1,
+          "R1": 8,
+          "L3": 7
+        },
+        "givenCount": 6,
+        "solved": true,
+        "stepCount": 70,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 46,
+          "B": 14,
+          "C": 10,
+          "D": 0,
+          "E": 0,
+          "F": 0,
+          "G": 0
+        },
+        "advancedFamilies": [],
+        "advancedFamilyCount": 0,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBCCCCCCCCAAAACC",
+        "crossWingSteps": 14,
+        "alternations": 4,
+        "longestCrossWingRun": 14,
+        "longestAdvancedRun": 0,
+        "chainDepth": 7,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R9",
+          "detail": "V-RC has no monotonic completion with this value",
+          "removed": [
+            9,
+            10
+          ]
+        },
+        "deepestChain": [
+          "A:R7",
+          "B:L7",
+          "B:R7",
+          "C:R5",
+          "C:R7",
+          "C:R8",
+          "C:R9"
+        ],
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "solvableWithout": {},
+        "solutions": 1,
+        "noFolds": 180,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hardId": "shape-shift-hard-2027-11-17",
+      "hellOk": true,
+      "hell": {
+        "givens": {
+          "R5": 2,
+          "L8": 2,
+          "R9": 8,
+          "L6": 7,
+          "R10": 5,
+          "L3": 6,
+          "R4": 4,
+          "R2": 9
+        },
+        "givenCount": 8,
+        "solved": true,
+        "stepCount": 88,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 64,
+          "B": 16,
+          "C": 8,
+          "D": 0,
+          "E": 0,
+          "F": 0,
+          "G": 0
+        },
+        "advancedFamilies": [],
+        "advancedFamilyCount": 0,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBBCCCCCCCCAA",
+        "crossWingSteps": 16,
+        "alternations": 3,
+        "longestCrossWingRun": 16,
+        "longestAdvancedRun": 0,
+        "chainDepth": 5,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R12",
+          "detail": "V-RL has no monotonic completion with this value",
+          "removed": [
+            3,
+            10,
+            12
+          ]
+        },
+        "deepestChain": [
+          "A:R12",
+          "B:L12",
+          "B:R12",
+          "C:R11",
+          "C:R12"
+        ],
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "solvableWithout": {},
+        "solutions": 1,
+        "noFolds": 360,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hellId": "shape-shift-hell-2027-11-17",
+      "hard-efOk": true,
+      "hard-ef": {
+        "givens": {
+          "R7": 7,
+          "L3": 7,
+          "L11": 9,
+          "R3": 6,
+          "R1": 10,
+          "L1": 3,
+          "L2": 4
+        },
+        "givenCount": 7,
+        "solved": true,
+        "stepCount": 109,
+        "passes": 4,
+        "stepsByRule": {
+          "A": 65,
+          "B": 21,
+          "C": 20,
+          "D": 0,
+          "E": 1,
+          "F": 2,
+          "G": 0
+        },
+        "advancedFamilies": [
+          "E",
+          "F"
+        ],
+        "advancedFamilyCount": 2,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBBBCCCCCCCCCCCCCCCCEFFAAAABBBBAACCCC",
+        "crossWingSteps": 21,
+        "alternations": 8,
+        "longestCrossWingRun": 17,
+        "longestAdvancedRun": 3,
+        "chainDepth": 14,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "L9",
+          "detail": "V-LL has no monotonic completion with this value",
+          "removed": [
+            5
+          ]
+        },
+        "deepestChain": [
+          "A:R5",
+          "B:L5",
+          "B:R5",
+          "C:R4",
+          "C:R5",
+          "C:R6",
+          "E:R12",
+          "F:R6",
+          "F:R12",
+          "A:R4",
+          "B:L4",
+          "A:L10",
+          "C:L8",
+          "C:L9"
+        ],
+        "basicSolved": false,
+        "basicUnsolvedCells": 14,
+        "solvableWithout": {
+          "E": true,
+          "F": false
+        },
+        "solutions": 1,
+        "noFolds": 2,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hard-efId": "shape-shift-hard-ef-2027-11-17",
+      "hell-efgOk": true,
+      "hell-efg": {
+        "givens": {
+          "L3": 5,
+          "R13": 8,
+          "L5": 14,
+          "L10": 3,
+          "R14": 4,
+          "L6": 13,
+          "R6": 2,
+          "R11": 11,
+          "R7": 3,
+          "L7": 12,
+          "L11": 4
+        },
+        "givenCount": 11,
+        "solved": true,
+        "stepCount": 136,
+        "passes": 4,
+        "stepsByRule": {
+          "A": 98,
+          "B": 19,
+          "C": 12,
+          "D": 4,
+          "E": 1,
+          "F": 1,
+          "G": 1
+        },
+        "advancedFamilies": [
+          "D",
+          "E",
+          "F",
+          "G"
+        ],
+        "advancedFamilyCount": 4,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBBBCCCCCCCCCCCCDDDDFGAAAAEABB",
+        "crossWingSteps": 23,
+        "alternations": 9,
+        "longestCrossWingRun": 17,
+        "longestAdvancedRun": 6,
+        "chainDepth": 7,
+        "deepestStep": {
+          "rule": "D",
+          "cell": "R8",
+          "detail": "X-L has no monotonic completion with this value",
+          "removed": [
+            7
+          ]
+        },
+        "deepestChain": [
+          "B:R10",
+          "C:R8",
+          "C:R9",
+          "D:L8",
+          "D:L9",
+          "D:R9",
+          "D:R8"
+        ],
+        "basicSolved": false,
+        "basicUnsolvedCells": 6,
+        "solvableWithout": {
+          "D": true,
+          "E": false,
+          "F": true,
+          "G": true
+        },
+        "solutions": 1,
+        "noFolds": 2,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hell-efgId": "shape-shift-hell-efg-2027-11-17"
+    },
+    {
+      "date": "2027-12-21",
+      "hardOk": true,
+      "hard": {
+        "givens": {
+          "L7": 10,
+          "L3": 5,
+          "R4": 10,
+          "R9": 5,
+          "R5": 8,
+          "R8": 3
+        },
+        "givenCount": 6,
+        "solved": true,
+        "stepCount": 68,
+        "passes": 4,
+        "stepsByRule": {
+          "A": 46,
+          "B": 14,
+          "C": 8,
+          "D": 0,
+          "E": 0,
+          "F": 0,
+          "G": 0
+        },
+        "advancedFamilies": [],
+        "advancedFamilyCount": 0,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBCCCCCCCCAAAAAA",
+        "crossWingSteps": 14,
+        "alternations": 3,
+        "longestCrossWingRun": 14,
+        "longestAdvancedRun": 0,
+        "chainDepth": 5,
+        "deepestStep": {
+          "rule": "A",
+          "cell": "L10",
+          "detail": "L6=4 already used in the wing",
+          "removed": [
+            4
+          ]
+        },
+        "deepestChain": [
+          "B:L4",
+          "C:L1",
+          "C:L2",
+          "A:L6",
+          "A:L10"
+        ],
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "solvableWithout": {},
+        "solutions": 1,
+        "noFolds": 2448,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hardId": "shape-shift-hard-2027-12-21",
+      "hellOk": true,
+      "hell": {
+        "givens": {
+          "L12": 10,
+          "R8": 12,
+          "R10": 7,
+          "R6": 9,
+          "R11": 5,
+          "L7": 3,
+          "L4": 11,
+          "L9": 5,
+          "R1": 11
+        },
+        "givenCount": 9,
+        "solved": true,
+        "stepCount": 88,
+        "passes": 2,
+        "stepsByRule": {
+          "A": 67,
+          "B": 15,
+          "C": 6,
+          "D": 0,
+          "E": 0,
+          "F": 0,
+          "G": 0
+        },
+        "advancedFamilies": [],
+        "advancedFamilyCount": 0,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBCCCCCC",
+        "crossWingSteps": 15,
+        "alternations": 2,
+        "longestCrossWingRun": 15,
+        "longestAdvancedRun": 0,
+        "chainDepth": 6,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R5",
+          "detail": "V-RU has no monotonic completion with this value",
+          "removed": [
+            4,
+            6
+          ]
+        },
+        "deepestChain": [
+          "A:R5",
+          "B:L5",
+          "B:R5",
+          "C:R2",
+          "C:R3",
+          "C:R5"
+        ],
+        "basicSolved": true,
+        "basicUnsolvedCells": 0,
+        "solvableWithout": {},
+        "solutions": 1,
+        "noFolds": 144,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hellId": "shape-shift-hell-2027-12-21",
+      "hard-efOk": true,
+      "hard-ef": {
+        "givens": {
+          "L3": 10,
+          "R10": 8,
+          "L8": 2,
+          "R7": 7,
+          "R9": 9,
+          "R12": 4,
+          "R4": 2
+        },
+        "givenCount": 7,
+        "solved": true,
+        "stepCount": 93,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 58,
+          "B": 21,
+          "C": 12,
+          "D": 0,
+          "E": 1,
+          "F": 1,
+          "G": 0
+        },
+        "advancedFamilies": [
+          "E",
+          "F"
+        ],
+        "advancedFamilyCount": 2,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBBBCCCCCCCCCCEFAAABBBBCC",
+        "crossWingSteps": 21,
+        "alternations": 7,
+        "longestCrossWingRun": 17,
+        "longestAdvancedRun": 2,
+        "chainDepth": 7,
+        "deepestStep": {
+          "rule": "C",
+          "cell": "R6",
+          "detail": "V-RM has no monotonic completion with this value",
+          "removed": [
+            1,
+            10,
+            12
+          ]
+        },
+        "deepestChain": [
+          "A:R5",
+          "B:L5",
+          "B:R5",
+          "C:R1",
+          "C:R2",
+          "C:R5",
+          "C:R6"
+        ],
+        "basicSolved": false,
+        "basicUnsolvedCells": 8,
+        "solvableWithout": {
+          "E": true,
+          "F": true
+        },
+        "solutions": 1,
+        "noFolds": 2,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hard-efId": "shape-shift-hard-ef-2027-12-21",
+      "hell-efgOk": true,
+      "hell-efg": {
+        "givens": {
+          "L8": 9,
+          "L12": 6,
+          "R10": 12,
+          "L14": 10,
+          "R6": 3,
+          "R4": 2,
+          "R11": 11,
+          "R7": 4,
+          "R12": 9,
+          "L4": 13
+        },
+        "givenCount": 10,
+        "solved": true,
+        "stepCount": 131,
+        "passes": 3,
+        "stepsByRule": {
+          "A": 93,
+          "B": 21,
+          "C": 12,
+          "D": 2,
+          "E": 1,
+          "F": 1,
+          "G": 1
+        },
+        "advancedFamilies": [
+          "D",
+          "E",
+          "F",
+          "G"
+        ],
+        "advancedFamilyCount": 4,
+        "ruleSequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBBBBBBBBBBBBBBBBBCCCCCCCCCCCCDDEFGAAAAABBB",
+        "crossWingSteps": 23,
+        "alternations": 8,
+        "longestCrossWingRun": 18,
+        "longestAdvancedRun": 5,
+        "chainDepth": 12,
+        "deepestStep": {
+          "rule": "B",
+          "cell": "L1",
+          "detail": "R1 cannot hold 15-v",
+          "removed": [
+            2
+          ]
+        },
+        "deepestChain": [
+          "A:R5",
+          "B:L5",
+          "B:R5",
+          "C:R1",
+          "C:R2",
+          "C:R3",
+          "C:R5",
+          "C:R9",
+          "D:L9",
+          "F:R2",
+          "G:R1",
+          "B:L1"
+        ],
+        "basicSolved": false,
+        "basicUnsolvedCells": 10,
+        "solvableWithout": {
+          "D": true,
+          "E": true,
+          "F": true,
+          "G": true
+        },
+        "solutions": 1,
+        "noFolds": 2,
+        "unique": true,
+        "foldsNecessary": true,
+        "gatePass": true
+      },
+      "hell-efgId": "shape-shift-hell-efg-2027-12-21"
+    }
+  ]
+}

@@ -125,19 +125,20 @@ test("the shipped games are exactly Classic and Shape Shift, and only Classic ru
   const classic = registry.getVariant("classic", "classic-9x9");
   assert.deepEqual(classic.availableModes, ["single", "ranked", "coop", "versus"]);
 
-  // Shape Shift ships all five levels: the Beginner teaching board plus the four ranked levels,
-  // whose display names the round-10-final regrade shifted (Beginner/Easy/Medium/Hard/Hell). The
-  // ids below are the STABLE stream keys, so a card's identity never moves under the regrade.
+  // Shape Shift ships all five tiers: Beginner | Easy | Medium | Hard | Hell. The ids below are the
+  // TIER ids the cards open; the game's own regrade layer resolves each to the permanent stream key
+  // the board, save, score and rule version are keyed by, so a card's identity never moves under the
+  // regrade and no shipped record is ever re-keyed.
   const butterfly = registry.getVariant("shape", "butterfly");
   assert.deepEqual(butterfly.availableModes, ["single"]);
   assert.deepEqual(
     butterfly.difficulties.map((level) => [level.difficultyId, level.status]),
     [
+      ["beginner", "available"],
       ["easy", "available"],
       ["medium", "available"],
       ["hard", "available"],
       ["hell", "available"],
-      ["hell-expert", "available"],
     ],
   );
 
