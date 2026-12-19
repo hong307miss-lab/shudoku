@@ -194,7 +194,9 @@ adapted (a seventh-row wing silhouette and a taller board frame). No extra visua
 
 ## 8. Local commit
 
-`_LOCAL_COMMIT_SHA_`
+`f41219d6bca6bd9a8545714d3c07821ebe0f54ba` — *feat(shape): regrade the Shape Shift tiers and ship
+the round 10 Hell expert level* (branch `feature/shape-shift-regrade`, based on production
+`2f3398b`). **Not pushed, not deployed.**
 
 ## 9. Local play URL
 
