@@ -29,7 +29,9 @@ const http = require('node:http');
 const path = require('node:path');
 
 const ROOT = __dirname;
-const SHOT_DIR = path.join(ROOT, 'screenshots', 'shape-shift-integration');
+// The default keeps the historical in-repo location; the env override lets a sandboxed run
+// redirect the artefacts to a writable directory without touching the repo layout.
+const SHOT_DIR = path.resolve(process.env.SHAPE_SHIFT_INTEGRATION_SHOT_DIR || path.join(ROOT, 'screenshots', 'shape-shift-integration'));
 const REPORT_JSON = path.join(SHOT_DIR, 'acceptance-report.json');
 const REPORT_MD = path.join(SHOT_DIR, 'acceptance-report.md');
 
@@ -349,27 +351,36 @@ async function runDifficultyGatingSuite(page) {
 
   check(area, 'all four levels are listed', levels.length === 4, JSON.stringify(levels.map((l) => l.difficultyId)));
 
-  const playable = levels.filter((l) => l.difficultyId === 'easy' || l.difficultyId === 'medium');
-  check(area, 'Easy and Medium are the shipped playable levels', playable.length === 2
-    && playable.every((l) => l.action === 'play-shape-shift' && l.tone === 'available' && l.disabled === false && l.status === null),
-    JSON.stringify(playable));
+  check(area, 'all four levels are shipped and playable', levels.length === 4
+    && levels.every((l) => l.action === 'play-shape-shift' && l.tone === 'available' && l.disabled === false && l.status === null),
+    JSON.stringify(levels));
 
-  const locked = levels.filter((l) => l.difficultyId === 'hard' || l.difficultyId === 'hell');
-  check(area, 'Hard / Hell are disabled Coming Soon leaves', locked.length === 2
-    && locked.every((l) => l.action === 'locked-difficulty' && l.disabled === true && l.status === 'Coming Soon'), JSON.stringify(locked));
+  // Each shipped leaf opens its own board: Hard and Hell are no longer interface-only.
+  await guarded(area, 'a click on Hard opens the butterfly on Hard', async () => {
+    await enterDifficulty(page, 'hard');
+    const state = await page.evaluate(() => ({ difficulty: window.__shapeShift.difficulty(), id: window.__shapeShift.puzzle.id }));
+    check(area, 'Hard opens its own twenty-cell daily', state.difficulty === 'hard' && /-hard-/.test(state.id), JSON.stringify(state));
+    await page.click('#shape-shift-view .shift-back-button');
+    await page.waitForSelector('#universe-catalog-pane:not(.hidden)', { timeout: 10000 });
+  });
 
-  // A disabled button ignores a real click, so the guard is proven by synthesising the event the
-  // delegated listener actually receives. A locked leaf must answer no action at all.
-  await guarded(area, 'a forced click on a locked difficulty opens nothing', async () => {
-    for (const id of ['hard', 'hell']) {
-      await page.$eval(`[data-universe-difficulty="${id}"]`, (el) => el.dispatchEvent(new MouseEvent('click', { bubbles: true })));
-    }
-    await page.waitForTimeout(150);
-    const opened = await isVisible(page, '#shape-shift-view');
-    const mounted = await page.evaluate(() => Boolean(window.__shapeShift));
-    check(area, 'no butterfly layer exists after the forced clicks', !opened && !mounted, `visible=${opened} mounted=${mounted}`);
-    const stillOnDetail = await isVisible(page, '#universe-variant-pane');
-    check(area, 'the player is left on the difficulty list', stillOnDetail);
+  await guarded(area, 'a click on Hell opens the twenty-four-cell butterfly on Hell', async () => {
+    await enterDifficulty(page, 'hell');
+    const state = await page.evaluate(() => {
+      const SH = window.__shapeShift.engine.Model.modelFor('hell');
+      return {
+        difficulty: window.__shapeShift.difficulty(),
+        id: window.__shapeShift.puzzle.id,
+        cells: SH.CELL_IDS.length,
+        values: SH.WING_VALUES.length,
+        ruleVersion: window.__shapeShift.game().ruleVersion,
+      };
+    });
+    check(area, 'Hell opens its own daily', state.difficulty === 'hell' && /-hell-/.test(state.id), JSON.stringify(state));
+    check(area, 'the Hell board is the 24-cell, 1..12 model', state.cells === 24 && state.values === 12, JSON.stringify(state));
+    check(area, 'Hell carries its own rule version', state.ruleVersion === 'shape-shift-hell-rules-v1', state.ruleVersion);
+    await page.click('#shape-shift-view .shift-back-button');
+    await page.waitForSelector('#universe-catalog-pane:not(.hidden)', { timeout: 10000 });
   });
 }
 
@@ -421,10 +432,9 @@ async function runEntrySuite(page, shotPrefix) {
  * level it now ships.
  *
  * The level bar lives inside the game page, so a player can switch level, read the roadmap and step
- * back to Shape or straight to the Universe without walking the catalogue again. Easy and Medium are
- * wired to real boards; Hard and Hell stay disabled and must remain inert. This suite proves the
- * bar's structure, an in-place switch to Medium and back, the two exits, and that a level switch
- * never carries an entry across boards.
+ * back to Shape or straight to the Universe without walking the catalogue again. All four levels are
+ * wired to real boards. This suite proves the bar's structure, an in-place switch to Medium and
+ * back, the two exits, and that a level switch never carries an entry across boards.
  */
 async function runInGameDifficultySuite(page, shotPrefix) {
   const area = 'in-game-difficulty';
@@ -443,13 +453,11 @@ async function runInGameDifficultySuite(page, shotPrefix) {
   });
   check(area, 'the game page carries the four-level switch',
     JSON.stringify(bar.ids) === JSON.stringify(['easy', 'medium', 'hard', 'hell']), JSON.stringify(bar.ids));
-  check(area, 'Easy is active and only the two roadmap levels are disabled',
+  check(area, 'Easy is active and every level is switchable',
     bar.difficulty === 'easy' && bar.active[0] === true
-      && bar.disabled[0] === false && bar.disabled[1] === false
-      && bar.disabled[2] === true && bar.disabled[3] === true, JSON.stringify(bar));
-  check(area, 'Easy and Medium read as playable; Hard / Hell read as coming soon',
-    bar.labels[0] === 'Easy' && bar.labels[1] === 'Medium'
-      && bar.labels[2].includes('Soon') && bar.labels[3].includes('Soon'),
+      && bar.disabled.every((d) => d === false), JSON.stringify(bar));
+  check(area, 'all four levels read as their playable names',
+    JSON.stringify(bar.labels) === JSON.stringify(['Easy', 'Medium', 'Hard', 'Hell']),
     JSON.stringify(bar.labels));
 
   // Switching level is an in-place move to that level's own board: no navigation, no reload, and

@@ -2,7 +2,7 @@
 
 - Engine: `webkit`
 - Viewports: 1440×900, 1280×720, 1226×560, 1000×520, 390×844, 360×800
-- Result: **762/762 checks passed**
+- Result: **979/979 checks passed**
 - Screenshots: `screenshots/shape-shift-easy-ui/`
 
 ## layout/desktop-1440x900 — 18/18
@@ -28,10 +28,13 @@
 | difficulty option hard hittable | ✅ | ok |
 | difficulty option hell hittable | ✅ | ok |
 
-## viewport/1440x900 — 13/13
+## viewport/1440x900 — 16/16
 
 | check | result | detail |
 | --- | --- | --- |
+| no page errors | ✅ |  |
+| no page errors | ✅ |  |
+| no page errors | ✅ |  |
 | no page errors | ✅ |  |
 | no page errors | ✅ |  |
 | no page errors | ✅ |  |
@@ -108,6 +111,40 @@
 | hittable cell R5 | ✅ | ok |
 | hittable cell R10 | ✅ | ok |
 
+## layout-hell/desktop-1440x900 — 29/29
+
+| check | result | detail |
+| --- | --- | --- |
+| no horizontal overflow | ✅ | doc=1440 body=1440 window=1440 |
+| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=107 |
+| hittable #openBtn | ✅ | ok |
+| hittable #foldBtn | ✅ | ok |
+| hittable #notesBtn | ✅ | ok |
+| hittable #eraseBtn | ✅ | ok |
+| hittable #undoBtn | ✅ | ok |
+| hittable #hintBtn | ✅ | ok |
+| hittable #restartBtn | ✅ | ok |
+| hittable #rulesBtn | ✅ | ok |
+| hittable #numpad button[data-digit="1"] | ✅ | ok |
+| hittable #numpad button[data-digit="2"] | ✅ | ok |
+| hittable #numpad button[data-digit="3"] | ✅ | ok |
+| hittable #numpad button[data-digit="4"] | ✅ | ok |
+| hittable #numpad button[data-digit="5"] | ✅ | ok |
+| hittable #numpad button[data-digit="6"] | ✅ | ok |
+| hittable #numpad button[data-digit="7"] | ✅ | ok |
+| hittable #numpad button[data-digit="8"] | ✅ | ok |
+| hittable #numpad button[data-digit="9"] | ✅ | ok |
+| hittable #numpad button[data-digit="10"] | ✅ | ok |
+| hittable #numpad button[data-digit="11"] | ✅ | ok |
+| hittable #numpad button[data-digit="12"] | ✅ | ok |
+| hittable #padErase | ✅ | ok |
+| hittable cell L1 | ✅ | ok |
+| hittable cell L5 | ✅ | ok |
+| hittable cell L12 | ✅ | ok |
+| hittable cell R1 | ✅ | ok |
+| hittable cell R5 | ✅ | ok |
+| hittable cell R12 | ✅ | ok |
+
 ## layout/laptop-1280x720 — 18/18
 
 | check | result | detail |
@@ -131,10 +168,11 @@
 | difficulty option hard hittable | ✅ | ok |
 | difficulty option hell hittable | ✅ | ok |
 
-## viewport/1280x720 — 3/3
+## viewport/1280x720 — 4/4
 
 | check | result | detail |
 | --- | --- | --- |
+| no page errors | ✅ |  |
 | no page errors | ✅ |  |
 | no page errors | ✅ |  |
 | no page errors | ✅ |  |
@@ -201,6 +239,40 @@
 | hittable cell R5 | ✅ | ok |
 | hittable cell R10 | ✅ | ok |
 
+## layout-hell/laptop-1280x720 — 29/29
+
+| check | result | detail |
+| --- | --- | --- |
+| no horizontal overflow | ✅ | doc=1280 body=1280 window=1280 |
+| content reachable (fits or scrolls) | ✅ | fits=true scrolledTo=0 |
+| hittable #openBtn | ✅ | ok |
+| hittable #foldBtn | ✅ | ok |
+| hittable #notesBtn | ✅ | ok |
+| hittable #eraseBtn | ✅ | ok |
+| hittable #undoBtn | ✅ | ok |
+| hittable #hintBtn | ✅ | ok |
+| hittable #restartBtn | ✅ | ok |
+| hittable #rulesBtn | ✅ | ok |
+| hittable #numpad button[data-digit="1"] | ✅ | ok |
+| hittable #numpad button[data-digit="2"] | ✅ | ok |
+| hittable #numpad button[data-digit="3"] | ✅ | ok |
+| hittable #numpad button[data-digit="4"] | ✅ | ok |
+| hittable #numpad button[data-digit="5"] | ✅ | ok |
+| hittable #numpad button[data-digit="6"] | ✅ | ok |
+| hittable #numpad button[data-digit="7"] | ✅ | ok |
+| hittable #numpad button[data-digit="8"] | ✅ | ok |
+| hittable #numpad button[data-digit="9"] | ✅ | ok |
+| hittable #numpad button[data-digit="10"] | ✅ | ok |
+| hittable #numpad button[data-digit="11"] | ✅ | ok |
+| hittable #numpad button[data-digit="12"] | ✅ | ok |
+| hittable #padErase | ✅ | ok |
+| hittable cell L1 | ✅ | ok |
+| hittable cell L5 | ✅ | ok |
+| hittable cell L12 | ✅ | ok |
+| hittable cell R1 | ✅ | ok |
+| hittable cell R5 | ✅ | ok |
+| hittable cell R12 | ✅ | ok |
+
 ## layout/discord-1226x560 — 18/18
 
 | check | result | detail |
@@ -224,10 +296,12 @@
 | difficulty option hard hittable | ✅ | ok |
 | difficulty option hell hittable | ✅ | ok |
 
-## viewport/1226x560 — 6/6
+## viewport/1226x560 — 8/8
 
 | check | result | detail |
 | --- | --- | --- |
+| no page errors | ✅ |  |
+| no page errors | ✅ |  |
 | no page errors | ✅ |  |
 | no page errors | ✅ |  |
 | no page errors | ✅ |  |
@@ -297,6 +371,40 @@
 | hittable cell R5 | ✅ | ok |
 | hittable cell R10 | ✅ | ok |
 
+## layout-hell/discord-1226x560 — 29/29
+
+| check | result | detail |
+| --- | --- | --- |
+| no horizontal overflow | ✅ | doc=1226 body=1226 window=1226 |
+| content reachable (fits or scrolls) | ✅ | fits=true scrolledTo=0 |
+| hittable #openBtn | ✅ | ok |
+| hittable #foldBtn | ✅ | ok |
+| hittable #notesBtn | ✅ | ok |
+| hittable #eraseBtn | ✅ | ok |
+| hittable #undoBtn | ✅ | ok |
+| hittable #hintBtn | ✅ | ok |
+| hittable #restartBtn | ✅ | ok |
+| hittable #rulesBtn | ✅ | ok |
+| hittable #numpad button[data-digit="1"] | ✅ | ok |
+| hittable #numpad button[data-digit="2"] | ✅ | ok |
+| hittable #numpad button[data-digit="3"] | ✅ | ok |
+| hittable #numpad button[data-digit="4"] | ✅ | ok |
+| hittable #numpad button[data-digit="5"] | ✅ | ok |
+| hittable #numpad button[data-digit="6"] | ✅ | ok |
+| hittable #numpad button[data-digit="7"] | ✅ | ok |
+| hittable #numpad button[data-digit="8"] | ✅ | ok |
+| hittable #numpad button[data-digit="9"] | ✅ | ok |
+| hittable #numpad button[data-digit="10"] | ✅ | ok |
+| hittable #numpad button[data-digit="11"] | ✅ | ok |
+| hittable #numpad button[data-digit="12"] | ✅ | ok |
+| hittable #padErase | ✅ | ok |
+| hittable cell L1 | ✅ | ok |
+| hittable cell L5 | ✅ | ok |
+| hittable cell L12 | ✅ | ok |
+| hittable cell R1 | ✅ | ok |
+| hittable cell R5 | ✅ | ok |
+| hittable cell R12 | ✅ | ok |
+
 ## fold/discord-1226x560 — 38/38
 
 | check | result | detail |
@@ -306,7 +414,7 @@
 | fold brings L1 and R1 closer | ✅ | open gap=200.0 fold gap=106.7 |
 | fold keeps the cells readable (no full overlap) | ✅ | L1 right=431.4 R1 left=514.6 |
 | fold workspace appears with six mirror pairs | ✅ | hidden=false display=block pairs=6 |
-| every folded pair states its sum | ✅ | ? + 1 = 7 \| ? + ? = 7 \| ? + 4 = 7 \| ? + ? = 7 \| ? + ? = 7 \| ? + 3 = 7 |
+| every folded pair states its sum | ✅ | ? + 2 = 7 \| 6 + 1 = 7 ✓ \| ? + ? = 7 \| ? + ? = 7 \| ? + ? = 7 \| 4 + ? = 7 |
 | every pair holds exactly two editable slots | ✅ | [["L1","R1"],["L2","R2"],["L3","R3"],["L4","R4"],["L5","R5"],["L6","R6"]] |
 | the twelve slots cover every cell exactly once | ✅ | L1,R1,L2,R2,L3,R3,L4,R4,L5,R5,L6,R6 |
 | each pair links a left cell to its mirror | ✅ | [["L1","R1"],["L2","R2"],["L3","R3"],["L4","R4"],["L5","R5"],["L6","R6"]] |
@@ -325,11 +433,11 @@
 | notes can be made from a folded slot | ✅ | [3] |
 | the folded slot mirrors the note | ✅ | Left3 |
 | erase works from the folded workspace | ✅ | notes=0 |
-| a clue slot cannot be overwritten | ✅ | value=1 clue=1 |
+| a clue slot cannot be overwritten | ✅ | value=6 clue=6 |
 | fold view flag set | ✅ | fold |
 | switching view keeps every entry | ✅ |  |
 | switching view keeps every clue | ✅ |  |
-| switching view keeps the puzzle id | ✅ | shape-shift-easy-2026-12-18 |
+| switching view keeps the puzzle id | ✅ | shape-shift-easy-2026-12-19 |
 | clicking folded L1 selects L1 | ✅ | L1 |
 | clicking folded R1 selects R1 | ✅ | R1 |
 | clicking opened L1 selects L1 | ✅ | L1 |
@@ -349,10 +457,10 @@
 | the pair cards are laid out in a wider grid than Easy | ✅ | columns=8 |
 | the FOLD copy names the Medium rule (pairs summing to 9) | ✅ | Folded, the board reads as 8 pairs: left and right at the same spot, each pair adding up to 9. Pick either cell of a pair and enter its digi |
 | the one-off guide also names the fold target 9 | ✅ | The butterfly folds along its body, so the two wings meet: left and right at the same spot become a pair, and every pair adds up to 9. For e |
-| every pair readout states the sum relation | ✅ | ? + ? = 9 \| 5 + ? = 9 |
+| every pair readout states the sum relation | ✅ | ? + 8 = 9 \| ? + ? = 9 |
 | folding the Medium board causes no horizontal overflow | ✅ | true |
 | every Medium pair slot is a hittable target | ✅ | all hittable |
-| a value typed in the FOLD workspace lands on the board | ✅ | R3 = 2 from the fold workspace |
+| a value typed in the FOLD workspace lands on the board | ✅ | R3 = 6 from the fold workspace |
 
 ## fold-hard/discord-1226x560 — 9/9
 
@@ -363,10 +471,24 @@
 | the pair cards are laid out in the widest grid | ✅ | columns=5 |
 | the FOLD copy names the Hard rule (pairs summing to 11) | ✅ | Folded, the board reads as 10 pairs: left and right at the same spot, each pair adding up to 11. Pick either cell of a pair and enter its digit. |
 | the one-off guide also names the fold target 11 | ✅ | The butterfly folds along its body, so the two wings meet: left and right at the same spot become a pair, and every pair adds up to 11. For example, a left cell |
-| every pair readout states the sum relation | ✅ | ? + ? = 11 \| ? + 2 = 11 |
+| every pair readout states the sum relation | ✅ | ? + 2 = 11 \| ? + 3 = 11 |
 | folding the Hard board causes no horizontal overflow | ✅ | true |
 | every Hard pair slot is a hittable target | ✅ | all hittable |
-| a value typed in the FOLD workspace lands on the board | ✅ | R3 = 7 from the fold workspace |
+| a value typed in the FOLD workspace lands on the board | ✅ | R3 = 5 from the fold workspace |
+
+## fold-hell/discord-1226x560 — 9/9
+
+| check | result | detail |
+| --- | --- | --- |
+| FOLD renders twelve pair cards | ✅ | 12 |
+| each pair card holds two real cells (24 slots) | ✅ | 24 |
+| the pair cards are laid out in the widest grid | ✅ | columns=6 |
+| the FOLD copy names the Hell rule (pairs summing to 13) | ✅ | Folded, the board reads as 12 pairs: left and right at the same spot, each pair adding up to 13. Pick either cell of a pair and enter its digit. |
+| the one-off guide also names the fold target 13 | ✅ | The butterfly folds along its body, so the two wings meet: left and right at the same spot become a pair, and every pair adds up to 13. For example, a left cell |
+| every pair readout states the sum relation | ✅ | ? + ? = 13 \| ? + 5 = 13 |
+| folding the Hell board causes no horizontal overflow | ✅ | true |
+| every Hell pair slot is a hittable target | ✅ | all hittable |
+| a value typed in the FOLD workspace lands on the board | ✅ | R3 = 6 from the fold workspace |
 
 ## layout/mini-1000x520 — 18/18
 
@@ -391,10 +513,11 @@
 | difficulty option hard hittable | ✅ | ok |
 | difficulty option hell hittable | ✅ | ok |
 
-## viewport/1000x520 — 3/3
+## viewport/1000x520 — 4/4
 
 | check | result | detail |
 | --- | --- | --- |
+| no page errors | ✅ |  |
 | no page errors | ✅ |  |
 | no page errors | ✅ |  |
 | no page errors | ✅ |  |
@@ -461,12 +584,46 @@
 | hittable cell R5 | ✅ | ok |
 | hittable cell R10 | ✅ | ok |
 
+## layout-hell/mini-1000x520 — 29/29
+
+| check | result | detail |
+| --- | --- | --- |
+| no horizontal overflow | ✅ | doc=1000 body=1000 window=1000 |
+| content reachable (fits or scrolls) | ✅ | fits=true scrolledTo=0 |
+| hittable #openBtn | ✅ | ok |
+| hittable #foldBtn | ✅ | ok |
+| hittable #notesBtn | ✅ | ok |
+| hittable #eraseBtn | ✅ | ok |
+| hittable #undoBtn | ✅ | ok |
+| hittable #hintBtn | ✅ | ok |
+| hittable #restartBtn | ✅ | ok |
+| hittable #rulesBtn | ✅ | ok |
+| hittable #numpad button[data-digit="1"] | ✅ | ok |
+| hittable #numpad button[data-digit="2"] | ✅ | ok |
+| hittable #numpad button[data-digit="3"] | ✅ | ok |
+| hittable #numpad button[data-digit="4"] | ✅ | ok |
+| hittable #numpad button[data-digit="5"] | ✅ | ok |
+| hittable #numpad button[data-digit="6"] | ✅ | ok |
+| hittable #numpad button[data-digit="7"] | ✅ | ok |
+| hittable #numpad button[data-digit="8"] | ✅ | ok |
+| hittable #numpad button[data-digit="9"] | ✅ | ok |
+| hittable #numpad button[data-digit="10"] | ✅ | ok |
+| hittable #numpad button[data-digit="11"] | ✅ | ok |
+| hittable #numpad button[data-digit="12"] | ✅ | ok |
+| hittable #padErase | ✅ | ok |
+| hittable cell L1 | ✅ | ok |
+| hittable cell L5 | ✅ | ok |
+| hittable cell L12 | ✅ | ok |
+| hittable cell R1 | ✅ | ok |
+| hittable cell R5 | ✅ | ok |
+| hittable cell R12 | ✅ | ok |
+
 ## layout/phone-390x844 — 18/18
 
 | check | result | detail |
 | --- | --- | --- |
 | no horizontal overflow | ✅ | doc=390 body=390 window=390 |
-| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=408 scrollHeight=1252 clientHeight=844 |
+| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=386 scrollHeight=1230 clientHeight=844 |
 | hittable #openBtn | ✅ | ok |
 | hittable #foldBtn | ✅ | ok |
 | hittable #notesBtn | ✅ | ok |
@@ -484,10 +641,11 @@
 | difficulty option hard hittable | ✅ | ok |
 | difficulty option hell hittable | ✅ | ok |
 
-## viewport/390x844 — 4/4
+## viewport/390x844 — 5/5
 
 | check | result | detail |
 | --- | --- | --- |
+| no page errors | ✅ |  |
 | no page errors | ✅ |  |
 | no page errors | ✅ |  |
 | no page errors | ✅ |  |
@@ -498,7 +656,7 @@
 | check | result | detail |
 | --- | --- | --- |
 | no horizontal overflow | ✅ | doc=390 body=390 window=390 |
-| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=464 |
+| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=442 |
 | hittable #openBtn | ✅ | ok |
 | hittable #foldBtn | ✅ | ok |
 | hittable #notesBtn | ✅ | ok |
@@ -528,7 +686,7 @@
 | check | result | detail |
 | --- | --- | --- |
 | no horizontal overflow | ✅ | doc=390 body=390 window=390 |
-| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=476 |
+| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=454 |
 | hittable #openBtn | ✅ | ok |
 | hittable #foldBtn | ✅ | ok |
 | hittable #notesBtn | ✅ | ok |
@@ -555,12 +713,46 @@
 | hittable cell R5 | ✅ | ok |
 | hittable cell R10 | ✅ | ok |
 
+## layout-hell/phone-390x844 — 29/29
+
+| check | result | detail |
+| --- | --- | --- |
+| no horizontal overflow | ✅ | doc=390 body=390 window=390 |
+| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=479 |
+| hittable #openBtn | ✅ | ok |
+| hittable #foldBtn | ✅ | ok |
+| hittable #notesBtn | ✅ | ok |
+| hittable #eraseBtn | ✅ | ok |
+| hittable #undoBtn | ✅ | ok |
+| hittable #hintBtn | ✅ | ok |
+| hittable #restartBtn | ✅ | ok |
+| hittable #rulesBtn | ✅ | ok |
+| hittable #numpad button[data-digit="1"] | ✅ | ok |
+| hittable #numpad button[data-digit="2"] | ✅ | ok |
+| hittable #numpad button[data-digit="3"] | ✅ | ok |
+| hittable #numpad button[data-digit="4"] | ✅ | ok |
+| hittable #numpad button[data-digit="5"] | ✅ | ok |
+| hittable #numpad button[data-digit="6"] | ✅ | ok |
+| hittable #numpad button[data-digit="7"] | ✅ | ok |
+| hittable #numpad button[data-digit="8"] | ✅ | ok |
+| hittable #numpad button[data-digit="9"] | ✅ | ok |
+| hittable #numpad button[data-digit="10"] | ✅ | ok |
+| hittable #numpad button[data-digit="11"] | ✅ | ok |
+| hittable #numpad button[data-digit="12"] | ✅ | ok |
+| hittable #padErase | ✅ | ok |
+| hittable cell L1 | ✅ | ok |
+| hittable cell L5 | ✅ | ok |
+| hittable cell L12 | ✅ | ok |
+| hittable cell R1 | ✅ | ok |
+| hittable cell R5 | ✅ | ok |
+| hittable cell R12 | ✅ | ok |
+
 ## layout/phone-360x800 — 18/18
 
 | check | result | detail |
 | --- | --- | --- |
 | no horizontal overflow | ✅ | doc=360 body=360 window=360 |
-| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=450 scrollHeight=1250 clientHeight=800 |
+| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=428 scrollHeight=1228 clientHeight=800 |
 | hittable #openBtn | ✅ | ok |
 | hittable #foldBtn | ✅ | ok |
 | hittable #notesBtn | ✅ | ok |
@@ -578,10 +770,11 @@
 | difficulty option hard hittable | ✅ | ok |
 | difficulty option hell hittable | ✅ | ok |
 
-## viewport/360x800 — 3/3
+## viewport/360x800 — 4/4
 
 | check | result | detail |
 | --- | --- | --- |
+| no page errors | ✅ |  |
 | no page errors | ✅ |  |
 | no page errors | ✅ |  |
 | no page errors | ✅ |  |
@@ -591,7 +784,7 @@
 | check | result | detail |
 | --- | --- | --- |
 | no horizontal overflow | ✅ | doc=360 body=360 window=360 |
-| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=506 |
+| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=484 |
 | hittable #openBtn | ✅ | ok |
 | hittable #foldBtn | ✅ | ok |
 | hittable #notesBtn | ✅ | ok |
@@ -621,7 +814,7 @@
 | check | result | detail |
 | --- | --- | --- |
 | no horizontal overflow | ✅ | doc=360 body=360 window=360 |
-| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=518 |
+| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=496 |
 | hittable #openBtn | ✅ | ok |
 | hittable #foldBtn | ✅ | ok |
 | hittable #notesBtn | ✅ | ok |
@@ -648,6 +841,40 @@
 | hittable cell R5 | ✅ | ok |
 | hittable cell R10 | ✅ | ok |
 
+## layout-hell/phone-360x800 — 29/29
+
+| check | result | detail |
+| --- | --- | --- |
+| no horizontal overflow | ✅ | doc=360 body=360 window=360 |
+| content reachable (fits or scrolls) | ✅ | fits=false scrolledTo=518 |
+| hittable #openBtn | ✅ | ok |
+| hittable #foldBtn | ✅ | ok |
+| hittable #notesBtn | ✅ | ok |
+| hittable #eraseBtn | ✅ | ok |
+| hittable #undoBtn | ✅ | ok |
+| hittable #hintBtn | ✅ | ok |
+| hittable #restartBtn | ✅ | ok |
+| hittable #rulesBtn | ✅ | ok |
+| hittable #numpad button[data-digit="1"] | ✅ | ok |
+| hittable #numpad button[data-digit="2"] | ✅ | ok |
+| hittable #numpad button[data-digit="3"] | ✅ | ok |
+| hittable #numpad button[data-digit="4"] | ✅ | ok |
+| hittable #numpad button[data-digit="5"] | ✅ | ok |
+| hittable #numpad button[data-digit="6"] | ✅ | ok |
+| hittable #numpad button[data-digit="7"] | ✅ | ok |
+| hittable #numpad button[data-digit="8"] | ✅ | ok |
+| hittable #numpad button[data-digit="9"] | ✅ | ok |
+| hittable #numpad button[data-digit="10"] | ✅ | ok |
+| hittable #numpad button[data-digit="11"] | ✅ | ok |
+| hittable #numpad button[data-digit="12"] | ✅ | ok |
+| hittable #padErase | ✅ | ok |
+| hittable cell L1 | ✅ | ok |
+| hittable cell L5 | ✅ | ok |
+| hittable cell L12 | ✅ | ok |
+| hittable cell R1 | ✅ | ok |
+| hittable cell R5 | ✅ | ok |
+| hittable cell R12 | ✅ | ok |
+
 ## fold/desktop-1440x900 — 38/38
 
 | check | result | detail |
@@ -657,7 +884,7 @@
 | fold brings L1 and R1 closer | ✅ | open gap=327.0 fold gap=235.5 |
 | fold keeps the cells readable (no full overlap) | ✅ | L1 right=460.2 R1 left=643.8 |
 | fold workspace appears with six mirror pairs | ✅ | hidden=false display=block pairs=6 |
-| every folded pair states its sum | ✅ | ? + 1 = 7 \| ? + ? = 7 \| ? + 4 = 7 \| ? + ? = 7 \| ? + ? = 7 \| ? + 3 = 7 |
+| every folded pair states its sum | ✅ | ? + 2 = 7 \| 6 + 1 = 7 ✓ \| ? + ? = 7 \| ? + ? = 7 \| ? + ? = 7 \| 4 + ? = 7 |
 | every pair holds exactly two editable slots | ✅ | [["L1","R1"],["L2","R2"],["L3","R3"],["L4","R4"],["L5","R5"],["L6","R6"]] |
 | the twelve slots cover every cell exactly once | ✅ | L1,R1,L2,R2,L3,R3,L4,R4,L5,R5,L6,R6 |
 | each pair links a left cell to its mirror | ✅ | [["L1","R1"],["L2","R2"],["L3","R3"],["L4","R4"],["L5","R5"],["L6","R6"]] |
@@ -676,11 +903,11 @@
 | notes can be made from a folded slot | ✅ | [3] |
 | the folded slot mirrors the note | ✅ | Left3 |
 | erase works from the folded workspace | ✅ | notes=0 |
-| a clue slot cannot be overwritten | ✅ | value=1 clue=1 |
+| a clue slot cannot be overwritten | ✅ | value=6 clue=6 |
 | fold view flag set | ✅ | fold |
 | switching view keeps every entry | ✅ |  |
 | switching view keeps every clue | ✅ |  |
-| switching view keeps the puzzle id | ✅ | shape-shift-easy-2026-12-18 |
+| switching view keeps the puzzle id | ✅ | shape-shift-easy-2026-12-19 |
 | clicking folded L1 selects L1 | ✅ | L1 |
 | clicking folded R1 selects R1 | ✅ | R1 |
 | clicking opened L1 selects L1 | ✅ | L1 |
@@ -700,10 +927,10 @@
 | the pair cards are laid out in a wider grid than Easy | ✅ | columns=4 |
 | the FOLD copy names the Medium rule (pairs summing to 9) | ✅ | Folded, the board reads as 8 pairs: left and right at the same spot, each pair adding up to 9. Pick either cell of a pair and enter its digi |
 | the one-off guide also names the fold target 9 | ✅ | The butterfly folds along its body, so the two wings meet: left and right at the same spot become a pair, and every pair adds up to 9. For e |
-| every pair readout states the sum relation | ✅ | ? + ? = 9 \| 5 + ? = 9 |
+| every pair readout states the sum relation | ✅ | ? + 8 = 9 \| ? + ? = 9 |
 | folding the Medium board causes no horizontal overflow | ✅ | true |
 | every Medium pair slot is a hittable target | ✅ | all hittable |
-| a value typed in the FOLD workspace lands on the board | ✅ | R3 = 2 from the fold workspace |
+| a value typed in the FOLD workspace lands on the board | ✅ | R3 = 6 from the fold workspace |
 
 ## fold-hard/desktop-1440x900 — 9/9
 
@@ -714,28 +941,42 @@
 | the pair cards are laid out in the widest grid | ✅ | columns=5 |
 | the FOLD copy names the Hard rule (pairs summing to 11) | ✅ | Folded, the board reads as 10 pairs: left and right at the same spot, each pair adding up to 11. Pick either cell of a pair and enter its digit. |
 | the one-off guide also names the fold target 11 | ✅ | The butterfly folds along its body, so the two wings meet: left and right at the same spot become a pair, and every pair adds up to 11. For example, a left cell |
-| every pair readout states the sum relation | ✅ | ? + ? = 11 \| ? + 2 = 11 |
+| every pair readout states the sum relation | ✅ | ? + 2 = 11 \| ? + 3 = 11 |
 | folding the Hard board causes no horizontal overflow | ✅ | true |
 | every Hard pair slot is a hittable target | ✅ | all hittable |
-| a value typed in the FOLD workspace lands on the board | ✅ | R3 = 7 from the fold workspace |
+| a value typed in the FOLD workspace lands on the board | ✅ | R3 = 5 from the fold workspace |
+
+## fold-hell/desktop-1440x900 — 9/9
+
+| check | result | detail |
+| --- | --- | --- |
+| FOLD renders twelve pair cards | ✅ | 12 |
+| each pair card holds two real cells (24 slots) | ✅ | 24 |
+| the pair cards are laid out in the widest grid | ✅ | columns=6 |
+| the FOLD copy names the Hell rule (pairs summing to 13) | ✅ | Folded, the board reads as 12 pairs: left and right at the same spot, each pair adding up to 13. Pick either cell of a pair and enter its digit. |
+| the one-off guide also names the fold target 13 | ✅ | The butterfly folds along its body, so the two wings meet: left and right at the same spot become a pair, and every pair adds up to 13. For example, a left cell |
+| every pair readout states the sum relation | ✅ | ? + ? = 13 \| ? + 5 = 13 |
+| folding the Hell board causes no horizontal overflow | ✅ | true |
+| every Hell pair slot is a hittable target | ✅ | all hittable |
+| a value typed in the FOLD workspace lands on the board | ✅ | R3 = 6 from the fold workspace |
 
 ## interaction — 13/13
 
 | check | result | detail |
 | --- | --- | --- |
-| given cell rejects input | ✅ | R3 stays 4 |
-| entry then undo restores the cell | ✅ | L1: 6 -> null |
+| given cell rejects input | ✅ | L2 stays 6 |
+| entry then undo restores the cell | ✅ | L1: 5 -> null |
 | notes toggle and appear | ✅ | notes add / remove |
 | erase clears value and notes | ✅ | cleared |
 | restart returns to the clues and drops history | ✅ | clues only |
 | number pad button enters a digit | ✅ | entered 4 |
 | hint only ever offers a correct digit | ✅ | hints matched the solution |
-| reload restores the saved position | ✅ | L1=6 survived |
-| correct completion is detected | ✅ | recorded 2026-12-18\|easy |
+| reload restores the saved position | ✅ | L1=5 survived |
+| correct completion is detected | ✅ | recorded 2026-12-19\|easy |
 | folded pairs all read 7 once solved | ✅ | all six pairs = 7 |
 | a wrong full board is not reported complete | ✅ | filled=12 conflicts=5 |
-| history is per date and is not overwritten | ✅ | 2026-12-18\|easy, 2026-12-08\|easy |
-| same date always loads the same puzzle | ✅ | shape-shift-easy-2026-12-18, and 2026-12-08 -> shape-shift-easy-2026-12-08 |
+| history is per date and is not overwritten | ✅ | 2026-12-19\|easy, 2026-12-08\|easy |
+| same date always loads the same puzzle | ✅ | shape-shift-easy-2026-12-19, and 2026-12-08 -> shape-shift-easy-2026-12-08 |
 
 ## fold/phone-390x844 — 38/38
 
@@ -746,11 +987,11 @@
 | fold brings L1 and R1 closer | ✅ | open gap=121.4 fold gap=87.4 |
 | fold keeps the cells readable (no full overlap) | ✅ | L1 right=160.9 R1 left=229.1 |
 | fold workspace appears with six mirror pairs | ✅ | hidden=false display=block pairs=6 |
-| every folded pair states its sum | ✅ | ? + 1 = 7 \| ? + ? = 7 \| ? + 4 = 7 \| ? + ? = 7 \| ? + ? = 7 \| ? + 3 = 7 |
+| every folded pair states its sum | ✅ | ? + 2 = 7 \| 6 + 1 = 7 ✓ \| ? + ? = 7 \| ? + ? = 7 \| ? + ? = 7 \| 4 + ? = 7 |
 | every pair holds exactly two editable slots | ✅ | [["L1","R1"],["L2","R2"],["L3","R3"],["L4","R4"],["L5","R5"],["L6","R6"]] |
 | the twelve slots cover every cell exactly once | ✅ | L1,R1,L2,R2,L3,R3,L4,R4,L5,R5,L6,R6 |
 | each pair links a left cell to its mirror | ✅ | [["L1","R1"],["L2","R2"],["L3","R3"],["L4","R4"],["L5","R5"],["L6","R6"]] |
-| the pair workspace sits below the butterfly, never over its body | ✅ | stripTop=826.2 boardBottom=816.2 |
+| the pair workspace sits below the butterfly, never over its body | ✅ | stripTop=804.2 boardBottom=794.2 |
 | the first fold explains the pairing | ✅ | The butterfly folds along its body, so the two wings meet: left and right at the same spot |
 | dismissing the explanation remembers the choice | ✅ | {"hidden":true,"stored":"1"} |
 | the explanation does not return on later folds | ✅ | hidden=true |
@@ -765,11 +1006,11 @@
 | notes can be made from a folded slot | ✅ | [3] |
 | the folded slot mirrors the note | ✅ | Left3 |
 | erase works from the folded workspace | ✅ | notes=0 |
-| a clue slot cannot be overwritten | ✅ | value=1 clue=1 |
+| a clue slot cannot be overwritten | ✅ | value=6 clue=6 |
 | fold view flag set | ✅ | fold |
 | switching view keeps every entry | ✅ |  |
 | switching view keeps every clue | ✅ |  |
-| switching view keeps the puzzle id | ✅ | shape-shift-easy-2026-12-18 |
+| switching view keeps the puzzle id | ✅ | shape-shift-easy-2026-12-19 |
 | clicking folded L1 selects L1 | ✅ | L1 |
 | clicking folded R1 selects R1 | ✅ | R1 |
 | clicking opened L1 selects L1 | ✅ | L1 |
@@ -785,7 +1026,7 @@
 | check | result | detail |
 | --- | --- | --- |
 | heading is Shape Shift / Butterfly / Easy | ✅ | Shape Shift Butterfly · Easy |
-| normal play shows today on the Asia/Tokyo calendar | ✅ | shown=2026-12-18 tokyo=2026-12-18 |
+| normal play shows today on the Asia/Tokyo calendar | ✅ | shown=2026-12-19 tokyo=2026-12-19 |
 | no test-date badge in normal play | ✅ | true |
 | debug bar stays hidden in normal play | ✅ | hidden=true class="" |
 | cell ids are hidden in normal play | ✅ | count=12 visible=0 |
@@ -814,7 +1055,7 @@
 | folded Medium cells never overlap each other | ✅ | no overlap |
 | folded Medium cells never sit on the body | ✅ | clear |
 | the Medium cell targets are all hittable | ✅ | all hittable |
-| a Medium-only cell can be clicked and filled | ✅ | L8 selected and filled (6) |
+| a Medium-only cell can be clicked and filled | ✅ | L8 selected and filled (4) |
 
 ## geometry/hard — 8/8
 
@@ -827,21 +1068,35 @@
 | folded Hard cells never overlap each other | ✅ | no overlap |
 | folded Hard cells never sit on the body | ✅ | clear |
 | the Hard cell targets are all hittable | ✅ | all hittable |
-| a Hard-only cell can be clicked and filled | ✅ | L10 selected and filled (1) |
+| a Hard-only cell can be clicked and filled | ✅ | L10 selected and filled (2) |
 
-## difficulty — 10/10
+## geometry/hell — 8/8
+
+| check | result | detail |
+| --- | --- | --- |
+| all 24 Hell number cells sit inside their wing silhouette | ✅ | all inside |
+| no Hell number cell covers the butterfly body | ✅ | clear of the body |
+| the four Hell-only cells (L11, L12, R11, R12) are drawn | ✅ | all present |
+| folding really moves the Hell wing cells | ✅ | moved |
+| folded Hell cells never overlap each other | ✅ | no overlap |
+| folded Hell cells never sit on the body | ✅ | clear |
+| the Hell cell targets are all hittable | ✅ | all hittable |
+| a Hell-only cell can be clicked and filled | ✅ | L12 selected and filled (1) |
+
+## difficulty — 11/11
 
 | check | result | detail |
 | --- | --- | --- |
 | the bar offers Easy, Medium, Hard and Hell in that order | ✅ | ["easy","medium","hard","hell"] |
 | Easy is the selected level of the four | ✅ | active=[true,false,false,false] pressed=["true","false","false","false"] |
-| Easy, Medium and Hard are playable; Hell is disabled, not hidden | ✅ | disabled=[false,false,false,true] aria=[null,null,null,"true"] |
-| Easy, Medium and Hard read as available; Hell reads as coming soon | ✅ | ["Easy","Medium","Hard","Hell Soon"] |
-| clicking the disabled level changes nothing at all | ✅ | hell is inert |
-| the direct switch entry point refuses a disabled level too | ✅ | setDifficulty is gated on playable |
-| clicking Medium switches in place to Medium's own 16-cell board | ✅ | shape-shift-medium-2026-12-18 · 5 clues · 16 cells · 8 pairs |
-| clicking Hard switches in place to Hard's own 20-cell butterfly | ✅ | shape-shift-hard-2026-12-18 · 6 clues · 20 cells · 10 pairs |
-| each level keeps its own board and its own storage | ✅ | shapeshift-easy:save, shapeshift-hard:save, shapeshift-medium:save |
+| Easy, Medium, Hard and Hell are all playable and enabled | ✅ | disabled=[false,false,false,false] aria=[null,null,null,null] |
+| every level reads as its own playable name | ✅ | ["Easy","Medium","Hard","Hell"] |
+| clicking Hell switches in place to Hell's own 24-cell butterfly | ✅ | shape-shift-hell-2026-12-19 · 8 clues · 24 cells · 12 pairs |
+| Hell hands the level back to Easy with the Easy board intact | ✅ | Hell hands back to Easy |
+| clicking Medium switches in place to Medium's own 16-cell board | ✅ | shape-shift-medium-2026-12-19 · 5 clues · 16 cells · 8 pairs |
+| clicking Hard switches in place to Hard's own 20-cell butterfly | ✅ | shape-shift-hard-2026-12-19 · 6 clues · 20 cells · 10 pairs |
+| each level keeps its own board and its own storage | ✅ | shapeshift-easy:save, shapeshift-hard:save, shapeshift-hell:save, shapeshift-medium:save |
+| Hell keeps its own board, its own save and a real 11 / 12 entry | ✅ | cell L1 · 11 then 12 as single values · Hell save present |
 | the play controls still work after touching the bar | ✅ | entry and undo still work |
 
 ## views-guide — 9/9
@@ -863,7 +1118,7 @@
 | check | result | detail |
 | --- | --- | --- |
 | debug bar appears only with ?debug=1 | ✅ | class=true bar=true |
-| debug info carries the puzzle id and rule version | ✅ | shape-shift-easy-2026-12-18 · rule shape-shift-easy-rules-v3 · 3 clues |
+| debug info carries the puzzle id and rule version | ✅ | shape-shift-easy-2026-12-19 · rule shape-shift-easy-rules-v3 · 4 clues |
 | cell ids are visible in debug mode | ✅ | 12 |
 | reveal fills the unique solution and completes the game | ✅ | revealed |
 
@@ -897,10 +1152,10 @@
 | the card names the level and the real time | ✅ | {"visible":true,"difficulty":"Easy","time":"Time 00:00","solved":"You solved today's challenge!","next":"A new puzzle arrives every day.","eta":"Next challenge at 00:00 Japan Time.","back":"Back to Shape Sudoku"} |
 | the card carries the daily lines | ✅ | {"visible":true,"difficulty":"Easy","time":"Time 00:00","solved":"You solved today's challenge!","next":"A new puzzle arrives every day.","eta":"Next challenge at 00:00 Japan Time.","back":"Back to Shape Sudoku"} |
 | the card offers the way back | ✅ | Back to Shape Sudoku |
-| the solved day is recorded exactly once | ✅ | 2026-12-18\|easy |
-| reloading an already-solved day replays neither the flight nor the card | ✅ | {"modal":false,"flying":false,"banner":true,"bannerTitle":"Completed Today","bannerSub":"Next puzzle Dec 19 at 00:00 Japan Time.","completed":true} |
-| the solved day reads Completed Today with the next reset | ✅ | Completed Today / Next puzzle Dec 19 at 00:00 Japan Time. |
-| reloading never records the day a second time | ✅ | 2026-12-18\|easy |
+| the solved day is recorded exactly once | ✅ | 2026-12-19\|easy |
+| reloading an already-solved day replays neither the flight nor the card | ✅ | {"modal":false,"flying":false,"banner":true,"bannerTitle":"Completed Today","bannerSub":"Next puzzle Dec 20 at 00:00 Japan Time.","completed":true} |
+| the solved day reads Completed Today with the next reset | ✅ | Completed Today / Next puzzle Dec 20 at 00:00 Japan Time. |
+| reloading never records the day a second time | ✅ | 2026-12-19\|easy |
 | no page errors through completion and reload | ✅ |  |
 
 ## game-feel/responsive — 3/3
@@ -909,7 +1164,7 @@
 | --- | --- | --- |
 | the card fits a phone without sideways scroll or a cut-off button | ✅ | {"w":342,"h":345,"vw":390,"vh":844,"backBottom":584,"overflowX":false} |
 | Medium completes and the card says Medium | ✅ | {"visible":true,"difficulty":"Medium","time":"Time 00:00","solved":"You solved today's challenge!","next":"A new puzzle arrives every day.","eta":"Next challenge at 00:00 Japan Time.","back":"Back to Shape Sudoku"} |
-| Medium records its own day | ✅ | 2026-12-18\|medium |
+| Medium records its own day | ✅ | 2026-12-19\|medium |
 
 ## game-feel/reduced-motion — 2/2
 
@@ -918,51 +1173,58 @@
 | reduced motion slides straight to the card, leaving no flight behind | ✅ | {"active":false,"layer":false} |
 | no page errors under reduced motion | ✅ |  |
 
-## free-play — 66/66
+## free-play — 73/73
 
 | check | result | detail |
 | --- | --- | --- |
 | the page opens in Daily Challenge, with Free Play one tap away | ✅ | {"mode":"daily","active":"Daily Challenge","newHidden":true,"reminder":"Daily Challenge · New puzzle every day"} |
-| Free Play switches on the same screen and is clearly marked | ✅ | {"mode":"freeplay","id":"shape-shift-easy-free-2005129149","newHidden":false,"reminder":"Free Play · Unlimited puzzles","active":"Free Play ∞"} |
-| the Free Play draw is a fresh, distinct puzzle | ✅ | shape-shift-easy-free-2005129149 |
-| Easy Free Play clears the full math gate (unique + fold + vein + no-guess) | ✅ | {"id":"shape-shift-easy-free-2005129149","difficulty":"easy","givenCount":4,"domain":6,"completed":false,"unique":true,"foldsNecessary":true,"veinsNecessary":true,"legal":true,"logicSolved":true,"canonical":"L1=1,L2=4,L3=2,L4=3","collision":false} |
-| an Easy Free Play board never collides with the Daily manifest | ✅ | L1=1,L2=4,L3=2,L4=3 |
-| Daily keeps its own board while Free Play is live | ✅ | shape-shift-easy-2026-12-18 |
-| returning to Daily restores the untouched original board | ✅ | {"mode":"daily","id":"shape-shift-easy-2026-12-18","value":6} |
-| re-entering Free Play resumes the same board | ✅ | shape-shift-easy-free-2005129149 vs shape-shift-easy-free-2005129149 |
-| a reload comes back to the very same Free Play board | ✅ | {"mode":"freeplay","id":"shape-shift-easy-free-2005129149"} |
+| Free Play switches on the same screen and is clearly marked | ✅ | {"mode":"freeplay","id":"shape-shift-easy-free-242424614","newHidden":false,"reminder":"Free Play · Unlimited puzzles","active":"Free Play ∞"} |
+| the Free Play draw is a fresh, distinct puzzle | ✅ | shape-shift-easy-free-242424614 |
+| Easy Free Play clears the full math gate (unique + fold + vein + no-guess) | ✅ | {"id":"shape-shift-easy-free-242424614","difficulty":"easy","givenCount":4,"domain":6,"completed":false,"unique":true,"foldsNecessary":true,"veinsNecessary":true,"legal":true,"logicSolved":true,"canonical":"L1=1,L4=6,R2=2,R3=5","collision":false} |
+| an Easy Free Play board never collides with the Daily manifest | ✅ | L1=1,L4=6,R2=2,R3=5 |
+| Daily keeps its own board while Free Play is live | ✅ | shape-shift-easy-2026-12-19 |
+| returning to Daily restores the untouched original board | ✅ | {"mode":"daily","id":"shape-shift-easy-2026-12-19","value":5} |
+| re-entering Free Play resumes the same board | ✅ | shape-shift-easy-free-242424614 vs shape-shift-easy-free-242424614 |
+| a reload comes back to the very same Free Play board | ✅ | {"mode":"freeplay","id":"shape-shift-easy-free-242424614"} |
 | New Puzzle asks before discarding an unfinished board | ✅ | confirmVisible=true |
-| declining the confirm keeps the board | ✅ | {"modal":false,"id":"shape-shift-easy-free-2005129149"} |
-| confirming New Puzzle draws a brand-new board that still clears the gate | ✅ | {"id":"shape-shift-easy-free-2132286385","difficulty":"easy","givenCount":4,"domain":6,"completed":false,"unique":true,"foldsNecessary":true,"veinsNecessary":true,"legal":true,"logicSolved":true,"canonical":"L1=1,L2=5,L4=3,R1=6","collision":false} |
+| declining the confirm keeps the board | ✅ | {"modal":false,"id":"shape-shift-easy-free-242424614"} |
+| confirming New Puzzle draws a brand-new board that still clears the gate | ✅ | {"id":"shape-shift-easy-free-3727990040","difficulty":"easy","givenCount":4,"domain":6,"completed":false,"unique":true,"foldsNecessary":true,"veinsNecessary":true,"legal":true,"logicSolved":true,"canonical":"L1=2,L3=3,L4=5,L5=4","collision":false} |
 | a finished Free Play board flies the butterfly | ✅ | {"active":true,"layer":true} |
 | the Free Play card shows Butterfly Complete! with level and time | ✅ | {"visible":true,"difficulty":"Easy","time":"Time 00:00","solved":"Free Play Completed","next":"A new puzzle arrives every day.","eta":"Next challenge at 00:00 Japan Time.","back":"Back to Shape Sudoku"} |
 | the Free Play card says Free Play Completed and drops the daily lines | ✅ | {"solved":"Free Play Completed","nextHidden":true,"etaHidden":true,"statsHidden":false,"stats":"1 completed · Best 00:00","playAgainHidden":false} |
 | the Free Play card offers Play Again and a tally line | ✅ | {"nextHidden":true,"etaHidden":true,"statsHidden":false,"stats":"1 completed · Best 00:00","playAgainHidden":false} |
 | one completion is recorded exactly once | ✅ | {"completed":1,"bestMs":0,"lastMs":0} |
 | Free Play never writes the Daily result | ✅ | daily keys=(none) |
-| Play Again starts another board at once on the same screen | ✅ | {"id":"shape-shift-easy-free-2790864062","modal":false,"completed":false} |
+| Play Again starts another board at once on the same screen | ✅ | {"id":"shape-shift-easy-free-1930676380","modal":false,"completed":false} |
 | three Free Play games complete back-to-back, each recorded once | ✅ | {"completed":3,"bestMs":0,"lastMs":0} |
 | three completions still leave Daily untouched | ✅ | daily keys=(none) |
-| a rapid burst of New Puzzle requests draws exactly one board | ✅ | {"before":"shape-shift-easy-free-4141389509","changed":1,"last":"shape-shift-easy-free-3143179608","recentBefore":4,"recentAfter":5} |
+| a rapid burst of New Puzzle requests draws exactly one board | ✅ | {"before":"shape-shift-easy-free-963261775","changed":1,"last":"shape-shift-easy-free-532284342","recentBefore":4,"recentAfter":5} |
 | reloading a finished Free Play board replays nothing and re-records nothing | ✅ | {"modal":false,"flying":false,"completed":true,"stats":4,"banner":"Completed"} |
 | no page errors through the Easy Free Play flow | ✅ |  |
-| Medium Free Play clears the full math gate (16 cells, 1-8, fold 9) | ✅ | {"id":"shape-shift-medium-free-1485905226","difficulty":"medium","givenCount":4,"domain":8,"completed":false,"unique":true,"foldsNecessary":true,"veinsNecessary":true,"legal":true,"logicSolved":true,"canonical":"L1=1,L5=3,R3=4,R7=2","collision":false} |
-| a Medium Free Play board never collides with the Daily manifest | ✅ | L1=1,L5=3,R3=4,R7=2 |
-| each level draws its own Free Play board | ✅ | {"id":"shape-shift-easy-free-3475787748","mode":"freeplay"} |
-| switching level and back resumes the same Medium Free Play board with its move | ✅ | {"medBack":"shape-shift-medium-free-1485905226","medFilled":5} |
-| Medium Daily keeps its original board, untouched by Free Play | ✅ | {"mode":"daily","id":"shape-shift-medium-2026-12-18","value":4} |
-| each level owns its own Free Play save, keyed and labelled apart | ✅ | {"easy":"shape-shift-easy-free-3475787748","medium":"shape-shift-medium-free-1485905226"} |
+| Medium Free Play clears the full math gate (16 cells, 1-8, fold 9) | ✅ | {"id":"shape-shift-medium-free-1311873853","difficulty":"medium","givenCount":5,"domain":8,"completed":false,"unique":true,"foldsNecessary":true,"veinsNecessary":true,"legal":true,"logicSolved":true,"canonical":"L1=1,L2=4,L3=5,R4=2,R5=1","collision":false} |
+| a Medium Free Play board never collides with the Daily manifest | ✅ | L1=1,L2=4,L3=5,R4=2,R5=1 |
+| each level draws its own Free Play board | ✅ | {"id":"shape-shift-easy-free-1899630491","mode":"freeplay"} |
+| switching level and back resumes the same Medium Free Play board with its move | ✅ | {"medBack":"shape-shift-medium-free-1311873853","medFilled":6} |
+| Medium Daily keeps its original board, untouched by Free Play | ✅ | {"mode":"daily","id":"shape-shift-medium-2026-12-19","value":1} |
+| each level owns its own Free Play save, keyed and labelled apart | ✅ | {"easy":"shape-shift-easy-free-1899630491","medium":"shape-shift-medium-free-1311873853"} |
 | no page errors through the Medium Free Play flow | ✅ |  |
-| Hard Free Play clears the full math gate (20 cells, 1-10, fold 11) | ✅ | {"id":"shape-shift-hard-free-2284739463","difficulty":"hard","givenCount":6,"domain":10,"completed":false,"unique":true,"foldsNecessary":true,"veinsNecessary":true,"legal":true,"logicSolved":true,"canonical":"L10=1,L1=8,L4=3,L8=9,R10=10,R3=5","collision":false} |
-| a Hard Free Play board never collides with the Daily manifest | ✅ | L10=1,L1=8,L4=3,L8=9,R10=10,R3=5 |
-| the Hard Free Play draw is a fresh, distinct puzzle | ✅ | shape-shift-hard-free-2284739463 |
+| Hard Free Play clears the full math gate (20 cells, 1-10, fold 11) | ✅ | {"id":"shape-shift-hard-free-1830912591","difficulty":"hard","givenCount":6,"domain":10,"completed":false,"unique":true,"foldsNecessary":true,"veinsNecessary":true,"legal":true,"logicSolved":true,"canonical":"L10=3,L1=8,L3=5,R4=10,R6=7,R9=5","collision":false} |
+| a Hard Free Play board never collides with the Daily manifest | ✅ | L10=3,L1=8,L3=5,R4=10,R6=7,R9=5 |
+| the Hard Free Play draw is a fresh, distinct puzzle | ✅ | shape-shift-hard-free-1830912591 |
 | the Hard Free Play card names the Hard level | ✅ | {"visible":true,"difficulty":"Hard","time":"Time 00:00","solved":"Free Play Completed","next":"A new puzzle arrives every day.","eta":"Next challenge at 00:00 Japan Time.","back":"Back to Shape Sudoku"} |
 | three Hard Free Play games complete back-to-back, each recorded once | ✅ | {"completed":3,"bestMs":0,"lastMs":0} |
 | Hard Free Play never writes the Daily result | ✅ | daily keys=(none) |
 | no page errors through the Hard Free Play flow | ✅ |  |
-| the Tokyo day rolling over leaves the Free Play board exactly as it was | ✅ | {"mode":"freeplay","id":"shape-shift-easy-free-3874531181","completed":false} |
+| Hell Free Play clears the full math gate (24 cells, 1-12, fold 13) | ✅ | {"id":"shape-shift-hell-free-850305177","difficulty":"hell","givenCount":9,"domain":12,"completed":false,"unique":true,"foldsNecessary":true,"veinsNecessary":true,"legal":true,"logicSolved":true,"canonical":"L10=4,L12=1,L5=2,L6=6,L7=11,L9=7,R1=3,R6=7,R9=6","collision":false} |
+| a Hell Free Play board never collides with the Daily manifest | ✅ | L10=4,L12=1,L5=2,L6=6,L7=11,L9=7,R1=3,R6=7,R9=6 |
+| the Hell Free Play draw is a fresh, distinct puzzle | ✅ | shape-shift-hell-free-850305177 |
+| the Hell Free Play card names the Hell level | ✅ | {"visible":true,"difficulty":"Hell","time":"Time 00:01","solved":"Free Play Completed","next":"A new puzzle arrives every day.","eta":"Next challenge at 00:00 Japan Time.","back":"Back to Shape Sudoku"} |
+| three Hell Free Play games complete back-to-back, each recorded once | ✅ | {"completed":3,"bestMs":0,"lastMs":1000} |
+| Hell Free Play never writes the Daily result | ✅ | daily keys=(none) |
+| no page errors through the Hell Free Play flow | ✅ |  |
+| the Tokyo day rolling over leaves the Free Play board exactly as it was | ✅ | {"mode":"freeplay","id":"shape-shift-easy-free-2185635224","completed":false} |
 | the new day still serves its own Daily puzzle | ✅ | shape-shift-easy-2026-12-08 |
-| the Free Play board is still there on the far side of midnight | ✅ | shape-shift-easy-free-3874531181 |
+| the Free Play board is still there on the far side of midnight | ✅ | shape-shift-easy-free-2185635224 |
 | no page errors across the date rollover | ✅ |  |
 | discord-1226x560: the mode switch adds no horizontal overflow | ✅ | doc=1226 body=1226 window=1226 |
 | discord-1226x560: hittable #modeSwitch .mode-option[data-mode="daily"] | ✅ | ok |
@@ -978,7 +1240,7 @@
 | phone-390x844: hittable #newPuzzleBtn | ✅ | ok |
 | phone-390x844: hittable #difficultySwitch .difficulty-option[data-difficulty="easy"] | ✅ | ok |
 | phone-390x844: hittable #difficultySwitch .difficulty-option[data-difficulty="medium"] | ✅ | ok |
-| phone-390x844: the whole board stays in frame | ✅ | {"top":619,"bottom":815,"h":197,"vh":844} |
+| phone-390x844: the whole board stays in frame | ✅ | {"top":597,"bottom":793,"h":197,"vh":844} |
 | phone-390x844: no page errors with Free Play up | ✅ |  |
 | desktop-1440x900: the mode switch adds no horizontal overflow | ✅ | doc=1440 body=1440 window=1440 |
 | desktop-1440x900: hittable #modeSwitch .mode-option[data-mode="daily"] | ✅ | ok |

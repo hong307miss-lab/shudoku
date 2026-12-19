@@ -63,7 +63,7 @@ function extractFunctionSource(functionName, source = appSource) {
  * ----------------------------------------------------------------- */
 
 test("only a shipped level is reachable; every other level returns unchanged", () => {
-  assert.match(appSource, /const SHAPE_SHIFT_PLAYABLE_DIFFICULTIES = new Set\(\["easy", "medium", "hard"\]\);/);
+  assert.match(appSource, /const SHAPE_SHIFT_PLAYABLE_DIFFICULTIES = new Set\(\["easy", "medium", "hard", "hell"\]\);/);
 
   const openSource = extractFunctionSource("openShapeShiftDifficulty");
   // The guard is the first statement: a difficulty the lobby did not ship can never smuggle a player
@@ -72,7 +72,7 @@ test("only a shipped level is reachable; every other level returns unchanged", (
   assert.equal(openSource.split("return;").length - 1 >= 1, true);
 });
 
-test("the difficulty cards gate play on the shipped level and mark the rest Coming Soon", () => {
+test("the difficulty cards gate play on every shipped level and would lock anything unshipped", () => {
   const detailSource = extractFunctionSource("renderUniverseVariantDetail");
 
   assert.match(detailSource, /universeAction: isPlayable \? "play-shape-shift" : "locked-difficulty"/);

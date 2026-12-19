@@ -436,6 +436,9 @@
 /* A 10-pair level (Hard): five pairs across makes the ten cards two tidy rows of five and keeps
    every pair card at roughly the Medium width. */
 .shiftshift-app .fold-pairs.pairs-10 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+/* The 12-pair Hell level: six across holds all twelve pair cards as two tidy rows at roughly the
+   Medium card width, instead of squeezing them into a sixth-width single column. */
+.shiftshift-app .fold-pairs.pairs-12 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 /* The pairs settle in as the wings meet; the wing fold itself is the 620ms transform above. */
 .shiftshift-app.fold-view .fold-pairs { animation: foldPairsIn 340ms ease both; }
 @keyframes foldPairsIn {
@@ -546,6 +549,11 @@
 /* The two-character "10" key and its neighbours need a touch less type than a lone digit so the key
    stays comfortable at the Discord landscape size without shrinking anything else. */
 .shiftshift-app .numpad.pad-10 button { font-size: 21px; }
+/* A 12-value level (Hell) uses a 6-column pad: 1..12 fills two clean rows of six and Erase still
+   spans the full width underneath. The two-character keys (10, 11, 12) get a touch less type so
+   they stay comfortable at every width. */
+.shiftshift-app .numpad.pad-12 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.shiftshift-app .numpad.pad-12 button { font-size: 19px; }
 
 .shiftshift-app .pad-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
 .shiftshift-app .btn {
@@ -703,6 +711,9 @@
   .shiftshift-app .fold-pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .shiftshift-app .fold-pairs.pairs-8 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .shiftshift-app .fold-pairs.pairs-10 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Hell's twelve pairs: three across is four thumb-sized rows - a 2-column grid would run six rows
+     and push the board off the phone screen. */
+  .shiftshift-app .fold-pairs.pairs-12 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .shiftshift-app .fold-slot { min-height: 56px; font-size: 24px; }
   /* The level row wraps to as many lines as it needs rather than scrolling sideways. */
   .shiftshift-app .difficulty-switch { padding: 2px; gap: 2px; }

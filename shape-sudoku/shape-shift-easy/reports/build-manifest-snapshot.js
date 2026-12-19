@@ -8,16 +8,18 @@
  * it. The snapshot only needs the clues - the engine still derives everything else, and the UI
  * falls back to live resolution for any date outside the window.
  *
- * Each level gets its OWN snapshot file and its own global, because the two levels are different
- * rule models: Easy is 12 cells on fold 7, Medium is 16 cells on fold 9, Hard is 20 cells on fold
- * 11. The Easy file keeps its historical name (`window.ShapeShiftDailyManifest`) so no Easy calendar
- * shifts; Medium ships as `window.ShapeShiftDailyManifestMedium`, Hard as
- * `window.ShapeShiftDailyManifestHard`.
+ * Each level gets its OWN snapshot file and its own global, because the levels are different rule
+ * models: Easy is 12 cells on fold 7, Medium is 16 cells on fold 9, Hard is 20 cells on fold 11,
+ * Hell is 24 cells on fold 13. The Easy file keeps its historical name
+ * (`window.ShapeShiftDailyManifest`) so no Easy calendar shifts; Medium ships as
+ * `window.ShapeShiftDailyManifestMedium`, Hard as `window.ShapeShiftDailyManifestHard`, Hell as
+ * `window.ShapeShiftDailyManifestHell`.
  *
  * Usage:  node shape-sudoku/shape-shift-easy/reports/build-manifest-snapshot.js [days] [startDate] [difficulty]
  * Writes: shape-sudoku/shape-shift-easy/ui/daily-manifest.js         (easy)
  *         shape-sudoku/shape-shift-easy/ui/daily-manifest-medium.js (medium)
  *         shape-sudoku/shape-shift-easy/ui/daily-manifest-hard.js   (hard)
+ *         shape-sudoku/shape-shift-easy/ui/daily-manifest-hell.js   (hell)
  */
 
 const fs = require('node:fs');
@@ -34,6 +36,7 @@ const TARGETS = {
   easy: { file: 'daily-manifest.js', global: 'ShapeShiftDailyManifest' },
   medium: { file: 'daily-manifest-medium.js', global: 'ShapeShiftDailyManifestMedium' },
   hard: { file: 'daily-manifest-hard.js', global: 'ShapeShiftDailyManifestHard' },
+  hell: { file: 'daily-manifest-hell.js', global: 'ShapeShiftDailyManifestHell' },
 };
 
 function buildSnapshot(days, startDate, difficulty = 'easy') {

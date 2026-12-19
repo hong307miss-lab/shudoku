@@ -189,9 +189,37 @@ test('Hard, Medium and Easy are different boards from the same day', () => {
   assert.notDeepEqual(hard.puzzle.givens, easy.puzzle.givens);
 });
 
-test('hell keeps the interface but refuses to generate', () => {
-  for (const difficulty of daily.PLANNED_DIFFICULTIES) {
-    assert.throws(() => daily.puzzleIdForDate('2026-12-07', difficulty), /not implemented/);
+test('Hell generates its own gated, guess-free twenty-four-cell butterfly', () => {
+  const day = daily.dailyPuzzle('2026-12-07', { difficulty: 'hell' });
+  assert.equal(day.ok, true);
+  assert.equal(day.id, 'shape-shift-hell-2026-12-07');
+  assert.equal(day.puzzle.legal, true);
+  assert.equal(day.puzzle.unique, true);
+  assert.equal(day.puzzle.gate.pass, true);
+  assert.equal(day.puzzle.gate.noFolds >= 2, true, 'fold rule necessary');
+  assert.equal(day.puzzle.gate.noVeins >= 2, true, 'vein rule necessary');
+  assert.equal(day.puzzle.logic.solved, true);
+  assert.ok(G.HELL_SIZES.includes(day.puzzle.givenCount), `givens ${day.puzzle.givenCount} in the Hell band`);
+  assert.ok(day.puzzle.logic.stepCount >= G.HELL_MIN_STEPS,
+    `Hell needs at least ${G.HELL_MIN_STEPS} deductions, got ${day.puzzle.logic.stepCount}`);
+});
+
+test('Hell, Hard, Medium and Easy are different boards from the same day', () => {
+  const easy = daily.dailyPuzzle('2026-12-07', { difficulty: 'easy' });
+  const medium = daily.dailyPuzzle('2026-12-07', { difficulty: 'medium' });
+  const hard = daily.dailyPuzzle('2026-12-07', { difficulty: 'hard' });
+  const hell = daily.dailyPuzzle('2026-12-07', { difficulty: 'hell' });
+  assert.notEqual(hell.id, easy.id);
+  assert.notEqual(hell.id, medium.id);
+  assert.notEqual(hell.id, hard.id);
+  assert.notDeepEqual(hell.puzzle.givens, hard.puzzle.givens);
+  assert.notDeepEqual(hell.puzzle.givens, medium.puzzle.givens);
+  assert.notDeepEqual(hell.puzzle.givens, easy.puzzle.givens);
+});
+
+test('every implemented difficulty resolves a puzzle id, and unknown names refuse', () => {
+  for (const difficulty of daily.IMPLEMENTED_DIFFICULTIES) {
+    assert.equal(typeof daily.puzzleIdForDate('2026-12-07', difficulty), 'string');
   }
   assert.throws(() => daily.puzzleIdForDate('2026-12-07', 'impossible'), /Unknown difficulty/);
 });

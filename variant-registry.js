@@ -91,13 +91,13 @@
     },
     {
       // The one Shape variant that ships today. Its *difficulties* are a second axis below the
-      // variant: only Easy has been generated, verified and wired to the moment of play, so only
-      // Easy is `available`; the three above it stay catalogue entries a player can read but never
-      // enter. `availableModes` follows the rule the registry already enforces — an `available`
-      // variant exposes at least one implemented mode — and `difficulties` carries the status of
-      // each level so the lobby never has to guess what is playable.
+      // variant: all four (Easy 12-cell / Medium 16-cell / Hard 20-cell / Hell 24-cell) have been
+      // generated, verified and wired to the moment of play, so all four are `available`.
+      // `availableModes` follows the rule the registry already enforces — an `available` variant
+      // exposes at least one implemented mode — and `difficulties` carries the status of each level
+      // so the lobby never has to guess what is playable.
       //
-      // It is listed first on purpose: the Shape series opens on the one entry a player can actually
+      // It is listed first on purpose: the Shape series opens on the entry a player can actually
       // play, and every entry below it is a catalogue card that states its own status.
       seriesId: "shape",
       variantId: "butterfly",
@@ -114,7 +114,7 @@
         { difficultyId: "easy", displayName: "Easy", status: "available" },
         { difficultyId: "medium", displayName: "Medium", status: "available" },
         { difficultyId: "hard", displayName: "Hard", status: "available" },
-        { difficultyId: "hell", displayName: "Hell", status: "planned" },
+        { difficultyId: "hell", displayName: "Hell", status: "available" },
       ],
       requirements: [],
     },

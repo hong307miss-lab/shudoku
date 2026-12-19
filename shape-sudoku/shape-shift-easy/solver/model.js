@@ -11,6 +11,7 @@
  *   - easy   -> solver/shape-shift.js          (6-cell wing, fold sum 7, values 1..6, 12 cells)
  *   - medium -> solver/shape-shift-medium.js   (8-cell wing, fold sum 9, values 1..8, 16 cells)
  *   - hard   -> solver/shape-shift-hard.js     (10-cell wing, fold sum 11, values 1..10, 20 cells)
+ *   - hell   -> solver/shape-shift-hell.js     (12-cell wing, fold sum 13, values 1..12, 24 cells)
  *
  * Every layer above the solver (generator, daily, manifest, game state) asks for a model by
  * difficulty name through `modelFor`, and never requires a specific model file directly.
@@ -18,21 +19,26 @@
  * Round 9 registered the Hard model here so the maths could be researched and tested. Round 9.1
  * ships that model: Hard is now a playable third level, so the gate that used to say "Coming Soon"
  * (the shape-shift generator's difficulty profiles, `generator/daily.js`, `generator/manifest.js`
- * and the UI's own difficulty `playable` flags) now lets it through. Hell stays locked everywhere.
+ * and the UI's own difficulty `playable` flags) now lets it through.
+ *
+ * Round 10 registers the Hell model (24-cell butterfly, fold sum 13, values 1..12) and ships it the
+ * same way: the fourth playable level, with its own rule version and its own daily stream. There is
+ * no locked level left after this, so the registry is complete.
  */
 
 const easy = require('./shape-shift.js');
 const medium = require('./shape-shift-medium.js');
 const hard = require('./shape-shift-hard.js');
+const hell = require('./shape-shift-hell.js');
 
-const MODELS = { easy, medium, hard };
+const MODELS = { easy, medium, hard, hell };
 
 /** The model for a difficulty, falling back to Easy for an unknown or unshipped name. */
 function modelFor(difficulty) {
   return MODELS[difficulty] || easy;
 }
 
-/** The difficulty names that resolve to a real model (Hell is still locked). */
+/** The difficulty names that resolve to a real model. All four levels are now shipped. */
 const MODEL_DIFFICULTIES = Object.keys(MODELS);
 
-module.exports = { MODELS, MODEL_DIFFICULTIES, modelFor, easy, medium, hard };
+module.exports = { MODELS, MODEL_DIFFICULTIES, modelFor, easy, medium, hard, hell };

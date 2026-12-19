@@ -35,16 +35,15 @@
   const BODY_X = cx(5);
   const svgNS = 'http://www.w3.org/2000/svg';
 
-  // The four levels Shape Shift offers. Easy, Medium and Hard are generated, verified and wired to
-  // play; Hell is named so the level bar reads as the product's roadmap, and it is *disabled* rather
-  // than hidden, so a player sees what is coming without being able to start a board that does not
-  // exist. `playable` is the single source of that truth: no click path may enter a level it does
+  // The four levels Shape Shift offers. All four are generated, verified and wired to play. Hell is
+  // the round-10 24-cell butterfly; it is a real board on its own rule version and its own daily
+  // stream. `playable` is the single source of that truth: no click path may enter a level it does
   // not mark playable, and the UI never dresses one level's board as another.
   const DIFFICULTIES = [
     { id: 'easy', label: 'Easy', playable: true },
     { id: 'medium', label: 'Medium', playable: true },
     { id: 'hard', label: 'Hard', playable: true },
-    { id: 'hell', label: 'Hell', playable: false },
+    { id: 'hell', label: 'Hell', playable: true },
   ];
   const DIFFICULTY_BY_ID = Object.fromEntries(DIFFICULTIES.map((d) => [d.id, d]));
   const DEFAULT_DIFFICULTY = DIFFICULTIES[0].id;
@@ -344,16 +343,45 @@
   const HARD_HINDWING = [
     [320, 250], [150, 242], [-48, 272], [-74, 378], [40, 498], [212, 514], [352, 508], [410, 442], [396, 348], [330, 288],
   ];
+  // Hell's wing carries twelve cells and reaches a sixth row, whose outer cells (L11/L12 at col 3/4,
+  // row 6) sit a full row below Hard's deepest cell. The lobe keeps Hard's top and left silhouette -
+  // so the four boards still read as one butterfly family - and only deepens its lower flank so the
+  // two new bottom cells stay inside the wing the player is reasoning about.
+  const HELL_HINDWING = [
+    [322, 248], [150, 240], [-52, 276], [-78, 392], [28, 546], [176, 622], [352, 620], [430, 528], [424, 400], [334, 286],
+  ];
   const LEFT_PATH_FORE = smoothClosedPath(LEFT_FOREWING);
   const LEFT_PATH_HIND = smoothClosedPath(LEFT_HINDWING);
   const MEDIUM_PATH_HIND = smoothClosedPath(MEDIUM_HINDWING);
   const HARD_PATH_HIND = smoothClosedPath(HARD_HINDWING);
+  const HELL_PATH_HIND = smoothClosedPath(HELL_HINDWING);
 
   /** The hindwing lobe for a level: it grows with the wing, one lobe per value domain. */
   function hindPathFor(model) {
     const n = model.WING_VALUES.length;
+    if (n >= 12) return HELL_PATH_HIND;
     if (n >= 10) return HARD_PATH_HIND;
     return n > 6 ? MEDIUM_PATH_HIND : LEFT_PATH_HIND;
+  }
+
+  // The board frame. Easy, Medium and Hard share the five-row frame they shipped with. The 24-cell
+  // Hell board reaches a sixth row (cells at y up to 614) plus a deeper hindwing, so its frame is
+  // taller. A taller frame would rescale every other level, so it is derived per level rather than
+  // made global, and the five-row levels keep their exact viewBox.
+  function boardViewBox(model) {
+    return model.CANVAS.rows >= 6 ? '-100 -120 1140 748' : '-100 -120 1140 648';
+  }
+
+  // The body silhouette. It is drawn to hold five rows; the Hell board's sixth row needs the abdomen
+  // and the fold seam to stretch one row deeper. Easy / Medium / Hard pass the shipped numbers, so
+  // their body is byte-for-byte what it always was.
+  function abdomenPath(bx, bottom, bend) {
+    return `M ${bx} 148 C ${bx + 28} 148, ${bx + 32} 198, ${bx + 27} 248 `
+      + `C ${bx + 21} 300, ${bx + 28} 356, ${bx + 20} 406 `
+      + `C ${bx + 14} ${bend}, ${bx + 7} ${bottom}, ${bx} ${bottom} `
+      + `C ${bx - 7} ${bottom}, ${bx - 14} ${bend}, ${bx - 20} 406 `
+      + `C ${bx - 28} 356, ${bx - 21} 300, ${bx - 27} 248 `
+      + `C ${bx - 32} 198, ${bx - 28} 148, ${bx} 148 Z`;
   }
 
   /* ------------------------------ storage ------------------------------ */
@@ -653,6 +681,7 @@
     function dailySnapshotFor(difficulty) {
       if (difficulty === 'hard') return window.ShapeShiftDailyManifestHard;
       if (difficulty === 'medium') return window.ShapeShiftDailyManifestMedium;
+      if (difficulty === 'hell') return window.ShapeShiftDailyManifestHell;
       return window.ShapeShiftDailyManifest;
     }
 
@@ -934,7 +963,7 @@
      * levels can never leave a sentence claiming the wrong wing size, fold constant, pair count or
      * cell count. Easy: wing 1..6, fold 7, 12 cells, six pairs, three-cell veins. Medium: wing 1..8,
      * fold 9, 16 cells, eight pairs, four-cell veins. Hard: wing 1..10, fold 11, 20 cells, ten pairs,
-     * four-cell veins.
+     * four-cell veins. Hell: wing 1..12, fold 13, 24 cells, twelve pairs, five-cell veins.
      */
     function levelCopy(model = S) {
       const n = model.WING_VALUES.length;
@@ -942,7 +971,7 @@
       const cells = model.CELL_IDS.length;
       const pairs = model.MIRROR_PAIRS.length;
       const veinLen = Math.max(...model.VEINS.map((v) => v.cells.length));
-      // Long (rule-bearing) veins per wing: Easy and Medium have two, Hard three.
+      // Long (rule-bearing) veins per wing: Easy and Medium have two, Hard and Hell three.
       const veins = model.effectiveVeins().filter((v) => v.wing === 'left').length;
       const half = Math.floor(foldSum / 2);
       return { n, foldSum, cells, pairs, veinLen, veins, half, other: foldSum - half, digits: `1\u2013${n}` };
@@ -995,12 +1024,18 @@
     function buildBody() {
       const g = el('g', { id: 'bodyLayer', class: 'deco' });
       const bx = BODY_X;
+      // The sixth ceiling row and its fold seam: a five-row board keeps the shipped numbers, the
+      // six-row Hell board stretches its abdomen and seam one row deeper.
+      const deep = S.CANVAS.rows >= 6;
+      const bottom = deep ? 568 : 468;
+      const bend = deep ? 544 : 444;
+      const segRows = deep ? [236, 312, 388, 464] : [236, 312, 388];
       // abdomen: one tapered shape, no row lines, so it never reads as four fillable boxes
       g.appendChild(el('path', {
         class: 'body-abdomen',
-        d: `M ${bx} 148 C ${bx + 28} 148, ${bx + 32} 198, ${bx + 27} 248 C ${bx + 21} 300, ${bx + 28} 356, ${bx + 20} 406 C ${bx + 14} 444, ${bx + 7} 468, ${bx} 468 C ${bx - 7} 468, ${bx - 14} 444, ${bx - 20} 406 C ${bx - 28} 356, ${bx - 21} 300, ${bx - 27} 248 C ${bx - 32} 198, ${bx - 28} 148, ${bx} 148 Z`,
+        d: abdomenPath(bx, bottom, bend),
       }));
-      for (const y of [236, 312, 388]) {
+      for (const y of segRows) {
         g.appendChild(el('path', { class: 'body-seg', d: `M ${bx - 17} ${y} Q ${bx} ${y + 10} ${bx + 17} ${y}` }));
       }
       // thorax: a rounded shield between the wings
@@ -1013,7 +1048,7 @@
       g.appendChild(el('path', { class: 'antenna', d: `M ${bx + 8} 28 C ${bx + 38} -6, ${bx + 62} -40, ${bx + 94} -74` }));
       g.appendChild(el('circle', { class: 'antenna-tip', cx: bx - 94, cy: -74, r: 5 }));
       g.appendChild(el('circle', { class: 'antenna-tip', cx: bx + 94, cy: -74, r: 5 }));
-      g.appendChild(el('line', { class: 'fold-seam', x1: bx, y1: -92, x2: bx, y2: 486 }));
+      g.appendChild(el('line', { class: 'fold-seam', x1: bx, y1: -92, x2: bx, y2: deep ? 586 : 486 }));
       return g;
     }
 
@@ -1069,6 +1104,9 @@
     }
 
     function buildBoard() {
+      // The frame follows the active level: a five-row board keeps the shipped viewBox, the six-row
+      // Hell board gets a taller one so its bottom row is never clipped.
+      nodes.board.setAttribute('viewBox', boardViewBox(S));
       buildDefs();
       const fills = el('g', { id: 'fillsLayer' });
       fills.appendChild(buildWingFill('left'));
@@ -1182,11 +1220,12 @@
       }
 
       // More pairs need a wider card grid than six, so the workspace stays readable on every
-      // viewport (see `.pairs-8` / `.pairs-10` in styles.css). The grid columns stay a CSS concern;
-      // the app only says how many pairs the active level has.
+      // viewport (see `.pairs-8` / `.pairs-10` / `.pairs-12` in styles.css). The grid columns stay a
+      // CSS concern; the app only says how many pairs the active level has.
       const pairCount = S.MIRROR_PAIRS.length;
       nodes.foldPairs.classList.toggle('pairs-8', pairCount > 6 && pairCount < 10);
-      nodes.foldPairs.classList.toggle('pairs-10', pairCount >= 10);
+      nodes.foldPairs.classList.toggle('pairs-10', pairCount >= 10 && pairCount < 12);
+      nodes.foldPairs.classList.toggle('pairs-12', pairCount >= 12);
 
       // A re-render rebuilds every slot, so the focused slot would lose focus mid-typing. Remember
       // which one it was and hand focus straight back.
@@ -1288,11 +1327,11 @@
     }
 
     /**
-     * Paint the level bar: four level buttons, the shipped level live and the three roadmap levels
-     * disabled in place. Disabled carries both the native attribute and `aria-disabled`, so a mouse,
-     * a keyboard and a screen reader are told the same thing: this level cannot be started yet. The
-     * bar only redraws on mount and on a level change, never on every entry, so typing never churns
-     * the control under the player's finger.
+     * Paint the level bar: four level buttons, all four shipped and live, so no level is locked any
+     * more. A lock (native `disabled` plus `aria-disabled`, and a `Soon` tag) would still be drawn
+     * for any level the list marks unplayable, so the mechanism stays honest if a future level is
+     * added ahead of its maths. The bar only redraws on mount and on a level change, never on every
+     * entry, so typing never churns the control under the player's finger.
      */
     function renderDifficultySwitch() {
       if (!nodes.difficultySwitch) return;
@@ -1684,14 +1723,17 @@
     function buildNumpad() {
       const pad = nodes.numpad;
       pad.innerHTML = '';
-      // An 8-value level gets a wider 4-column pad and a 10-value level a 5-column pad, so 1..N still
-      // fills two clean rows and the Erase key spans the full width underneath either way (see
-      // `.pad-8` / `.pad-10` in styles.css). Easy's six values keep the original three columns.
+      // An 8-value level gets a wider 4-column pad, a 10-value level a 5-column pad and the 12-value
+      // Hell level a 6-column pad, so 1..N still fills clean rows and the Erase key spans the full
+      // width underneath either way (see `.pad-8` / `.pad-10` / `.pad-12` in styles.css). Easy's six
+      // values keep the original three columns.
       const values = S.WING_VALUES.length;
       pad.classList.toggle('pad-8', values > 6 && values < 10);
-      pad.classList.toggle('pad-10', values >= 10);
-      // One key per legal digit of the level: 1..6 on Easy, 1..8 on Medium, 1..10 on Hard. The 10 key
-      // is a single control labelled "10" - clicking it enters the value ten, never "1" then "0".
+      pad.classList.toggle('pad-10', values >= 10 && values < 12);
+      pad.classList.toggle('pad-12', values >= 12);
+      // One key per legal digit of the level: 1..6 on Easy, 1..8 on Medium, 1..10 on Hard, 1..12 on
+      // Hell. A two-digit key (10, 11, 12) is a single control labelled with the whole value -
+      // clicking it enters that value, never "1" then "0".
       for (let d = 1; d <= values; d += 1) {
         const b = document.createElement('button');
         b.type = 'button';
@@ -1967,8 +2009,11 @@
     function flightButterflyMarkup() {
       const hind = hindPathFor(S);
       const bx = BODY_X;
+      const deep = S.CANVAS.rows >= 6;
+      const bodyBottom = deep ? 568 : 468;
+      const bodyBend = deep ? 544 : 444;
       return `
-        <svg class="flight-svg" viewBox="-100 -120 1140 648" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+        <svg class="flight-svg" viewBox="${boardViewBox(S)}" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
           <defs>
             <linearGradient id="flightGradL" x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stop-color="rgba(56,225,255,0.92)"></stop>
@@ -1996,7 +2041,7 @@
             </g>
           </g>
           <g class="flight-body-group">
-            <path class="flight-abdomen" fill="url(#flightGradBody)" d="M ${bx} 148 C ${bx + 28} 148, ${bx + 32} 198, ${bx + 27} 248 C ${bx + 21} 300, ${bx + 28} 356, ${bx + 20} 406 C ${bx + 14} 444, ${bx + 7} 468, ${bx} 468 C ${bx - 7} 468, ${bx - 14} 444, ${bx - 20} 406 C ${bx - 28} 356, ${bx - 21} 300, ${bx - 27} 248 C ${bx - 32} 198, ${bx - 28} 148, ${bx} 148 Z"></path>
+            <path class="flight-abdomen" fill="url(#flightGradBody)" d="${abdomenPath(bx, bodyBottom, bodyBend)}"></path>
             <path class="flight-thorax" fill="url(#flightGradBody)" d="M ${bx} 60 C ${bx + 28} 60, ${bx + 37} 92, ${bx + 35} 124 C ${bx + 33} 150, ${bx + 20} 160, ${bx} 160 C ${bx - 20} 160, ${bx - 33} 150, ${bx - 35} 124 C ${bx - 37} 92, ${bx - 28} 60, ${bx} 60 Z"></path>
             <circle class="flight-head" fill="url(#flightGradBody)" cx="${bx}" cy="38" r="15"></circle>
             <path class="flight-antenna" d="M ${bx - 8} 28 C ${bx - 38} -6, ${bx - 62} -40, ${bx - 94} -74" fill="none" stroke="rgba(226,214,255,0.92)" stroke-width="4" stroke-linecap="round"></path>

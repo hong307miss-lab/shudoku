@@ -215,8 +215,8 @@ async function runLayoutSuite(page, viewport, base) {
   }
 
   // Round 5.3: the difficulty switch has to be visible and reachable at every required viewport, so a
-  // player on a phone or in the short Discord frame can read the roadmap and still pick Easy. The
-  // three future levels are disabled, but a disabled control must still lay out and be on screen.
+  // player on a phone or in the short Discord frame can read the level bar and still pick a level.
+  // All four levels ship and are enabled, so every control must lay out and be on screen.
   for (const id of ['easy', 'medium', 'hard', 'hell']) {
     const hit = await hitTest(page, `#difficultySwitch .difficulty-option[data-difficulty="${id}"]`);
     check(area, `difficulty option ${id} hittable`, hit.ok, hit.reason);
@@ -1279,6 +1279,219 @@ async function runHardFoldSuite(page, label, shotName) {
   await page.screenshot({ path: path.join(SHOT_DIR, shotName) });
 }
 
+async function switchToHell(page) {
+  await page.evaluate(() => window.__shapeShift.actions.setDifficulty('hell'));
+  await page.waitForFunction(() => window.__shapeShift.difficulty() === 'hell'
+    && document.querySelectorAll('#board .cell').length === 24, null, { timeout: 5000 });
+}
+
+/**
+ * Round 10 : the Hell 24-cell butterfly, on the real silhouettes.
+ *
+ * Hell's twelve-cell wing reaches to one more row and adds L11/L12 (the longest band), so the three
+ * questions are asked once more: does the wing outline hold every one of the twenty-four cells, do
+ * the four Hell-only cells (L11, L12, R11, R12) exist as real hit targets, and does folding really
+ * move the wing without piling cells on top of each other or onto the body.
+ */
+async function runHellGeometrySuite(page) {
+  const area = 'geometry/hell';
+  await switchToHell(page);
+
+  const geo = await page.evaluate(() => {
+    const E = window.__shapeShift.engine;
+    const SH = E.Model.modelFor('hell');
+    const board = document.getElementById('board');
+    const faces = Array.from(board.querySelectorAll('.wing-face'));
+    const body = Array.from(board.querySelectorAll('.body-abdomen, .body-thorax, .body-head'));
+    const inFill = (node, pt) => node.isPointInFill(new DOMPoint(pt.x, pt.y));
+    const centreOf = (id) => { const c = SH.CELLS.find((x) => x.id === id); return { x: 70 + (c.col - 1) * 100, y: 70 + (c.row - 1) * 100 }; };
+    const axis = (() => {
+      const [l, r] = SH.MIRROR_PAIRS[0];
+      return (centreOf(l).x + centreOf(r).x) / 2;
+    })();
+    const localOf = (id) => { const p = centreOf(id); return SH.wingOf(id) === 'left' ? p : { x: 2 * axis - p.x, y: p.y }; };
+    const lobesOf = (wing) => faces.filter((f) => f.classList.contains(wing === 'left' ? 'grad-l' : 'grad-r'));
+
+    const outside = [];
+    const onBody = [];
+    for (const id of SH.CELL_IDS) {
+      const pt = localOf(id);
+      if (!lobesOf(SH.wingOf(id)).some((f) => inFill(f, pt))) outside.push(id);
+      if (body.some((b) => inFill(b, pt))) onBody.push(id);
+    }
+
+    const boxes = () => SH.CELL_IDS.map((id) => {
+      const r = board.querySelector(`.cell[data-cell="${id}"] .cell-face`).getBoundingClientRect();
+      return { id, x: r.left, y: r.top, w: r.width, h: r.height };
+    });
+    const openBoxes = boxes();
+
+    const kill = document.createElement('style');
+    kill.textContent = '.board .wing{transition:none !important}';
+    document.head.appendChild(kill);
+    board.classList.add('is-fold');
+    void board.getBoundingClientRect();
+    const foldBoxes = boxes();
+    const bodyRects = Array.from(board.querySelectorAll('.body-abdomen, .body-thorax')).map((b) => b.getBoundingClientRect());
+    board.classList.remove('is-fold');
+    kill.remove();
+
+    const overlap = [];
+    for (let i = 0; i < foldBoxes.length; i += 1) {
+      for (let j = i + 1; j < foldBoxes.length; j += 1) {
+        const a = foldBoxes[i];
+        const d = foldBoxes[j];
+        if (a.x < d.x + d.w - 1 && d.x < a.x + a.w - 1 && a.y < d.y + d.h - 1 && d.y < a.y + a.h - 1) overlap.push(`${a.id}/${d.id}`);
+      }
+    }
+    const onBodyFolded = foldBoxes.filter((c) => {
+      const cx = c.x + c.w / 2;
+      const cy = c.y + c.h / 2;
+      return bodyRects.some((r) => cx > r.left && cx < r.right && cy > r.top && cy < r.bottom);
+    }).map((c) => c.id);
+    const notMoved = ['L1', 'R1'].filter((id) => {
+      const o = openBoxes.find((x) => x.id === id);
+      const f = foldBoxes.find((x) => x.id === id);
+      return Math.abs(o.x - f.x) < 1;
+    });
+    // The four cells that only Hell has must exist in the DOM like any other.
+    const hellOnly = ['L11', 'L12', 'R11', 'R12'].filter((id) => !board.querySelector(`.cell[data-cell="${id}"]`));
+    return { outside, onBody, overlap, onBodyFolded, notMoved, hellOnly };
+  });
+
+  check(area, 'all 24 Hell number cells sit inside their wing silhouette', geo.outside.length === 0,
+    geo.outside.join(',') || 'all inside');
+  check(area, 'no Hell number cell covers the butterfly body', geo.onBody.length === 0,
+    geo.onBody.join(',') || 'clear of the body');
+  check(area, 'the four Hell-only cells (L11, L12, R11, R12) are drawn', geo.hellOnly.length === 0,
+    geo.hellOnly.join(',') || 'all present');
+  check(area, 'folding really moves the Hell wing cells', geo.notMoved.length === 0, geo.notMoved.join(',') || 'moved');
+  check(area, 'folded Hell cells never overlap each other', geo.overlap.length === 0, geo.overlap.join(',') || 'no overlap');
+  check(area, 'folded Hell cells never sit on the body', geo.onBodyFolded.length === 0, geo.onBodyFolded.join(',') || 'clear');
+
+  const unhittable = [];
+  for (const id of ['L1', 'L5', 'L12', 'R1', 'R5', 'R12']) {
+    const hit = await hitTest(page, `#board .cell[data-cell="${id}"]`);
+    if (!hit.ok) unhittable.push(`${id}:${hit.reason}`);
+  }
+  check(area, 'the Hell cell targets are all hittable', unhittable.length === 0, unhittable.join(', ') || 'all hittable');
+
+  // A real click on a Hell-only cell selects it and takes a digit from the 1..12 pad.
+  await guarded(area, 'a Hell-only cell can be clicked and filled', async () => {
+    const filled = await page.evaluate(() => {
+      const api = window.__shapeShift;
+      api.actions.restart();
+      const doll = document.querySelector('#board .cell[data-cell="L12"] .cell-hit');
+      const r = doll.getBoundingClientRect();
+      doll.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
+      const selected = api.game().selected;
+      const g = api.game();
+      const SH = api.engine.Model.modelFor('hell');
+      if (g.givens.L12 == null) api.actions.input(SH.solve(g.givens)[0].L12);
+      return { selected, value: api.game().values.L12 };
+    });
+    assert.strictEqual(filled.selected, 'L12', 'clicking L12 did not select it');
+    assert.ok(filled.value != null, 'L12 did not take a value from the pad');
+    return `L12 selected and filled (${filled.value})`;
+  });
+
+  await page.screenshot({ path: path.join(SHOT_DIR, 'hell-24cell-board.png') });
+}
+
+/** The Hell board's layout: no overflow, every new control reachable (incl. digits 11 and 12), at each key viewport. */
+async function runHellLayoutSuite(page, viewport) {
+  const area = `layout-hell/${viewport.name}`;
+  await switchToHell(page);
+  const o = await overflow(page);
+  check(area, 'no horizontal overflow', o.docScrollWidth <= o.winWidth + 1 && o.bodyScrollWidth <= o.winWidth + 1,
+    `doc=${o.docScrollWidth} body=${o.bodyScrollWidth} window=${o.winWidth}`);
+
+  const scroll = await canScroll(page);
+  check(area, 'content reachable (fits or scrolls)', scroll.fits || scroll.reached > 0,
+    `fits=${scroll.fits} scrolledTo=${scroll.reached}`);
+
+  const controls = ['#openBtn', '#foldBtn', '#notesBtn', '#eraseBtn', '#undoBtn', '#hintBtn', '#restartBtn', '#rulesBtn'];
+  for (let d = 1; d <= 12; d += 1) controls.push(`#numpad button[data-digit="${d}"]`);
+  controls.push('#padErase');
+  for (const sel of controls) {
+    const hit = await hitTest(page, sel);
+    check(area, `hittable ${sel}`, hit.ok, hit.reason);
+  }
+
+  for (const id of ['L1', 'L5', 'L12', 'R1', 'R5', 'R12']) {
+    const hit = await hitTest(page, `#board .cell[data-cell="${id}"]`);
+    check(area, `hittable cell ${id}`, hit.ok, hit.reason);
+  }
+
+  fs.mkdirSync(SHOT_DIR, { recursive: true });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: path.join(SHOT_DIR, `hell-${viewport.name}.png`) });
+}
+
+/** The Hell FOLD workspace: twelve pair cards, each summing to 13, each a working two-cell control. */
+async function runHellFoldSuite(page, label, shotName) {
+  const area = `fold-hell/${label}`;
+  await switchToHell(page);
+  await page.evaluate(() => {
+    window.localStorage.removeItem('shapeshift-hell:fold-guide');
+    window.__shapeShift.actions.setFold('fold');
+  });
+  await page.waitForTimeout(650);
+
+  const fold = await page.evaluate(() => {
+    const cards = Array.from(document.querySelectorAll('#foldPairs .fold-pair'));
+    const text = document.getElementById('foldStripNote').textContent.replace(/\s+/g, ' ').trim();
+    const guide = document.getElementById('foldGuide').textContent.replace(/\s+/g, ' ').trim();
+    return {
+      count: cards.length,
+      slots: document.querySelectorAll('#foldPairs .fold-slot').length,
+      readouts: cards.map((c) => c.querySelector('.fold-pair-sum').textContent.trim()),
+      cols: getComputedStyle(document.getElementById('foldPairs')).gridTemplateColumns.split(' ').length,
+      text,
+      guide,
+      overflow: document.documentElement.scrollWidth <= window.innerWidth + 1,
+    };
+  });
+  check(area, 'FOLD renders twelve pair cards', fold.count === 12, String(fold.count));
+  check(area, 'each pair card holds two real cells (24 slots)', fold.slots === 24, String(fold.slots));
+  check(area, 'the pair cards are laid out in the widest grid', fold.cols >= 5, `columns=${fold.cols}`);
+  check(area, 'the FOLD copy names the Hell rule (pairs summing to 13)',
+    /\b12 pairs\b/i.test(fold.text) && /adding up to 13/.test(fold.text), fold.text.slice(0, 160));
+  check(area, 'the one-off guide also names the fold target 13',
+    /adds up to 13/.test(fold.guide), fold.guide.slice(0, 160));
+  const sample = fold.readouts.slice(0, 2).join(' | ');
+  check(area, 'every pair readout states the sum relation', fold.readouts.every((r) => /= 13/.test(r)), sample);
+  check(area, 'folding the Hell board causes no horizontal overflow', fold.overflow, String(fold.overflow));
+
+  const unhittable = [];
+  for (const id of ['L1', 'L5', 'L12', 'R1', 'R5', 'R12']) {
+    const hit = await hitTest(page, `#foldPairs .fold-slot[data-cell="${id}"]`);
+    if (!hit.ok) unhittable.push(`${id}:${hit.reason}`);
+  }
+  check(area, 'every Hell pair slot is a hittable target', unhittable.length === 0, unhittable.join(', ') || 'all hittable');
+
+  await guarded(area, 'a value typed in the FOLD workspace lands on the board', async () => {
+    const linked = await page.evaluate(() => {
+      const api = window.__shapeShift;
+      api.actions.restart();
+      const slot = document.querySelector('#foldPairs .fold-slot[data-cell="R3"]');
+      const r = slot.getBoundingClientRect();
+      slot.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
+      const selected = api.game().selected;
+      const g = api.game();
+      const SH = api.engine.Model.modelFor('hell');
+      if (g.givens.R3 == null) api.actions.input(SH.solve(g.givens)[0].R3);
+      return { selected, board: api.game().values.R3, foldView: api.game().foldView };
+    });
+    assert.strictEqual(linked.selected, 'R3', 'the fold slot did not select its cell');
+    assert.ok(linked.board != null, 'the entry did not reach the board');
+    assert.strictEqual(linked.foldView, 'fold', 'folding was silently left');
+    return `R3 = ${linked.board} from the fold workspace`;
+  });
+
+  await page.screenshot({ path: path.join(SHOT_DIR, shotName) });
+}
+
 /**
  * Round 5.4 : the in-page difficulty switch.
  *
@@ -1310,17 +1523,16 @@ async function runDifficultySuite(page) {
   check(area, 'Easy is the selected level of the four',
     bar.activeDifficulty === 'easy' && bar.active[0] === true && bar.pressed[0] === 'true',
     `active=${JSON.stringify(bar.active)} pressed=${JSON.stringify(bar.pressed)}`);
-  check(area, 'Easy, Medium and Hard are playable; Hell is disabled, not hidden',
-    bar.disabled[0] === false && bar.disabled[1] === false && bar.disabled[2] === false
-      && bar.disabled[3] === true
-      && bar.ariaDisabled[3] === 'true',
+  check(area, 'Easy, Medium, Hard and Hell are all playable and enabled',
+    bar.disabled.every((d) => d === false) && bar.ariaDisabled.every((a) => a == null),
     `disabled=${JSON.stringify(bar.disabled)} aria=${JSON.stringify(bar.ariaDisabled)}`);
-  check(area, 'Easy, Medium and Hard read as available; Hell reads as coming soon',
+  check(area, 'every level reads as its own playable name',
     bar.labels[0] === 'Easy' && bar.labels[1] === 'Medium' && bar.labels[2] === 'Hard'
-      && bar.labels[3].includes('Soon'),
+      && bar.labels[3] === 'Hell',
     JSON.stringify(bar.labels));
 
-  // A real, in-progress Easy position that a rejected switch must leave byte-for-byte intact.
+  // A real, in-progress Easy position, remembered so the Hell switch can prove it hands the board
+  // back untouched.
   await page.evaluate(() => { window.localStorage.clear(); window.__shapeShift.actions.restart(); });
   const before = await page.evaluate(() => {
     const api = window.__shapeShift;
@@ -1332,35 +1544,72 @@ async function runDifficultySuite(page) {
     return { values: JSON.stringify(api.game().values), puzzleId: api.puzzle.id, difficulty: api.difficulty() };
   });
 
-  await guarded(area, 'clicking the disabled level changes nothing at all', async () => {
-    for (const id of ['hell']) {
-      await page.evaluate((d) => {
-        document.querySelector(`#difficultySwitch .difficulty-option[data-difficulty="${d}"]`).click();
-      }, id);
-    }
-    await page.waitForTimeout(120);
-    const after = await page.evaluate(() => ({
-      difficulty: window.__shapeShift.difficulty(),
-      values: JSON.stringify(window.__shapeShift.game().values),
-      puzzleId: window.__shapeShift.puzzle.id,
-      keys: Object.keys(window.localStorage),
-    }));
-    assert.strictEqual(after.difficulty, 'easy', 'a disabled level stole the selection');
-    assert.strictEqual(after.values, before.values, 'a disabled level changed the board');
-    assert.strictEqual(after.puzzleId, before.puzzleId, 'a disabled level changed the daily puzzle');
-    const strays = after.keys.filter((k) => /^shapeshift-hell/.test(k));
-    assert.strictEqual(strays.length, 0, `a disabled level wrote storage: ${strays.join(', ')}`);
-    return 'hell is inert';
+  await guarded(area, "clicking Hell switches in place to Hell's own 24-cell butterfly", async () => {
+    await page.evaluate(() => {
+      document.querySelector('#difficultySwitch .difficulty-option[data-difficulty="hell"]').click();
+    });
+    await page.waitForTimeout(150);
+    const hell = await page.evaluate(() => {
+      const E = window.__shapeShift.engine;
+      const SH = E.Model.modelFor('hell');
+      const g = window.__shapeShift.game();
+      const active = document.querySelector('#difficultySwitch .difficulty-option[data-difficulty="hell"]');
+      const gate = SH.dualNecessity(g.givens);
+      const logic = E.LogicSolver.logicSolve(g.givens, SH);
+      return {
+        difficulty: window.__shapeShift.difficulty(),
+        id: window.__shapeShift.puzzle.id,
+        puzzleDifficulty: window.__shapeShift.puzzle.difficulty,
+        active: active ? active.classList.contains('active') : false,
+        ruleVersion: g.ruleVersion,
+        unique: gate.unique,
+        foldsNecessary: gate.foldsNecessary,
+        veinsNecessary: gate.veinsNecessary,
+        solved: logic.solved,
+        cells: SH.CELL_IDS.length,
+        wing: SH.WING_VALUES.length,
+        foldSum: SH.FOLD_SUM,
+        pairs: E.GameState.foldPairs(g).length,
+        domCells: document.querySelectorAll('#board .cell').length,
+        padDigits: document.querySelectorAll('#numpad button[data-digit]').length,
+        elevenKey: document.querySelector('#numpad button[data-digit="11"]') ? 'yes' : 'no',
+        twelveKey: document.querySelector('#numpad button[data-digit="12"]') ? 'yes' : 'no',
+        notesPerCell: document.querySelectorAll('#board .cell[data-cell="L1"] .note').length,
+        givenCount: Object.keys(g.givens).length,
+      };
+    });
+    assert.strictEqual(hell.difficulty, 'hell', 'Hell did not become the active level');
+    assert.strictEqual(hell.active, true, 'the Hell button is not marked active');
+    assert.ok(/-hell-/.test(hell.id), `puzzle id is not a Hell id: ${hell.id}`);
+    assert.strictEqual(hell.puzzleDifficulty, 'hell', 'the payload disagrees with the active level');
+    assert.strictEqual(hell.ruleVersion, 'shape-shift-hell-rules-v1', 'Hell is not on its own rule version');
+    // The 24-cell geometry: twelve cells per wing, values 1..12, fold sum 13, twelve pairs.
+    assert.strictEqual(hell.cells, 24, 'Hell is not a 24-cell board');
+    assert.strictEqual(hell.domCells, 24, 'the board did not draw all 24 cells');
+    assert.strictEqual(hell.wing, 12, 'Hell is not a 12-value wing');
+    assert.strictEqual(hell.foldSum, 13, 'Hell fold sum is not 13');
+    assert.strictEqual(hell.pairs, 12, 'Hell does not have twelve fold pairs');
+    assert.strictEqual(hell.padDigits, 12, 'the number pad does not show the 1..12 domain');
+    assert.strictEqual(hell.elevenKey, 'yes', 'the number pad is missing the eleven key');
+    assert.strictEqual(hell.twelveKey, 'yes', 'the number pad is missing the twelve key');
+    assert.strictEqual(hell.notesPerCell, 12, 'the pencil-mark grid is not the 1..12 domain');
+    assert.ok(hell.givenCount >= 8 && hell.givenCount <= 9, `Hell clue count is out of band: ${hell.givenCount}`);
+    assert.strictEqual(hell.unique, true, 'Hell puzzle is not unique');
+    assert.strictEqual(hell.foldsNecessary, true, 'Hell puzzle does not need the fold rule');
+    assert.strictEqual(hell.veinsNecessary, true, 'Hell puzzle does not need the vein rule');
+    assert.strictEqual(hell.solved, true, 'Hell puzzle needs guessing');
+    return `${hell.id} · ${hell.givenCount} clues · 24 cells · 12 pairs`;
   });
 
-  await guarded(area, 'the direct switch entry point refuses a disabled level too', async () => {
-    const result = await page.evaluate(() => {
-      window.__shapeShift.actions.setDifficulty('hell');
-      return { difficulty: window.__shapeShift.difficulty(), values: JSON.stringify(window.__shapeShift.game().values) };
+  await guarded(area, 'Hell hands the level back to Easy with the Easy board intact', async () => {
+    const back = await page.evaluate(() => {
+      window.__shapeShift.actions.setDifficulty('easy');
+      return { difficulty: window.__shapeShift.difficulty(), values: JSON.stringify(window.__shapeShift.game().values), puzzleId: window.__shapeShift.puzzle.id };
     });
-    assert.strictEqual(result.difficulty, 'easy', 'setDifficulty entered a level that is not playable');
-    assert.strictEqual(result.values, before.values, 'setDifficulty changed the board');
-    return 'setDifficulty is gated on playable';
+    assert.strictEqual(back.difficulty, 'easy', 'Hell did not hand the level back to Easy');
+    assert.strictEqual(back.values, before.values, 'the Easy board changed while Hell was open');
+    assert.strictEqual(back.puzzleId, before.puzzleId, 'the Easy daily changed while Hell was open');
+    return 'Hell hands back to Easy';
   });
 
   await guarded(area, "clicking Medium switches in place to Medium's own 16-cell board", async () => {
@@ -1506,6 +1755,48 @@ async function runDifficultySuite(page) {
     assert.ok(isolation.keys.some((k) => k.startsWith('shapeshift-easy:save')), 'no Easy save was written');
     assert.ok(isolation.keys.some((k) => k.startsWith('shapeshift-medium:save')), 'no Medium save was written');
     return isolation.keys.filter((k) => k.startsWith('shapeshift-')).sort().join(', ');
+  });
+
+  await guarded(area, "Hell keeps its own board, its own save and a real 11 / 12 entry", async () => {
+    const isolation = await page.evaluate(() => {
+      const E = window.__shapeShift.engine;
+      const SH = E.Model.modelFor('hell');
+      const api = window.__shapeShift;
+      // Start on Easy and remember its exact board, so any leak from Hell is provable.
+      api.actions.setDifficulty('easy');
+      const easyBefore = JSON.stringify(api.game().values);
+      api.actions.setDifficulty('hell');
+      const cell = SH.CELL_IDS.find((id) => api.game().givens[id] == null);
+      api.actions.select(cell);
+      // Eleven and twelve are single values on Hell, so a two-digit entry is impossible and one
+      // key press must land the whole value.
+      api.actions.input(11);
+      const elevenValue = api.game().values[cell];
+      api.actions.undo();
+      api.actions.input(12);
+      const twelveValue = api.game().values[cell];
+      const hellRuleVersion = api.game().ruleVersion;
+      api.saveNow();
+      api.actions.setDifficulty('easy');
+      const keys = Object.keys(window.localStorage);
+      return {
+        cell,
+        elevenValue,
+        twelveValue,
+        hellRuleVersion,
+        easyUnchanged: easyBefore === JSON.stringify(api.game().values),
+        difficulty: api.difficulty(),
+        hellKey: keys.some((k) => k.startsWith('shapeshift-hell:save')),
+      };
+    });
+    assert.ok(isolation.cell, 'no empty Hell cell was found');
+    assert.strictEqual(isolation.elevenValue, 11, 'eleven was not entered as a single value');
+    assert.strictEqual(isolation.twelveValue, 12, 'twelve was not entered as a single value');
+    assert.strictEqual(isolation.hellRuleVersion, 'shape-shift-hell-rules-v1', 'Hell saved under the wrong rule version');
+    assert.ok(isolation.easyUnchanged, 'an Easy value changed while Hell was edited');
+    assert.strictEqual(isolation.difficulty, 'easy', 'Hell did not hand the level back to Easy');
+    assert.ok(isolation.hellKey, 'no Hell save was written');
+    return `cell ${isolation.cell} · 11 then 12 as single values · Hell save present`;
   });
 
   // The bar must not have re-mounted the game: the same mount still answers and its controls work.
@@ -1907,9 +2198,10 @@ const freePlayGate = (page) => page.evaluate(() => {
   const gate = model.dualNecessity(g.givens);
   const logic = api.engine.LogicSolver.logicSolve(g.givens, model);
   const canonical = model.canonicalSignature(g.givens);
-  const snap = g.difficulty === 'hard' ? window.ShapeShiftDailyManifestHard
-    : g.difficulty === 'medium' ? window.ShapeShiftDailyManifestMedium
-      : window.ShapeShiftDailyManifest;
+  const snap = g.difficulty === 'hell' ? window.ShapeShiftDailyManifestHell
+    : g.difficulty === 'hard' ? window.ShapeShiftDailyManifestHard
+      : g.difficulty === 'medium' ? window.ShapeShiftDailyManifestMedium
+        : window.ShapeShiftDailyManifest;
   let collision = false;
   if (snap) for (const e of snap.entries) { if (model.canonicalSignature(e.givens) === canonical) { collision = true; break; } }
   return {
@@ -2247,6 +2539,52 @@ async function runFreePlaySuite(browser, base) {
     }
   }
 
+  /* --- Hell: the 24-cell, 1..12 butterfly draws, gates and completes three in a row --- */
+  {
+    const { context, page, errors } = await openGame(browser, base, { width: 1440, height: 900 });
+    try {
+      await page.evaluate(() => window.localStorage.clear());
+      await page.reload({ waitUntil: 'load' });
+      await waitGame(page);
+
+      await page.evaluate(() => window.__shapeShift.actions.setDifficulty('hell'));
+      await page.waitForTimeout(80);
+      await page.click('.mode-option[data-mode="freeplay"]');
+      await page.waitForTimeout(80);
+
+      const gateHell = await freePlayGate(page);
+      // Hell draws 8-9 clues on a 24-cell butterfly over a 1..12 domain, fold sum 13 (HELL_SIZES).
+      check(area, 'Hell Free Play clears the full math gate (24 cells, 1-12, fold 13)',
+        gateHell.givenCount >= 8 && gateHell.givenCount <= 9 && gateHell.domain === 12 && gateHell.unique && gateHell.foldsNecessary && gateHell.veinsNecessary && gateHell.legal && gateHell.logicSolved === true,
+        JSON.stringify(gateHell));
+      check(area, 'a Hell Free Play board never collides with the Daily manifest', gateHell.collision === false, gateHell.canonical);
+      check(area, 'the Hell Free Play draw is a fresh, distinct puzzle', /-hell-free-/.test(gateHell.id), gateHell.id);
+
+      await solveBoard(page);
+      await page.waitForFunction(() => window.__shapeShift.completeModalVisible(), null, { timeout: 8000 });
+      const cardHell = await readCard(page);
+      check(area, 'the Hell Free Play card names the Hell level', cardHell.visible && cardHell.difficulty === 'Hell', JSON.stringify(cardHell));
+
+      await page.click('#completePlayAgain');
+      await page.waitForTimeout(80);
+      await solveBoard(page);
+      await page.waitForFunction(() => window.__shapeShift.completeModalVisible(), null, { timeout: 8000 });
+      await page.click('#completePlayAgain');
+      await page.waitForTimeout(80);
+      await solveBoard(page);
+      await page.waitForFunction(() => window.__shapeShift.completeModalVisible(), null, { timeout: 8000 });
+      const statsHell = await page.evaluate(() => window.__shapeShift.freePlayStats('hell'));
+      check(area, 'three Hell Free Play games complete back-to-back, each recorded once',
+        statsHell.completed === 3 && statsHell.bestMs != null && statsHell.lastMs != null && statsHell.bestMs <= statsHell.lastMs, JSON.stringify(statsHell));
+      const dailyHistHell = Object.keys(await dayHistory(page, 'hell'));
+      check(area, 'Hell Free Play never writes the Daily result', dailyHistHell.length === 0, `daily keys=${dailyHistHell.join(',') || '(none)'}`);
+
+      check(area, 'no page errors through the Hell Free Play flow', errors.length === 0, errors.join(' | '));
+    } finally {
+      await context.close().catch(() => {});
+    }
+  }
+
   /* --- Tokyo midnight rollover must not touch an open Free Play board --- */
   {
     const { context, page, errors } = await openGame(browser, `${base}?date=2026-12-07`, { width: 1440, height: 900 });
@@ -2387,16 +2725,19 @@ async function main() {
       await suite(`layout/${viewport.name}`, () => openAndRun(viewport, (page) => runLayoutSuite(page, viewport, base)));
       await suite(`layout-medium/${viewport.name}`, () => openAndRun(viewport, (page) => runMediumLayoutSuite(page, viewport)));
       await suite(`layout-hard/${viewport.name}`, () => openAndRun(viewport, (page) => runHardLayoutSuite(page, viewport)));
+      await suite(`layout-hell/${viewport.name}`, () => openAndRun(viewport, (page) => runHellLayoutSuite(page, viewport)));
       if (viewport.name === 'discord-1226x560') {
         await suite(`fold/${viewport.name}`, () => openAndRun(viewport, (page) => runFoldSuite(page, viewport.name, 'discord-1226x560-fold.png')));
         await suite(`fold-medium/${viewport.name}`, () => openAndRun(viewport, (page) => runMediumFoldSuite(page, viewport.name, 'medium-discord-1226x560-fold.png')));
         await suite(`fold-hard/${viewport.name}`, () => openAndRun(viewport, (page) => runHardFoldSuite(page, viewport.name, 'hard-discord-1226x560-fold.png')));
+        await suite(`fold-hell/${viewport.name}`, () => openAndRun(viewport, (page) => runHellFoldSuite(page, viewport.name, 'hell-discord-1226x560-fold.png')));
       }
     }
 
     await suite('fold/desktop-1440x900', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runFoldSuite(page, 'desktop-1440x900', 'desktop-1440x900-fold.png')));
     await suite('fold-medium/desktop-1440x900', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runMediumFoldSuite(page, 'desktop-1440x900', 'medium-desktop-1440x900-fold.png')));
     await suite('fold-hard/desktop-1440x900', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runHardFoldSuite(page, 'desktop-1440x900', 'hard-desktop-1440x900-fold.png')));
+    await suite('fold-hell/desktop-1440x900', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runHellFoldSuite(page, 'desktop-1440x900', 'hell-desktop-1440x900-fold.png')));
 
     await suite('interaction', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, async (page) => {
       await runInteractionSuite(page);
@@ -2409,6 +2750,7 @@ async function main() {
     await suite('geometry', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runGeometrySuite(page)));
     await suite('geometry/medium', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runMediumGeometrySuite(page)));
     await suite('geometry/hard', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runHardGeometrySuite(page)));
+    await suite('geometry/hell', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runHellGeometrySuite(page)));
     await suite('difficulty', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runDifficultySuite(page)));
     await suite('views-guide', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runViewsGuideSuite(page)));
     await suite('debug-mode', () => runDebugSuite(browser, base));

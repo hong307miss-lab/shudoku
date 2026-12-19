@@ -153,8 +153,13 @@ test('each level carries its own rule version, and Easy keeps the one it already
   assert.equal(M.ruleVersionFor('hard'), 'shape-shift-hard-rules-v1');
   assert.notEqual(M.ruleVersionFor('hard'), M.ruleVersionFor('easy'));
   assert.notEqual(M.ruleVersionFor('hard'), M.ruleVersionFor('medium'));
-  // An unknown, unshipped name (Hell) still falls back to Easy rather than inventing a version.
-  assert.equal(M.ruleVersionFor('hell'), 'shape-shift-easy-rules-v3');
+  // Hell shipped in round 10 as a 24-cell butterfly, so it carries its own version as well.
+  assert.equal(M.ruleVersionFor('hell'), 'shape-shift-hell-rules-v1');
+  assert.notEqual(M.ruleVersionFor('hell'), M.ruleVersionFor('easy'));
+  assert.notEqual(M.ruleVersionFor('hell'), M.ruleVersionFor('medium'));
+  assert.notEqual(M.ruleVersionFor('hell'), M.ruleVersionFor('hard'));
+  // An unknown, unshipped name still falls back to Easy rather than inventing a version.
+  assert.equal(M.ruleVersionFor('nonesuch'), 'shape-shift-easy-rules-v3');
 });
 
 test('a Medium day has a Medium identity, and its own seed stream', () => {

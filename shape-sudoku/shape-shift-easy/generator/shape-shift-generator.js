@@ -84,6 +84,24 @@ const MEDIUM_MIN_STEPS = 24;
 // hard.
 const HARD_SIZES = [5, 6];
 const HARD_MIN_STEPS = 30;
+// Hell is the round-10 twenty-four-cell model (a 12-cell wing, a 1..12 domain, three chained
+// five/four/five-cell ribs, a fold sum of 13). The clue band is 8-9 cells - still about a third of
+// the board, the same ratio Easy uses - and the level's difficulty comes from the geometry the
+// player reasons over (four more cells per wing than Hard, two more values, a longer rib, a larger
+// fold sum), never from the step count. A round-10 clue-band probe on this model showed a 7-8 band
+// is far slower to fill (the gate rejects most 7-clue subsets) while 8-9 fills in ~4ms, so the band
+// starts at 8. Hell's step floor is a light tail-trim exactly like Hard's; the recorded deductions
+// on this board are already higher than Hard's (min ~64, median ~90) and the task forbids using a
+// step count to *make* the level hard.
+const HELL_SIZES = [8, 9];
+const HELL_MIN_STEPS = 40;
+// Hell's Stage-1 budget is deeper again. The 24-cell gate is pickier than Hard's, so a single day
+// that exhausts Stage 1 must not fall into a 24-cell exhaustive sweep (C(24,8)+C(24,9) is over two
+// million subsets). The measured Stage-1 hit rate at 8-9 clues is effectively 100% within a few
+// hundred draws, so 900 draws removes the tail entirely, and the sweep cap below (which does not
+// apply to Easy/Medium/Hard) keeps the safety net bounded on the rare day that still misses.
+const HELL_MAX_ATTEMPTS = 900;
+const HELL_MAX_SWEEP = 60000;
 // Hard's Stage-1 budget is deeper than Easy/Medium's 120. On a 20-cell board the gate is pickier, and
 // the measured Stage-1 hit distribution (reports/round9-daily-feasibility) has a thin tail: about
 // 1.75% of days need more than 120 random draws, and a single one that exhausts Stage 1 falls into
@@ -99,6 +117,7 @@ const DIFFICULTY_PROFILES = {
   easy: { difficulty: 'easy', sizes: EASY_SIZES, minSteps: 0 },
   medium: { difficulty: 'medium', sizes: MEDIUM_SIZES, minSteps: MEDIUM_MIN_STEPS, maxAttempts: DEFAULT_MAX_ATTEMPTS },
   hard: { difficulty: 'hard', sizes: HARD_SIZES, minSteps: HARD_MIN_STEPS, maxAttempts: HARD_MAX_ATTEMPTS },
+  hell: { difficulty: 'hell', sizes: HELL_SIZES, minSteps: HELL_MIN_STEPS, maxAttempts: HELL_MAX_ATTEMPTS, maxSweep: HELL_MAX_SWEEP },
 };
 
 /** The generation parameters for a level, falling back to Easy for an unknown name. */
@@ -132,15 +151,26 @@ function evaluateClues(givens, minSteps = 0, model = S) {
   return { ok: true, gate, logic, reason: null };
 }
 
-/** All size-k subsets of the model's fillable cells, as arrays of ids. Deterministic order. */
-function subsetsOfSize(size, model = S) {
-  const out = [];
-  const walk = (start, chosen) => {
-    if (chosen.length === size) { out.push(chosen.slice()); return; }
-    for (let i = start; i < model.CELL_IDS.length; i += 1) walk(i + 1, chosen.concat(model.CELL_IDS[i]));
-  };
-  walk(0, []);
-  return out;
+/**
+ * All size-k subsets of the model's fillable cells, as arrays of ids, in a deterministic order.
+ *
+ * This is a lazy generator rather than a materialised array: on the 24-cell Hell board a single
+ * size is hundreds of thousands of subsets, and the exhaustive sweep only ever needs to walk them
+ * one at a time. Both callers (`generatePuzzle` and the manifest test) consume it with `for...of`,
+ * so nothing depends on it being an array.
+ */
+function* subsetsOfSize(size, model = S) {
+  if (size < 0 || size > model.CELL_IDS.length) return;
+  const chosen = [];
+  function* walk(start) {
+    if (chosen.length === size) { yield chosen.slice(); return; }
+    for (let i = start; i < model.CELL_IDS.length; i += 1) {
+      chosen.push(model.CELL_IDS[i]);
+      yield* walk(i + 1);
+      chosen.pop();
+    }
+  }
+  yield* walk(0);
 }
 
 const pickClues = (solution, subset) => Object.fromEntries(subset.map((id) => [id, solution[id]]));
@@ -166,6 +196,10 @@ function generatePuzzle(seed, options = {}) {
   const sizes = options.sizes || profile.sizes;
   const minSteps = options.minSteps != null ? options.minSteps : profile.minSteps;
   const maxAttempts = options.maxAttempts || profile.maxAttempts || DEFAULT_MAX_ATTEMPTS;
+  // Stage 2 is a finite sweep, so it is bounded on its own. On the largest board that bound is
+  // large enough to be impractical (over two million subsets), so a level may cap it. Easy, Medium
+  // and Hard leave `maxSweep` undefined and keep their exact previous behaviour.
+  const maxSweep = options.maxSweep != null ? options.maxSweep : profile.maxSweep;
   const avoid = options.avoid instanceof Set ? options.avoid : new Set(options.avoid || []);
   const solution = generateSolution(rng, model);
 
@@ -194,9 +228,13 @@ function generatePuzzle(seed, options = {}) {
     rejectionReasons[outcome.reason] += 1;
   }
 
-  // Stage 2: deterministic exhaustive sweep over the level's sizes. Finite, so this always terminates.
+  // Stage 2: deterministic exhaustive sweep over the level's sizes. Finite, so this always
+  // terminates; `maxSweep` (unset for Easy/Medium/Hard) additionally caps how far it walks.
+  let swept = 0;
   for (const size of sizes) {
     for (const subset of subsetsOfSize(size, model)) {
+      if (maxSweep != null && swept >= maxSweep) return null;
+      swept += 1;
       attempts += 1;
       const givens = pickClues(solution, subset);
       const outcome = consider(givens);
@@ -243,6 +281,10 @@ module.exports = {
   HARD_SIZES,
   HARD_MIN_STEPS,
   HARD_MAX_ATTEMPTS,
+  HELL_SIZES,
+  HELL_MIN_STEPS,
+  HELL_MAX_ATTEMPTS,
+  HELL_MAX_SWEEP,
   DIFFICULTY_PROFILES,
   DEFAULT_MAX_ATTEMPTS,
   profileFor,

@@ -40,11 +40,16 @@ const { modelFor } = require('../solver/model.js');
  * Round 9.1 ships the Hard level: a 20-cell butterfly, fold sum 11, values 1..10. It gets its own
  * `-hard-rules-v1` version for the same reason - its daily stream and its save keys are disjoint
  * from Easy and Medium, so no Hard save can ever restore onto another level's board.
+ *
+ * Round 10 ships the Hell level: a 24-cell butterfly, fold sum 13, values 1..12. It gets its own
+ * `-hell-rules-v1` version, so its daily stream and its save keys are disjoint from every other
+ * level as well.
  */
 const RULE_VERSIONS = {
   easy: 'shape-shift-easy-rules-v3',
   medium: 'shape-shift-medium-rules-v1',
   hard: 'shape-shift-hard-rules-v1',
+  hell: 'shape-shift-hell-rules-v1',
 };
 
 /** The Easy rule version, kept as the default export for the shared release-layer contract. */
