@@ -1916,6 +1916,188 @@ async function runExtraRulesSuite(page) {
 }
 
 /**
+ * V3 fold-connector fix : an added-rule connector (Rule D cross-wing veins, Rule E balances, Rule F
+ * triads, Rule G equal gaps) is stored as the *cell ids* it joins, and its path is re-derived from
+ * those ids in the same user space as the cells, with the fold's own affine map applied to the whole
+ * layer. So every connector vertex must land on the rendered centre of the cell it names - in OPEN
+ * and in FOLD alike - whatever the viewBox scale, the fold transform or a resize.
+ *
+ * The proof is taken in *screen* space, after every transform (`getScreenCTM` on the path, the cell
+ * face's `getBoundingClientRect`), so a line that merely looks close, or that keeps its OPEN
+ * coordinates once folded, is caught. The id-to-vertex binding is asserted too (one vertex per named
+ * cell), so "fixing only the start of the line" cannot pass. `labelConnectorNodes` marks each real
+ * node before the shot, so the saved pictures name D/E/F/G's cells instead of leaving it to the eye.
+ */
+function labelConnectorNodes(page) {
+  return page.evaluate(() => {
+    const api = window.__shapeShift;
+    const layer = document.querySelector('#board .extra-rule-layer');
+    document.querySelectorAll('.connector-node-overlay').forEach((n) => n.remove());
+    const colors = { D: '#ffb060', E: '#4fd0b0', F: '#a89aff', G: '#ff96be' };
+    const overlay = document.createElement('div');
+    overlay.className = 'connector-node-overlay';
+    overlay.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:9';
+    for (const line of layer.querySelectorAll('.rule-line')) {
+      const rule = line.getAttribute('data-rule');
+      for (const id of (line.getAttribute('data-cells') || '').split(' ').filter(Boolean)) {
+        const r = api.image.cellRect(id);
+        const tag = document.createElement('span');
+        tag.textContent = `${rule}\u00b7${id}`;
+        tag.style.cssText = `position:fixed;left:${r.x + r.width / 2}px;top:${r.y + r.height * 0.16}px;`
+          + 'transform:translate(-50%,-100%);white-space:nowrap;font:700 11px/1.1 system-ui,sans-serif;'
+          + `color:${colors[rule] || '#fff'};text-shadow:0 0 3px #05070f,0 0 3px #05070f,0 0 3px #05070f`;
+        overlay.appendChild(tag);
+      }
+    }
+    document.body.appendChild(overlay);
+  });
+}
+function clearConnectorNodes(page) {
+  return page.evaluate(() => document.querySelectorAll('.connector-node-overlay').forEach((n) => n.remove()));
+}
+
+async function runConnectorSuite(page, viewport) {
+  const area = `connectors/${viewport.name}`;
+  const shot = (name) => page.screenshot({ path: path.join(SHOT_DIR, name) });
+  // The labelled shots are taken of the whole butterfly, so the board is centred in the viewport
+  // first (the cells and the overlay labels are read afterwards, at the settled scroll position).
+  const frameBoard = async () => {
+    await page.evaluate(() => document.querySelector('.board-wrap').scrollIntoView({ block: 'center' }));
+    await page.waitForTimeout(120);
+  };
+
+  const measure = () => page.evaluate(() => {
+    const board = document.getElementById('board');
+    const layer = board.querySelector('.extra-rule-layer');
+    const cellsLayer = document.getElementById('cellsLayer');
+    const api = window.__shapeShift;
+    const lines = Array.from(layer.querySelectorAll('.rule-line'));
+    const items = lines.map((node) => {
+      const ids = (node.getAttribute('data-cells') || '').split(' ').filter(Boolean);
+      const verts = (node.getAttribute('d') || '').split(/[ML]/).slice(1)
+        .map((s) => s.trim().split(/\s+/).map(Number));
+      const m = node.getScreenCTM();
+      let worst = 0;
+      let at = '';
+      ids.forEach((id, i) => {
+        const [ux, uy] = verts[i];
+        const pt = new DOMPoint(ux, uy).matrixTransform(m);
+        const r = api.image.cellRect(id);
+        const d = Math.hypot(pt.x - (r.x + r.width / 2), pt.y - (r.y + r.height / 2));
+        if (d > worst) { worst = d; at = id; }
+      });
+      return { rule: node.getAttribute('data-rule'), cells: ids, verts: verts.length, worst, at };
+    });
+    return {
+      folded: board.classList.contains('is-fold'),
+      lines: items,
+      underCells: Boolean(layer.compareDocumentPosition(cellsLayer) & Node.DOCUMENT_POSITION_FOLLOWING),
+      inert: getComputedStyle(layer).pointerEvents === 'none',
+      restOpacity: lines.length ? Number(getComputedStyle(lines[0]).opacity) : null,
+    };
+  });
+
+  const verify = async (label, count, rules, folded) => {
+    const m = await measure();
+    const worst = Math.max(0, ...m.lines.map((l) => l.worst));
+    const bound = m.lines.every((l) => l.verts === l.cells.length && l.cells.length >= 2);
+    check(area, `${label}: ${count} connectors bind every node of every relation`, m.lines.length === count,
+      m.lines.map((l) => `${l.rule}[${l.cells.join('+')}]`).join(' '));
+    check(area, `${label}: the families are exactly ${rules.join('/')}`,
+      m.lines.map((l) => l.rule).sort().join(',') === rules.slice().sort().join(','),
+      m.lines.map((l) => l.rule).join(','));
+    check(area, `${label}: every vertex lands on its named cell (<=1px)`, worst <= 1,
+      `worst=${worst.toFixed(2)}px @${(m.lines.find((l) => l.worst === worst) || {}).at || ''}`);
+    check(area, `${label}: one vertex per named cell (not just the start)`, bound,
+      m.lines.map((l) => `${l.rule}:${l.verts}/${l.cells.length}`).join(' '));
+    check(area, `${label}: the board is ${folded ? 'folded' : 'open'}`, m.folded === folded, `folded=${m.folded}`);
+    return m;
+  };
+
+  // Hard (hard-ef, 24 cells): Rule E's two balances + Rule F's triad = 3 connectors.
+  await page.evaluate(() => window.__shapeShift.actions.setDifficulty('hard'));
+  await page.waitForFunction(() => window.__shapeShift.difficulty() === 'hard-ef'
+    && document.querySelectorAll('#board .cell').length === 24, null, { timeout: 8000 });
+  await page.evaluate(() => window.__shapeShift.actions.setFold('open'));
+  await page.waitForTimeout(700);
+
+  const hardOpen = await verify('Hard OPEN', 3, ['E', 'E', 'F'], false);
+  check(area, 'Hard OPEN: the connector layer is inert and painted under the cells',
+    hardOpen.inert && hardOpen.underCells, `inert=${hardOpen.inert} underCells=${hardOpen.underCells}`);
+  check(area, 'Hard OPEN: connectors rest at a low opacity',
+    hardOpen.restOpacity !== null && hardOpen.restOpacity <= 0.7, `opacity=${hardOpen.restOpacity}`);
+  await frameBoard();
+  await labelConnectorNodes(page);
+  await shot(`connectors-hard-OPEN-${viewport.name}.png`);
+  await clearConnectorNodes(page);
+
+  await page.evaluate(() => window.__shapeShift.actions.setFold('fold'));
+  await page.waitForFunction(() => document.getElementById('board').classList.contains('is-fold'));
+  await page.waitForTimeout(900);
+  await verify('Hard FOLD', 3, ['E', 'E', 'F'], true);
+  await frameBoard();
+  await labelConnectorNodes(page);
+  await shot(`connectors-hard-FOLD-${viewport.name}.png`);
+  await clearConnectorNodes(page);
+
+  await page.evaluate(() => window.__shapeShift.actions.setFold('open'));
+  await page.waitForFunction(() => !document.getElementById('board').classList.contains('is-fold'));
+  await page.waitForTimeout(700);
+  const hardBack = await verify('Hard OPEN again', 3, ['E', 'E', 'F'], false);
+  check(area, 'Hard: folding and unfolding leaves no stale connector',
+    hardBack.lines.length === hardOpen.lines.length, `${hardBack.lines.length} vs ${hardOpen.lines.length}`);
+
+  // Hell (hell-efg, 28 cells): D's two veins + E's two balances + F's triad + G's two gaps = 7.
+  await switchToHellExpert(page);
+  await page.evaluate(() => window.__shapeShift.actions.setFold('open'));
+  await page.waitForTimeout(700);
+  await verify('Hell OPEN', 7, ['D', 'D', 'E', 'E', 'F', 'G', 'G'], false);
+  await frameBoard();
+  await labelConnectorNodes(page);
+  await shot(`connectors-hell-OPEN-${viewport.name}.png`);
+  await clearConnectorNodes(page);
+
+  await page.evaluate(() => window.__shapeShift.actions.setFold('fold'));
+  await page.waitForFunction(() => document.getElementById('board').classList.contains('is-fold'));
+  await page.waitForTimeout(900);
+  await verify('Hell FOLD', 7, ['D', 'D', 'E', 'E', 'F', 'G', 'G'], true);
+  await frameBoard();
+  await labelConnectorNodes(page);
+  await shot(`connectors-hell-FOLD-${viewport.name}.png`);
+  await clearConnectorNodes(page);
+
+  await page.evaluate(() => window.__shapeShift.actions.setFold('open'));
+  await page.waitForFunction(() => !document.getElementById('board').classList.contains('is-fold'));
+  await page.waitForTimeout(700);
+  const hellBack = await verify('Hell OPEN again', 7, ['D', 'D', 'E', 'E', 'F', 'G', 'G'], false);
+  check(area, 'Hell: folding and unfolding leaves no stale connector', hellBack.lines.length === 7,
+    `${hellBack.lines.length}`);
+
+  // Visual de-noising: focusing one rule brightens its connectors and fades the rest.
+  await guarded(area, 'focusing a rule brightens its line and fades the others', async () => {
+    const read = () => page.evaluate(() => {
+      const of = (rule) => {
+        const line = Array.from(document.querySelectorAll('#board .rule-line'))
+          .find((n) => n.getAttribute('data-rule') === rule);
+        return line ? { o: Number(getComputedStyle(line).opacity), dim: line.classList.contains('dimmed') } : null;
+      };
+      return { D: of('D'), E: of('E') };
+    });
+    await page.evaluate(() => window.__shapeShift.setRuleFocus('D'));
+    await page.waitForTimeout(260);
+    const focused = await read();
+    await page.evaluate(() => window.__shapeShift.setRuleFocus(null));
+    await page.waitForTimeout(260);
+    const rest = await read();
+    assert.ok(focused.D.o > focused.E.o, `focused D ${focused.D.o} not above faded E ${focused.E.o}`);
+    assert.strictEqual(focused.D.dim, false, 'the focused rule line was dimmed');
+    assert.strictEqual(focused.E.dim, true, 'the unrelated rule line was not dimmed');
+    return `focus D=${focused.D.o} faded E=${focused.E.o} rest E=${rest.E.o}`;
+  });
+  await clearConnectorNodes(page);
+}
+
+/**
  * Round 10 / V3 : the difficulty regrade.
  *
  * The legacy layout (before the season) keeps the four shipped tiers and their four stream keys
@@ -3390,6 +3572,9 @@ async function main() {
     await suite('geometry/hell', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runHellGeometrySuite(page)));
     await suite('geometry/hell-expert', () => openAndRunSeason({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runHellExpertGeometrySuite(page)));
     await suite('extra-rules', () => openAndRunSeason({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runExtraRulesSuite(page)));
+    await suite('connectors', () => openAndRunSeason({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runConnectorSuite(page, { name: 'desktop-1440x900' })));
+    await suite('connectors/discord', () => openAndRunSeason({ width: 1226, height: 560, name: 'discord-1226x560' }, (page) => runConnectorSuite(page, { name: 'discord-1226x560' })));
+    await suite('connectors/phone', () => openAndRunSeason({ width: 390, height: 844, name: 'phone-390x844' }, (page) => runConnectorSuite(page, { name: 'phone-390x844' })));
     await suite('difficulty', () => openAndRun({ width: 1440, height: 900, name: 'desktop-1440x900' }, (page) => runDifficultySuite(page)));
     const legacyBase = withQuery(base, LEGACY_GATE);
     await suite('regrade', () => runRegradeSuite(browser, base));

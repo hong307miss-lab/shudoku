@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-19T17:43:42.278Z",
+  "generatedAt": "2026-12-20T16:42:54.448Z",
   "engine": "webkit",
-  "base": "http://127.0.0.1:55182/index.html",
+  "base": "http://127.0.0.1:65135/index.html",
   "viewports": [
     "1440x900",
     "1280x720",
@@ -10,8 +10,8 @@
     "390x844",
     "360x800"
   ],
-  "total": 1224,
-  "passed": 1224,
+  "total": 1332,
+  "passed": 1332,
   "failed": 0,
   "ok": true,
   "results": [
@@ -2479,7 +2479,7 @@
       "area": "fold/discord-1226x560",
       "name": "every folded pair states its sum",
       "ok": true,
-      "detail": "2 + 5 = 7 ✓ | ? + ? = 7 | ? + ? = 7 | ? + 4 = 7 | ? + ? = 7 | 6 + ? = 7"
+      "detail": "? + ? = 7 | 2 + ? = 7 | ? + ? = 7 | ? + ? = 7 | 3 + 4 = 7 ✓ | 4 + ? = 7"
     },
     {
       "area": "fold/discord-1226x560",
@@ -2533,19 +2533,19 @@
       "area": "fold/discord-1226x560",
       "name": "clicking a folded slot selects that cell",
       "ok": true,
-      "detail": "L2"
+      "detail": "L1"
     },
     {
       "area": "fold/discord-1226x560",
       "name": "the board marks the same cell as selected",
       "ok": true,
-      "detail": "[\"L2\"]"
+      "detail": "[\"L1\"]"
     },
     {
       "area": "fold/discord-1226x560",
       "name": "the board marks the mirror partner",
       "ok": true,
-      "detail": "[\"R2\"]"
+      "detail": "[\"R1\"]"
     },
     {
       "area": "fold/discord-1226x560",
@@ -2617,7 +2617,7 @@
       "area": "fold/discord-1226x560",
       "name": "switching view keeps the puzzle id",
       "ok": true,
-      "detail": "shape-shift-easy-2026-12-20"
+      "detail": "shape-shift-easy-2026-12-21"
     },
     {
       "area": "fold/discord-1226x560",
@@ -2653,19 +2653,19 @@
       "area": "fold/discord-1226x560",
       "name": "the broken pair reads as bad while folded",
       "ok": true,
-      "detail": "ok,bad,ok,ok,ok,ok"
+      "detail": "bad,ok,ok,ok,ok,ok"
     },
     {
       "area": "fold/discord-1226x560",
       "name": "the intact pairs read as good while folded",
       "ok": true,
-      "detail": "ok,bad,ok,ok,ok,ok"
+      "detail": "bad,ok,ok,ok,ok,ok"
     },
     {
       "area": "fold/discord-1226x560",
       "name": "a wrong entry stays wrong through the view switch",
       "ok": true,
-      "detail": "conflicts=3/3"
+      "detail": "conflicts=5/5"
     },
     {
       "area": "fold/discord-1226x560",
@@ -2713,7 +2713,7 @@
       "area": "fold-medium/discord-1226x560",
       "name": "every pair readout states the sum relation",
       "ok": true,
-      "detail": "? + 1 = 9 | 6 + ? = 9"
+      "detail": "? + ? = 9 | ? + ? = 9"
     },
     {
       "area": "fold-medium/discord-1226x560",
@@ -2773,7 +2773,7 @@
       "area": "fold-hard/discord-1226x560",
       "name": "every pair readout states the sum relation",
       "ok": true,
-      "detail": "? + 4 = 11 | ? + ? = 11"
+      "detail": "8 + ? = 11 | ? + ? = 11"
     },
     {
       "area": "fold-hard/discord-1226x560",
@@ -2791,7 +2791,7 @@
       "area": "fold-hard/discord-1226x560",
       "name": "a value typed in the FOLD workspace lands on the board",
       "ok": true,
-      "detail": "R3 = 8 from the fold workspace"
+      "detail": "R3 = 6 from the fold workspace"
     },
     {
       "area": "viewport/1226x560",
@@ -2833,7 +2833,7 @@
       "area": "fold-hell/discord-1226x560",
       "name": "every pair readout states the sum relation",
       "ok": true,
-      "detail": "? + 4 = 13 | ? + ? = 13"
+      "detail": "3 + ? = 13 | ? + 6 = 13"
     },
     {
       "area": "fold-hell/discord-1226x560",
@@ -2851,7 +2851,7 @@
       "area": "fold-hell/discord-1226x560",
       "name": "a value typed in the FOLD workspace lands on the board",
       "ok": true,
-      "detail": "R3 = 8 from the fold workspace"
+      "detail": "R3 = 4 from the fold workspace"
     },
     {
       "area": "viewport/1226x560",
@@ -2893,7 +2893,7 @@
       "area": "fold-hell-expert/discord-1226x560",
       "name": "every pair readout states the sum relation",
       "ok": true,
-      "detail": "? + ? = 15 | ? + ? = 15"
+      "detail": "? + ? = 15 | 2 + ? = 15"
     },
     {
       "area": "fold-hell-expert/discord-1226x560",
@@ -2911,7 +2911,7 @@
       "area": "fold-hell-expert/discord-1226x560",
       "name": "a value typed in the FOLD workspace lands on the board",
       "ok": true,
-      "detail": "R3 = 10 from the fold workspace"
+      "detail": "R3 = 11 from the fold workspace"
     },
     {
       "area": "viewport/1226x560",
@@ -5383,7 +5383,7 @@
       "area": "fold/desktop-1440x900",
       "name": "every folded pair states its sum",
       "ok": true,
-      "detail": "2 + 5 = 7 ✓ | ? + ? = 7 | ? + ? = 7 | ? + 4 = 7 | ? + ? = 7 | 6 + ? = 7"
+      "detail": "? + ? = 7 | 2 + ? = 7 | ? + ? = 7 | ? + ? = 7 | 3 + 4 = 7 ✓ | 4 + ? = 7"
     },
     {
       "area": "fold/desktop-1440x900",
@@ -5437,19 +5437,19 @@
       "area": "fold/desktop-1440x900",
       "name": "clicking a folded slot selects that cell",
       "ok": true,
-      "detail": "L2"
+      "detail": "L1"
     },
     {
       "area": "fold/desktop-1440x900",
       "name": "the board marks the same cell as selected",
       "ok": true,
-      "detail": "[\"L2\"]"
+      "detail": "[\"L1\"]"
     },
     {
       "area": "fold/desktop-1440x900",
       "name": "the board marks the mirror partner",
       "ok": true,
-      "detail": "[\"R2\"]"
+      "detail": "[\"R1\"]"
     },
     {
       "area": "fold/desktop-1440x900",
@@ -5521,7 +5521,7 @@
       "area": "fold/desktop-1440x900",
       "name": "switching view keeps the puzzle id",
       "ok": true,
-      "detail": "shape-shift-easy-2026-12-20"
+      "detail": "shape-shift-easy-2026-12-21"
     },
     {
       "area": "fold/desktop-1440x900",
@@ -5557,19 +5557,19 @@
       "area": "fold/desktop-1440x900",
       "name": "the broken pair reads as bad while folded",
       "ok": true,
-      "detail": "ok,bad,ok,ok,ok,ok"
+      "detail": "bad,ok,ok,ok,ok,ok"
     },
     {
       "area": "fold/desktop-1440x900",
       "name": "the intact pairs read as good while folded",
       "ok": true,
-      "detail": "ok,bad,ok,ok,ok,ok"
+      "detail": "bad,ok,ok,ok,ok,ok"
     },
     {
       "area": "fold/desktop-1440x900",
       "name": "a wrong entry stays wrong through the view switch",
       "ok": true,
-      "detail": "conflicts=3/3"
+      "detail": "conflicts=5/5"
     },
     {
       "area": "fold/desktop-1440x900",
@@ -5617,7 +5617,7 @@
       "area": "fold-medium/desktop-1440x900",
       "name": "every pair readout states the sum relation",
       "ok": true,
-      "detail": "? + 1 = 9 | 6 + ? = 9"
+      "detail": "? + ? = 9 | ? + ? = 9"
     },
     {
       "area": "fold-medium/desktop-1440x900",
@@ -5677,7 +5677,7 @@
       "area": "fold-hard/desktop-1440x900",
       "name": "every pair readout states the sum relation",
       "ok": true,
-      "detail": "? + 4 = 11 | ? + ? = 11"
+      "detail": "8 + ? = 11 | ? + ? = 11"
     },
     {
       "area": "fold-hard/desktop-1440x900",
@@ -5695,7 +5695,7 @@
       "area": "fold-hard/desktop-1440x900",
       "name": "a value typed in the FOLD workspace lands on the board",
       "ok": true,
-      "detail": "R3 = 8 from the fold workspace"
+      "detail": "R3 = 6 from the fold workspace"
     },
     {
       "area": "viewport/1440x900",
@@ -5737,7 +5737,7 @@
       "area": "fold-hell/desktop-1440x900",
       "name": "every pair readout states the sum relation",
       "ok": true,
-      "detail": "? + 4 = 13 | ? + ? = 13"
+      "detail": "3 + ? = 13 | ? + 6 = 13"
     },
     {
       "area": "fold-hell/desktop-1440x900",
@@ -5755,7 +5755,7 @@
       "area": "fold-hell/desktop-1440x900",
       "name": "a value typed in the FOLD workspace lands on the board",
       "ok": true,
-      "detail": "R3 = 8 from the fold workspace"
+      "detail": "R3 = 4 from the fold workspace"
     },
     {
       "area": "viewport/1440x900",
@@ -5767,13 +5767,13 @@
       "area": "interaction",
       "name": "given cell rejects input",
       "ok": true,
-      "detail": "R4 stays 4"
+      "detail": "R5 stays 4"
     },
     {
       "area": "interaction",
       "name": "entry then undo restores the cell",
       "ok": true,
-      "detail": "L2: 1 -> null"
+      "detail": "L1: 6 -> null"
     },
     {
       "area": "interaction",
@@ -5809,13 +5809,13 @@
       "area": "interaction",
       "name": "reload restores the saved position",
       "ok": true,
-      "detail": "L2=1 survived"
+      "detail": "L1=6 survived"
     },
     {
       "area": "interaction",
       "name": "correct completion is detected",
       "ok": true,
-      "detail": "recorded 2026-12-20|easy"
+      "detail": "recorded 2026-12-21|easy"
     },
     {
       "area": "interaction",
@@ -5827,19 +5827,19 @@
       "area": "interaction",
       "name": "a wrong full board is not reported complete",
       "ok": true,
-      "detail": "filled=12 conflicts=3"
+      "detail": "filled=12 conflicts=5"
     },
     {
       "area": "interaction",
       "name": "history is per date and is not overwritten",
       "ok": true,
-      "detail": "2026-12-20|easy, 2026-12-08|easy"
+      "detail": "2026-12-21|easy, 2026-12-08|easy"
     },
     {
       "area": "interaction",
       "name": "same date always loads the same puzzle",
       "ok": true,
-      "detail": "shape-shift-easy-2026-12-20, and 2026-12-08 -> shape-shift-easy-2026-12-08"
+      "detail": "shape-shift-easy-2026-12-21, and 2026-12-08 -> shape-shift-easy-2026-12-08"
     },
     {
       "area": "viewport/1440x900",
@@ -5881,7 +5881,7 @@
       "area": "fold/phone-390x844",
       "name": "every folded pair states its sum",
       "ok": true,
-      "detail": "2 + 5 = 7 ✓ | ? + ? = 7 | ? + ? = 7 | ? + 4 = 7 | ? + ? = 7 | 6 + ? = 7"
+      "detail": "? + ? = 7 | 2 + ? = 7 | ? + ? = 7 | ? + ? = 7 | 3 + 4 = 7 ✓ | 4 + ? = 7"
     },
     {
       "area": "fold/phone-390x844",
@@ -5935,19 +5935,19 @@
       "area": "fold/phone-390x844",
       "name": "clicking a folded slot selects that cell",
       "ok": true,
-      "detail": "L2"
+      "detail": "L1"
     },
     {
       "area": "fold/phone-390x844",
       "name": "the board marks the same cell as selected",
       "ok": true,
-      "detail": "[\"L2\"]"
+      "detail": "[\"L1\"]"
     },
     {
       "area": "fold/phone-390x844",
       "name": "the board marks the mirror partner",
       "ok": true,
-      "detail": "[\"R2\"]"
+      "detail": "[\"R1\"]"
     },
     {
       "area": "fold/phone-390x844",
@@ -6019,7 +6019,7 @@
       "area": "fold/phone-390x844",
       "name": "switching view keeps the puzzle id",
       "ok": true,
-      "detail": "shape-shift-easy-2026-12-20"
+      "detail": "shape-shift-easy-2026-12-21"
     },
     {
       "area": "fold/phone-390x844",
@@ -6055,19 +6055,19 @@
       "area": "fold/phone-390x844",
       "name": "the broken pair reads as bad while folded",
       "ok": true,
-      "detail": "ok,bad,ok,ok,ok,ok"
+      "detail": "bad,ok,ok,ok,ok,ok"
     },
     {
       "area": "fold/phone-390x844",
       "name": "the intact pairs read as good while folded",
       "ok": true,
-      "detail": "ok,bad,ok,ok,ok,ok"
+      "detail": "bad,ok,ok,ok,ok,ok"
     },
     {
       "area": "fold/phone-390x844",
       "name": "a wrong entry stays wrong through the view switch",
       "ok": true,
-      "detail": "conflicts=3/3"
+      "detail": "conflicts=5/5"
     },
     {
       "area": "fold/phone-390x844",
@@ -6091,7 +6091,7 @@
       "area": "player",
       "name": "normal play shows today on the Asia/Tokyo calendar",
       "ok": true,
-      "detail": "shown=2026-12-20 tokyo=2026-12-20"
+      "detail": "shown=2026-12-21 tokyo=2026-12-21"
     },
     {
       "area": "player",
@@ -6217,7 +6217,7 @@
       "area": "geometry/medium",
       "name": "a Medium-only cell can be clicked and filled",
       "ok": true,
-      "detail": "L8 selected and filled (7)"
+      "detail": "L8 selected and filled (1)"
     },
     {
       "area": "viewport/1440x900",
@@ -6271,7 +6271,7 @@
       "area": "geometry/hard",
       "name": "a Hard-only cell can be clicked and filled",
       "ok": true,
-      "detail": "L10 selected and filled (2)"
+      "detail": "L10 selected and filled (1)"
     },
     {
       "area": "viewport/1440x900",
@@ -6325,7 +6325,7 @@
       "area": "geometry/hell",
       "name": "a Hell-only cell can be clicked and filled",
       "ok": true,
-      "detail": "L12 selected and filled (3)"
+      "detail": "L12 selected and filled (10)"
     },
     {
       "area": "viewport/1440x900",
@@ -6451,13 +6451,13 @@
       "area": "extra-rules",
       "name": "a hell-efg board that breaks only E/F/G is flagged, not completed",
       "ok": true,
-      "detail": "full=28/28 conflicts=5"
+      "detail": "full=28/28 conflicts=4"
     },
     {
       "area": "extra-rules",
       "name": "Check Board points at the cells that break a rule",
       "ok": true,
-      "detail": "flagged 5: L9,L10,R1,R2,R9"
+      "detail": "flagged 4: L3,L9,R8,R12"
     },
     {
       "area": "extra-rules",
@@ -6467,6 +6467,654 @@
     },
     {
       "area": "viewport/1440x900",
+      "name": "no page errors (season)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "connectors/desktop-1440x900",
+      "name": "Hard OPEN: 3 connectors bind every node of every relation",
+      "ok": true,
+      "detail": "E[L4+R12] E[L3+R6] F[R11+R6+R12]"
+    },
+    {
+      "area": "connectors/desktop-1440x900",
+      "name": "Hard OPEN: the families are exactly E/E/F",
+      "ok": true,
+      "detail": "E,E,F"
+    },
+    {
+      "area": "connectors/desktop-1440x900",
+      "name": "Hard OPEN: every vertex lands on its named cell (<=1px)",
+      "ok": true,
+      "detail": "worst=0.00px @R11"
+    },
+    {
+      "area": "connectors/desktop-1440x900",
+      "name": "Hard OPEN: one vertex per named cell (not just the start)",
+      "ok": true,
+      "detail": "E:2/2 E:2/2 F:3/3"
+    },
+    {
+      "area": "connectors/desktop-1440x900",
+      "name": "Hard OPEN: the board is open",
+      "ok": true,
+      "detail": "folded=false"
+    },
+    {
+      "area": "connectors/desktop-1440x900",
+      "name": "Hard OPEN: the connector layer is inert and painted under the cells",
+      "ok": true,
+      "detail": "inert=true underCells=true"
+    },
+    {
+      "area": "connectors/desktop-1440x900",
+      "name": "Hard OPEN: connectors rest at a low opacity",
+      "ok": true,
+      "detail": "opacity=0.55"
+    },
+    {
+      "area": "connectors/desktop-1440x900",
+      "name": "Hard FOLD: 3 connectors bind every node of every relation",
+      "ok": true,
+      "detail": "E[L4+R12] E[L3+R6] F[R11+R6+R12]"
+    },
+    {
+      "area": "connectors/desktop-1440x900",
+      "name": "Hard FOLD: the families are exactly E/E/F",
+      "ok": true,
+      "detail": "E,E,F"
+    },
+    {
+      "area": "connectors/desktop-1440x900",
+      "name": "Hard FOLD: every vertex lands on its named cell (<=1px)",
+      "ok": true,
+      "detail": "worst=0.00px @R11"
+    },
+    {
+      "area": "connectors/desktop-1440x900",
+      "name": "Hard FOLD: one vertex per named cell (not just the start)",
+      "ok": true,
+      "detail": "E:2/2 E:2/2 F:3/3"
+    },
+    {
+      "area": "connectors/desktop-1440x900",
+      "name": "Hard FOLD: the board is folded",
+      "ok": true,
+      "detail": "folded=true"
+    },
+    {
+      "area": "connectors/desktop-1440x900",
+      "name": "Hard OPEN again: 3 connectors bind every node of every relation",
+      "ok": true,
+      "detail": "E[L4+R12] E[L3+R6] F[R11+R6+R12]"
+    },
+    {
+      "area": "connectors/desktop-1440x900",
+      "name": "Hard OPEN again: the families are exactly E/E/F",
+      "ok": true,
+      "detail": "E,E,F"
+    },
+    {
+      "area": "connectors/desktop-1440x900",
+      "name": "Hard OPEN again: every vertex lands on its named cell (<=1px)",
+      "ok": true,
+      "detail": "worst=0.00px @R11"
+    },
+    {
+      "area": "connectors/desktop-1440x900",
+      "name": "Hard OPEN again: one vertex per named cell (not just the start)",
+      "ok": true,
+      "detail": "E:2/2 E:2/2 F:3/3"
+    },
+    {
+      "area": "connectors/desktop-1440x900",
+      "name": "Hard OPEN again: the board is open",
+      "ok": true,
+      "detail": "folded=false"
+    },
+    {
+      "area": "connectors/desktop-1440x900",
+      "name": "Hard: folding and unfolding leaves no stale connector",
+      "ok": true,
+      "detail": "3 vs 3"
+    },
+    {
+      "area": "connectors/desktop-1440x900",
+      "name": "Hell OPEN: 7 connectors bind every node of every relation",
+      "ok": true,
+      "detail": "D[L6+L7+L8+R8+R7+R6] D[L7+L8+L9+R9+R8+R7] E[L3+R12] E[L9+R8] F[R2+L9+L10] G[L9+R1] G[R9+R2]"
+    },
+    {
+      "area": "connectors/desktop-1440x900",
+      "name": "Hell OPEN: the families are exactly D/D/E/E/F/G/G",
+      "ok": true,
+      "detail": "D,D,E,E,F,G,G"
+    },
+    {
+      "area": "connectors/desktop-1440x900",
+      "name": "Hell OPEN: every vertex lands on its named cell (<=1px)",
+      "ok": true,
+      "detail": "worst=0.00px @R6"
+    },
+    {
+      "area": "connectors/desktop-1440x900",
+      "name": "Hell OPEN: one vertex per named cell (not just the start)",
+      "ok": true,
+      "detail": "D:6/6 D:6/6 E:2/2 E:2/2 F:3/3 G:2/2 G:2/2"
+    },
+    {
+      "area": "connectors/desktop-1440x900",
+      "name": "Hell OPEN: the board is open",
+      "ok": true,
+      "detail": "folded=false"
+    },
+    {
+      "area": "connectors/desktop-1440x900",
+      "name": "Hell FOLD: 7 connectors bind every node of every relation",
+      "ok": true,
+      "detail": "D[L6+L7+L8+R8+R7+R6] D[L7+L8+L9+R9+R8+R7] E[L3+R12] E[L9+R8] F[R2+L9+L10] G[L9+R1] G[R9+R2]"
+    },
+    {
+      "area": "connectors/desktop-1440x900",
+      "name": "Hell FOLD: the families are exactly D/D/E/E/F/G/G",
+      "ok": true,
+      "detail": "D,D,E,E,F,G,G"
+    },
+    {
+      "area": "connectors/desktop-1440x900",
+      "name": "Hell FOLD: every vertex lands on its named cell (<=1px)",
+      "ok": true,
+      "detail": "worst=0.00px @R12"
+    },
+    {
+      "area": "connectors/desktop-1440x900",
+      "name": "Hell FOLD: one vertex per named cell (not just the start)",
+      "ok": true,
+      "detail": "D:6/6 D:6/6 E:2/2 E:2/2 F:3/3 G:2/2 G:2/2"
+    },
+    {
+      "area": "connectors/desktop-1440x900",
+      "name": "Hell FOLD: the board is folded",
+      "ok": true,
+      "detail": "folded=true"
+    },
+    {
+      "area": "connectors/desktop-1440x900",
+      "name": "Hell OPEN again: 7 connectors bind every node of every relation",
+      "ok": true,
+      "detail": "D[L6+L7+L8+R8+R7+R6] D[L7+L8+L9+R9+R8+R7] E[L3+R12] E[L9+R8] F[R2+L9+L10] G[L9+R1] G[R9+R2]"
+    },
+    {
+      "area": "connectors/desktop-1440x900",
+      "name": "Hell OPEN again: the families are exactly D/D/E/E/F/G/G",
+      "ok": true,
+      "detail": "D,D,E,E,F,G,G"
+    },
+    {
+      "area": "connectors/desktop-1440x900",
+      "name": "Hell OPEN again: every vertex lands on its named cell (<=1px)",
+      "ok": true,
+      "detail": "worst=0.00px @R6"
+    },
+    {
+      "area": "connectors/desktop-1440x900",
+      "name": "Hell OPEN again: one vertex per named cell (not just the start)",
+      "ok": true,
+      "detail": "D:6/6 D:6/6 E:2/2 E:2/2 F:3/3 G:2/2 G:2/2"
+    },
+    {
+      "area": "connectors/desktop-1440x900",
+      "name": "Hell OPEN again: the board is open",
+      "ok": true,
+      "detail": "folded=false"
+    },
+    {
+      "area": "connectors/desktop-1440x900",
+      "name": "Hell: folding and unfolding leaves no stale connector",
+      "ok": true,
+      "detail": "7"
+    },
+    {
+      "area": "connectors/desktop-1440x900",
+      "name": "focusing a rule brightens its line and fades the others",
+      "ok": true,
+      "detail": "focus D=1 faded E=0.1 rest E=0.55"
+    },
+    {
+      "area": "viewport/1440x900",
+      "name": "no page errors (season)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "connectors/discord-1226x560",
+      "name": "Hard OPEN: 3 connectors bind every node of every relation",
+      "ok": true,
+      "detail": "E[L4+R12] E[L3+R6] F[R11+R6+R12]"
+    },
+    {
+      "area": "connectors/discord-1226x560",
+      "name": "Hard OPEN: the families are exactly E/E/F",
+      "ok": true,
+      "detail": "E,E,F"
+    },
+    {
+      "area": "connectors/discord-1226x560",
+      "name": "Hard OPEN: every vertex lands on its named cell (<=1px)",
+      "ok": true,
+      "detail": "worst=0.00px @L4"
+    },
+    {
+      "area": "connectors/discord-1226x560",
+      "name": "Hard OPEN: one vertex per named cell (not just the start)",
+      "ok": true,
+      "detail": "E:2/2 E:2/2 F:3/3"
+    },
+    {
+      "area": "connectors/discord-1226x560",
+      "name": "Hard OPEN: the board is open",
+      "ok": true,
+      "detail": "folded=false"
+    },
+    {
+      "area": "connectors/discord-1226x560",
+      "name": "Hard OPEN: the connector layer is inert and painted under the cells",
+      "ok": true,
+      "detail": "inert=true underCells=true"
+    },
+    {
+      "area": "connectors/discord-1226x560",
+      "name": "Hard OPEN: connectors rest at a low opacity",
+      "ok": true,
+      "detail": "opacity=0.55"
+    },
+    {
+      "area": "connectors/discord-1226x560",
+      "name": "Hard FOLD: 3 connectors bind every node of every relation",
+      "ok": true,
+      "detail": "E[L4+R12] E[L3+R6] F[R11+R6+R12]"
+    },
+    {
+      "area": "connectors/discord-1226x560",
+      "name": "Hard FOLD: the families are exactly E/E/F",
+      "ok": true,
+      "detail": "E,E,F"
+    },
+    {
+      "area": "connectors/discord-1226x560",
+      "name": "Hard FOLD: every vertex lands on its named cell (<=1px)",
+      "ok": true,
+      "detail": "worst=0.00px @R6"
+    },
+    {
+      "area": "connectors/discord-1226x560",
+      "name": "Hard FOLD: one vertex per named cell (not just the start)",
+      "ok": true,
+      "detail": "E:2/2 E:2/2 F:3/3"
+    },
+    {
+      "area": "connectors/discord-1226x560",
+      "name": "Hard FOLD: the board is folded",
+      "ok": true,
+      "detail": "folded=true"
+    },
+    {
+      "area": "connectors/discord-1226x560",
+      "name": "Hard OPEN again: 3 connectors bind every node of every relation",
+      "ok": true,
+      "detail": "E[L4+R12] E[L3+R6] F[R11+R6+R12]"
+    },
+    {
+      "area": "connectors/discord-1226x560",
+      "name": "Hard OPEN again: the families are exactly E/E/F",
+      "ok": true,
+      "detail": "E,E,F"
+    },
+    {
+      "area": "connectors/discord-1226x560",
+      "name": "Hard OPEN again: every vertex lands on its named cell (<=1px)",
+      "ok": true,
+      "detail": "worst=0.00px @L4"
+    },
+    {
+      "area": "connectors/discord-1226x560",
+      "name": "Hard OPEN again: one vertex per named cell (not just the start)",
+      "ok": true,
+      "detail": "E:2/2 E:2/2 F:3/3"
+    },
+    {
+      "area": "connectors/discord-1226x560",
+      "name": "Hard OPEN again: the board is open",
+      "ok": true,
+      "detail": "folded=false"
+    },
+    {
+      "area": "connectors/discord-1226x560",
+      "name": "Hard: folding and unfolding leaves no stale connector",
+      "ok": true,
+      "detail": "3 vs 3"
+    },
+    {
+      "area": "connectors/discord-1226x560",
+      "name": "Hell OPEN: 7 connectors bind every node of every relation",
+      "ok": true,
+      "detail": "D[L6+L7+L8+R8+R7+R6] D[L7+L8+L9+R9+R8+R7] E[L3+R12] E[L9+R8] F[R2+L9+L10] G[L9+R1] G[R9+R2]"
+    },
+    {
+      "area": "connectors/discord-1226x560",
+      "name": "Hell OPEN: the families are exactly D/D/E/E/F/G/G",
+      "ok": true,
+      "detail": "D,D,E,E,F,G,G"
+    },
+    {
+      "area": "connectors/discord-1226x560",
+      "name": "Hell OPEN: every vertex lands on its named cell (<=1px)",
+      "ok": true,
+      "detail": "worst=0.00px @R9"
+    },
+    {
+      "area": "connectors/discord-1226x560",
+      "name": "Hell OPEN: one vertex per named cell (not just the start)",
+      "ok": true,
+      "detail": "D:6/6 D:6/6 E:2/2 E:2/2 F:3/3 G:2/2 G:2/2"
+    },
+    {
+      "area": "connectors/discord-1226x560",
+      "name": "Hell OPEN: the board is open",
+      "ok": true,
+      "detail": "folded=false"
+    },
+    {
+      "area": "connectors/discord-1226x560",
+      "name": "Hell FOLD: 7 connectors bind every node of every relation",
+      "ok": true,
+      "detail": "D[L6+L7+L8+R8+R7+R6] D[L7+L8+L9+R9+R8+R7] E[L3+R12] E[L9+R8] F[R2+L9+L10] G[L9+R1] G[R9+R2]"
+    },
+    {
+      "area": "connectors/discord-1226x560",
+      "name": "Hell FOLD: the families are exactly D/D/E/E/F/G/G",
+      "ok": true,
+      "detail": "D,D,E,E,F,G,G"
+    },
+    {
+      "area": "connectors/discord-1226x560",
+      "name": "Hell FOLD: every vertex lands on its named cell (<=1px)",
+      "ok": true,
+      "detail": "worst=0.00px @R6"
+    },
+    {
+      "area": "connectors/discord-1226x560",
+      "name": "Hell FOLD: one vertex per named cell (not just the start)",
+      "ok": true,
+      "detail": "D:6/6 D:6/6 E:2/2 E:2/2 F:3/3 G:2/2 G:2/2"
+    },
+    {
+      "area": "connectors/discord-1226x560",
+      "name": "Hell FOLD: the board is folded",
+      "ok": true,
+      "detail": "folded=true"
+    },
+    {
+      "area": "connectors/discord-1226x560",
+      "name": "Hell OPEN again: 7 connectors bind every node of every relation",
+      "ok": true,
+      "detail": "D[L6+L7+L8+R8+R7+R6] D[L7+L8+L9+R9+R8+R7] E[L3+R12] E[L9+R8] F[R2+L9+L10] G[L9+R1] G[R9+R2]"
+    },
+    {
+      "area": "connectors/discord-1226x560",
+      "name": "Hell OPEN again: the families are exactly D/D/E/E/F/G/G",
+      "ok": true,
+      "detail": "D,D,E,E,F,G,G"
+    },
+    {
+      "area": "connectors/discord-1226x560",
+      "name": "Hell OPEN again: every vertex lands on its named cell (<=1px)",
+      "ok": true,
+      "detail": "worst=0.00px @R9"
+    },
+    {
+      "area": "connectors/discord-1226x560",
+      "name": "Hell OPEN again: one vertex per named cell (not just the start)",
+      "ok": true,
+      "detail": "D:6/6 D:6/6 E:2/2 E:2/2 F:3/3 G:2/2 G:2/2"
+    },
+    {
+      "area": "connectors/discord-1226x560",
+      "name": "Hell OPEN again: the board is open",
+      "ok": true,
+      "detail": "folded=false"
+    },
+    {
+      "area": "connectors/discord-1226x560",
+      "name": "Hell: folding and unfolding leaves no stale connector",
+      "ok": true,
+      "detail": "7"
+    },
+    {
+      "area": "connectors/discord-1226x560",
+      "name": "focusing a rule brightens its line and fades the others",
+      "ok": true,
+      "detail": "focus D=1 faded E=0.1 rest E=0.55"
+    },
+    {
+      "area": "viewport/1226x560",
+      "name": "no page errors (season)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "connectors/phone-390x844",
+      "name": "Hard OPEN: 3 connectors bind every node of every relation",
+      "ok": true,
+      "detail": "E[L4+R12] E[L3+R6] F[R11+R6+R12]"
+    },
+    {
+      "area": "connectors/phone-390x844",
+      "name": "Hard OPEN: the families are exactly E/E/F",
+      "ok": true,
+      "detail": "E,E,F"
+    },
+    {
+      "area": "connectors/phone-390x844",
+      "name": "Hard OPEN: every vertex lands on its named cell (<=1px)",
+      "ok": true,
+      "detail": "worst=0.00px @L3"
+    },
+    {
+      "area": "connectors/phone-390x844",
+      "name": "Hard OPEN: one vertex per named cell (not just the start)",
+      "ok": true,
+      "detail": "E:2/2 E:2/2 F:3/3"
+    },
+    {
+      "area": "connectors/phone-390x844",
+      "name": "Hard OPEN: the board is open",
+      "ok": true,
+      "detail": "folded=false"
+    },
+    {
+      "area": "connectors/phone-390x844",
+      "name": "Hard OPEN: the connector layer is inert and painted under the cells",
+      "ok": true,
+      "detail": "inert=true underCells=true"
+    },
+    {
+      "area": "connectors/phone-390x844",
+      "name": "Hard OPEN: connectors rest at a low opacity",
+      "ok": true,
+      "detail": "opacity=0.55"
+    },
+    {
+      "area": "connectors/phone-390x844",
+      "name": "Hard FOLD: 3 connectors bind every node of every relation",
+      "ok": true,
+      "detail": "E[L4+R12] E[L3+R6] F[R11+R6+R12]"
+    },
+    {
+      "area": "connectors/phone-390x844",
+      "name": "Hard FOLD: the families are exactly E/E/F",
+      "ok": true,
+      "detail": "E,E,F"
+    },
+    {
+      "area": "connectors/phone-390x844",
+      "name": "Hard FOLD: every vertex lands on its named cell (<=1px)",
+      "ok": true,
+      "detail": "worst=0.00px @L3"
+    },
+    {
+      "area": "connectors/phone-390x844",
+      "name": "Hard FOLD: one vertex per named cell (not just the start)",
+      "ok": true,
+      "detail": "E:2/2 E:2/2 F:3/3"
+    },
+    {
+      "area": "connectors/phone-390x844",
+      "name": "Hard FOLD: the board is folded",
+      "ok": true,
+      "detail": "folded=true"
+    },
+    {
+      "area": "connectors/phone-390x844",
+      "name": "Hard OPEN again: 3 connectors bind every node of every relation",
+      "ok": true,
+      "detail": "E[L4+R12] E[L3+R6] F[R11+R6+R12]"
+    },
+    {
+      "area": "connectors/phone-390x844",
+      "name": "Hard OPEN again: the families are exactly E/E/F",
+      "ok": true,
+      "detail": "E,E,F"
+    },
+    {
+      "area": "connectors/phone-390x844",
+      "name": "Hard OPEN again: every vertex lands on its named cell (<=1px)",
+      "ok": true,
+      "detail": "worst=0.00px @L3"
+    },
+    {
+      "area": "connectors/phone-390x844",
+      "name": "Hard OPEN again: one vertex per named cell (not just the start)",
+      "ok": true,
+      "detail": "E:2/2 E:2/2 F:3/3"
+    },
+    {
+      "area": "connectors/phone-390x844",
+      "name": "Hard OPEN again: the board is open",
+      "ok": true,
+      "detail": "folded=false"
+    },
+    {
+      "area": "connectors/phone-390x844",
+      "name": "Hard: folding and unfolding leaves no stale connector",
+      "ok": true,
+      "detail": "3 vs 3"
+    },
+    {
+      "area": "connectors/phone-390x844",
+      "name": "Hell OPEN: 7 connectors bind every node of every relation",
+      "ok": true,
+      "detail": "D[L6+L7+L8+R8+R7+R6] D[L7+L8+L9+R9+R8+R7] E[L3+R12] E[L9+R8] F[R2+L9+L10] G[L9+R1] G[R9+R2]"
+    },
+    {
+      "area": "connectors/phone-390x844",
+      "name": "Hell OPEN: the families are exactly D/D/E/E/F/G/G",
+      "ok": true,
+      "detail": "D,D,E,E,F,G,G"
+    },
+    {
+      "area": "connectors/phone-390x844",
+      "name": "Hell OPEN: every vertex lands on its named cell (<=1px)",
+      "ok": true,
+      "detail": "worst=0.00px @R12"
+    },
+    {
+      "area": "connectors/phone-390x844",
+      "name": "Hell OPEN: one vertex per named cell (not just the start)",
+      "ok": true,
+      "detail": "D:6/6 D:6/6 E:2/2 E:2/2 F:3/3 G:2/2 G:2/2"
+    },
+    {
+      "area": "connectors/phone-390x844",
+      "name": "Hell OPEN: the board is open",
+      "ok": true,
+      "detail": "folded=false"
+    },
+    {
+      "area": "connectors/phone-390x844",
+      "name": "Hell FOLD: 7 connectors bind every node of every relation",
+      "ok": true,
+      "detail": "D[L6+L7+L8+R8+R7+R6] D[L7+L8+L9+R9+R8+R7] E[L3+R12] E[L9+R8] F[R2+L9+L10] G[L9+R1] G[R9+R2]"
+    },
+    {
+      "area": "connectors/phone-390x844",
+      "name": "Hell FOLD: the families are exactly D/D/E/E/F/G/G",
+      "ok": true,
+      "detail": "D,D,E,E,F,G,G"
+    },
+    {
+      "area": "connectors/phone-390x844",
+      "name": "Hell FOLD: every vertex lands on its named cell (<=1px)",
+      "ok": true,
+      "detail": "worst=0.00px @R12"
+    },
+    {
+      "area": "connectors/phone-390x844",
+      "name": "Hell FOLD: one vertex per named cell (not just the start)",
+      "ok": true,
+      "detail": "D:6/6 D:6/6 E:2/2 E:2/2 F:3/3 G:2/2 G:2/2"
+    },
+    {
+      "area": "connectors/phone-390x844",
+      "name": "Hell FOLD: the board is folded",
+      "ok": true,
+      "detail": "folded=true"
+    },
+    {
+      "area": "connectors/phone-390x844",
+      "name": "Hell OPEN again: 7 connectors bind every node of every relation",
+      "ok": true,
+      "detail": "D[L6+L7+L8+R8+R7+R6] D[L7+L8+L9+R9+R8+R7] E[L3+R12] E[L9+R8] F[R2+L9+L10] G[L9+R1] G[R9+R2]"
+    },
+    {
+      "area": "connectors/phone-390x844",
+      "name": "Hell OPEN again: the families are exactly D/D/E/E/F/G/G",
+      "ok": true,
+      "detail": "D,D,E,E,F,G,G"
+    },
+    {
+      "area": "connectors/phone-390x844",
+      "name": "Hell OPEN again: every vertex lands on its named cell (<=1px)",
+      "ok": true,
+      "detail": "worst=0.00px @R12"
+    },
+    {
+      "area": "connectors/phone-390x844",
+      "name": "Hell OPEN again: one vertex per named cell (not just the start)",
+      "ok": true,
+      "detail": "D:6/6 D:6/6 E:2/2 E:2/2 F:3/3 G:2/2 G:2/2"
+    },
+    {
+      "area": "connectors/phone-390x844",
+      "name": "Hell OPEN again: the board is open",
+      "ok": true,
+      "detail": "folded=false"
+    },
+    {
+      "area": "connectors/phone-390x844",
+      "name": "Hell: folding and unfolding leaves no stale connector",
+      "ok": true,
+      "detail": "7"
+    },
+    {
+      "area": "connectors/phone-390x844",
+      "name": "focusing a rule brightens its line and fades the others",
+      "ok": true,
+      "detail": "focus D=1 faded E=0.1 rest E=0.55"
+    },
+    {
+      "area": "viewport/390x844",
       "name": "no page errors (season)",
       "ok": true,
       "detail": ""
@@ -6499,7 +7147,7 @@
       "area": "difficulty",
       "name": "clicking Hell switches in place to Hell's own 24-cell butterfly",
       "ok": true,
-      "detail": "shape-shift-hell-2026-12-20 · 9 clues · 24 cells · 12 pairs"
+      "detail": "shape-shift-hell-2026-12-21 · 9 clues · 24 cells · 12 pairs"
     },
     {
       "area": "difficulty",
@@ -6511,13 +7159,13 @@
       "area": "difficulty",
       "name": "clicking Medium switches in place to Medium's own 16-cell board",
       "ok": true,
-      "detail": "shape-shift-medium-2026-12-20 · 4 clues · 16 cells · 8 pairs"
+      "detail": "shape-shift-medium-2026-12-21 · 5 clues · 16 cells · 8 pairs"
     },
     {
       "area": "difficulty",
       "name": "clicking Hard switches in place to Hard's own 20-cell butterfly",
       "ok": true,
-      "detail": "shape-shift-hard-2026-12-20 · 6 clues · 20 cells · 10 pairs"
+      "detail": "shape-shift-hard-2026-12-21 · 6 clues · 20 cells · 10 pairs"
     },
     {
       "area": "difficulty",
@@ -6529,7 +7177,7 @@
       "area": "difficulty",
       "name": "Hell keeps its own board, its own save and a real 11 / 12 entry",
       "ok": true,
-      "detail": "cell L1 · 11 then 12 as single values · Hell save present"
+      "detail": "cell L2 · 11 then 12 as single values · Hell save present"
     },
     {
       "area": "difficulty",
@@ -6589,7 +7237,7 @@
       "area": "regrade",
       "name": "season: the four stable tiers address their V3 stream keys; Medium the day's variant",
       "ok": true,
-      "detail": "[[\"beginner\",\"easy\"],[\"easy\",\"medium\"],[\"medium\",\"hell\"],[\"hard\",\"hard-ef\"],[\"hell\",\"hell-efg\"]]"
+      "detail": "[[\"beginner\",\"easy\"],[\"easy\",\"medium\"],[\"medium\",\"hard\"],[\"hard\",\"hard-ef\"],[\"hell\",\"hell-efg\"]]"
     },
     {
       "area": "regrade",
@@ -6607,19 +7255,19 @@
       "area": "regrade",
       "name": "the easy puzzle is identical under the legacy and season labels",
       "ok": true,
-      "detail": "easy ≡ season \"beginner\" · shape-shift-easy-2026-12-20"
+      "detail": "easy ≡ season \"beginner\" · shape-shift-easy-2026-12-21"
     },
     {
       "area": "regrade",
       "name": "the medium puzzle is identical under the legacy and season labels",
       "ok": true,
-      "detail": "medium ≡ season \"easy\" · shape-shift-medium-2026-12-20"
+      "detail": "medium ≡ season \"easy\" · shape-shift-medium-2026-12-21"
     },
     {
       "area": "regrade",
-      "name": "the hell puzzle is identical under the legacy and season labels",
+      "name": "the hard puzzle is identical under the legacy and season labels",
       "ok": true,
-      "detail": "hell ≡ season \"medium\" · shape-shift-hell-2026-12-20"
+      "detail": "hard ≡ season \"medium\" · shape-shift-hard-2026-12-21"
     },
     {
       "area": "regrade",
@@ -6631,13 +7279,13 @@
       "area": "regrade",
       "name": "the season \"easy\" tier opens the 16-cell board",
       "ok": true,
-      "detail": "easy -> medium · 16 cells · 4 clues"
+      "detail": "easy -> medium · 16 cells · 5 clues"
     },
     {
       "area": "regrade",
-      "name": "the season \"medium\" tier opens the 24-cell board",
+      "name": "the season \"medium\" tier opens the 20-cell board",
       "ok": true,
-      "detail": "medium -> hell · 24 cells · 9 clues"
+      "detail": "medium -> hard · 20 cells · 6 clues"
     },
     {
       "area": "regrade",
@@ -6727,7 +7375,7 @@
       "area": "debug-mode",
       "name": "debug info carries the puzzle id and rule version",
       "ok": true,
-      "detail": "shape-shift-easy-2026-12-20 · rule shape-shift-easy-rules-v3 · 4 clues"
+      "detail": "shape-shift-easy-2026-12-21 · rule shape-shift-easy-rules-v3 · 4 clues"
     },
     {
       "area": "debug-mode",
@@ -6745,7 +7393,7 @@
       "area": "test-mode",
       "name": "a stray ?date= is ignored without ?debug=1",
       "ok": true,
-      "detail": "{\"dateLabel\":\"2026-12-20\",\"badgeVisible\":false,\"id\":\"shape-shift-medium-2026-12-20\"}"
+      "detail": "{\"dateLabel\":\"2026-12-21\",\"badgeVisible\":false,\"id\":\"shape-shift-medium-2026-12-21\"}"
     },
     {
       "area": "test-mode",
@@ -6847,25 +7495,25 @@
       "area": "game-feel/completion",
       "name": "the solved day is recorded exactly once",
       "ok": true,
-      "detail": "2026-12-20|easy"
+      "detail": "2026-12-21|easy"
     },
     {
       "area": "game-feel/completion",
       "name": "reloading an already-solved day replays neither the flight nor the card",
       "ok": true,
-      "detail": "{\"modal\":false,\"flying\":false,\"banner\":true,\"bannerTitle\":\"Completed Today\",\"bannerSub\":\"Next puzzle Dec 21 at 00:00 Japan Time.\",\"completed\":true}"
+      "detail": "{\"modal\":false,\"flying\":false,\"banner\":true,\"bannerTitle\":\"Completed Today\",\"bannerSub\":\"Next puzzle Dec 22 at 00:00 Japan Time.\",\"completed\":true}"
     },
     {
       "area": "game-feel/completion",
       "name": "the solved day reads Completed Today with the next reset",
       "ok": true,
-      "detail": "Completed Today / Next puzzle Dec 21 at 00:00 Japan Time."
+      "detail": "Completed Today / Next puzzle Dec 22 at 00:00 Japan Time."
     },
     {
       "area": "game-feel/completion",
       "name": "reloading never records the day a second time",
       "ok": true,
-      "detail": "2026-12-20|easy"
+      "detail": "2026-12-21|easy"
     },
     {
       "area": "game-feel/completion",
@@ -6889,7 +7537,7 @@
       "area": "game-feel/responsive",
       "name": "Medium records its own day",
       "ok": true,
-      "detail": "2026-12-20|medium"
+      "detail": "2026-12-21|medium"
     },
     {
       "area": "game-feel/reduced-motion",
@@ -6913,49 +7561,49 @@
       "area": "free-play",
       "name": "Free Play switches on the same screen and is clearly marked",
       "ok": true,
-      "detail": "{\"mode\":\"freeplay\",\"id\":\"shape-shift-easy-free-2044980961\",\"newHidden\":false,\"reminder\":\"Free Play · Unlimited puzzles\",\"active\":\"Free Play ∞\"}"
+      "detail": "{\"mode\":\"freeplay\",\"id\":\"shape-shift-easy-free-606184643\",\"newHidden\":false,\"reminder\":\"Free Play · Unlimited puzzles\",\"active\":\"Free Play ∞\"}"
     },
     {
       "area": "free-play",
       "name": "the Free Play draw is a fresh, distinct puzzle",
       "ok": true,
-      "detail": "shape-shift-easy-free-2044980961"
+      "detail": "shape-shift-easy-free-606184643"
     },
     {
       "area": "free-play",
       "name": "Easy Free Play clears the full math gate (unique + fold + vein + no-guess)",
       "ok": true,
-      "detail": "{\"id\":\"shape-shift-easy-free-2044980961\",\"difficulty\":\"easy\",\"givenCount\":3,\"domain\":6,\"completed\":false,\"unique\":true,\"foldsNecessary\":true,\"veinsNecessary\":true,\"legal\":true,\"logicSolved\":true,\"canonical\":\"L4=2,L6=4,R5=4\",\"collision\":false}"
+      "detail": "{\"id\":\"shape-shift-easy-free-606184643\",\"difficulty\":\"easy\",\"givenCount\":3,\"domain\":6,\"completed\":false,\"unique\":true,\"foldsNecessary\":true,\"veinsNecessary\":true,\"legal\":true,\"logicSolved\":true,\"canonical\":\"L1=2,L4=6,R6=4\",\"collision\":false}"
     },
     {
       "area": "free-play",
       "name": "an Easy Free Play board never collides with the Daily manifest",
       "ok": true,
-      "detail": "L4=2,L6=4,R5=4"
+      "detail": "L1=2,L4=6,R6=4"
     },
     {
       "area": "free-play",
       "name": "Daily keeps its own board while Free Play is live",
       "ok": true,
-      "detail": "shape-shift-easy-2026-12-20"
+      "detail": "shape-shift-easy-2026-12-21"
     },
     {
       "area": "free-play",
       "name": "returning to Daily restores the untouched original board",
       "ok": true,
-      "detail": "{\"mode\":\"daily\",\"id\":\"shape-shift-easy-2026-12-20\",\"value\":2}"
+      "detail": "{\"mode\":\"daily\",\"id\":\"shape-shift-easy-2026-12-21\",\"value\":6}"
     },
     {
       "area": "free-play",
       "name": "re-entering Free Play resumes the same board",
       "ok": true,
-      "detail": "shape-shift-easy-free-2044980961 vs shape-shift-easy-free-2044980961"
+      "detail": "shape-shift-easy-free-606184643 vs shape-shift-easy-free-606184643"
     },
     {
       "area": "free-play",
       "name": "a reload comes back to the very same Free Play board",
       "ok": true,
-      "detail": "{\"mode\":\"freeplay\",\"id\":\"shape-shift-easy-free-2044980961\"}"
+      "detail": "{\"mode\":\"freeplay\",\"id\":\"shape-shift-easy-free-606184643\"}"
     },
     {
       "area": "free-play",
@@ -6967,13 +7615,13 @@
       "area": "free-play",
       "name": "declining the confirm keeps the board",
       "ok": true,
-      "detail": "{\"modal\":false,\"id\":\"shape-shift-easy-free-2044980961\"}"
+      "detail": "{\"modal\":false,\"id\":\"shape-shift-easy-free-606184643\"}"
     },
     {
       "area": "free-play",
       "name": "confirming New Puzzle draws a brand-new board that still clears the gate",
       "ok": true,
-      "detail": "{\"id\":\"shape-shift-easy-free-3557176149\",\"difficulty\":\"easy\",\"givenCount\":4,\"domain\":6,\"completed\":false,\"unique\":true,\"foldsNecessary\":true,\"veinsNecessary\":true,\"legal\":true,\"logicSolved\":true,\"canonical\":\"L3=2,L4=4,L5=5,L6=6\",\"collision\":false}"
+      "detail": "{\"id\":\"shape-shift-easy-free-1241821692\",\"difficulty\":\"easy\",\"givenCount\":4,\"domain\":6,\"completed\":false,\"unique\":true,\"foldsNecessary\":true,\"veinsNecessary\":true,\"legal\":true,\"logicSolved\":true,\"canonical\":\"L2=2,L4=1,L5=3,R6=2\",\"collision\":false}"
     },
     {
       "area": "free-play",
@@ -7015,7 +7663,7 @@
       "area": "free-play",
       "name": "Play Again starts another board at once on the same screen",
       "ok": true,
-      "detail": "{\"id\":\"shape-shift-easy-free-964051453\",\"modal\":false,\"completed\":false}"
+      "detail": "{\"id\":\"shape-shift-easy-free-2876554757\",\"modal\":false,\"completed\":false}"
     },
     {
       "area": "free-play",
@@ -7033,7 +7681,7 @@
       "area": "free-play",
       "name": "a rapid burst of New Puzzle requests draws exactly one board",
       "ok": true,
-      "detail": "{\"before\":\"shape-shift-easy-free-766862771\",\"changed\":1,\"last\":\"shape-shift-easy-free-1036535289\",\"recentBefore\":4,\"recentAfter\":5}"
+      "detail": "{\"before\":\"shape-shift-easy-free-2896988945\",\"changed\":1,\"last\":\"shape-shift-easy-free-1716029631\",\"recentBefore\":4,\"recentAfter\":5}"
     },
     {
       "area": "free-play",
@@ -7051,37 +7699,37 @@
       "area": "free-play",
       "name": "Medium Free Play clears the full math gate (16 cells, 1-8, fold 9)",
       "ok": true,
-      "detail": "{\"id\":\"shape-shift-medium-free-322651849\",\"difficulty\":\"medium\",\"givenCount\":5,\"domain\":8,\"completed\":false,\"unique\":true,\"foldsNecessary\":true,\"veinsNecessary\":true,\"legal\":true,\"logicSolved\":true,\"canonical\":\"L1=1,L3=5,L4=7,R5=7,R6=5\",\"collision\":false}"
+      "detail": "{\"id\":\"shape-shift-medium-free-4012640970\",\"difficulty\":\"medium\",\"givenCount\":4,\"domain\":8,\"completed\":false,\"unique\":true,\"foldsNecessary\":true,\"veinsNecessary\":true,\"legal\":true,\"logicSolved\":true,\"canonical\":\"L1=1,L2=5,R4=2,R6=6\",\"collision\":false}"
     },
     {
       "area": "free-play",
       "name": "a Medium Free Play board never collides with the Daily manifest",
       "ok": true,
-      "detail": "L1=1,L3=5,L4=7,R5=7,R6=5"
+      "detail": "L1=1,L2=5,R4=2,R6=6"
     },
     {
       "area": "free-play",
       "name": "each level draws its own Free Play board",
       "ok": true,
-      "detail": "{\"id\":\"shape-shift-easy-free-1324519374\",\"mode\":\"freeplay\"}"
+      "detail": "{\"id\":\"shape-shift-easy-free-1002849974\",\"mode\":\"freeplay\"}"
     },
     {
       "area": "free-play",
       "name": "switching level and back resumes the same Medium Free Play board with its move",
       "ok": true,
-      "detail": "{\"medBack\":\"shape-shift-medium-free-322651849\",\"medFilled\":6}"
+      "detail": "{\"medBack\":\"shape-shift-medium-free-4012640970\",\"medFilled\":5}"
     },
     {
       "area": "free-play",
       "name": "Medium Daily keeps its original board, untouched by Free Play",
       "ok": true,
-      "detail": "{\"mode\":\"daily\",\"id\":\"shape-shift-medium-2026-12-20\",\"value\":8}"
+      "detail": "{\"mode\":\"daily\",\"id\":\"shape-shift-medium-2026-12-21\",\"value\":7}"
     },
     {
       "area": "free-play",
       "name": "each level owns its own Free Play save, keyed and labelled apart",
       "ok": true,
-      "detail": "{\"easy\":\"shape-shift-easy-free-1324519374\",\"medium\":\"shape-shift-medium-free-322651849\"}"
+      "detail": "{\"easy\":\"shape-shift-easy-free-1002849974\",\"medium\":\"shape-shift-medium-free-4012640970\"}"
     },
     {
       "area": "free-play",
@@ -7093,19 +7741,19 @@
       "area": "free-play",
       "name": "Hard Free Play clears the full math gate (20 cells, 1-10, fold 11)",
       "ok": true,
-      "detail": "{\"id\":\"shape-shift-hard-free-1745996114\",\"difficulty\":\"hard\",\"givenCount\":5,\"domain\":10,\"completed\":false,\"unique\":true,\"foldsNecessary\":true,\"veinsNecessary\":true,\"legal\":true,\"logicSolved\":true,\"canonical\":\"L10=2,L3=6,L5=9,R6=3,R8=7\",\"collision\":false}"
+      "detail": "{\"id\":\"shape-shift-hard-free-1288522186\",\"difficulty\":\"hard\",\"givenCount\":5,\"domain\":10,\"completed\":false,\"unique\":true,\"foldsNecessary\":true,\"veinsNecessary\":true,\"legal\":true,\"logicSolved\":true,\"canonical\":\"L10=1,L8=7,R4=9,R5=3,R9=8\",\"collision\":false}"
     },
     {
       "area": "free-play",
       "name": "a Hard Free Play board never collides with the Daily manifest",
       "ok": true,
-      "detail": "L10=2,L3=6,L5=9,R6=3,R8=7"
+      "detail": "L10=1,L8=7,R4=9,R5=3,R9=8"
     },
     {
       "area": "free-play",
       "name": "the Hard Free Play draw is a fresh, distinct puzzle",
       "ok": true,
-      "detail": "shape-shift-hard-free-1745996114"
+      "detail": "shape-shift-hard-free-1288522186"
     },
     {
       "area": "free-play",
@@ -7135,19 +7783,19 @@
       "area": "free-play",
       "name": "Hell Free Play clears the full math gate (24 cells, 1-12, fold 13)",
       "ok": true,
-      "detail": "{\"id\":\"shape-shift-hell-free-3504536444\",\"difficulty\":\"hell\",\"givenCount\":9,\"domain\":12,\"completed\":false,\"unique\":true,\"foldsNecessary\":true,\"veinsNecessary\":true,\"legal\":true,\"logicSolved\":true,\"canonical\":\"L10=4,L1=1,L4=11,L5=12,L6=9,L7=5,R11=6,R12=5,R6=4\",\"collision\":false}"
+      "detail": "{\"id\":\"shape-shift-hell-free-296035824\",\"difficulty\":\"hell\",\"givenCount\":8,\"domain\":12,\"completed\":false,\"unique\":true,\"foldsNecessary\":true,\"veinsNecessary\":true,\"legal\":true,\"logicSolved\":true,\"canonical\":\"L11=11,L5=10,L6=9,L7=4,L8=2,R1=12,R6=4,R9=6\",\"collision\":false}"
     },
     {
       "area": "free-play",
       "name": "a Hell Free Play board never collides with the Daily manifest",
       "ok": true,
-      "detail": "L10=4,L1=1,L4=11,L5=12,L6=9,L7=5,R11=6,R12=5,R6=4"
+      "detail": "L11=11,L5=10,L6=9,L7=4,L8=2,R1=12,R6=4,R9=6"
     },
     {
       "area": "free-play",
       "name": "the Hell Free Play draw is a fresh, distinct puzzle",
       "ok": true,
-      "detail": "shape-shift-hell-free-3504536444"
+      "detail": "shape-shift-hell-free-296035824"
     },
     {
       "area": "free-play",
@@ -7159,7 +7807,7 @@
       "area": "free-play",
       "name": "three Hell Free Play games complete back-to-back, each recorded once",
       "ok": true,
-      "detail": "{\"completed\":3,\"bestMs\":0,\"lastMs\":0}"
+      "detail": "{\"completed\":3,\"bestMs\":0,\"lastMs\":1000}"
     },
     {
       "area": "free-play",
@@ -7177,7 +7825,7 @@
       "area": "free-play",
       "name": "the Tokyo day rolling over leaves the Free Play board exactly as it was",
       "ok": true,
-      "detail": "{\"mode\":\"freeplay\",\"id\":\"shape-shift-easy-free-1821897495\",\"completed\":false}"
+      "detail": "{\"mode\":\"freeplay\",\"id\":\"shape-shift-easy-free-1205950317\",\"completed\":false}"
     },
     {
       "area": "free-play",
@@ -7189,7 +7837,7 @@
       "area": "free-play",
       "name": "the Free Play board is still there on the far side of midnight",
       "ok": true,
-      "detail": "shape-shift-easy-free-1821897495"
+      "detail": "shape-shift-easy-free-1205950317"
     },
     {
       "area": "free-play",

@@ -1204,6 +1204,30 @@
     }
 
     /**
+     * The path one connector draws: a vertex per cell, pinned to that cell's *own* centre. The
+     * vertex cells are the only thing stored on the node (`data-cells`); the coordinates are always
+     * re-derived from them, so a connector can never hold a stale screen position - it follows the
+     * cells wherever they are, in OPEN and in FOLD alike.
+     */
+    function ruleLineGeometry(node) {
+      const ids = (node.getAttribute('data-cells') || '').split(' ').filter(Boolean);
+      return ids.map((id, i) => {
+        const [x, y] = cellCenter(id);
+        return `${i === 0 ? 'M' : 'L'} ${x} ${y}`;
+      }).join(' ');
+    }
+
+    /**
+     * (Re)draw every connector from the live cell ids. Run when the layer is built and every time
+     * the view changes, so the endpoints are recomputed on an OPEN/FOLD switch, a level switch or a
+     * resize. The fold mapping itself is applied by the layer's own transform (see styles.css), the
+     * *same* affine map the wing groups get, so the lines sweep with the cells and never detach.
+     */
+    function layoutRuleLines() {
+      for (const node of refs.ruleLines || []) node.setAttribute('d', ruleLineGeometry(node));
+    }
+
+    /**
      * The added rule families as board lines: the V3 levels carry relations the wing/fold strokes do
      * not show (Rule D's cross-wing veins, and Rules E Balance / F Triad / G Equal Gap). Each line is
      * drawn from the live model's own anchors - the very coordinates the solver enforces - and tagged
@@ -1218,11 +1242,10 @@
         refs.ruleLines.push(node);
       };
       const line = (ruleId, cls, ids) => {
-        const d = ids.map((id, i) => {
-          const [x, y] = cellCenter(id);
-          return `${i === 0 ? 'M' : 'L'} ${x} ${y}`;
-        }).join(' ');
-        add(ruleId, el('path', { class: `rule-line ${cls}`, d }));
+        // Only the cell ids are recorded here; `layoutRuleLines` turns them into the path. A family
+        // that owns several lines (Rule D's veins, Rule E's two bridges) records them all, so every
+        // node of the relation is bound - not just the line's start.
+        add(ruleId, el('path', { class: `rule-line ${cls}`, 'data-cells': ids.join(' ') }));
       };
       for (const vein of (typeof S.effectiveCrossVeins === 'function' ? S.effectiveCrossVeins() : [])) {
         line('D', 'rule-cross', vein.cells);
@@ -1232,6 +1255,7 @@
         else if (rule.kind === 'triad') line(rule.id, 'rule-F', rule.triad);
         else if (rule.kind === 'gap') { for (const pair of rule.pairs) line(rule.id, 'rule-G', pair); }
       }
+      layoutRuleLines();
       return group;
     }
 
@@ -1364,13 +1388,15 @@
       fills.appendChild(buildWingFill('right'));
       nodes.board.appendChild(fills);
       nodes.board.appendChild(buildBody());
+      // The connectors sit above the wing fills and the body but *under* the cells, so a line is
+      // never painted across a digit - the cell face masks the few pixels that would cross it - while
+      // the long runs between the cells stay fully visible. They are inert (`deco`), so they never
+      // take a click from a cell.
+      nodes.board.appendChild(extraRuleLayer());
       const cellsLayer = el('g', { id: 'cellsLayer' });
       cellsLayer.appendChild(buildWingLayer('left'));
       cellsLayer.appendChild(buildWingLayer('right'));
       nodes.board.appendChild(cellsLayer);
-      // The added-rule lines sit above the cells so they are never hidden behind a cell face; they
-      // are inert (`deco`) and only the rail's focus changes how they read.
-      nodes.board.appendChild(extraRuleLayer());
     }
 
     /* ------------------------------ render ------------------------------ */
@@ -1461,6 +1487,9 @@
       const folded = game.foldView === 'fold';
       nodes.board.classList.toggle('is-fold', folded);
       root.classList.toggle('fold-view', folded);
+      // Re-derive every connector from its cell ids on the switch, so the endpoints are rebuilt for
+      // the view the player is entering rather than kept from the one they left.
+      layoutRuleLines();
       if (nodes.foldStrip) {
         nodes.foldStrip.hidden = !folded;
         nodes.foldStrip.setAttribute('aria-hidden', String(!folded));

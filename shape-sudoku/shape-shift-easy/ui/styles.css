@@ -1210,18 +1210,32 @@ body[data-runtime-kind="discord"] .shiftshift-app .views-guide .btn { padding: 5
 .shiftshift-app .rule-chip-G { border-color: rgba(255, 150, 190, 0.5); }
 .shiftshift-app .rule-chip-G .rule-chip-tag { background: linear-gradient(135deg, #ff96be, #ff6ec7); }
 
-.shiftshift-app .board .extra-rule-layer { pointer-events: none; }
-.shiftshift-app .board .rule-line {
-  fill: none; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round;
-  transition: opacity 200ms ease;
+/* The connectors are drawn in the very same user space as the cells, so the fold's wing transform
+   is applied to the whole layer too. `matrix(0.72,0,0,1,131.6,0)` is the exact map each wing gets
+   (its only fixed point is the seam at x = 470), so a line's ends land on the same pixels its cells
+   do - whether the line stays in one wing or crosses the body. The matching easing keeps the lines
+   sweeping with the wings, so they never detach mid-fold. */
+.shiftshift-app .board .extra-rule-layer {
+  pointer-events: none;
+  transition: transform 620ms cubic-bezier(0.22, 0.84, 0.28, 1);
 }
-.shiftshift-app .board .rule-line.dimmed { opacity: 0.12; }
+.shiftshift-app .board.is-fold .extra-rule-layer { transform: matrix(0.72, 0, 0, 1, 131.6, 0); }
+
+/* At rest the connectors are a quiet guide - low opacity, thin - so a board carrying four of them
+   still reads as a puzzle first and a diagram second. */
+.shiftshift-app .board .rule-line {
+  fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round;
+  opacity: 0.55;
+  transition: opacity 200ms ease, stroke-width 200ms ease;
+}
+/* The rule the player tapped reads as the loud one; every other rule fades well back. */
+.shiftshift-app .board .rule-line.dimmed { opacity: 0.1; }
 .shiftshift-app .board .rule-cross { stroke: rgba(255, 176, 96, 0.72); stroke-dasharray: 13 9; }
 .shiftshift-app .board .rule-E { stroke: rgba(120, 235, 205, 0.78); stroke-dasharray: 3 8; }
 .shiftshift-app .board .rule-F { stroke: rgba(180, 160, 255, 0.82); stroke-dasharray: 11 7; }
 .shiftshift-app .board .rule-G { stroke: rgba(255, 150, 190, 0.78); stroke-dasharray: 5 5; }
 /* With a rule focused, its own line reads as the loud one and every other added rule dims. */
-.shiftshift-app .board.rule-focusing .rule-line:not(.dimmed) { stroke-width: 4.2; }
+.shiftshift-app .board.rule-focusing .rule-line:not(.dimmed) { opacity: 1; stroke-width: 4.4; }
 
 .shiftshift-app .board .cell.rule-focus .cell-face {
   stroke: #ffd479; stroke-width: 3.4;
