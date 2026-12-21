@@ -62,14 +62,19 @@ const PROFILES = {
   hell: {
     tier: 'hell',
     label: 'Hell',
+    // Hell is separated from Hard by the SHAPE of its reasoning, never by piling on clues or by
+    // hiding a rule: it must carry more Echo relations, they must be chained across MORE petals
+    // (a longer shared-node component), and the advanced layer must refute more candidates. The
+    // six-cell petal gives Hell far more equal-length branch pairs than Hard's three, so the plan
+    // asks the generator to use them.
     echo: {
-      min: 3, max: 6, kinds: ['same', 'reverse'], select: 6, selectReverse: 3,
-      requireBothKinds: true, minReverse: 1, requireShared: true,
-      requireChain: true, requireCrossPetal: true,
+      min: 6, max: 11, kinds: ['same', 'reverse'], select: 12, selectReverse: 5,
+      requireBothKinds: true, minReverse: 2, requireShared: true,
+      requireChain: true, requireCrossPetal: true, minComponent: 5, minPetalSpan: 5,
     },
     clues: [6, 9],
     layer: 'advanced',
-    minProbes: 1,
+    minProbes: 25,
   },
 };
 

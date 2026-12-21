@@ -129,21 +129,33 @@
       requirements: [],
     },
     {
-      // Catalogue-only Shape entries. They are named so the series reads as a roadmap, never as a
-      // promise: `implementationStatus: "planned"` keeps them locked in the lobby and no code path
-      // may enter them. Nothing here describes rules that exist yet.
+      // The second shipped Shape game. It is a DISTINCT variant with its own route, its own game
+      // state, its own rule version, its own saves and its own 400-day daily bank — it is entered
+      // through its own five levels, never as another difficulty inside Shape Shift's registry.
+      // Its rules are A (same layer), B (same petal), C (same diameter) and Echo (matching branches
+      // echo their rises and falls); see shape-sudoku/shape-echo/.
       seriesId: "shape",
       variantId: "shape-echo",
       displayName: "Shape Echo",
-      description: "A shape that repeats at two scales.",
+      description: "A six-petal snowflake whose branches echo each other's rises and falls.",
       iconKey: "var-echo",
-      ruleVersion: "0.0.0-draft",
-      implementationStatus: "planned",
+      ruleVersion: "shape-echo-rules-v1",
+      implementationStatus: "available",
       supportedModes: ["single"],
-      availableModes: [],
-      requirements: ["rule-definition", "generator", "unique-solution", "interaction-tests"],
+      availableModes: ["single"],
+      difficulties: [
+        { difficultyId: "beginner", displayName: "Beginner", status: "available" },
+        { difficultyId: "easy", displayName: "Easy", status: "available" },
+        { difficultyId: "medium", displayName: "Medium", status: "available" },
+        { difficultyId: "hard", displayName: "Hard", status: "available" },
+        { difficultyId: "hell", displayName: "Hell", status: "available" },
+      ],
+      requirements: [],
     },
     {
+      // Catalogue-only Shape entries. They are named so the series reads as a roadmap, never as a
+      // promise: `implementationStatus: "planned"` keeps them locked in the lobby and no code path
+      // may enter them. Nothing here describes rules that exist yet.
       seriesId: "shape",
       variantId: "shape-path",
       displayName: "Shape Path",

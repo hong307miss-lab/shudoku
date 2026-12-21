@@ -7,6 +7,7 @@ const { SOCKET_IO_PATH, attachRoomSocketHandlers, getRoomServiceHealth } = requi
 const { exchangeDiscordAuthorizationCode, getDiscordAuthConfiguration } = require("./discord-auth");
 const { getLeaderboardHealth, getRankedLeaderboard, submitRankedTime } = require("./leaderboard-service");
 const dailyDate = require("./api/daily-date");
+const shapeEchoDaily = require("./api/shape-echo-daily");
 
 const HOST = process.env.HOST || "0.0.0.0";
 const PORT = Number(process.env.PORT) || 3000;
@@ -82,7 +83,19 @@ function readJsonBody(req) {
   });
 }
 
+// Shape Echo's frozen banks live on the server and are read by the read-only endpoint below. They
+// must never be downloadable raw: the prefix is refused before the static handler can see it, so a
+// player can never lift a full answer key or the list of future puzzles out of the front end.
+const SHAPE_ECHO_PRIVATE_PREFIX = "/shape-sudoku/shape-echo/data/";
+
 function maybeServeStatic(res, pathname) {
+  if (pathname.startsWith(SHAPE_ECHO_PRIVATE_PREFIX)) {
+    // Treated as "handled": answering 404 here stops the index.html fallback from turning a data
+    // probe into a 200 HTML page.
+    sendJson(res, 404, { ok: false, error: "Not found." });
+    return true;
+  }
+
   const safePath = pathname === "/" ? "/index.html" : pathname;
   const filePath = path.join(STATIC_ROOT, safePath);
   const normalizedRoot = path.resolve(STATIC_ROOT);
@@ -146,6 +159,31 @@ const server = http.createServer((req, res) => {
         timeZone: dailyDate.DAILY_TIME_ZONE,
         dateKey: dailyDate.todayKey(dailyDate.DAILY_TIME_ZONE),
       }, corsHeaders);
+      return;
+    }
+
+    if (req.method === "GET" && pathname === "/api/shape-echo/meta") {
+      sendJson(res, 200, shapeEchoDaily.meta(), corsHeaders);
+      return;
+    }
+
+    if (req.method === "GET" && pathname === "/api/shape-echo/daily") {
+      // The read-only daily: one already-published puzzle for one tier and day. It never returns a
+      // future puzzle and never touches the multiplayer protocol.
+      const result = shapeEchoDaily.daily(
+        url.searchParams.get("tier"),
+        url.searchParams.get("date"),
+      );
+      sendJson(res, result.status, result.body, corsHeaders);
+      return;
+    }
+
+    if (req.method === "GET" && pathname === "/api/shape-echo/freeplay") {
+      const result = shapeEchoDaily.freeplay(
+        url.searchParams.get("tier"),
+        Number(url.searchParams.get("index")),
+      );
+      sendJson(res, result.status, result.body, corsHeaders);
       return;
     }
 

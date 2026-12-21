@@ -1,0 +1,251 @@
+'use strict';
+
+/**
+ * Shape Echo — the completion performance: a snowflake grows in crystal, plus its own chime.
+ *
+ * This is deliberately NOT the butterfly's flight. The butterfly lifts off and folds; the flake has
+ * no wings and no fold. Instead the win is a CRYSTAL GROWING: the centre lights, the six real arms
+ * frost outward along the very paths the rules use, the side twigs bud, the whole flower turns a
+ * slow quarter and sheds fine light motes, and only then does the result card appear.
+ *
+ * Two ideas keep it honest:
+ *   * the arms and twigs are the layout's REAL polylines (`layout.arms` / `layout.twigs`), so what
+ *     glows is the geometry the player just solved, never a decorative guess;
+ *   * the growth is a per-path stroke sweep, not a fade — the light really travels outward.
+ *
+ * The chime is a short, high, glassy arpeggio of pure sine partials (E6-A6-C7-E7 with two soft
+ * overtones each). It shares no waveform, no sweep and no noise bed with the butterfly, so the two
+ * games are audibly different.
+ *
+ * `prefers-reduced-motion` skips the sweep, the spin and the motes and shows the lit crystal at
+ * once; muting is independent of that. The caller guarantees the sequence runs exactly once.
+ */
+(function (global) {
+  'use strict';
+
+  const SVGNS = 'http://www.w3.org/2000/svg';
+
+  const el = (name, attrs, text) => {
+    const node = document.createElementNS(SVGNS, name);
+    if (attrs) for (const k of Object.keys(attrs)) node.setAttribute(k, attrs[k]);
+    if (text != null) node.textContent = text;
+    return node;
+  };
+
+  const pathOf = (points, close) => points
+    .map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(4)} ${p.y.toFixed(4)}`)
+    .join(' ') + (close ? ' Z' : '');
+
+  const polyPoints = (r, n, phase) => {
+    const out = [];
+    for (let k = 0; k < n; k += 1) {
+      const a = (Math.PI * 2 * k) / n + (phase || 0);
+      out.push(`${(r * Math.cos(a)).toFixed(4)},${(r * Math.sin(a)).toFixed(4)}`);
+    }
+    return out.join(' ');
+  };
+
+  const prefersReduced = () => Boolean(
+    global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
+
+  /* ------------------------------------------------------------------ *
+   * The crystal chime.
+   * ------------------------------------------------------------------ */
+
+  const Sound = (function () {
+    let ctx = null;
+    let muted = false;
+
+    const ensure = () => {
+      if (ctx) return ctx;
+      const AC = global.AudioContext || global.webkitAudioContext;
+      if (!AC) return null;
+      ctx = new AC();
+      return ctx;
+    };
+
+    const setMuted = (value) => { muted = Boolean(value); };
+    const isMuted = () => muted;
+
+    /** A bright four-note glass arpeggio with two glassy overtones per note. */
+    function chime() {
+      const ac = ensure();
+      if (!ac || muted) return;
+      if (ac.state === 'suspended') ac.resume();
+
+      const now = ac.currentTime + 0.01;
+      const master = ac.createGain();
+      master.gain.setValueAtTime(0.0001, now);
+      master.gain.exponentialRampToValueAtTime(0.2, now + 0.02);
+      master.gain.exponentialRampToValueAtTime(0.0001, now + 1.7);
+      master.connect(ac.destination);
+
+      // E6, A6, C7, E7 — a rising, clean "ice" chord.
+      const notes = [1318.51, 1760.0, 2093.0, 2637.02];
+      const partials = [[1, 0.62, 1.5], [2.01, 0.2, 0.95], [3.01, 0.08, 0.6]];
+
+      notes.forEach((freq, i) => {
+        const t = now + i * 0.06;
+        partials.forEach(([mult, gain, dur]) => {
+          const osc = ac.createOscillator();
+          const g = ac.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq * mult, t);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(gain, t + 0.008);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          osc.connect(g);
+          g.connect(master);
+          osc.start(t);
+          osc.stop(t + dur + 0.05);
+        });
+      });
+    }
+
+    return { chime, setMuted, isMuted, resume: () => ctx && ctx.state === 'suspended' && ctx.resume() };
+  })();
+
+  /* ------------------------------------------------------------------ *
+   * The growth performance.
+   * ------------------------------------------------------------------ */
+
+  /** The front-most layer for the light motes: lives ABOVE the digits and never takes a click. */
+  function frontLayer(svg) {
+    let g = svg.querySelector('.se-crystals-front');
+    if (!g) {
+      g = el('g', { class: 'se-crystals-front' });
+      svg.appendChild(g);
+    }
+    return g;
+  }
+
+  /**
+   * Play the win sequence. Returns a handle whose `stop()` cancels every pending timer and removes
+   * every node the sequence added, so a tier switch or a restart leaves nothing behind.
+   */
+  function run(options) {
+    const svg = options.svg;
+    const layout = options.layout;
+    const reduced = options.reduced != null ? options.reduced : prefersReduced();
+    const onDone = options.onDone;
+
+    const timers = [];
+    const nodes = [];
+    let stopped = false;
+
+    const after = (ms, fn) => {
+      timers.push(global.setTimeout(() => { if (!stopped) fn(); }, ms));
+    };
+
+    const finish = () => { if (!stopped && onDone) onDone(); };
+
+    if (!svg || !layout) { finish(); return { stop() { stopped = true; timers.forEach(global.clearTimeout); } }; }
+
+    const back = svg.querySelector('.se-crystals') || svg;
+    const front = frontLayer(svg);
+
+    const lift = el('g', { class: 'se-anim-lift' });
+    const rot = el('g', { class: 'se-anim-rot' });
+    lift.appendChild(rot);
+    back.appendChild(lift);
+    nodes.push(lift);
+
+    // The centre crystal: a glow disc, a hexagon and six spokes, all scaling up from nothing.
+    const centre = el('g', { class: 'se-anim-centre' });
+    centre.appendChild(el('circle', { class: 'se-anim-glow', cx: 0, cy: 0, r: 3.2 }));
+    centre.appendChild(el('polygon', { class: 'se-anim-core', points: polyPoints(0.62, 6, -Math.PI / 2) }));
+    for (let k = 0; k < 6; k += 1) {
+      const a = (Math.PI / 3) * k;
+      centre.appendChild(el('line', {
+        class: 'se-anim-spoke',
+        x1: 0, y1: 0,
+        x2: (Math.cos(a) * 0.98).toFixed(4),
+        y2: (Math.sin(a) * 0.98).toFixed(4),
+      }));
+    }
+    rot.appendChild(centre);
+
+    // The six real arms and every real twig as their own paths, masked on creation so nothing is
+    // visible until its sweep runs (a path with no dash offset shows in full at once otherwise).
+    const prep = (path) => {
+      const len = path.getTotalLength();
+      path.style.strokeDasharray = `${len}`;
+      path.style.strokeDashoffset = reduced ? '0' : `${len}`;
+    };
+    const sweep = (path, delay, dur) => {
+      if (reduced) return;
+      after(delay, () => {
+        path.style.transition = `stroke-dashoffset ${dur}ms cubic-bezier(.25,.7,.35,1)`;
+        path.style.strokeDashoffset = '0';
+      });
+    };
+
+    const armPaths = [];
+    for (const arm of layout.arms || []) {
+      const p = el('path', { class: 'se-anim-arm', d: pathOf(arm) });
+      rot.appendChild(p);
+      prep(p);
+      armPaths.push(p);
+    }
+    const twigPaths = [];
+    for (const twig of layout.twigs || []) {
+      const p = el('path', { class: 'se-anim-twig', d: pathOf(twig) });
+      rot.appendChild(p);
+      prep(p);
+      twigPaths.push(p);
+    }
+
+    Sound.chime();
+    after(reduced ? 0 : 320, () => {
+      armPaths.forEach((p, i) => sweep(p, reduced ? 0 : i * 70, 480));
+    });
+    after(reduced ? 0 : 780, () => {
+      twigPaths.forEach((p, i) => sweep(p, reduced ? 0 : i * 32, 340));
+    });
+
+    if (!reduced) {
+      after(300, () => centre.classList.add('is-lit'));
+      after(900, () => { rot.classList.add('is-spin'); lift.classList.add('is-lift'); });
+
+      // Light motes: a bounded burst from the rim, each with its own direction and timing.
+      after(1050, () => {
+        const box = document.createElementNS(SVGNS, 'g');
+        box.setAttribute('class', 'se-anim-motes');
+        const count = 26;
+        for (let i = 0; i < count; i += 1) {
+          const a = (Math.PI * 2 * i) / count + Math.random() * 0.3;
+          const r0 = 1.1 + Math.random() * 1.9;
+          const dist = 0.5 + Math.random() * 1.0;
+          const mote = el('circle', {
+            class: 'se-anim-mote',
+            cx: (Math.cos(a) * r0).toFixed(4),
+            cy: (Math.sin(a) * r0).toFixed(4),
+            r: (0.028 + Math.random() * 0.03).toFixed(4),
+          });
+          mote.style.setProperty('--dx', `${(Math.cos(a) * dist).toFixed(3)}`);
+          mote.style.setProperty('--dy', `${(Math.sin(a) * dist).toFixed(3)}`);
+          mote.style.animationDelay = `${(Math.random() * 320).toFixed(0)}ms`;
+          mote.style.animationDuration = `${(900 + Math.random() * 700).toFixed(0)}ms`;
+          box.appendChild(mote);
+        }
+        front.appendChild(box);
+        nodes.push(box);
+      });
+    } else {
+      centre.classList.add('is-lit');
+    }
+
+    after(reduced ? 120 : 3000, finish);
+
+    return {
+      stop() {
+        stopped = true;
+        timers.forEach(global.clearTimeout);
+        nodes.forEach((n) => { if (n.parentNode) n.parentNode.removeChild(n); });
+      },
+    };
+  }
+
+  global.ShapeEchoAnim = { run, Sound, prefersReduced, frontLayer };
+})(typeof window !== 'undefined' ? window : globalThis);

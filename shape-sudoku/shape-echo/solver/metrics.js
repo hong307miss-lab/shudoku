@@ -103,6 +103,8 @@ function puzzleMetrics(tier, puzzle, options = {}) {
     echoSteps: advanced.echoStepCount,
     chainedEchoSteps: advanced.chainedEchoStepCount,
     probeCount: advanced.probeCount,
+    usedRuleC: advanced.usedRuleC,
+    usedRuleE: advanced.usedRuleE,
     deductionsPerCell: round(advanced.stepCount / cells, 2),
     ...stats,
   };

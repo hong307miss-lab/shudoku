@@ -2027,7 +2027,7 @@ function setAppShellInert(isInert) {
 /** The shell is inert for exactly as long as one of the three full-screen overlays is showing. */
 function syncAppShellInert() {
   const universeOpen = Boolean(universeHome) && !universeHome.classList.contains("hidden");
-  setAppShellInert(universeOpen || isShapeShiftViewOpen() || isVvipRoomsViewOpen());
+  setAppShellInert(universeOpen || isShapeShiftViewOpen() || isShapeEchoViewOpen() || isVvipRoomsViewOpen());
 }
 
 function createUniverseCard(config) {
@@ -2157,12 +2157,12 @@ function renderUniverseSeriesGrid(registry) {
 // entries, then the rest as a compact index — rather than a flat grid of equal tiles. The tiering is
 // a catalogue-presentation decision, so it lives here rather than in the registry data; every entry
 // the registry holds still appears somewhere below, so no future gameplay is dropped.
-const SHAPE_CATALOG_COMING_NEXT_IDS = ["shape-echo", "shape-path"];
-// Short, catalogue-sized copy for the three named Shape entries. Each variant keeps its longer
+const SHAPE_CATALOG_COMING_NEXT_IDS = ["shape-path"];
+// Short, catalogue-sized copy for the named Shape entries. Each variant keeps its longer
 // registry description for the variant detail pane; only the catalogue tile reads this line.
 const SHAPE_CATALOG_COPY = {
   butterfly: "Fold butterfly wings. Solve mirrored pairs.",
-  "shape-echo": "Patterns repeat across scales.",
+  "shape-echo": "Six-petal snowflake. Branches echo.",
   "shape-path": "Follow the path to solve.",
 };
 
@@ -2170,7 +2170,7 @@ const SHAPE_CATALOG_COPY = {
 function getAvailableDifficultyLabel(variant) {
   const levels = Array.isArray(variant.difficulties) ? variant.difficulties : [];
   const names = levels
-    .filter((level) => level.status === "available" && SHAPE_SHIFT_PLAYABLE_DIFFICULTIES.has(level.difficultyId))
+    .filter((level) => level.status === "available")
     .map((level) => level.displayName);
 
   return names.length > 0 ? names.join(" · ") : null;
@@ -2189,7 +2189,15 @@ function renderShapeCatalog(registry, series) {
   const comingNext = SHAPE_CATALOG_COMING_NEXT_IDS
     .map((variantId) => variants.find((entry) => entry.variantId === variantId))
     .filter(Boolean);
-  const more = variants.filter((entry) => entry !== featured && comingNext.indexOf(entry) === -1);
+  // Any OTHER shipped Shape game (Shape Echo) is playable today, so it gets its own PLAY tile
+  // beside the feature — never a locked catalogue tile. The Shape Shift feature card keeps its
+  // place; this only adds the second playable entry.
+  const playable = variants.filter((entry) => entry !== featured
+    && entry.implementationStatus === "available"
+    && comingNext.indexOf(entry) === -1);
+  const more = variants.filter((entry) => entry !== featured
+    && comingNext.indexOf(entry) === -1
+    && playable.indexOf(entry) === -1);
 
   universeVariantGrid.dataset.grid = "shape";
 
@@ -2212,6 +2220,23 @@ function renderShapeCatalog(registry, series) {
       statusLabel: getAvailableDifficultyLabel(featured),
       actionLabel: "PLAY",
     }));
+  }
+
+  if (playable.length > 0) {
+    universeVariantGrid.appendChild(createShapeCatalogSection(
+      "Play Now",
+      "universe-coming-grid",
+      playable.map((variant) => createUniverseCard({
+        className: "universe-card universe-variant-card universe-coming-card",
+        dataset: { universeAction: "open-variant", variantId: variant.variantId, accent },
+        tone: "available",
+        iconKey: variant.iconKey,
+        title: variant.displayName,
+        copy: SHAPE_CATALOG_COPY[variant.variantId] || variant.description,
+        statusLabel: getAvailableDifficultyLabel(variant),
+        actionLabel: "PLAY",
+      })),
+    ));
   }
 
   if (comingNext.length > 0) {
@@ -2382,35 +2407,39 @@ function renderUniverseVariantDetail(registry) {
     universeVariantMeta.hidden = true;
   }
 
-  // A variant whose playability is split by level (Shape Shift) paints one card per level: the
-  // shipped level plays, the rest stay catalogue entries. A variant with no levels clears the grid
-  // so this shared pane can never show the previous variant's levels behind a different title.
+  // A variant whose playability is split by level (Shape Shift and Shape Echo) paints one card per
+  // level: the shipped level plays, the rest stay catalogue entries. A variant with no levels clears
+  // the grid so this shared pane can never show the previous variant's levels behind a new title.
   const difficultyGrid = getVariantDifficultyGrid();
   const difficulties = Array.isArray(variant.difficulties) ? variant.difficulties : [];
+  // Shape Echo is a distinct variant with its own route, so its levels open `play-shape-echo`;
+  // every other shipped variant keeps the Shape Shift entry.
+  const isEcho = variant.variantId === "shape-echo";
+  const playAction = isEcho ? "play-shape-echo" : "play-shape-shift";
+  const playCopy = isEcho ? "Play today's daily snowflake." : "Play today's daily butterfly.";
 
   if (difficultyGrid) {
     difficultyGrid.innerHTML = "";
     difficultyGrid.classList.toggle("hidden", difficulties.length === 0);
 
     difficulties.forEach((level) => {
-      const isPlayable = level.status === "available"
-        && SHAPE_SHIFT_PLAYABLE_DIFFICULTIES.has(level.difficultyId);
+      const isPlayable = level.status === "available";
 
       difficultyGrid.appendChild(createUniverseCard({
         className: "universe-card universe-difficulty-card",
         dataset: {
           // Only the shipped level reaches the game; a locked level carries an action no branch
           // answers, so a click is inert even before the card is disabled.
-          universeAction: isPlayable ? "play-shape-shift" : "locked-difficulty",
+          universeAction: isPlayable ? playAction : "locked-difficulty",
           universeDifficulty: level.difficultyId,
           accent: series ? series.accent || "cyan" : "cyan",
         },
         tone: isPlayable ? "available" : "locked",
         iconKey: variant.iconKey,
         title: level.displayName,
-        // The detail pane above already carries the full butterfly description, so the card only
-        // adds what the pane does not: whether this level can be played right now.
-        copy: isPlayable ? "Play today's daily butterfly." : "Not available yet.",
+        // The detail pane above already carries the full description, so the card only adds what
+        // the pane does not: whether this level can be played right now.
+        copy: isPlayable ? playCopy : "Not available yet.",
         statusLabel: isPlayable ? null : "Coming Soon",
         actionLabel: isPlayable ? "PLAY" : null,
         disabled: !isPlayable,
@@ -2670,9 +2699,17 @@ function handleUniverseHomeClick(event) {
   }
 
   if (action === "play-shape-shift") {
-    // The Shape series' one shipped game. It opens a layer over the live Classic board rather than
+    // The Shape series' first shipped game. It opens a layer over the live Classic board rather than
     // choosing a mode, so it never reaches the mode-selection entry and never touches the round.
     openShapeShiftDifficulty(trigger.dataset.universeDifficulty);
+    return;
+  }
+
+  if (action === "play-shape-echo") {
+    // The Shape series' second shipped game. A separate variant with its own route, state, rule
+    // version, saves and daily bank — opened the same way (a layer over the live Classic board),
+    // never as a level inside Shape Shift.
+    openShapeEchoDifficulty(trigger.dataset.universeDifficulty);
     return;
   }
 
@@ -2948,6 +2985,170 @@ function openUniverseHomeToShapeCatalogue() {
   universeHome.classList.remove("hidden");
   universeHome.setAttribute("aria-hidden", "false");
   document.body.classList.add("universe-home-open");
+  syncAppShellInert();
+}
+
+/* ----------------------------------------------------------------- *
+ * Shape Echo - the second Shape-series game
+ *
+ * Like the butterfly, the snowflake is a *view* of this one document: it is mounted into a layer
+ * above the live Classic board rather than loaded as a page of its own, so one Discord SDK context,
+ * one socket and one running round stay alive underneath.
+ *
+ * It is a SEPARATE variant — its own route, its own rule version, its own saves and its own 400-day
+ * daily bank, served by a minimal read-only endpoint (`/api/shape-echo/*`). None of Shape Shift's
+ * engines, manifests, difficulties or records are reused, and its own stylesheet is scoped to
+ * `.shape-echo-root`, so the two games never see each other's CSS.
+ * ----------------------------------------------------------------- */
+
+const SHAPE_ECHO_PLAYABLE_DIFFICULTIES = new Set(["beginner", "easy", "medium", "hard", "hell"]);
+const SHAPE_ECHO_ASSET_BASE = "./shape-sudoku/shape-echo/ui/";
+const SHAPE_ECHO_ASSET_VERSION = "20261221-shape-echo-v1";
+const SHAPE_ECHO_STYLESHEET = `${SHAPE_ECHO_ASSET_BASE}style.css?v=${SHAPE_ECHO_ASSET_VERSION}`;
+// Order matters: the maths (game-state.js), the renderer (snowflake.js) and the completion
+// performance (anim.js) must all be defined before `app.js` reads them off `window`.
+const SHAPE_ECHO_SCRIPTS = [
+  `${SHAPE_ECHO_ASSET_BASE}game-state.js?v=${SHAPE_ECHO_ASSET_VERSION}`,
+  `${SHAPE_ECHO_ASSET_BASE}snowflake.js?v=${SHAPE_ECHO_ASSET_VERSION}`,
+  `${SHAPE_ECHO_ASSET_BASE}anim.js?v=${SHAPE_ECHO_ASSET_VERSION}`,
+  `${SHAPE_ECHO_ASSET_BASE}app.js?v=${SHAPE_ECHO_ASSET_VERSION}`,
+];
+
+let shapeEchoView = null;
+let shapeEchoMount = null;
+let shapeEchoHandle = null;
+let shapeEchoAssetsPromise = null;
+
+/** The full-screen layer the snowflake is mounted into — a sibling of the Shape Shift layer. */
+function ensureShapeEchoView() {
+  if (shapeEchoView) {
+    return shapeEchoView;
+  }
+
+  shapeEchoView = document.createElement("section");
+  shapeEchoView.id = "shape-echo-view";
+  shapeEchoView.className = "shape-echo-view hidden";
+  shapeEchoView.setAttribute("aria-hidden", "true");
+  shapeEchoMount = document.createElement("div");
+  shapeEchoMount.className = "shape-echo-mount";
+  shapeEchoView.appendChild(shapeEchoMount);
+  document.body.appendChild(shapeEchoView);
+  return shapeEchoView;
+}
+
+function isShapeEchoViewOpen() {
+  return Boolean(shapeEchoView) && !shapeEchoView.classList.contains("hidden");
+}
+
+function loadShapeEchoScript(src) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    // Sequential on purpose: app.js reads game-state/snowflake/anim as it runs.
+    script.async = false;
+    script.src = src;
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error(`Shape Echo asset failed to load: ${src}`));
+    document.head.appendChild(script);
+  });
+}
+
+/** Load the snowflake's stylesheet and scripts exactly once. The puzzles come from the server. */
+function loadShapeEchoAssets() {
+  if (window.ShapeEchoUI && window.ShapeEchoState) {
+    return Promise.resolve();
+  }
+
+  if (!shapeEchoAssetsPromise) {
+    if (!document.querySelector("link[data-shape-echo-asset]")) {
+      const link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = SHAPE_ECHO_STYLESHEET;
+      link.dataset.shapeEchoAsset = "styles";
+      document.head.appendChild(link);
+    }
+
+    shapeEchoAssetsPromise = SHAPE_ECHO_SCRIPTS
+      .reduce((chain, src) => chain.then(() => loadShapeEchoScript(src)), Promise.resolve())
+      .catch((error) => {
+        // A failed load must stay retryable instead of latching the game off for the whole session.
+        shapeEchoAssetsPromise = null;
+        throw error;
+      });
+  }
+
+  return shapeEchoAssetsPromise;
+}
+
+/** Enter one snowflake tier (Beginner | Easy | Medium | Hard | Hell). A tier that does not ship
+ *  returns unchanged, so a catalogue entry can never smuggle a player into an ungenerated board. */
+function openShapeEchoDifficulty(difficulty) {
+  if (!SHAPE_ECHO_PLAYABLE_DIFFICULTIES.has(difficulty)) {
+    return;
+  }
+
+  notePlayerNavigation();
+  const view = ensureShapeEchoView();
+  view.classList.remove("hidden");
+  view.setAttribute("aria-hidden", "false");
+  document.body.classList.add("shape-echo-open");
+  // The lobby steps aside so the snowflake owns the keyboard; it is a layer swap, never a page load.
+  closeUniverseHome();
+  if (document.activeElement instanceof HTMLElement) {
+    document.activeElement.blur();
+  }
+
+  syncAppShellInert();
+
+  loadShapeEchoAssets()
+    .then(() => {
+      if (!isShapeEchoViewOpen()) {
+        // The player left again while the assets were in flight.
+        return;
+      }
+
+      if (shapeEchoHandle) {
+        shapeEchoHandle.destroy();
+        shapeEchoHandle = null;
+      }
+
+      // The clicked tier is handed in as the opening level; the two step-out callbacks are the whole
+      // handover. No answer-revealing tooling and no test-day badge can be switched on from here.
+      shapeEchoHandle = window.ShapeEchoUI.mount(shapeEchoMount, {
+        initialTier: difficulty,
+        onBack: () => closeShapeEchoView(),
+        onUniverse: () => closeShapeEchoView(openUniverseHome),
+      });
+    })
+    .catch((error) => {
+      console.warn("Shape Echo could not be opened.", error);
+      closeShapeEchoView();
+      updateFeedback("Shape Echo could not be loaded. Please try again.");
+    });
+}
+
+/** Leave the snowflake. With no argument it returns to the Shape catalogue ("Back to Shape"); a
+ *  caller that wants the top level passes `openUniverseHome` ("Back to Universe"). */
+function closeShapeEchoView(landing) {
+  if (shapeEchoHandle) {
+    shapeEchoHandle.destroy();
+    shapeEchoHandle = null;
+  }
+
+  if (shapeEchoMount) {
+    shapeEchoMount.innerHTML = "";
+  }
+
+  if (shapeEchoView) {
+    shapeEchoView.classList.add("hidden");
+    shapeEchoView.setAttribute("aria-hidden", "true");
+  }
+
+  document.body.classList.remove("shape-echo-open");
+  if (typeof landing === "function") {
+    landing();
+  } else {
+    openUniverseHomeToShapeCatalogue();
+  }
   syncAppShellInert();
 }
 
@@ -8377,10 +8578,10 @@ function handleKeypadClick(event) {
 }
 
 function handleKeyboardInput(event) {
-  // The butterfly is a layer over the live Classic board and owns the keyboard while it is up. Its
-  // own listener already handles the digits; bailing here is what keeps a 1-9 or a Space from being
-  // applied to the Classic cell hidden underneath.
-  if (isShapeShiftViewOpen()) {
+  // The butterfly and the snowflake are layers over the live Classic board and own the keyboard
+  // while they are up. Their own listeners already handle the digits; bailing here is what keeps a
+  // 1-9 or a Space from being applied to the Classic cell hidden underneath.
+  if (isShapeShiftViewOpen() || isShapeEchoViewOpen()) {
     return;
   }
 

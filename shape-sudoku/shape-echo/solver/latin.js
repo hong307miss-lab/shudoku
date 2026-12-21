@@ -10,12 +10,16 @@
  *     exactly once. Those six cells are the rotational images of one another, so this is the
  *     "corresponding positions never repeat" rule.
  *   Rule B (same petal, no repeat): every fillable cell of one petal holds a different value.
+ *   Rule C (diameter, no repeat): the fillable SPINE cells of one diameter - the on-axis arm of a
+ *     petal joined to the on-axis arm of the petal 180 degrees away - are pairwise distinct. A
+ *     side branch is off the axis, so it is not part of a diameter (see geometry.diameterGroups).
  *
  * For the Hell shape (6 cells per petal) A and B together are exactly the definition of a 6x6 Latin
  * square: petals are the rows and slots are the columns. For the smaller shapes they are a Latin
  * RECTANGLE of width `perPetal`, so the generator fills a full 6x6 square and then keeps the first
  * `perPetal` columns - the rows stay distinct because a Latin square's rows are permutations, and
- * the kept columns stay permutations because every column of a Latin square is one.
+ * the kept columns stay permutations because every column of a Latin square is one. Rule C then
+ * pins which of those rectangles/columns are legal.
  */
 
 const G = require('./geometry.js');
@@ -77,11 +81,33 @@ function ruleB(board, tier) {
 
 const rulesAB = (board, tier) => ruleA(board, tier) && ruleB(board, tier);
 
+/**
+ * Rule C: every diameter's spine cells are pairwise distinct. A partial diameter is checked for
+ * repeats only (a repeated value is illegal no matter how much of the diameter is filled).
+ */
+function ruleC(board, tier) {
+  for (const group of G.diameterGroups(tier)) {
+    const seen = new Set();
+    for (const id of group) {
+      const v = board[id];
+      if (!isFilled(v)) continue;
+      if (!VALUES.includes(v)) return false;
+      if (seen.has(v)) return false;
+      seen.add(v);
+    }
+  }
+  return true;
+}
+
+/** The official rule set: A + B + C. Echo is layered on top by the solver and the logic solver. */
+const rulesABC = (board, tier) => rulesAB(board, tier) && ruleC(board, tier);
+
 const complete = (board, tier) => G.cellIds(tier).every((id) => isFilled(board[id]));
 
-/** A complete board is an A/B solution when both base rules hold. */
-function isValidSolution(board, tier) {
-  return complete(board, tier) && rulesAB(board, tier);
+/** A complete board is a solution when the base rules hold. (`options.useC:false` reads A/B only.) */
+function isValidSolution(board, tier, options = {}) {
+  const base = options.useC === false ? rulesAB(board, tier) : rulesABC(board, tier);
+  return complete(board, tier) && base;
 }
 
 /** `{ filled, total }` for a board. */
@@ -112,12 +138,20 @@ function isLatinSquare(square) {
 /**
  * A uniformly-drawn random 6x6 Latin square by randomised backtracking. Deterministic for a seed.
  *
- * `order` (optional) is a list of columns the fill should try to keep canonical first - the
- * generator passes the slots it cares about so the visible arm stays interesting. It only nudges
- * the search order, never the finished square's legality.
+ * `constraint` (optional) carries the tier's Rule-C shape so the drawn square satisfies it BY
+ * CONSTRUCTION: `spineCols` are the on-axis columns (a slot IS a column) and `partnerOffset` is how
+ * far the opposite petal sits (always 3 - petals 0/3, 1/4, 2/5 are the diameters). While a spine
+ * cell is filled the partner row's spine values are also excluded, which is exactly "the spine cells
+ * of one diameter are all different". Without it the square is a plain Latin square (Rule A/B only).
+ *
+ * Why construct rather than reject: for the three-spine tiers a random Latin square satisfies Rule C
+ * only about once in thousands of draws, so rejection would stall the generator; building the rule
+ * into the fill is both correct and fast.
  */
-function randomLatinSquare(rng, size = 6) {
+function randomLatinSquare(rng, size = 6, constraint = null) {
   const grid = Array.from({ length: size }, () => new Array(size).fill(0));
+  const spineCols = constraint && constraint.spineCols ? new Set(constraint.spineCols) : null;
+  const partnerOffset = constraint && constraint.partnerOffset != null ? constraint.partnerOffset : 3;
 
   const candidatesAt = (pos) => {
     const r = Math.floor(pos / size);
@@ -125,6 +159,10 @@ function randomLatinSquare(rng, size = 6) {
     const used = new Set();
     for (let i = 0; i < c; i += 1) used.add(grid[r][i]);
     for (let i = 0; i < r; i += 1) used.add(grid[i][c]);
+    if (spineCols && spineCols.has(c)) {
+      const partner = (r + partnerOffset) % size;
+      for (const sc of spineCols) if (grid[partner][sc] !== 0) used.add(grid[partner][sc]);
+    }
     const cands = [];
     for (let v = 1; v <= size; v += 1) if (!used.has(v)) cands.push(v);
     return shuffle(cands, rng);
@@ -146,16 +184,25 @@ function randomLatinSquare(rng, size = 6) {
   return grid;
 }
 
+/** The Rule-C constraint a tier's answer key must satisfy (its spine columns and the opposite-petal
+ * step). Hand this to `randomLatinSquare` so the drawn key already obeys Rule C. */
+function tierRuleConstraint(tier) {
+  return { spineCols: G.spineSlots(tier), partnerOffset: G.PETALS / 2 };
+}
+
 module.exports = {
   VALUES,
   emptyBoard,
   boardFromSquare,
   ruleA,
   ruleB,
+  ruleC,
   rulesAB,
+  rulesABC,
   complete,
   isValidSolution,
   filledCount,
   isLatinSquare,
   randomLatinSquare,
+  tierRuleConstraint,
 };

@@ -1,27 +1,51 @@
 'use strict';
 
 /**
- * Shape Echo - browser smoke test, layout measurement and screenshots.
+ * Shape Echo — browser acceptance, layout measurement and screenshots (production build).
  *
- * Boots the prototype in a real headless Chrome over the DevTools protocol, asserts the page comes
- * up clean (no console errors), that each tier renders the right number of playable cells, that
- * selection / typing / notes / echo focus all work, MEASURES the real on-screen click areas of the
- * Hell flake at the four viewports the round names (Discord 1226x560, short landscape 800x450,
- * phones 390x844 and 360x800) and captures the screenshots.
+ * It boots the REAL production page (`shape-sudoku/shape-echo/ui/index.html`) in a real headless
+ * Chrome over the DevTools protocol and drives it the way a player does — clicks, keys, the tier
+ * bar — then MEASURES the real on-screen click areas of the Hell flake at the four viewports the
+ * round names (Discord 1226x560, short landscape 800x450, phones 390x844 and 360x800).
+ *
+ * The test is self-contained: it starts its own tiny server that serves the repository root and
+ * answers the three read-only `/api/shape-echo/*` routes by calling the same module `server.js`
+ * calls, and it refuses `/shape-sudoku/shape-echo/data/` exactly as production does — so a leaked
+ * answer key or the list of future puzzles would fail the "no leak" check.
+ *
+ * What it proves:
+ *   * five tiers render 12 / 18 / 24 / 30 / 36 cells;
+ *   * selecting a node lights its same-layer, same-petal and same-DIAMETER partners and brightens
+ *     exactly the one diameter axis the node sits on (Rule C made visible);
+ *   * the 1-6 keypad, Notes, Erase, Undo and the three-layer Hint all work;
+ *   * ECHO view focuses one relation (two strokes, four endpoints, two direction labels, dimming)
+ *     and never steals a click;
+ *   * a correct finish plays the crystal sequence once, writes exactly one record and shows the
+ *     result card; a wrong finish is reported as wrong and never celebrated;
+ *   * Daily and Free Play keep separate board, saves and records;
+ *   * an unfinished board survives a refresh;
+ *   * `prefers-reduced-motion` skips the sweep and shows the lit crystal at once;
+ *   * at every viewport the 36-cell Hell board has no overlapping click areas, every cell is the
+ *     topmost hit at its centre, and the digits stay readable.
  *
  * Usage:
  *   node tests/browser-smoke.js
- *   BASE_URL=http://127.0.0.1:8765 node tests/browser-smoke.js
+ *   CHROME_PATH=/path/to/chrome node tests/browser-smoke.js
  */
 
 const fs = require('fs');
 const path = require('path');
+const http = require('http');
 const { spawn } = require('child_process');
 
-const BASE_URL = process.env.BASE_URL || 'http://127.0.0.1:8765';
-const PAGE = `${BASE_URL}/ui/index.html`;
+const REPO = path.resolve(__dirname, '..', '..', '..');
+const PAGE = '/shape-sudoku/shape-echo/ui/index.html';
 const OUT = path.join(__dirname, '..', 'reports', 'screenshots');
 const PORT = 9200 + Math.floor(Math.random() * 500);
+
+const TIERS = ['beginner', 'easy', 'medium', 'hard', 'hell'];
+const CELL_COUNTS = { beginner: 12, easy: 18, medium: 24, hard: 30, hell: 36 };
+const EXPECTED_SPINE = { beginner: 2, easy: 3, medium: 2, hard: 3, hell: 2 };
 
 const VIEWPORTS = [
   { name: 'discord-1226x560', w: 1226, h: 560, mobile: false },
@@ -45,6 +69,61 @@ function findChrome() {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/* ------------------------------ the tiny server ------------------------------ */
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
+};
+
+function startServer() {
+  const api = require(path.join(REPO, 'api', 'shape-echo-daily.js'));
+  const sendJson = (res, status, body) => {
+    const text = JSON.stringify(body);
+    res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(text);
+  };
+
+  const server = http.createServer((req, res) => {
+    const u = new URL(req.url, 'http://local');
+    const p = decodeURIComponent(u.pathname);
+
+    if (p === '/api/shape-echo/meta') return sendJson(res, 200, api.meta());
+    // The Universe lobby asks its room server for the Tokyo day; in this sandbox the room server is
+    // absent, so answer the shape it expects and let the lobby carry on to the Shape catalogue.
+    if (p === '/api/daily-date') return sendJson(res, 200, { ok: true, timeZone: 'Asia/Tokyo', dateKey: api.meta().today });
+    if (p === '/api/shape-echo/daily') {
+      const r = api.daily(u.searchParams.get('tier'), u.searchParams.get('date'));
+      return sendJson(res, r.status, r.body);
+    }
+    if (p === '/api/shape-echo/freeplay') {
+      const r = api.freeplay(u.searchParams.get('tier'), Number(u.searchParams.get('index')));
+      return sendJson(res, r.status, r.body);
+    }
+    // The frozen banks are server-side data: never downloadable, exactly like production.
+    if (p.startsWith('/shape-sudoku/shape-echo/data/')) return sendJson(res, 404, { ok: false, error: 'Not found.' });
+
+    const rel = p === '/' ? '/index.html' : p;
+    const file = path.join(REPO, rel);
+    if (!file.startsWith(REPO)) { res.writeHead(403); res.end('forbidden'); return; }
+    fs.readFile(file, (err, data) => {
+      if (err) { res.writeHead(404); res.end('not found'); return; }
+      res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+      res.end(data);
+    });
+  });
+
+  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
+}
+
+/* ------------------------------ CDP client ------------------------------ */
+
 function connect(wsUrl) {
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(wsUrl);
@@ -67,10 +146,10 @@ function connect(wsUrl) {
     ws.onmessage = (e) => {
       const m = JSON.parse(e.data);
       if (m.id && pending.has(m.id)) {
-        const p = pending.get(m.id);
+        const pr = pending.get(m.id);
         pending.delete(m.id);
-        if (m.error) p.rej(new Error(`${p.method}: ${m.error.message}`));
-        else p.res(m.result);
+        if (m.error) pr.rej(new Error(`${pr.method}: ${m.error.message}`));
+        else pr.res(m.result);
       } else {
         events.push(m);
       }
@@ -92,7 +171,19 @@ async function evaluate(client, expression) {
   return r.result.value;
 }
 
-const setViewport = (client, vp) => client.send('Emulation.setDeviceMetricsOverride', { width: vp.w, height: vp.h, deviceScaleFactor: 2, mobile: vp.mobile });
+/** Poll an in-page boolean expression until it is true (or throw on timeout). */
+async function waitFor(client, expression, timeout = 8000) {
+  const start = Date.now();
+  while (Date.now() - start < timeout) {
+    if (await evaluate(client, `!!(${expression})`)) return true;
+    await sleep(70);
+  }
+  throw new Error(`waitFor timed out: ${expression}`);
+}
+
+const setViewport = (client, vp) => client.send('Emulation.setDeviceMetricsOverride', {
+  width: vp.w, height: vp.h, deviceScaleFactor: 2, mobile: vp.mobile,
+});
 
 async function snapshot(client, vp, file) {
   await setViewport(client, vp);
@@ -105,11 +196,13 @@ async function snapshot(client, vp, file) {
   fs.renameSync(tmp, target);
 }
 
+/* ------------------------------ click-area measurement ------------------------------ */
+
 /**
- * Measure every on-screen cell: its real SCREEN-space hexagon outline (via the SVG CTM), its centre
- * and bbox, and the actual rendered digit size. The click area of a cell is its hexagon, so
- * "click areas do not occlude" is decided by an exact convex-polygon intersection (SAT), not by a
- * crude centre-distance proxy.
+ * Measure every on-screen cell: its real SCREEN-space hexagon outline (via the SVG CTM), its centre,
+ * bbox and digit size, and whether it is actually the topmost element at its own centre. "Click areas
+ * do not occlude" is decided by an exact convex-polygon intersection (SAT), not a centre-distance
+ * proxy; "still clickable" is decided by `elementFromPoint`.
  */
 async function measureCells(client) {
   const raw = await evaluate(client, `JSON.stringify((() => {
@@ -120,16 +213,21 @@ async function measureCells(client) {
         return { x: m.a * x + m.c * y + m.e, y: m.b * x + m.d * y + m.f };
       });
     };
-    const cells = [...document.querySelectorAll('.cell')].map((c) => {
-      const poly = c.querySelector('polygon.pedestal');
+    const cells = [...document.querySelectorAll('.se-cell')].map((c) => {
+      const poly = c.querySelector('polygon.se-pedestal');
       const r = poly.getBoundingClientRect();
-      return { id: c.dataset.cell, cx: r.x + r.width / 2, cy: r.y + r.height / 2, w: r.width, h: r.height, pts: screenPts(poly) };
+      const cx = r.x + r.width / 2;
+      const cy = r.y + r.height / 2;
+      const top = document.elementFromPoint(cx, cy);
+      const hitCell = top && top.closest ? top.closest('.se-cell') : null;
+      return { id: c.dataset.cell, cx, cy, w: r.width, h: r.height, pts: screenPts(poly),
+        hit: Boolean(hitCell) && hitCell.dataset.cell === c.dataset.cell };
     });
-    const svg = document.getElementById('flake');
+    const svg = document.querySelector('.se-flake');
     const vb = svg.viewBox.baseVal;
     const rb = svg.getBoundingClientRect();
     const scale = Math.min(rb.width / vb.width, rb.height / vb.height);
-    const val = document.querySelector('.val');
+    const val = document.querySelector('.se-val');
     const em = val ? parseFloat(getComputedStyle(val).fontSize) : 0.42;
     return { cells, valFont: em * scale, svg: { w: rb.width, h: rb.height } };
   })())`);
@@ -141,10 +239,8 @@ async function measureCells(client) {
     for (let i = 0; i < poly.length; i += 1) {
       const a = poly[i];
       const b = poly[(i + 1) % poly.length];
-      const ex = b.x - a.x;
-      const ey = b.y - a.y;
-      const len = Math.hypot(-ey, ex) || 1;
-      ax.push({ x: -ey / len, y: ex / len });
+      const len = Math.hypot(-(b.y - a.y), b.x - a.x) || 1;
+      ax.push({ x: -(b.y - a.y) / len, y: (b.x - a.x) / len });
     }
     return ax;
   };
@@ -166,7 +262,10 @@ async function measureCells(client) {
   let minCenter = Infinity;
   let overlapPairs = 0;
   let overlapSample = '';
+  let unreachable = 0;
+  let unreachableSample = '';
   for (let i = 0; i < cells.length; i += 1) {
+    if (!cells[i].hit) { unreachable += 1; if (!unreachableSample) unreachableSample = cells[i].id; }
     for (let j = i + 1; j < cells.length; j += 1) {
       const d = Math.hypot(cells[i].cx - cells[j].cx, cells[i].cy - cells[j].cy);
       if (d < minCenter) minCenter = d;
@@ -177,32 +276,84 @@ async function measureCells(client) {
     }
   }
   const hexW = cells.length ? cells[0].w : 0;
-  const hexH = cells.length ? cells[0].h : 0;
   return {
     count: cells.length,
     minCenter: Math.round(minCenter * 10) / 10,
-    requiredCenter: Math.round(hexW * 10) / 10, // point-up hexagons touch when centres are one bbox-width apart
+    requiredCenter: Math.round(hexW * 10) / 10,
     overlapPairs,
     overlapSample,
+    unreachable,
+    unreachableSample,
     hexW: Math.round(hexW * 10) / 10,
-    hexH: Math.round(hexH * 10) / 10,
     valFont: Math.round(data.valFont * 10) / 10,
     svg: { w: Math.round(data.svg.w), h: Math.round(data.svg.h) },
   };
 }
 
+/* ------------------------------ page actions (in-page) ------------------------------ */
+
+const clickSel = (sel) => `(() => { const el = document.querySelector(${JSON.stringify(sel)}); if (!el) return false; el.dispatchEvent(new MouseEvent('click', { bubbles: true })); return true; })()`;
+
+/** Click a cell, then type a digit into it through the document keydown path. */
+const fillCell = (id, value) => `(() => {
+  const cell = document.querySelector('.se-cell[data-cell="' + ${JSON.stringify(id)} + '"]');
+  if (!cell) return false;
+  cell.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: String(${JSON.stringify(value)}), bubbles: true }));
+  return true;
+})()`;
+
+/** Fill many cells in one round-trip: { id: value, ... }. */
+const fillMany = (plan) => `(() => {
+  const plan = ${JSON.stringify(plan)};
+  let n = 0;
+  for (const id of Object.keys(plan)) {
+    const cell = document.querySelector('.se-cell[data-cell="' + id + '"]');
+    if (!cell) continue;
+    cell.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: String(plan[id]), bubbles: true }));
+    n += 1;
+  }
+  return n;
+})()`;
+
+async function switchTier(client, tier) {
+  await evaluate(client, clickSel(`.se-tab[data-tier="${tier}"]`));
+  await waitFor(client, `document.querySelectorAll('.se-cell').length === ${CELL_COUNTS[tier]}`);
+}
+
+/* ------------------------------ main ------------------------------ */
+
 let chromeProc = null;
-const cleanup = () => { try { if (chromeProc) chromeProc.kill('SIGKILL'); } catch (_) {} };
+const cleanup = () => { try { if (chromeProc) chromeProc.kill('SIGKILL'); } catch (_) { /* ignore */ } };
 process.on('exit', cleanup);
 process.on('SIGINT', () => { cleanup(); process.exit(130); });
 
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
+
+  const api = require(path.join(REPO, 'api', 'shape-echo-daily.js'));
+  const meta = api.meta();
+  const ROOT = meta.ruleVersionRoot;
+  const storePrefix = `kali:shape-echo:${ROOT}`;
+
+  // One frozen day per tier, straight from the same module the server uses.
+  const daily = {};
+  for (const t of TIERS) daily[t] = api.daily(t).body;
+
+  // The echo focus test needs a tier whose shipped daily actually carries relations.
+  const echoTier = TIERS.find((t) => daily[t] && daily[t].ok && daily[t].relations.length > 0);
+  if (!echoTier) throw new Error('no tier carries Echo relations');
+
+  const server = await startServer();
+  const BASE = `http://127.0.0.1:${server.address().port}`;
   const chrome = findChrome();
   const userDir = fs.mkdtempSync('/tmp/shape-echo-chrome-');
+
   chromeProc = spawn(chrome, [
     '--headless=new',
     '--disable-gpu',
+    '--mute-audio',
     '--no-first-run',
     '--no-default-browser-check',
     `--remote-debugging-port=${PORT}`,
@@ -210,7 +361,6 @@ async function main() {
     'about:blank',
   ], { stdio: 'ignore' });
 
-  // wait for the debug endpoint
   let version = null;
   for (let i = 0; i < 60; i += 1) {
     try { version = await (await fetch(`http://127.0.0.1:${PORT}/json/version`)).json(); break; } catch (_) { await sleep(200); }
@@ -221,181 +371,390 @@ async function main() {
   const client = await connect(target.webSocketDebuggerUrl);
   await client.send('Page.enable');
   await client.send('Runtime.enable');
-  await client.send('Log.enable');
   await setViewport(client, VIEWPORTS[0]);
   await client.send('Page.addScriptToEvaluateOnNewDocument', {
-    source: 'window.__errors = []; window.addEventListener("error", e => window.__errors.push(String(e.message))); window.addEventListener("unhandledrejection", e => window.__errors.push("rejection: " + e.reason));',
+    source: [
+      'window.__errors = [];',
+      'window.addEventListener("error", e => window.__errors.push(String(e.message)));',
+      'window.addEventListener("unhandledrejection", e => window.__errors.push("rejection: " + e.reason));',
+      'window.confirm = () => true;', // automation must not stall on the "abandon this board?" guard
+    ].join('\n'),
   });
 
-  await client.send('Page.navigate', { url: PAGE });
-  await waitForLoad(client);
-  await sleep(500);
-
   const results = [];
-  const check = (name, pass, detail) => { results.push({ name, pass, detail }); };
+  const check = (name, pass, detail) => { results.push({ name, pass: Boolean(pass), detail: detail == null ? '' : String(detail) }); };
 
-  // 0. no console errors, app booted
+  const goto = async () => {
+    client.events.length = 0;
+    await client.send('Page.navigate', { url: `${BASE}${PAGE}` });
+    await waitForLoad(client);
+    await waitFor(client, 'document.querySelector("#shape-echo-root .se-app")');
+    // The board reopens on the tier the player last used, so wait for *a* rendered board,
+    // not a fixed count; the per-tier counts are asserted explicitly further down.
+    await waitFor(client, 'document.querySelectorAll(".se-cell").length > 0');
+  };
+
+  await goto();
+
+  /* -------- 0. boot -------- */
+  await sleep(300);
   const errors = await evaluate(client, 'window.__errors || []');
   check('no page errors', errors.length === 0, errors.join(' | '));
-  check('app booted', await evaluate(client, '!!window.ShapeEcho && !!window.SHAPE_ECHO_PACK'));
+  check('the four modules are present',
+    await evaluate(client, '!!window.ShapeEchoUI && !!window.ShapeEchoState && !!window.ShapeEchoRender && !!window.ShapeEchoAnim'));
+  check('the game mounted into #shape-echo-root', await evaluate(client, '!!document.querySelector("#shape-echo-root .se-app")'));
+  check('five difficulty tabs', (await evaluate(client, 'document.querySelectorAll(".se-tab").length')) === 5);
 
-  // 1. tabs + default tier
-  check('five difficulty tabs', (await evaluate(client, 'document.querySelectorAll(".tab").length')) === 5);
-  const counts = { beginner: 12, easy: 18, medium: 24, hard: 30, hell: 36 };
-  for (const [t, n] of Object.entries(counts)) {
-    await evaluate(client, `window.ShapeEcho.selectTier('${t}')`);
-    await sleep(120);
-    const cells = await evaluate(client, 'document.querySelectorAll(".cell").length');
-    check(`${t} renders ${n} cells`, cells === n, `got ${cells}`);
+  /* -------- 1. every tier renders its cell count -------- */
+  for (const t of TIERS) {
+    await switchTier(client, t);
+    const n = await evaluate(client, 'document.querySelectorAll(".se-cell").length');
+    check(`${t} renders ${CELL_COUNTS[t]} cells`, n === CELL_COUNTS[t], `got ${n}`);
   }
 
-  // 2. selection highlights the other five petals of the same slot
-  await evaluate(client, `window.ShapeEcho.selectTier('medium')`);
+  /* -------- 2. selection lights same-layer / same-petal / same-DIAMETER -------- */
+  await switchTier(client, 'hard');
+  const diamCheck = await evaluate(client, `(() => {
+    const cell = document.querySelector('.se-cell[data-cell="P0S0"]');
+    cell.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    return true;
+  })()`);
+  check('a spine cell can be selected', diamCheck);
   await sleep(120);
-  await evaluate(client, 'document.querySelector(\'.cell[data-cell="P0S1"]\').dispatchEvent(new MouseEvent("click",{bubbles:true}))');
-  await sleep(80);
-  const hl = await evaluate(client, 'document.querySelectorAll(".pedestal.slot-hl").length');
-  check('clicking a node highlights its five same-slot twins', hl === 5, `got ${hl}`);
+  const diam = await evaluate(client, `(() => {
+    const lit = [...document.querySelectorAll('.se-pedestal.is-diam')].map((p) => p.closest('.se-cell').dataset.cell);
+    const litAxes = [...document.querySelectorAll('.se-diam-axis.is-lit')].map((p) => p.getAttribute('data-diam'));
+    return { lit, litAxes, slot: document.querySelectorAll('.se-pedestal.is-slot').length,
+      petal: document.querySelectorAll('.se-pedestal.is-petal').length,
+      sel: document.querySelectorAll('.se-pedestal.is-sel').length };
+  })()`);
+  // Rule C (hard): the diameter through P0S0 is petals {0,3} x slots {0,1,2} = 6 cells, minus itself = 5.
+  const expectedDiam = ['P0S1', 'P0S2', 'P3S0', 'P3S1', 'P3S2'];
+  check('hard: the selected spine cell sits on one diameter of 6', diam.lit.length === 5, JSON.stringify(diam.lit));
+  check('hard: every same-diameter partner is highlighted',
+    expectedDiam.every((id) => diam.lit.includes(id)), JSON.stringify(diam.lit));
+  check('hard: exactly one diameter axis is lit', diam.litAxes.length === 1, JSON.stringify(diam.litAxes));
+  check('hard: the same-layer twins are lit (5 minus the one on the diameter)', diam.slot === 4, String(diam.slot));
+  check('hard: the selection itself is marked', diam.sel === 1, String(diam.sel));
 
-  // 3. typing + notes + erase on a genuinely blank cell (printed clues stay locked)
-  const blank = await evaluate(client, '(function(){const g=window.ShapeEcho.getGame();return g.model.cells.find((id)=>!g.isGiven(id));})()');
-  await evaluate(client, `document.querySelector('.cell[data-cell="${blank}"]').dispatchEvent(new MouseEvent("click",{bubbles:true}))`);
+  /* -------- 3. keypad, erase, notes, undo -------- */
+  await switchTier(client, 'medium');
+  const blank = await evaluate(client, `(() => {
+    const given = new Set([...document.querySelectorAll('.se-pedestal.is-given')].map((p) => p.closest('.se-cell').dataset.cell));
+    const id = [...document.querySelectorAll('.se-cell')].map((c) => c.dataset.cell).find((x) => !given.has(x));
+    return id || null;
+  })()`);
+  check('medium has an editable cell', Boolean(blank), String(blank));
+  await evaluate(client, clickSel(`.se-cell[data-cell="${blank}"]`));
+  await evaluate(client, clickSel('.se-keypad .se-key:nth-child(3)')); // digit 3
   await sleep(60);
-  await evaluate(client, 'document.querySelector(".key").click()'); // key "1"
-  await sleep(50);
-  const v1 = await evaluate(client, `window.ShapeEcho.getGame().state.values["${blank}"]`);
-  check('keypad writes a value', v1 === 1, `cell=${blank} got ${v1}`);
-  await evaluate(client, 'document.getElementById("btn-erase").click()');
-  await sleep(50);
-  check('erase clears the cell', (await evaluate(client, `window.ShapeEcho.getGame().state.values["${blank}"]`)) == null);
-  await evaluate(client, 'document.getElementById("btn-notes").click(); document.querySelectorAll(".key")[3].click()');
-  await sleep(50);
-  const note = await evaluate(client, `[...window.ShapeEcho.getGame().state.notes["${blank}"]].join(",")`);
-  check('notes mode records candidates', note.includes('4'), `notes=${note}`);
-  await evaluate(client, 'document.getElementById("btn-notes").click()'); // notes mode back off
+  const v3 = await evaluate(client, `(() => { const t = document.querySelector('.se-cell[data-cell="${blank}"] text.se-val'); return t ? t.textContent : null; })()`);
+  check('the keypad writes a value', v3 === '3', `cell=${blank} got ${v3}`);
+  await evaluate(client, clickSel('.se-tool[data-el="erase"]'));
+  await sleep(60);
+  check('erase clears the cell', (await evaluate(client, `!document.querySelector('.se-cell[data-cell="${blank}"] text.se-val')`)));
+  // undo brings the erased digit back
+  await evaluate(client, clickSel('.se-tool[data-el="undo"]'));
+  await sleep(60);
+  check('undo restores the erased digit', (await evaluate(client, `(() => { const t = document.querySelector('.se-cell[data-cell="${blank}"] text.se-val'); return t ? t.textContent : null; })()`)) === '3');
+  await evaluate(client, clickSel('.se-tool[data-el="erase"]'));
+  await evaluate(client, clickSel('.se-tool[data-el="notes"]'));
+  await evaluate(client, clickSel('.se-keypad .se-key:nth-child(4)')); // note 4
+  await sleep(60);
+  const notes = await evaluate(client, `[...document.querySelectorAll('.se-cell[data-cell="${blank}"] text.se-note')].map((t) => t.textContent).join(',')`);
+  check('notes mode records a candidate', notes.includes('4'), `notes=${notes}`);
+  await evaluate(client, clickSel('.se-tool[data-el="notes"]')); // notes off
 
-  // 4. echo focus: two branch arrows + four endpoint rings + two direction labels + caption + dim
-  await evaluate(client, `window.ShapeEcho.selectTier('medium')`);
-  await sleep(120);
-  const chipCount = await evaluate(client, 'document.querySelectorAll(".chip").length');
-  check('echo chips rendered', chipCount >= 2, `chips=${chipCount}`);
-  // Default: no echo strokes at all (the flake is not permanently littered with lines).
-  check('no echo strokes before focus', (await evaluate(client, 'document.querySelectorAll(".echo-line").length')) === 0);
-  await evaluate(client, 'document.querySelectorAll(".chip")[1].click()');
-  await sleep(100);
-  const lines = await evaluate(client, 'document.querySelectorAll(".echo-line").length');
-  check('echo focus draws two branches', lines === 2, `lines=${lines}`);
-  const ends = await evaluate(client, 'document.querySelectorAll(".echo-end").length');
-  check('echo focus highlights four endpoints', ends === 4, `ends=${ends}`);
-  const dirs = await evaluate(client, 'document.querySelectorAll(".echo-dir").length');
-  check('each branch gets a direction label', dirs === 2, `dirs=${dirs}`);
-  const dimmed = await evaluate(client, 'document.querySelectorAll(".pedestal.dim").length');
-  check('unrelated cells are faded', dimmed > 0, `dim=${dimmed}`);
-  const capVisible = await evaluate(client, 'document.getElementById("echo-caption").hidden === false && document.getElementById("echo-caption").textContent.length > 4');
-  check('focus shows a Same/Reverse caption', capVisible === true);
-  const linePE = await evaluate(client, 'getComputedStyle(document.querySelector(".echo-lines")).pointerEvents');
-  check('echo strokes never steal clicks', linePE === 'none', linePE);
-  // focusing a relation must not block the digits underneath: click through and confirm still selectable
-  await evaluate(client, `document.querySelectorAll(".chip")[0].click()`); // overview
+  /* -------- 4. the three-layer hint -------- */
+  await evaluate(client, clickSel('.se-tool[data-el="restart"]'));
   await sleep(80);
-  check('overview draws faint lines for all relations', (await evaluate(client, 'document.querySelectorAll(".echo-line.echo-ov").length')) >= 2);
+  const hintBox = '.se-hintbox';
+  await evaluate(client, clickSel('.se-tool[data-el="hint"]'));
+  await sleep(80);
+  const h1 = await evaluate(client, `document.querySelector('${hintBox}') && !document.querySelector('${hintBox}').hidden ? document.querySelector('${hintBox}').textContent : ''`);
+  check('hint stage 1 names a cell and its families', /第 1\/3 层/.test(h1) && /同层|同瓣|直径/.test(h1), h1.slice(0, 80));
+  await evaluate(client, clickSel('.se-tool[data-el="hint"]'));
+  await sleep(60);
+  const h2 = await evaluate(client, `document.querySelector('${hintBox}').textContent`);
+  check('hint stage 2 explains the elimination', /第 2\/3 层/.test(h2) && /排除|已有/.test(h2), h2.slice(0, 80));
+  await evaluate(client, clickSel('.se-tool[data-el="hint"]'));
+  await sleep(60);
+  const h3 = await evaluate(client, `document.querySelector('${hintBox}').textContent`);
+  check('hint stage 3 narrows to a candidate list', /第 3\/3 层/.test(h3) && /候选/.test(h3), h3.slice(0, 80));
+  check('the hint never states the answer outright', !/答案就是|直接是\s*[1-6]\s*。/.test(h3));
 
-  // 5. solution mode shows every cell locked with numbers
-  await evaluate(client, 'window.ShapeEcho.selectMode("solution")');
-  await sleep(150);
-  const vals = await evaluate(client, 'document.querySelectorAll(".cell text.val").length');
-  check('solution mode fills every cell', vals === 24, `vals=${vals}`);
-  await evaluate(client, 'window.ShapeEcho.selectMode("puzzle")');
-  await sleep(150);
+  /* -------- 5. ECHO view -------- */
+  await switchTier(client, echoTier);
+  await evaluate(client, clickSel('.se-vbtn[data-view="flake"]'));
+  await sleep(80);
+  check('no Echo strokes while in FLAKE view', (await evaluate(client, 'document.querySelectorAll(".se-echo-line").length')) === 0);
+  const relCount = daily[echoTier].relations.length;
+  check('the Echo chips list every relation plus the overview',
+    (await evaluate(client, 'document.querySelectorAll(".se-chip").length')) === relCount + 1);
+  const relKind = daily[echoTier].relations[0].kind;
+  await evaluate(client, clickSel('.se-chip:nth-child(2)'));
+  await sleep(120);
+  const focus = await evaluate(client, `(() => ({
+    lines: document.querySelectorAll('.se-echo-line').length,
+    ends: document.querySelectorAll('.se-echo-end').length,
+    dirs: document.querySelectorAll('.se-echo-dir').length,
+    dim: document.querySelectorAll('.se-pedestal.is-dim').length,
+    a: document.querySelectorAll('.se-pedestal.is-echo-a').length,
+    b: document.querySelectorAll('.se-pedestal.is-echo-b').length,
+    cap: (() => { const c = document.querySelector('.se-echo-caption'); return c && !c.hidden ? c.textContent : ''; })(),
+    pe: getComputedStyle(document.querySelector('.se-echo-lines')).pointerEvents,
+    diamLit: document.querySelectorAll('.se-diam-axis.is-lit').length,
+  }))()`);
+  check('echo focus draws two branch strokes', focus.lines === 2, String(focus.lines));
+  check('echo focus rings four endpoints', focus.ends === 4, String(focus.ends));
+  check('each branch gets a direction label', focus.dirs === 2, String(focus.dirs));
+  check('unrelated cells are dimmed', focus.dim > 0, String(focus.dim));
+  check('both branches are coloured apart', focus.a > 0 && focus.b > 0, JSON.stringify([focus.a, focus.b]));
+  check('the caption names Same or Reverse',
+    focus.cap.length > 4 && new RegExp(relKind === 'same' ? 'Same' : 'Reverse').test(focus.cap), focus.cap.slice(0, 80));
+  check('echo strokes never steal a click', focus.pe === 'none', focus.pe);
+  check('the diameter axis does NOT stay lit together with Echo', focus.diamLit === 0, String(focus.diamLit));
+  await evaluate(client, clickSel('.se-chip:nth-child(1)')); // overview
+  await sleep(100);
+  check('overview draws faint strokes for all relations',
+    (await evaluate(client, 'document.querySelectorAll(".se-echo-line.se-echo-ov").length')) >= 2);
+  await evaluate(client, clickSel('.se-vbtn[data-view="flake"]'));
+  await sleep(80);
+  check('switching back to FLAKE clears every Echo stroke', (await evaluate(client, 'document.querySelectorAll(".se-echo-line").length')) === 0);
 
-  // 6. solving a beginner puzzle end-to-end yields the success banner
-  await evaluate(client, 'window.ShapeEcho.selectTier("beginner")');
-  await sleep(150);
-  await evaluate(client, `(function(){const g=window.ShapeEcho.getGame();for(const id of g.model.cells){if(!g.isGiven(id)){g.select(id);g.setValue(g.state.solution[id]);}}})()`);
-  await evaluate(client, 'window.ShapeEcho.refresh()');
+  /* -------- 6. a correct finish: crystal sequence, one record, result card -------- */
+  await switchTier(client, 'beginner');
+  const beg = daily.beginner;
+  const begPlan = {};
+  const begCells = await evaluate(client, '[...document.querySelectorAll(".se-cell")].map((c) => c.dataset.cell)');
+  for (const id of begCells) if (beg.givens[id] == null) begPlan[id] = beg.solution[id];
+  await evaluate(client, fillMany(begPlan));
+  await sleep(1500);
+  const midAnim = await evaluate(client, `(() => ({
+    motes: document.querySelectorAll('.se-anim-motes').length,
+    arms: document.querySelectorAll('.se-anim-arm').length,
+    lift: document.querySelectorAll('.se-anim-lift').length,
+    result: !document.querySelector('.se-result').hidden,
+  }))()`);
+  check('the crystal sequence draws six real arms', midAnim.arms === 6, String(midAnim.arms));
+  check('the crystal sequence lifts a growing layer', midAnim.lift === 1, String(midAnim.lift));
+  check('the crystal sequence sheds light motes', midAnim.motes === 1, String(midAnim.motes));
+  await snapshot(client, VIEWPORTS[0], 'completion-beginner.png');
+  await waitFor(client, '!document.querySelector(".se-result").hidden', 4000);
+  const result = await evaluate(client, `(() => {
+    const c = document.querySelector('.se-result-card');
+    return { text: c ? c.textContent : '', action: c ? c.querySelector('[data-act="next"]').textContent : '' };
+  })()`);
+  check('the result card shows the finish', /完成 · Beginner/.test(result.text), result.text.slice(0, 90));
+  check('the result card offers the next step', /Free Play|Next Puzzle/.test(result.action), result.action);
+  const solved1 = await evaluate(client, `(() => { const v = JSON.parse(localStorage.getItem(${JSON.stringify(`${storePrefix}:stats:daily:beginner`)}) || 'null'); return v ? v.solved : null; })()`);
+  check('a finished daily writes exactly one record', solved1 === 1, String(solved1));
+  // Touch the board again: the sequence must not replay and the record must not grow.
+  await evaluate(client, clickSel('.se-cell[data-cell="P0S1"]'));
   await sleep(200);
-  const banner = await evaluate(client, 'document.getElementById("banner").hidden === false');
-  check('finishing the flake celebrates', banner === true);
-  const bannerText = await evaluate(client, 'document.getElementById("banner").textContent');
-  check('celebration message is clear', /完成/.test(bannerText || ''), bannerText);
+  const solvedAfter = await evaluate(client, `(() => { const v = JSON.parse(localStorage.getItem(${JSON.stringify(`${storePrefix}:stats:daily:beginner`)}) || 'null'); return v ? v.solved : null; })()`);
+  check('the completion never re-records', solvedAfter === 1, String(solvedAfter));
 
-  // 7. a wrong completion is reported as wrong, not celebrated
-  await evaluate(client, 'window.ShapeEcho.selectTier("easy")');
+  /* -------- 7. Free Play is its own board, save and record -------- */
+  await evaluate(client, clickSel('.se-mode[data-mode="free"]'));
+  await waitFor(client, `document.querySelector('.se-modelabel').textContent === 'Free Play'`, 8000);
+  await waitFor(client, 'document.querySelectorAll(".se-cell").length === 12', 8000);
+  const freeId = await evaluate(client, `document.querySelector('.se-tab.is-active') ? 'ok' : 'x'`);
+  check('Free Play mode labels itself', freeId === 'ok');
+  const freeBlank = await evaluate(client, `(() => {
+    const given = new Set([...document.querySelectorAll('.se-pedestal.is-given')].map((p) => p.closest('.se-cell').dataset.cell));
+    return [...document.querySelectorAll('.se-cell')].map((c) => c.dataset.cell).find((x) => !given.has(x)) || null;
+  })()`);
+  if (freeBlank) {
+    await evaluate(client, fillCell(freeBlank, 5));
+    await sleep(120);
+  }
+  const freeSave = await evaluate(client, `Object.keys(localStorage).filter((k) => k.startsWith(${JSON.stringify(`${storePrefix}:save:free:`)})).length`);
+  check('a Free Play move writes a Free Play save key', freeSave >= 1, String(freeSave));
+  const dailySave = await evaluate(client, `Object.keys(localStorage).filter((k) => k.startsWith(${JSON.stringify(`${storePrefix}:save:daily:`)})).length`);
+  // A Free Play move must land under its OWN `save:free:` prefix, never under the Daily prefix —
+  // so no key exists that is claimed by both namespaces.
+  const sharedKeys = await evaluate(client, `Object.keys(localStorage).filter((k) => k.startsWith(${JSON.stringify(`${storePrefix}:save:`)}) && !/^[^]*:save:(free|daily):/.test(k)).length`);
+  check('Daily and Free Play saves live in separate namespaces', freeSave >= 1 && sharedKeys === 0, `free=${freeSave} daily=${dailySave} shared=${sharedKeys}`);
+  const freeSolved = await evaluate(client, `(() => { const v = JSON.parse(localStorage.getItem(${JSON.stringify(`${storePrefix}:stats:free:beginner`)}) || 'null'); return v ? v.solved : 0; })()`);
+  check('Free Play never enters the Daily record', freeSolved === 0, String(freeSolved));
+  await evaluate(client, clickSel('.se-mode[data-mode="daily"]'));
+  await waitFor(client, `document.querySelector('.se-modelabel').textContent === 'Daily'`, 8000);
+  await waitFor(client, 'document.querySelectorAll(".se-cell").length === 12', 8000);
+
+  /* -------- 8. a wrong finish is reported, never celebrated -------- */
+  await switchTier(client, 'easy');
+  await evaluate(client, clickSel('.se-tool[data-el="restart"]'));
+  await sleep(80);
+  const easy = daily.easy;
+  const easyCells = await evaluate(client, '[...document.querySelectorAll(".se-cell")].map((c) => c.dataset.cell)');
+  const easyBlanks = easyCells.filter((id) => easy.givens[id] == null);
+  const last = easyBlanks[easyBlanks.length - 1];
+  const plan = {};
+  for (const id of easyBlanks) plan[id] = id === last ? (easy.solution[id] === 6 ? 1 : easy.solution[id] + 1) : easy.solution[id];
+  await evaluate(client, fillMany(plan));
+  await sleep(300);
+  await evaluate(client, clickSel('.se-primary[data-el="check"]'));
+  await sleep(120);
+  const wrongState = await evaluate(client, `(() => ({
+    status: document.querySelector('.se-status').textContent,
+    bad: document.querySelector('.se-status').classList.contains('se-bad'),
+    result: !document.querySelector('.se-result').hidden,
+  }))()`);
+  check('a wrong finish is flagged as wrong', wrongState.bad && /冲突|不符合唯一解|违反/.test(wrongState.status), wrongState.status);
+  check('a wrong finish shows no result card', wrongState.result === false);
+
+  /* -------- 9. prefers-reduced-motion skips the sweep -------- */
+  await client.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await switchTier(client, 'medium');
+  await evaluate(client, clickSel('.se-tool[data-el="restart"]'));
+  await sleep(80);
+  const med = daily.medium;
+  const medCells = await evaluate(client, '[...document.querySelectorAll(".se-cell")].map((c) => c.dataset.cell)');
+  const medPlan = {};
+  for (const id of medCells) if (med.givens[id] == null) medPlan[id] = med.solution[id];
+  await evaluate(client, fillMany(medPlan));
+  await waitFor(client, '!document.querySelector(".se-result").hidden', 2000);
+  const reduced = await evaluate(client, `(() => ({
+    motes: document.querySelectorAll('.se-anim-motes').length,
+    lit: document.querySelectorAll('.se-anim-centre.is-lit').length,
+  }))()`);
+  check('reduced motion shows the lit crystal at once', reduced.lit === 1, JSON.stringify(reduced));
+  check('reduced motion sheds no motes', reduced.motes === 0, String(reduced.motes));
+  await client.send('Emulation.setEmulatedMedia', { features: [] });
+
+  /* -------- 10. an unfinished board survives a refresh -------- */
+  await switchTier(client, 'hard');
+  const hardBlank = await evaluate(client, `(() => {
+    const given = new Set([...document.querySelectorAll('.se-pedestal.is-given')].map((p) => p.closest('.se-cell').dataset.cell));
+    return [...document.querySelectorAll('.se-cell')].map((c) => c.dataset.cell).find((x) => !given.has(x)) || null;
+  })()`);
+  await evaluate(client, fillCell(hardBlank, 4));
   await sleep(150);
-  await evaluate(client, `(function(){const g=window.ShapeEcho.getGame();const cells=g.model.cells;for(const id of cells){if(!g.isGiven(id)){g.select(id);g.setValue(g.state.solution[id]);}}const first=cells.find(id=>!g.isGiven(id));g.select(first);g.setValue((g.state.solution[first]%6)+1);})()`);
-  const wrongRes = await evaluate(client, 'JSON.stringify(window.ShapeEcho.getGame().check())');
-  const wrong = JSON.parse(wrongRes);
-  check('wrong completion is flagged (not ok)', wrong.ok === false && wrong.wrong.length > 0, `wrong=${wrong.wrong.length}`);
-  check('wrong completion shows no banner', (await evaluate(client, 'document.getElementById("banner").hidden === true')));
+  await goto();
+  await sleep(200);
+  const restored = await evaluate(client, `(() => {
+    const t = document.querySelector('.se-cell[data-cell="${hardBlank}"] text.se-val');
+    const active = document.querySelector('.se-tab.is-active');
+    return { value: t ? t.textContent : null, tier: active ? active.dataset.tier : null };
+  })()`);
+  check('an unfinished board is restored after a refresh', restored.value === '4', JSON.stringify(restored));
+  check('the restored board opens on the tier it was left on', restored.tier === 'hard', String(restored.tier));
 
-  // 8. data isolation: switching tiers loads that tier's own board and clue set
-  await evaluate(client, 'window.ShapeEcho.selectTier("hard")');
-  await sleep(120);
-  const hardInfo = JSON.parse(await evaluate(client, 'JSON.stringify({n:window.ShapeEcho.getGame().model.cells.length,givens:window.ShapeEcho.getGame().model.cells.filter((id)=>window.ShapeEcho.getGame().isGiven(id))})'));
-  await evaluate(client, 'window.ShapeEcho.selectTier("hell")');
-  await sleep(120);
-  const hellInfo = JSON.parse(await evaluate(client, 'JSON.stringify({n:window.ShapeEcho.getGame().model.cells.length,givens:window.ShapeEcho.getGame().model.cells.filter((id)=>window.ShapeEcho.getGame().isGiven(id))})'));
-  check('tier switch swaps to an isolated board', hellInfo.n === 36 && hardInfo.n === 30 && hardInfo.givens.join(',') !== hellInfo.givens.join(','), `hard=${hardInfo.n} hell=${hellInfo.n}`);
+  /* -------- 11. no answer key or future puzzle is downloadable -------- */
+  const leak = await evaluate(client, `fetch('/shape-sudoku/shape-echo/data/daily-bank.json').then((r) => r.status)`);
+  check('the frozen bank is not downloadable', leak === 404, String(leak));
 
-  // -------- Hell click-area measurement at every viewport --------
+  /* -------- 12. Hell click areas at every viewport -------- */
+  await switchTier(client, 'hell');
   const measures = {};
-  await evaluate(client, 'window.ShapeEcho.focusEcho(null); window.ShapeEcho.selectMode("puzzle"); window.ShapeEcho.selectTier("hell")');
-  await sleep(120);
   for (const vp of VIEWPORTS) {
     await setViewport(client, vp);
-    await sleep(300);
+    await sleep(320);
     const m = await measureCells(client);
     measures[vp.name] = m;
     check(`${vp.name}: hell has 36 cells`, m.count === 36, `got ${m.count}`);
-    check(`${vp.name}: no overlapping click areas`, m.overlapPairs === 0, `minCenter=${m.minCenter} need=${m.requiredCenter} pairs=${m.overlapPairs}`);
-    check(`${vp.name}: digits readable (>=10px)`, m.valFont >= 10, `font=${m.valFont}px`);
+    check(`${vp.name}: no overlapping click areas`, m.overlapPairs === 0, `minCenter=${m.minCenter} need=${m.requiredCenter} pairs=${m.overlapPairs} (${m.overlapSample})`);
+    check(`${vp.name}: every cell is reachable at its centre`, m.unreachable === 0, `unreachable=${m.unreachable} (${m.unreachableSample})`);
+    check(`${vp.name}: digits stay readable (>=10px)`, m.valFont >= 10, `font=${m.valFont}px`);
   }
+  // Hell's filled nodes vs decorative branches are clearly distinguished.
+  const hellParts = await evaluate(client, `(() => ({
+    branch: document.querySelectorAll('.se-pedestal.is-branch').length,
+    spine: document.querySelectorAll('.se-cell .se-pedestal:not(.is-branch)').length,
+  }))()`);
+  check('hell: 12 spine nodes are distinct from 24 branch nodes', hellParts.spine === 12 && hellParts.branch === 24, JSON.stringify(hellParts));
 
-  // -------- screenshots --------
-  await evaluate(client, 'window.ShapeEcho.selectMode("puzzle"); window.ShapeEcho.selectTier("medium")');
-  await sleep(200);
+  /* -------- screenshots -------- */
+  await switchTier(client, 'medium');
   for (const vp of VIEWPORTS) await snapshot(client, vp, `${vp.name}-medium.png`);
-
-  await evaluate(client, 'window.ShapeEcho.selectTier("hell")');
-  await sleep(150);
-  for (const vp of VIEWPORTS) {
-    await snapshot(client, vp, `${vp.name}-hell.png`);
-  }
-  // Hell with one relation focused, at the two extreme viewports.
-  await evaluate(client, 'document.querySelectorAll(".chip")[1] && document.querySelectorAll(".chip")[1].click()');
+  await switchTier(client, 'hell');
+  for (const vp of VIEWPORTS) await snapshot(client, vp, `${vp.name}-hell.png`);
+  await evaluate(client, clickSel('.se-chip:nth-child(2)'));
   await sleep(150);
   await snapshot(client, VIEWPORTS[0], 'discord-1226x560-hell-echo.png');
   await snapshot(client, VIEWPORTS[3], 'mobile-360x800-hell-echo.png');
+  await evaluate(client, clickSel('.se-vbtn[data-view="flake"]'));
 
-  const distanceSeries = {
+  const series = {
     labels: VIEWPORTS.map((v) => v.name),
     minCenterPx: VIEWPORTS.map((v) => measures[v.name].minCenter),
     hexWidthPx: VIEWPORTS.map((v) => measures[v.name].hexW),
     valFontPx: VIEWPORTS.map((v) => measures[v.name].valFont),
     overlaps: VIEWPORTS.map((v) => measures[v.name].overlapPairs),
+    unreachable: VIEWPORTS.map((v) => measures[v.name].unreachable),
   };
-  fs.writeFileSync(path.join(OUT, 'click-areas.json'), JSON.stringify({ generatedAt: new Date().toISOString(), viewports: measures, series: distanceSeries }, null, 2));
+  fs.writeFileSync(path.join(OUT, 'click-areas.json'), JSON.stringify({ generatedAt: new Date().toISOString(), viewports: measures, series }, null, 2));
 
-  // the five complete solution flakes, one image per tier
-  await evaluate(client, 'window.ShapeEcho.selectMode("solution")');
-  for (const t of ['beginner', 'easy', 'medium', 'hard', 'hell']) {
-    await evaluate(client, `window.ShapeEcho.selectTier('${t}')`);
-    await sleep(180);
-    await snapshot(client, VIEWPORTS[0], `solution-${t}.png`);
-  }
+  /* -------- 13. the Universe reaches Shape Echo, and Shape Shift keeps its entrance -------- */
+  await client.send('Page.navigate', { url: `${BASE}/index.html` });
+  await waitForLoad(client, 20000);
+  await waitFor(client, 'document.querySelector("#universe-home") && !document.querySelector("#universe-home").classList.contains("hidden")', 20000);
+  await waitFor(client, '!document.body.classList.contains("discord-pending")', 20000);
+  // Remember a marker on the live document so we can prove the whole walk stayed in one page (no reload).
+  await evaluate(client, `window.__echoUniverseToken = ${JSON.stringify(`token-${Date.now()}-${Math.random()}`)}`);
 
+  await evaluate(client, clickSel('[data-universe-action="open-series"][data-series-id="shape"]'));
+  await waitFor(client, 'document.querySelector("#universe-catalog-pane") && !document.querySelector("#universe-catalog-pane").classList.contains("hidden")', 12000);
+  check('the Shape catalogue carries a playable Shape Echo tile',
+    await evaluate(client, '!!document.querySelector(\'[data-universe-action="open-variant"][data-variant-id="shape-echo"]\')'));
+
+  await evaluate(client, clickSel('[data-universe-action="open-variant"][data-variant-id="shape-echo"]'));
+  await waitFor(client, 'document.querySelector("#universe-variant-pane") && !document.querySelector("#universe-variant-pane").classList.contains("hidden")', 12000);
+  const echoLevels = await evaluate(client, `[...document.querySelectorAll('#universe-variant-difficulties .universe-difficulty-card')].map((c) => ({ d: c.dataset.universeDifficulty, a: c.dataset.universeAction }))`);
+  check('Shape Echo exposes five levels, each opening the snowflake (not Shape Shift)',
+    echoLevels.length === 5 && echoLevels.every((l) => l.a === 'play-shape-echo'),
+    JSON.stringify(echoLevels));
+
+  await evaluate(client, clickSel('[data-universe-difficulty="hell"]'));
+  await waitFor(client, 'document.querySelector("#shape-echo-view") && !document.querySelector("#shape-echo-view").classList.contains("hidden")', 15000);
+  await waitFor(client, 'document.querySelectorAll("#shape-echo-view .se-cell").length === 36', 15000);
+  const echoInUniverse = await evaluate(client, `(() => ({
+    views: document.querySelectorAll('#shape-echo-view').length,
+    cells: document.querySelectorAll('#shape-echo-view .se-cell').length,
+    back: !!document.querySelector('#shape-echo-view .se-back'),
+    sameDocument: Boolean(window.__echoUniverseToken),
+  }))()`);
+  check('Shape Echo mounts inside the Universe document at Hell (36 cells)',
+    echoInUniverse.views === 1 && echoInUniverse.cells === 36 && echoInUniverse.back && echoInUniverse.sameDocument,
+    JSON.stringify(echoInUniverse));
+
+  // Leave through the snowflake's own Back: the catalogue returns and the layer hides, still in-page.
+  await evaluate(client, clickSel('#shape-echo-view .se-back'));
+  await waitFor(client, 'document.querySelector("#universe-catalog-pane") && !document.querySelector("#universe-catalog-pane").classList.contains("hidden")', 10000);
+  const echoClosed = await evaluate(client, `(() => ({
+    hidden: document.querySelector('#shape-echo-view').classList.contains('hidden'),
+    views: document.querySelectorAll('#shape-echo-view').length,
+    cells: document.querySelectorAll('#shape-echo-view .se-cell').length,
+    sameDocument: Boolean(window.__echoUniverseToken),
+  }))()`);
+  check('leaving the snowflake returns to the Shape catalogue without a page load',
+    echoClosed.hidden && echoClosed.views === 1 && echoClosed.cells === 0 && echoClosed.sameDocument,
+    JSON.stringify(echoClosed));
+
+  // Shape Shift keeps its own entrance: the butterfly still opens through play-shape-shift.
+  await evaluate(client, clickSel('[data-universe-action="open-variant"][data-variant-id="butterfly"]'));
+  await waitFor(client, 'document.querySelector("#universe-variant-pane") && !document.querySelector("#universe-variant-pane").classList.contains("hidden")', 12000);
+  const butterflyLevels = await evaluate(client, `[...document.querySelectorAll('#universe-variant-difficulties .universe-difficulty-card')].map((c) => c.dataset.universeAction)`);
+  check('Shape Shift still enters through play-shape-shift',
+    butterflyLevels.length > 0 && butterflyLevels.every((a) => a === 'play-shape-shift'),
+    JSON.stringify(butterflyLevels));
+
+  /* -------- summary -------- */
   const failed = results.filter((r) => !r.pass);
-  console.log('Shape Echo browser smoke');
+  console.log('Shape Echo browser acceptance');
   for (const r of results) console.log(`  ${r.pass ? 'PASS' : 'FAIL'}  ${r.name}${r.detail ? `  (${r.detail})` : ''}`);
   console.log(`  ${results.length - failed.length}/${results.length} passed`);
   console.log('  Hell click areas:');
   for (const vp of VIEWPORTS) {
     const m = measures[vp.name];
-    console.log(`    ${vp.name.padEnd(18)} hex=${m.hexW}x${m.hexH}px  centerGap=${m.minCenter}px (need ${m.requiredCenter})  digit=${m.valFont}px  overlaps=${m.overlapPairs}`);
+    console.log(`    ${vp.name.padEnd(18)} hex=${m.hexW}px  centerGap=${m.minCenter}px  digit=${m.valFont}px  overlaps=${m.overlapPairs}  unreachable=${m.unreachable}`);
   }
   console.log(`  screenshots + click-areas.json -> ${path.relative(process.cwd(), OUT)}`);
+
   client.close();
   cleanup();
+  server.close();
   return failed.length;
 }
 

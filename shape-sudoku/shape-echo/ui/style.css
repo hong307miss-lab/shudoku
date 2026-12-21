@@ -1,28 +1,63 @@
-:root {
-  --ice: #cfe9ff;
-  --ice-soft: rgba(150, 200, 255, 0.35);
-  --accent: #6fe0ff;
-  --gold: #ffd166;
-  --violet: #9b8cff;
-  --bad: #ff6b6b;
-  --panel: rgba(14, 26, 44, 0.86);
-  --panel-2: rgba(20, 36, 60, 0.9);
+/* ==========================================================================
+ * Shape Echo — the game's own stylesheet.
+ *
+ * It is loaded into the running document (the Universe mounts the game as a layer, exactly like
+ * Shape Shift), so it may NEVER style `html`, `body`, `:root` or a bare element: every rule below
+ * is scoped to `.shape-echo-root` (the game's own mount) or `.shape-echo-view` (its layer). That is
+ * the whole isolation story — Classic and Shape Shift cannot see these rules, and Shape Echo cannot
+ * see theirs. Class names are `se-` prefixed for the same reason.
+ *
+ * The SVG renderer (snowflake.js) uses the same `se-` prefix, so the board's pedestals, guides,
+ * diameter axes and Echo strokes are painted here and nowhere else.
+ * ========================================================================== */
+
+/* The layer the Universe mounts the game into. Same contract as `.shape-shift-view`: fixed, above
+   the lobby, below the Theme Rooms, and never touching the page behind it. */
+.shape-echo-view {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  background: #070b14;
 }
 
-* { box-sizing: border-box; }
+.shape-echo-view.hidden {
+  display: none;
+}
 
-html, body {
-  margin: 0;
+body.shape-echo-open {
+  overflow: hidden;
+}
+
+.shape-echo-root {
+  --se-ice: #d4ecff;
+  --se-ice-soft: rgba(150, 200, 255, 0.34);
+  --se-accent: #6fe0ff;
+  --se-diam: #8fd4ff;
+  --se-gold: #ffd166;
+  --se-violet: #9b8cff;
+  --se-bad: #ff6b6b;
+  --se-good: #7dffbf;
+  --se-panel: rgba(14, 26, 44, 0.86);
+  --se-panel-2: rgba(20, 36, 60, 0.9);
+
   height: 100%;
+  color: var(--se-ice);
   background: radial-gradient(120% 90% at 50% 0%, #16243c 0%, #0a1020 60%, #070b14 100%);
-  color: var(--ice);
   font-family: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
-.app {
-  height: 100vh;
-  height: 100dvh;
+.shape-echo-root *,
+.shape-echo-root *::before,
+.shape-echo-root *::after {
+  box-sizing: border-box;
+}
+
+.shape-echo-root .se-app {
+  height: 100%;
   display: flex;
   flex-direction: column;
   padding: 10px 12px 12px;
@@ -31,71 +66,83 @@ html, body {
 
 /* ------------------------------ top bar ------------------------------ */
 
-.topbar {
+.shape-echo-root .se-topbar {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   flex-wrap: wrap;
   flex: 0 0 auto;
 }
 
-.brand {
+.shape-echo-root .se-brand {
   font-size: 15px;
   font-weight: 700;
-  letter-spacing: 0.4px;
+  letter-spacing: 0.3px;
   display: flex;
   align-items: center;
   gap: 8px;
   white-space: nowrap;
 }
-.brand small { color: rgba(207, 233, 255, 0.5); font-weight: 500; font-size: 11px; }
-.brand .dot {
+.shape-echo-root .se-brand small { color: rgba(212, 236, 255, 0.5); font-weight: 500; font-size: 11px; }
+.shape-echo-root .se-brand .se-dot {
   width: 10px; height: 10px; border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 12px var(--accent);
+  background: var(--se-accent);
+  box-shadow: 0 0 12px var(--se-accent);
 }
 
-.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-.tab {
-  border: 1px solid var(--ice-soft);
+.shape-echo-root .se-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.shape-echo-root .se-tab {
+  border: 1px solid var(--se-ice-soft);
   background: rgba(255, 255, 255, 0.03);
-  color: var(--ice);
+  color: var(--se-ice);
   padding: 6px 12px;
   border-radius: 999px;
   font-size: 12.5px;
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s;
 }
-.tab:hover { background: rgba(111, 224, 255, 0.1); }
-.tab.active {
+.shape-echo-root .se-tab:hover { background: rgba(111, 224, 255, 0.1); }
+.shape-echo-root .se-tab.is-active {
   background: linear-gradient(180deg, rgba(111, 224, 255, 0.9), rgba(70, 170, 230, 0.85));
   color: #04121f;
   border-color: transparent;
   font-weight: 700;
 }
 
-.modes { margin-left: auto; display: flex; gap: 6px; }
-.mode {
-  border: 1px solid var(--ice-soft);
+.shape-echo-root .se-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.shape-echo-root .se-modes { display: flex; gap: 6px; }
+.shape-echo-root .se-mode {
+  border: 1px solid var(--se-ice-soft);
   background: rgba(255, 255, 255, 0.03);
-  color: var(--ice);
+  color: var(--se-ice);
   padding: 6px 12px;
   border-radius: 8px;
   font-size: 12.5px;
   cursor: pointer;
 }
-.mode.active { background: rgba(111, 224, 255, 0.16); border-color: var(--accent); }
+.shape-echo-root .se-mode.is-active { background: rgba(111, 224, 255, 0.16); border-color: var(--se-accent); font-weight: 700; }
+.shape-echo-root .se-iconbtn {
+  border: 1px solid var(--se-ice-soft);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--se-ice);
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.shape-echo-root .se-iconbtn:hover { background: rgba(111, 224, 255, 0.12); }
+.shape-echo-root .se-iconbtn.is-off { opacity: 0.5; text-decoration: line-through; }
 
 /* ------------------------------ stage ------------------------------ */
 
-.stage {
+.shape-echo-root .se-stage {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
   gap: 14px;
 }
 
-.board {
+.shape-echo-root .se-board {
   position: relative;
   flex: 1 1 auto;
   min-width: 0;
@@ -105,50 +152,76 @@ html, body {
   justify-content: center;
 }
 
-.flake { width: 100%; height: 100%; display: block; touch-action: manipulation; }
+.shape-echo-root .se-flake { width: 100%; height: 100%; display: block; touch-action: manipulation; overflow: visible; }
 
 /* ------------------------------ side panel ------------------------------ */
 
-.side {
-  flex: 0 0 clamp(248px, 32%, 340px);
+.shape-echo-root .se-side {
+  flex: 0 0 clamp(252px, 33%, 344px);
   min-height: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 9px;
   padding-right: 2px;
 }
 
-.keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.key {
-  border: 1px solid var(--ice-soft);
-  background: var(--panel-2);
-  color: var(--ice);
+.shape-echo-root .se-metabar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  color: rgba(212, 236, 255, 0.85);
+}
+.shape-echo-root .se-modelabel { font-weight: 700; color: var(--se-accent); }
+.shape-echo-root .se-clock { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 700; }
+.shape-echo-root .se-best { color: var(--se-gold); font-variant-numeric: tabular-nums; }
+
+.shape-echo-root .se-viewswitch { display: flex; gap: 6px; }
+.shape-echo-root .se-vbtn {
+  flex: 1;
+  border: 1px solid var(--se-ice-soft);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--se-ice);
+  padding: 6px 0;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  cursor: pointer;
+}
+.shape-echo-root .se-vbtn.is-active { background: rgba(111, 224, 255, 0.18); border-color: var(--se-accent); }
+
+.shape-echo-root .se-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.shape-echo-root .se-key {
+  border: 1px solid var(--se-ice-soft);
+  background: var(--se-panel-2);
+  color: var(--se-ice);
   border-radius: 12px;
-  padding: 12px 0;
+  padding: 11px 0;
   font-size: 19px;
   font-weight: 700;
   cursor: pointer;
   transition: transform 0.05s, background 0.15s;
 }
-.key:hover { background: rgba(111, 224, 255, 0.16); }
-.key:active { transform: scale(0.96); }
-.key:disabled { opacity: 0.35; cursor: default; }
+.shape-echo-root .se-key:hover { background: rgba(111, 224, 255, 0.16); }
+.shape-echo-root .se-key:active { transform: scale(0.96); }
+.shape-echo-root .se-key:disabled { opacity: 0.35; cursor: default; }
 
-.tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.tool {
-  border: 1px solid var(--ice-soft);
+.shape-echo-root .se-tools { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.shape-echo-root .se-tool {
+  border: 1px solid var(--se-ice-soft);
   background: rgba(255, 255, 255, 0.03);
-  color: var(--ice);
+  color: var(--se-ice);
   border-radius: 10px;
   padding: 9px 0;
-  font-size: 12.5px;
+  font-size: 12px;
   cursor: pointer;
 }
-.tool:hover { background: rgba(111, 224, 255, 0.12); }
-.tool.on { background: rgba(255, 209, 102, 0.22); border-color: var(--gold); color: #ffe9b0; }
+.shape-echo-root .se-tool:hover { background: rgba(111, 224, 255, 0.12); }
+.shape-echo-root .se-tool.is-on { background: rgba(255, 209, 102, 0.22); border-color: var(--se-gold); color: #ffe9b0; }
 
-.primary {
+.shape-echo-root .se-primary {
   border: none;
   border-radius: 10px;
   padding: 11px 0;
@@ -158,71 +231,81 @@ html, body {
   color: #04121f;
   background: linear-gradient(180deg, #8fe9ff, #4bb8e8);
 }
-.primary:hover { filter: brightness(1.06); }
+.shape-echo-root .se-primary:hover { filter: brightness(1.06); }
 
-.status {
-  min-height: 18px;
+.shape-echo-root .se-status { min-height: 18px; font-size: 12.5px; color: rgba(212, 236, 255, 0.85); line-height: 1.4; }
+.shape-echo-root .se-status.se-ok { color: var(--se-good); }
+.shape-echo-root .se-status.se-bad { color: var(--se-bad); }
+
+/* ------------------------------ hint & echo panels ------------------------------ */
+
+.shape-echo-root .se-hintbox {
+  border: 1px solid rgba(255, 209, 102, 0.5);
+  background: rgba(255, 209, 102, 0.09);
+  border-radius: 12px;
+  padding: 10px 12px;
   font-size: 12.5px;
-  color: rgba(207, 233, 255, 0.85);
-  line-height: 1.4;
+  line-height: 1.55;
 }
-.status.ok { color: #7dffbf; }
-.status.bad { color: var(--bad); }
+.shape-echo-root .se-hintbox p { margin: 6px 0; }
+.shape-echo-root .se-hint-title { font-weight: 700; color: var(--se-gold); display: flex; align-items: center; gap: 8px; }
+.shape-echo-root .se-hint-stage { margin-left: auto; font-size: 11px; font-weight: 500; color: rgba(212, 236, 255, 0.6); }
+.shape-echo-root .se-hint-more { margin-top: 6px; font-size: 11px; color: rgba(212, 236, 255, 0.55); }
 
-.echo-panel {
-  border: 1px solid var(--ice-soft);
+.shape-echo-root .se-echo-panel {
+  border: 1px solid var(--se-ice-soft);
   border-radius: 12px;
   padding: 10px;
-  background: var(--panel);
+  background: var(--se-panel);
 }
-.echo-head { font-size: 12.5px; font-weight: 700; margin-bottom: 8px; }
-.echo-head .hint { color: rgba(207, 233, 255, 0.45); font-weight: 400; font-size: 11px; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip {
-  border: 1px solid var(--ice-soft);
+.shape-echo-root .se-echo-head { font-size: 12.5px; font-weight: 700; margin-bottom: 8px; }
+.shape-echo-root .se-hintsub { color: rgba(212, 236, 255, 0.45); font-weight: 400; font-size: 11px; }
+.shape-echo-root .se-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.shape-echo-root .se-chip {
+  border: 1px solid var(--se-ice-soft);
   background: rgba(255, 255, 255, 0.04);
-  color: var(--ice);
+  color: var(--se-ice);
   border-radius: 999px;
   padding: 5px 10px;
   font-size: 12px;
   cursor: pointer;
 }
-.chip.same { border-color: rgba(255, 209, 102, 0.6); }
-.chip.reverse { border-color: rgba(155, 140, 255, 0.7); }
-.chip.active { background: rgba(111, 224, 255, 0.22); border-color: var(--accent); }
-.chip .dir { opacity: 0.7; margin-left: 4px; }
-.chip .sample { opacity: 0.85; margin-left: 6px; font-variant-numeric: tabular-nums; }
+.shape-echo-root .se-chip.se-same { border-color: rgba(255, 209, 102, 0.6); }
+.shape-echo-root .se-chip.se-reverse { border-color: rgba(155, 140, 255, 0.7); }
+.shape-echo-root .se-chip.is-active { background: rgba(111, 224, 255, 0.22); border-color: var(--se-accent); }
+.shape-echo-root .se-chip .se-dir { opacity: 0.72; margin-left: 4px; }
 
-.echo-caption {
+.shape-echo-root .se-echo-caption {
   margin-top: 8px;
   font-size: 12px;
   line-height: 1.5;
-  color: rgba(207, 233, 255, 0.9);
   background: rgba(255, 255, 255, 0.045);
   border-radius: 8px;
   padding: 7px 9px;
 }
-.echo-caption .cap-a { color: var(--gold); font-variant-numeric: tabular-nums; }
-.echo-caption .cap-b { color: var(--violet); font-variant-numeric: tabular-nums; }
+.shape-echo-root .se-cap-a { color: var(--se-gold); font-variant-numeric: tabular-nums; }
+.shape-echo-root .se-cap-b { color: var(--se-violet); font-variant-numeric: tabular-nums; }
 
-.rules {
-  border: 1px solid var(--ice-soft);
+.shape-echo-root .se-rules {
+  border: 1px solid var(--se-ice-soft);
   border-radius: 12px;
   padding: 8px 12px;
-  background: var(--panel);
+  background: var(--se-panel);
   font-size: 12.5px;
   line-height: 1.55;
 }
-.rules summary { cursor: pointer; font-weight: 700; margin: 2px 0 6px; }
-.rules ul { margin: 0; padding-left: 18px; }
-.rules li { margin-bottom: 7px; }
-.rules code { background: rgba(255, 255, 255, 0.1); border-radius: 4px; padding: 0 4px; }
-.rules .ex { color: rgba(207, 233, 255, 0.75); }
-.rules .muted { color: rgba(207, 233, 255, 0.5); margin: 6px 0 2px; }
+.shape-echo-root .se-rules summary { cursor: pointer; font-weight: 700; margin: 2px 0 6px; }
+.shape-echo-root .se-rules ul { margin: 0; padding-left: 18px; }
+.shape-echo-root .se-rules li { margin-bottom: 7px; }
+.shape-echo-root .se-rules code { background: rgba(255, 255, 255, 0.1); border-radius: 4px; padding: 0 4px; }
+.shape-echo-root .se-rules .se-ex { color: rgba(212, 236, 255, 0.75); }
+.shape-echo-root .se-rules .se-muted,
+.shape-echo-root .se-muted { color: rgba(212, 236, 255, 0.5); }
+.shape-echo-root .se-smb { font-size: 12px; }
 
-/* ------------------------------ banner ------------------------------ */
+/* ------------------------------ banner & result ------------------------------ */
 
-.banner {
+.shape-echo-root .se-banner {
   position: absolute;
   left: 50%;
   bottom: 4%;
@@ -234,87 +317,207 @@ html, body {
   background: linear-gradient(180deg, rgba(125, 255, 191, 0.95), rgba(60, 200, 150, 0.92));
   color: #04160f;
   box-shadow: 0 10px 30px rgba(60, 220, 160, 0.35);
-  animation: pop 0.35s ease;
   max-width: 90%;
   text-align: center;
 }
-.banner.bad { background: linear-gradient(180deg, #ffb4b4, #ff7676); color: #3a0505; }
-@keyframes pop { from { opacity: 0; transform: translate(-50%, 8px) scale(0.96); } to { opacity: 1; } }
+.shape-echo-root .se-banner.se-bad { background: linear-gradient(180deg, #ffb4b4, #ff7676); color: #3a0505; }
 
-/* ------------------------------ snowflake svg ------------------------------ */
+.shape-echo-root .se-result {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.shape-echo-root .se-result[hidden] { display: none; }
+.shape-echo-root .se-result-card {
+  pointer-events: auto;
+  min-width: 232px;
+  max-width: 88%;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: rgba(10, 20, 36, 0.94);
+  border: 1px solid rgba(143, 212, 255, 0.45);
+  box-shadow: 0 20px 60px rgba(20, 120, 200, 0.3);
+  animation: se-pop 0.35s ease;
+}
+.shape-echo-root .se-result-title { font-size: 16px; font-weight: 700; margin-bottom: 10px; color: var(--se-accent); }
+.shape-echo-root .se-result-rows {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 5px 14px;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+.shape-echo-root .se-result-rows span { color: rgba(212, 236, 255, 0.6); }
+.shape-echo-root .se-result-rows b { text-align: right; font-variant-numeric: tabular-nums; }
+.shape-echo-root .se-result-note { font-size: 12px; color: rgba(212, 236, 255, 0.7); margin: 0 0 12px; }
+.shape-echo-root .se-result-actions { display: flex; flex-direction: column; gap: 8px; }
 
-.guides .guide { fill: none; stroke: rgba(150, 200, 255, 0.1); stroke-width: 0.012; }
-.arms .arm { fill: none; stroke: rgba(150, 200, 255, 0.32); stroke-width: 0.05; stroke-linecap: round; }
-.arms .twig { fill: none; stroke: rgba(150, 200, 255, 0.26); stroke-width: 0.035; stroke-linecap: round; }
+@keyframes se-pop {
+  from { opacity: 0; transform: translateY(8px) scale(0.96); }
+  to { opacity: 1; }
+}
 
-.decor { pointer-events: none; }
-.decorHex { fill: rgba(200, 235, 255, 0.1); stroke: rgba(200, 235, 255, 0.4); stroke-width: 0.02; }
-.decorSpoke { stroke: rgba(200, 235, 255, 0.4); stroke-width: 0.02; }
-.sparkle line { stroke: rgba(200, 235, 255, 0.4); stroke-width: 0.02; }
+/* ------------------------------ the snowflake svg ------------------------------ */
 
-.cell { cursor: pointer; }
-.cell text { pointer-events: none; }
-.pedestal { fill: rgba(255, 255, 255, 0.06); stroke: rgba(160, 205, 255, 0.5); stroke-width: 0.022; transition: fill 0.12s, stroke 0.12s; }
-.pedestal.given { fill: rgba(64, 120, 180, 0.38); stroke: rgba(180, 225, 255, 0.75); }
-.pedestal.slot-hl { fill: rgba(111, 224, 255, 0.22); stroke: rgba(111, 224, 255, 0.8); }
-.pedestal.petal-hl { fill: rgba(180, 220, 255, 0.12); }
-.pedestal.sel { stroke: var(--accent); stroke-width: 0.055; }
-.pedestal.conflict { fill: rgba(255, 80, 80, 0.3); stroke: var(--bad); stroke-width: 0.05; }
-.pedestal.echo-a { stroke: var(--gold); stroke-width: 0.055; }
-.pedestal.echo-b { stroke: var(--violet); stroke-width: 0.055; }
-/* One relation focused: everything it does not touch fades so the two branches read clearly. */
-.pedestal.dim { opacity: 0.22; }
-/* Endpoint rings - the two ends of each branch. */
-.echo-end { fill: none; pointer-events: none; }
-.echo-end.end-a { stroke: var(--gold); stroke-width: 0.05; }
-.echo-end.end-b { stroke: var(--violet); stroke-width: 0.05; }
+.shape-echo-root .se-guides .se-guide { fill: none; stroke: rgba(150, 200, 255, 0.09); stroke-width: 0.012; }
+.shape-echo-root .se-arms .se-arm { fill: none; stroke: rgba(150, 200, 255, 0.32); stroke-width: 0.05; stroke-linecap: round; }
+.shape-echo-root .se-arms .se-twig { fill: none; stroke: rgba(150, 200, 255, 0.24); stroke-width: 0.035; stroke-linecap: round; }
 
-.val { fill: #eaf6ff; font-size: 0.42px; font-weight: 700; font-family: inherit; }
-.pedestal.given + text.val { fill: #f2fbff; }
-.note { fill: rgba(200, 225, 255, 0.72); font-size: 0.15px; font-family: inherit; }
+/* The three diameter axes: faint ice-blue by default, and ONLY the selected cell's axis lifts. */
+.shape-echo-root .se-diams .se-diam-axis {
+  fill: none;
+  stroke: rgba(143, 212, 255, 0.12);
+  stroke-width: 0.03;
+  stroke-linecap: round;
+  transition: stroke 0.18s, stroke-width 0.18s, opacity 0.18s;
+}
+.shape-echo-root .se-diams .se-diam-axis.is-lit {
+  stroke: rgba(143, 212, 255, 0.8);
+  stroke-width: 0.05;
+  filter: drop-shadow(0 0 0.08px rgba(143, 212, 255, 0.8));
+}
 
-.echo-lines { pointer-events: none; }
-.echo-line { fill: none; stroke-width: 0.055; stroke-linecap: round; stroke-dasharray: 0.12 0.09; opacity: 0.95; }
-.echo-line.echo-a { stroke: var(--gold); }
-.echo-line.echo-b { stroke: var(--violet); }
-/* Overview: every relation, thin and faint, no arrow heads or endpoints. */
-.echo-line.echo-ov { stroke: rgba(150, 200, 255, 0.4); stroke-width: 0.03; opacity: 0.55; }
-/* Per-branch rise/fall label, drawn just outside the branch's outer cell. */
-.echo-dir { font-family: inherit; font-size: 0.34px; font-weight: 700; pointer-events: none; }
-.echo-dir.dir-a { fill: var(--gold); }
-.echo-dir.dir-b { fill: var(--violet); }
-path.echoArrowA { fill: var(--gold); }
-path.echoArrowB { fill: var(--violet); }
+.shape-echo-root .se-decor { pointer-events: none; }
+.shape-echo-root .se-decorHex { fill: rgba(200, 235, 255, 0.1); stroke: rgba(200, 235, 255, 0.4); stroke-width: 0.02; }
+.shape-echo-root .se-decorSpoke { stroke: rgba(200, 235, 255, 0.38); stroke-width: 0.02; }
+.shape-echo-root .se-sparkle line { stroke: rgba(200, 235, 255, 0.38); stroke-width: 0.02; }
+
+.shape-echo-root .se-cell { cursor: pointer; }
+.shape-echo-root .se-cell text { pointer-events: none; }
+
+/* A pedestal is a fillable node. `.is-branch` marks a side branch so it reads as part of the arm;
+   the decorative crystals above carry none of these classes and are never clickable. */
+.shape-echo-root .se-pedestal {
+  fill: rgba(255, 255, 255, 0.06);
+  stroke: rgba(160, 205, 255, 0.5);
+  stroke-width: 0.022;
+  transition: fill 0.12s, stroke 0.12s;
+}
+.shape-echo-root .se-pedestal.is-branch { fill: rgba(150, 200, 255, 0.04); stroke-dasharray: none; }
+.shape-echo-root .se-pedestal.is-given { fill: rgba(64, 120, 180, 0.42); stroke: rgba(180, 225, 255, 0.78); }
+.shape-echo-root .se-pedestal.is-slot { fill: rgba(111, 224, 255, 0.2); stroke: rgba(111, 224, 255, 0.8); }
+.shape-echo-root .se-pedestal.is-petal { fill: rgba(180, 220, 255, 0.13); }
+.shape-echo-root .se-pedestal.is-diam { fill: rgba(143, 212, 255, 0.22); stroke: rgba(143, 212, 255, 0.85); }
+.shape-echo-root .se-pedestal.is-sel { stroke: var(--se-accent); stroke-width: 0.055; }
+.shape-echo-root .se-pedestal.is-conflict { fill: rgba(255, 80, 80, 0.32); stroke: var(--se-bad); stroke-width: 0.05; }
+.shape-echo-root .se-pedestal.is-wrong { fill: rgba(255, 120, 80, 0.3); stroke: #ff9b6b; stroke-width: 0.05; }
+.shape-echo-root .se-pedestal.is-echo-a { stroke: var(--se-gold); stroke-width: 0.055; }
+.shape-echo-root .se-pedestal.is-echo-b { stroke: var(--se-violet); stroke-width: 0.055; }
+.shape-echo-root .se-pedestal.is-dim { opacity: 0.2; }
+
+.shape-echo-root .se-echo-end { fill: none; pointer-events: none; }
+.shape-echo-root .se-echo-end.se-end-a { stroke: var(--se-gold); stroke-width: 0.05; }
+.shape-echo-root .se-echo-end.se-end-b { stroke: var(--se-violet); stroke-width: 0.05; }
+
+.shape-echo-root .se-val { fill: #eaf6ff; font-size: 0.42px; font-weight: 700; font-family: inherit; }
+.shape-echo-root .se-pedestal.is-given + text.se-val { fill: #f2fbff; }
+.shape-echo-root .se-note { fill: rgba(200, 225, 255, 0.72); font-size: 0.15px; font-family: inherit; }
+
+/* Echo strokes live UNDER the cells (drawn earlier in the SVG), so an arrow can never sit on a
+   digit and never steals a click. */
+.shape-echo-root .se-echo-lines { pointer-events: none; }
+.shape-echo-root .se-echo-line { fill: none; stroke-width: 0.055; stroke-linecap: round; stroke-dasharray: 0.12 0.09; opacity: 0.95; }
+.shape-echo-root .se-echo-line.se-echo-a { stroke: var(--se-gold); }
+.shape-echo-root .se-echo-line.se-echo-b { stroke: var(--se-violet); }
+.shape-echo-root .se-echo-line.se-echo-ov { stroke: rgba(150, 200, 255, 0.4); stroke-width: 0.03; opacity: 0.55; }
+.shape-echo-root .se-echo-dir { font-family: inherit; font-size: 0.34px; font-weight: 700; pointer-events: none; }
+.shape-echo-root .se-echo-dir.se-dir-a { fill: var(--se-gold); }
+.shape-echo-root .se-echo-dir.se-dir-b { fill: var(--se-violet); }
+.shape-echo-root path.se-echoArrowA { fill: var(--se-gold); }
+.shape-echo-root path.se-echoArrowB { fill: var(--se-violet); }
+
+/* ------------------------------ the completion performance ------------------------------ */
+
+.shape-echo-root .se-crystals,
+.shape-echo-root .se-crystals-front { pointer-events: none; }
+.shape-echo-root .se-anim-lift,
+.shape-echo-root .se-anim-rot { transform-box: view-box; transform-origin: 50% 50%; }
+
+.shape-echo-root .se-anim-centre > * { opacity: 0; }
+.shape-echo-root .se-anim-centre.is-lit > * { opacity: 1; transition: opacity 220ms ease; }
+
+.shape-echo-root .se-anim-glow { fill: rgba(150, 215, 255, 0.16); }
+.shape-echo-root .se-anim-core { fill: rgba(226, 248, 255, 0.92); filter: drop-shadow(0 0 0.12px rgba(180, 235, 255, 0.95)); }
+.shape-echo-root .se-anim-spoke { stroke: rgba(200, 238, 255, 0.85); stroke-width: 0.03; stroke-linecap: round; }
+.shape-echo-root .se-anim-arm {
+  fill: none;
+  stroke: rgba(196, 240, 255, 0.95);
+  stroke-width: 0.062;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 0.09px rgba(150, 220, 255, 0.9));
+}
+.shape-echo-root .se-anim-twig {
+  fill: none;
+  stroke: rgba(168, 224, 255, 0.85);
+  stroke-width: 0.04;
+  stroke-linecap: round;
+}
+
+.shape-echo-root .se-anim-rot.is-spin { animation: se-spin 3.4s linear forwards; }
+.shape-echo-root .se-anim-lift.is-lift { animation: se-lift 3.4s ease-in-out forwards; }
+@keyframes se-spin { to { transform: rotate(360deg); } }
+@keyframes se-lift { 0% { transform: scale(1); } 60% { transform: scale(1.05); } 100% { transform: scale(1.03); } }
+
+.shape-echo-root .se-anim-mote {
+  fill: rgba(226, 248, 255, 0.95);
+  animation-name: se-mote;
+  animation-timing-function: ease-out;
+  animation-fill-mode: forwards;
+}
+@keyframes se-mote {
+  0% { opacity: 0; transform: translate(0, 0); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx, 0), var(--dy, 0)); }
+}
 
 /* ------------------------------ responsive ------------------------------ */
 
 /* Short-and-wide, e.g. the Discord activity frame (1226 x 560). */
 @media (max-height: 620px) and (min-width: 760px) {
-  .app { padding: 8px 12px; gap: 8px; }
-  .brand small { display: none; }
-  .key { padding: 9px 0; font-size: 17px; }
-  .side { gap: 8px; }
-  .rules { font-size: 12px; }
+  .shape-echo-root .se-app { padding: 8px 12px; gap: 8px; }
+  .shape-echo-root .se-brand small { display: none; }
+  .shape-echo-root .se-key { padding: 8px 0; font-size: 16px; }
+  .shape-echo-root .se-tool { padding: 7px 0; font-size: 11.5px; }
+  .shape-echo-root .se-side { gap: 7px; }
+  .shape-echo-root .se-rules { font-size: 12px; }
+  .shape-echo-root .se-side { overflow-y: auto; }
 }
 
-/* Phones (e.g. 390 x 844): the flake sits on top, controls stack under it. */
+/* Phones: the flake sits on top, controls stack under it. */
 @media (max-width: 760px) {
-  .app { padding: 8px 10px 10px; gap: 8px; }
-  .brand { font-size: 14px; }
-  .modes { margin-left: 0; width: 100%; }
-  .mode { flex: 1; }
-  .stage { flex-direction: column; gap: 8px; }
-  .board { flex: 1 1 auto; min-height: 0; }
-  .side {
-    flex: 0 0 auto;
-    max-height: 46%;
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 8px;
+  .shape-echo-root .se-app { padding: 8px 10px 10px; gap: 8px; }
+  .shape-echo-root .se-brand { font-size: 14px; }
+  .shape-echo-root .se-right { margin-left: 0; width: 100%; }
+  .shape-echo-root .se-modes { flex: 1; }
+  .shape-echo-root .se-mode { flex: 1; }
+  .shape-echo-root .se-stage { flex-direction: column; gap: 8px; }
+  .shape-echo-root .se-board { flex: 1 1 auto; min-height: 0; }
+  .shape-echo-root .se-side { flex: 0 0 auto; max-height: 48%; gap: 8px; }
+  .shape-echo-root .se-keypad { grid-template-columns: repeat(6, 1fr); }
+  .shape-echo-root .se-key { padding: 9px 0; font-size: 17px; }
+  .shape-echo-root .se-tools { grid-template-columns: repeat(5, 1fr); }
+  .shape-echo-root .se-rules[open] ul { max-height: 34vh; overflow-y: auto; }
+}
+
+/* Very narrow phones (360 x 800): keep the keypad reachable and the badges from crowding. */
+@media (max-width: 400px) {
+  .shape-echo-root .se-tab { padding: 5px 9px; font-size: 11.5px; }
+  .shape-echo-root .se-tool { font-size: 11px; }
+  .shape-echo-root .se-result-card { min-width: 0; }
+}
+
+/* ------------------------------ reduced motion ------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+  .shape-echo-root *,
+  .shape-echo-root *::before,
+  .shape-echo-root *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
   }
-  .keypad { grid-template-columns: repeat(6, 1fr); }
-  .key { padding: 10px 0; font-size: 17px; }
-  .tools { grid-template-columns: repeat(4, 1fr); }
-  .echo-panel, .rules { font-size: 12px; }
-  .rules[open] ul { max-height: 34vh; overflow-y: auto; }
 }

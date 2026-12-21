@@ -1,0 +1,196 @@
+'use strict';
+
+/**
+ * Shape Echo - the OFFLINE bank builder.
+ *
+ * This is the only place in the whole product where the expensive search runs. It builds, once per
+ * release, the two frozen data files the game ships:
+ *
+ *   data/daily-bank.json    one gate-passing puzzle per (tier, Tokyo calendar day) for a whole
+ *                           season (400 days by default), strictly deduplicated by canonical form,
+ *                           each entry carrying its own rule version so a future generator change
+ *                           can never silently re-issue a shipped day;
+ *   data/freeplay-pool.json a bounded pool of distinct gate-passing Free Play candidates per tier,
+ *                           excluding every reserved daily canonical (and its symmetry images), so
+ *                           Free Play can never hand the player a daily's puzzle.
+ *
+ * Both files are pure data (no answer key is stored: a puzzle's solution is unique, so a complete,
+ * rule-holding board IS the answer and the game never needs to see it). Neither is served raw to a
+ * browser - the daily bank is read by the min read-only endpoint, which only ever returns a single,
+ * already-published day.
+ *
+ * Deterministic: a release cut with the same start date and seeds always produces byte-identical
+ * files, so "the same day's puzzle" is a property of the data, not of storage.
+ *
+ * Usage:
+ *   node reports/build-banks.js [--start=2027-01-01] [--days=400] [--freeplay=60]
+ *                               [--out=shape-sudoku/shape-echo/data]
+ *                               [--tiers=beginner,easy,medium,hard,hell]
+ */
+
+const fs = require('node:fs');
+const path = require('node:path');
+
+const G = require('../solver/geometry.js');
+const Daily = require('../solver/daily.js');
+
+/* ------------------------------ args ------------------------------ */
+
+/**
+ * The season's first day is a RELEASE CONFIGURATION, never a stale hardcoded past day: unless the
+ * cut passes `--start=`, the season opens on the day the build runs (in the challenge time zone), so
+ * the shipped 400-day window always covers live calendar days.
+ */
+function releaseStartDate(timeZone) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(new Date());
+  const get = (type) => parts.find((p) => p.type === type).value;
+  return `${get('year')}-${get('month')}-${get('day')}`;
+}
+
+function parseArgs(argv) {
+  const out = {
+    start: releaseStartDate(Daily.TIME_ZONE),
+    days: Daily.DEFAULT_DAYS,
+    freeplay: 60,
+    out: path.join(__dirname, '..', 'data'),
+    tiers: G.TIER_ORDER.slice(),
+  };
+  for (const arg of argv.slice(2)) {
+    const m = /^--([a-zA-Z-]+)=?(.*)$/.exec(arg);
+    if (!m) continue;
+    const [, key, value] = m;
+    if (key === 'start') out.start = value;
+    else if (key === 'days') out.days = Number(value);
+    else if (key === 'freeplay') out.freeplay = Number(value);
+    else if (key === 'out') out.out = path.resolve(value);
+    else if (key === 'tiers') out.tiers = value.split(',').map((s) => s.trim()).filter(Boolean);
+  }
+  return out;
+}
+
+const cfg = parseArgs(process.argv);
+
+/** Keep only what the game and the endpoint need: no generator-only `meta`, no bulky trace. */
+function slimEntry(entry) {
+  return {
+    id: entry.id,
+    dateKey: entry.dateKey,
+    tier: entry.tier,
+    ruleVersion: entry.ruleVersion,
+    seed: entry.seed,
+    salt: entry.salt,
+    canonical: entry.canonical,
+    givens: entry.givens,
+    relations: entry.relations.map((rel) => ({ id: rel.id, kind: rel.kind, a: rel.a, b: rel.b })),
+    givenCount: entry.givenCount,
+    unique: entry.unique,
+    echoNecessary: entry.echoNecessary,
+    logic: entry.logic
+      ? { solved: entry.logic.solved, layer: entry.logic.layer, stepCount: entry.logic.stepCount, probeCount: entry.logic.probeCount }
+      : null,
+  };
+}
+
+function slimPoolEntry(entry) {
+  return {
+    id: entry.id,
+    tier: entry.tier,
+    seed: entry.seed,
+    canonical: entry.canonical,
+    givens: entry.givens,
+    relations: entry.relations.map((rel) => ({ id: rel.id, kind: rel.kind, a: rel.a, b: rel.b })),
+    givenCount: entry.givenCount,
+    unique: entry.unique,
+    echoNecessary: entry.echoNecessary,
+  };
+}
+
+/* ------------------------------ run ------------------------------ */
+
+function main() {
+  fs.mkdirSync(cfg.out, { recursive: true });
+
+  const bank = {
+    generatedAt: new Date().toISOString(),
+    ruleVersionRoot: 'shape-echo-rules-v1',
+    timeZone: Daily.TIME_ZONE,
+    startDate: cfg.start,
+    days: cfg.days,
+    tiers: {},
+  };
+  const pool = {
+    generatedAt: bank.generatedAt,
+    timeZone: Daily.TIME_ZONE,
+    tiers: {},
+  };
+
+  const startedAll = Date.now();
+
+  for (const tier of cfg.tiers) {
+    const t0 = Date.now();
+    process.stdout.write(`[${tier}] daily ${cfg.days}d ... `);
+    const series = Daily.buildDailySeries({ startDate: cfg.start, days: cfg.days, tier });
+    const verify = Daily.verifySeries(series);
+    bank.tiers[tier] = {
+      ruleVersion: series.ruleVersion,
+      entryCount: series.entryCount,
+      uniqueCanonicals: series.uniqueCanonicals,
+      failures: series.failures,
+      verified: verify.ok,
+      problems: verify.problems,
+      entries: series.entries.map(slimEntry),
+    };
+
+    const reserved = new Set(series.entries.map((e) => e.canonical));
+    process.stdout.write(`ok=${verify.ok} (${series.entryCount}/${cfg.days}, ${((Date.now() - t0) / 1000).toFixed(1)}s) | free play ${cfg.freeplay} ... `);
+
+    const t1 = Date.now();
+    const free = Daily.buildFreePlayPool({
+      tier,
+      count: cfg.freeplay,
+      baseSeed: 50000 + G.TIER_ORDER.indexOf(tier) * 7919,
+      exclude: reserved,
+    });
+    pool.tiers[tier] = {
+      ruleVersion: free.ruleVersion,
+      count: free.count,
+      entries: free.entries.map(slimPoolEntry),
+    };
+    process.stdout.write(`${free.count}/${cfg.freeplay} (${((Date.now() - t1) / 1000).toFixed(1)}s)\n`);
+  }
+
+  fs.writeFileSync(path.join(cfg.out, 'daily-bank.json'), JSON.stringify(bank));
+  fs.writeFileSync(path.join(cfg.out, 'freeplay-pool.json'), JSON.stringify(pool));
+
+  const bankBytes = fs.statSync(path.join(cfg.out, 'daily-bank.json')).size;
+  const poolBytes = fs.statSync(path.join(cfg.out, 'freeplay-pool.json')).size;
+
+  const summary = {
+    start: cfg.start,
+    days: cfg.days,
+    freeplayPerTier: cfg.freeplay,
+    elapsedSeconds: Number(((Date.now() - startedAll) / 1000).toFixed(1)),
+    bankBytes,
+    poolBytes,
+    tiers: {},
+  };
+  let allOk = true;
+  for (const tier of cfg.tiers) {
+    summary.tiers[tier] = {
+      dailyEntries: bank.tiers[tier].entryCount,
+      dailyVerified: bank.tiers[tier].verified,
+      dailyProblems: bank.tiers[tier].problems.length,
+      freeplayEntries: pool.tiers[tier].count,
+    };
+    if (!bank.tiers[tier].verified || bank.tiers[tier].entryCount !== cfg.days) allOk = false;
+  }
+  summary.ok = allOk;
+
+  fs.writeFileSync(path.join(cfg.out, 'build-summary.json'), JSON.stringify(summary, null, 2));
+  console.log('\n' + JSON.stringify(summary, null, 2));
+  if (!allOk) process.exitCode = 1;
+}
+
+main();

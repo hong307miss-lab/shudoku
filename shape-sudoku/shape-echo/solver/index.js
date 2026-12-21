@@ -81,7 +81,7 @@ function generateSolution(tier, seed = 1) {
   assertTier(tier);
   const rng = makeRng(asSeed(seed));
   for (let i = 0; i < Gen.MAX_ROUNDS; i += 1) {
-    const square = L.randomLatinSquare(rng, G.PETALS);
+    const square = L.randomLatinSquare(rng, G.PETALS, L.tierRuleConstraint(tier));
     if (square) return L.boardFromSquare(tier, square);
   }
   return null;
@@ -132,8 +132,9 @@ function solveWithTrace(tier, givens = {}, relations = [], options = {}) {
 
 /**
  * Is `value` legal in `cell` against the current `board`? Checks the value domain, Rule A (same
- * slot), Rule B (same petal) and - when relations are given - that no Echo step contradicts.
- * Returns `{ ok, reasons }`, where each reason names the rule (and the clashing cell / relation).
+ * slot), Rule B (same petal), Rule C (same diameter) and - when relations are given - that no Echo
+ * step contradicts. Returns `{ ok, reasons }`, where each reason names the rule (and the clashing
+ * cell / relation).
  */
 function validateMove(tier, board, cell, value, relations = []) {
   assertTier(tier);
@@ -147,6 +148,7 @@ function validateMove(tier, board, cell, value, relations = []) {
     for (const id of slot) if (id !== cell && board[id] === value) reasons.push(`rule-A:${id}`);
     const petal = G.petalCellIds(tier, parsed.petal);
     for (const id of petal) if (id !== cell && board[id] === value) reasons.push(`rule-B:${id}`);
+    for (const id of S.peersOf(tier).diam[cell] || []) if (board[id] === value) reasons.push(`rule-C:${id}`);
   }
 
   if (parsed) {
@@ -159,26 +161,28 @@ function validateMove(tier, board, cell, value, relations = []) {
 /* ------------------------------ 6. completion validation ------------------------------ */
 
 /**
- * Is a filled board a legal solution (A/B, plus Echo when relations are given), and - when an answer
- * key is supplied - does it match that unique solution? `wrong` lists the cells that disagree with
- * the answer key. `ok` is true only for a complete, rules-holding board that matches the key.
+ * Is a filled board a legal solution (A/B/C, plus Echo when relations are given), and - when an
+ * answer key is supplied - does it match that unique solution? `wrong` lists the cells that disagree
+ * with the answer key. `ok` is true only for a complete, rules-holding board that matches the key.
  */
 function validateCompletion(tier, values = {}, solution = null, relations = []) {
   assertTier(tier);
   const board = normaliseBoard(tier, values);
   const complete = L.complete(board, tier);
   const rulesOk = complete && L.rulesAB(board, tier);
+  const ruleCOk = complete && L.ruleC(board, tier);
   const echoOk = complete && Echo.relationsHold(relations, board);
   const wrong = [];
   if (complete && solution) {
     for (const id of G.cellIds(tier)) if (board[id] !== solution[id]) wrong.push(id);
   }
-  const rulesSatisfied = rulesOk && (relations.length === 0 || echoOk);
+  const rulesSatisfied = rulesOk && ruleCOk && (relations.length === 0 || echoOk);
   const ok = complete && rulesSatisfied && (solution ? wrong.length === 0 : true);
   return {
     ok,
     complete,
     rulesOk,
+    ruleCOk,
     echoOk,
     rulesSatisfied,
     wrong,

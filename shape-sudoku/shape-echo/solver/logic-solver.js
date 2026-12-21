@@ -13,6 +13,8 @@
  *                other five cells of the slot, and a value that fits only one cell of the six is
  *                pinned there (hidden single; sound only for a SIX-cell group);
  *     - B      : same-petal all-different - the same two deductions over one arm;
+ *     - C      : same-diameter all-different - the same two deductions over the spine cells of one
+ *                diameter (a six-cell diameter is a full 1..6, so it carries the hidden single too);
  *     - E      : a SINGLE Echo relation's direct exclusion - exact arc consistency on that one
  *                relation: "with 3 here, this relation could never be completed, so 3 is out".
  *
@@ -59,8 +61,9 @@ function cloneDomains(domains) {
 /**
  * Build a propagation context. `singlesNoted` tracks the cells already announced as determined so a
  * cell is only ever reported once (givens are pre-marked, so a clue is never re-reported as a step).
+ * `useC: false` drops Rule C (how the comparison run measures C's contribution).
  */
-function makeContext(tier, givens, relations, useEcho) {
+function makeContext(tier, givens, relations, useEcho, useC) {
   const domains = domainsFromGivens(tier, givens);
   const noted = new Set();
   for (const id of G.cellIds(tier)) if (domains[id].size === 1) noted.add(id);
@@ -69,12 +72,16 @@ function makeContext(tier, givens, relations, useEcho) {
     domains,
     slotGroups: G.slotGroups(tier),
     petalGroups: Array.from({ length: G.PETALS }, (_, p) => G.petalCellIds(tier, p)),
+    diameterGroups: useC ? G.diameterGroups(tier) : [],
     rels: useEcho ? relations : [],
     singlesNoted: noted,
   };
 }
 
 /* ------------------------------ shared helpers ------------------------------ */
+
+/** The human name of a group rule, for the step's detail text. */
+const GROUP_NAME = { A: 'slot', B: 'petal', C: 'diameter' };
 
 /**
  * All-different over a group under one rule label. Returns true when it changed something.
@@ -89,6 +96,7 @@ function makeContext(tier, givens, relations, useEcho) {
  */
 function propagateGroup(group, label, domains, steps) {
   let changed = false;
+  const name = GROUP_NAME[label] || 'group';
   for (const id of group) {
     if (domains[id].size !== 1) continue;
     const value = [...domains[id]][0];
@@ -100,7 +108,7 @@ function propagateGroup(group, label, domains, steps) {
           layer: BASIC,
           rule: label,
           cell: other,
-          detail: `${id}=${value} is already used in its ${label === 'A' ? 'slot' : 'petal'}`,
+          detail: `${id}=${value} is already used in its ${name}`,
           removed: [value],
         });
         changed = true;
@@ -118,7 +126,7 @@ function propagateGroup(group, label, domains, steps) {
           layer: BASIC,
           rule: label,
           cell: id,
-          detail: `${value} fits this cell only in its ${label === 'A' ? 'slot' : 'petal'}`,
+          detail: `${value} fits this cell only in its ${name}`,
           removed,
         });
         changed = true;
@@ -196,7 +204,7 @@ function noteSingles(tier, ctx, steps) {
   }
 }
 
-/** One basic fixpoint pass: singles noted, A, B, then rule E; repeated until stable. */
+/** One basic fixpoint pass: singles noted, A, B, C, then rule E; repeated until stable. */
 function basicFixpoint(tier, ctx, steps) {
   let changed = true;
   let passes = 0;
@@ -207,6 +215,8 @@ function basicFixpoint(tier, ctx, steps) {
     for (const group of ctx.slotGroups) if (propagateGroup(group, 'A', ctx.domains, steps)) changed = true;
     if (isEmptyDomain(ctx.domains)) return true;
     for (const group of ctx.petalGroups) if (propagateGroup(group, 'B', ctx.domains, steps)) changed = true;
+    if (isEmptyDomain(ctx.domains)) return true;
+    for (const group of ctx.diameterGroups) if (propagateGroup(group, 'C', ctx.domains, steps)) changed = true;
     if (isEmptyDomain(ctx.domains)) return true;
     if (ctx.rels.length > 0 && propagateEcho(ctx.rels, ctx.domains, steps)) changed = true;
     if (isEmptyDomain(ctx.domains)) return true;
@@ -238,6 +248,7 @@ function probePass(tier, ctx, steps, limit) {
         domains: trial,
         slotGroups: ctx.slotGroups,
         petalGroups: ctx.petalGroups,
+        diameterGroups: ctx.diameterGroups,
         rels: ctx.rels,
         singlesNoted: new Set(ctx.singlesNoted),
       };
@@ -281,6 +292,7 @@ function finish(tier, ctx, steps, contradictory) {
     stepCount: steps.length,
     usedRuleA: steps.some((s) => s.rule === 'A'),
     usedRuleB: steps.some((s) => s.rule === 'B'),
+    usedRuleC: steps.some((s) => s.rule === 'C'),
     usedRuleE: echoSteps.length > 0,
     echoStepCount: echoSteps.length,
     chainedEchoStepCount: chainedEcho.length,
@@ -296,15 +308,16 @@ function finish(tier, ctx, steps, contradictory) {
 }
 
 /**
- * Solve by reasoning alone. `options.useEcho: false` drops Rule E; `options.advanced: false` stops
- * at the basic layer. Returns the recorded steps, whether the board is fully solved, which layers
- * and rules were used, and the final domains.
+ * Solve by reasoning alone. `options.useEcho: false` drops Rule E; `options.useC: false` drops Rule
+ * C; `options.advanced: false` stops at the basic layer. Returns the recorded steps, whether the
+ * board is fully solved, which layers and rules were used, and the final domains.
  */
 function logicSolve(tier, givens = {}, relations = [], options = {}) {
   const useEcho = options.useEcho !== false;
+  const useC = options.useC !== false;
   const advanced = options.advanced !== false;
   const probeLimit = options.probeLimit != null ? options.probeLimit : 600;
-  const ctx = makeContext(tier, givens, relations, useEcho);
+  const ctx = makeContext(tier, givens, relations, useEcho, useC);
   const steps = [];
 
   if (isEmptyDomain(ctx.domains)) return finish(tier, ctx, steps, true);
@@ -336,6 +349,7 @@ function requiredRuleFamilies(tier, givens, relations = []) {
   const families = [];
   if (result.usedRuleA) families.push('A');
   if (result.usedRuleB) families.push('B');
+  if (result.usedRuleC) families.push('C');
   if (result.usedRuleE) families.push('E');
   if (result.usedAdvanced) families.push('probe');
   return { ...result, families };

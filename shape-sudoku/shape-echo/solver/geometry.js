@@ -224,6 +224,52 @@ function ringGuides(tier) {
   return edges;
 }
 
+/* ------------------------------ diameters (Rule C) ------------------------------ */
+
+/**
+ * The three DIAMETERS of the flake, as opposite petal pairs: a diameter is the straight line
+ * through the centre that joins one petal's axis to the axis of the petal 180 degrees away
+ * (petal p with petal p+3). Only a spine node lies ON a petal axis, so only the SPINE cells are
+ * part of a diameter - a side branch is off the axis and is deliberately NOT swept into it.
+ *
+ * Rule C reads a diameter as its fillable spine cells: they must be pairwise distinct. Two spine
+ * cells per petal (Beginner / Medium / Hell) make a four-cell diameter; three (Easy / Hard) make a
+ * six-cell diameter, which because the value domain is exactly 1..6 must be a full 1..6.
+ */
+const DIAMETER_PAIRS = [[0, 3], [1, 4], [2, 5]];
+
+/** The slots whose nodes sit ON the petal axis (the spine), nearest the centre first. */
+function spineSlots(tier) {
+  const layout = tierLayout(tier);
+  if (!layout) return [];
+  return layout.nodes
+    .filter((node) => node.kind === 'spine')
+    .sort((a, b) => a.radius - b.radius)
+    .map((node) => node.slot);
+}
+
+/** The three diameters of a tier, each naming its opposite petals and its ordered cell ids. */
+function diameterSpecs(tier) {
+  const slots = spineSlots(tier);
+  if (slots.length === 0) return [];
+  return DIAMETER_PAIRS.map(([a, b], index) => ({
+    index,
+    petals: [a, b],
+    slots,
+    // tip-to-tip: the first petal from the outside in, then the opposite petal from the centre out,
+    // so a renderer can lay the axis down as one polyline.
+    cells: [
+      ...slots.slice().reverse().map((s) => cellId(a, s)),
+      ...slots.map((s) => cellId(b, s)),
+    ],
+  }));
+}
+
+/** The cell-id sets of the three diameters - the groups Rule C is checked over. */
+function diameterGroups(tier) {
+  return diameterSpecs(tier).map((spec) => spec.cells);
+}
+
 /** The branch paths of a tier, resolved into concrete ordered cell-id lists per petal. */
 function branchPathCells(tier, petal, pathName) {
   const paths = BRANCH_PATHS[tier];
@@ -278,6 +324,10 @@ module.exports = {
   positionOfCell,
   slotGroups,
   ringGuides,
+  DIAMETER_PAIRS,
+  spineSlots,
+  diameterSpecs,
+  diameterGroups,
   branchPathCells,
   branchPathNames,
   rotationallySymmetric,

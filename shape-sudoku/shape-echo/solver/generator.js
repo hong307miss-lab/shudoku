@@ -6,18 +6,19 @@
  * The pipeline is exactly the one the task asks for, and nothing is accepted until every stage
  * passes:
  *
- *   1. draw a complete, rule-valid answer key (a random 6x6 Latin square, cut to the tier's width);
+ *   1. draw a complete, rule-valid answer key (a random 6x6 Latin square that ALSO satisfies Rule C,
+ *      cut to the tier's width);
  *   2. configure a valid set of Echo relations the answer key actually satisfies, honouring the
  *      tier's plan (how many, which directions, shared nodes, chains);
- *   3. dig cells out of the key, keeping the board unique under A/B + Echo at every step;
+ *   3. dig cells out of the key, keeping the board unique under A/B/C + Echo at every step;
  *   4. PRUNE redundant Echo relations - a relation is dropped whenever the puzzle is still unique
  *      without it, so no arrow that adds nothing to the reasoning is ever shown to the player;
  *   5. gate the result:
  *        - PLAN            : the pruned relations still satisfy the tier plan (count, directions,
- *                            shared nodes, chain, cross-petal chain);
+ *                            shared nodes, chain, cross-petal chain, chain length, petal span);
  *        - UNIQUE          : exactly one board satisfies clues + Echo;
  *        - ECHO NECESSARY  : with the Echo relations dropped, at least a second board satisfies
- *                            the clues - i.e. the Echo is load-bearing, not a restatement of A/B;
+ *                            the clues - i.e. the Echo is load-bearing, not a restatement of A/B/C;
  *        - LOGIC-SOLVABLE  : the recorded human-style solver finishes it with no guessing;
  *        - LAYER           : a Hard/Hell puzzle must STALL the basic layer (the player really needs
  *                            candidate refutation), and reach the tier's minimum refutation count.
@@ -154,6 +155,10 @@ function planSatisfied(plan, relations) {
   if (plan.requireShared && !(stats.maxComponent >= 2 || stats.intraShared >= 1)) return false;
   if (plan.requireChain && stats.maxComponent < 2) return false;
   if (plan.requireCrossPetal && !stats.crossPetalChain) return false;
+  // Structural floors: the longest shared-node chain and the petal span that chain reaches. These
+  // are what make Hell's relation graph genuinely deeper than Hard's, rather than merely wider.
+  if (plan.minComponent != null && stats.maxComponent < plan.minComponent) return false;
+  if (plan.minPetalSpan != null && stats.chainPetalSpan < plan.minPetalSpan) return false;
   return true;
 }
 
@@ -264,9 +269,10 @@ function generatePuzzle(tier, seed, options = {}) {
   };
 
   for (let round = 0; round < MAX_ROUNDS; round += 1) {
-    const square = L.randomLatinSquare(rng, G.PETALS);
+    const square = L.randomLatinSquare(rng, G.PETALS, L.tierRuleConstraint(tier));
     if (!square) continue;
     const solution = L.boardFromSquare(tier, square);
+    if (!L.ruleC(solution, tier)) { reject('key-ruleC'); continue; }
     const selected = selectRelations(tier, solution, plan, rng);
     if (!selected) { reject('no-relations'); continue; }
 
