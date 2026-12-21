@@ -128,7 +128,11 @@ python3 -m http.server 8765 --bind 127.0.0.1
 
 ## 交付 9 · 最终提交 SHA
 
-见交付说明（本轮本地提交的 tip）。分支 `feature/shape-echo`，**未 push / 未部署**。
+本轮交付 commit：**`7eeb776`**（`feat(shape-echo): verify echo necessity, harden hard/hell logic and fix snowflake hit areas`），33 文件变更，基线 `0640dcc`。
+
+- 分支：`feature/shape-echo`
+- 状态：**仅本地提交，未 push / 未部署**
+- 本报告 `§9` 中 SHA 的补记提交为该交付提交之后的 docs 小提交（tip），内容提交仍以 `7eeb776` 为准。
 
 ---
 
