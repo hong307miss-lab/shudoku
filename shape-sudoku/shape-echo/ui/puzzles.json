@@ -1,0 +1,711 @@
+{
+  "generatedAt": "2026-12-21T06:47:40.270Z",
+  "tiers": [
+    "beginner",
+    "easy",
+    "medium",
+    "hard",
+    "hell"
+  ],
+  "petalAngle": 60,
+  "petals": 6,
+  "decorations": {
+    "center": {
+      "id": "center",
+      "radius": 0.42
+    },
+    "sparkleRing": {
+      "id": "sparkleRing",
+      "radius": 3.15,
+      "count": 12
+    }
+  },
+  "geometry": {
+    "beginner": {
+      "perPetal": 2,
+      "totalCells": 12,
+      "layout": [
+        {
+          "slot": 0,
+          "kind": "spine",
+          "side": null,
+          "attach": null,
+          "layer": 1,
+          "radius": 1.05,
+          "angle": 0
+        },
+        {
+          "slot": 1,
+          "kind": "spine",
+          "side": null,
+          "attach": null,
+          "layer": 2,
+          "radius": 2.05,
+          "angle": 0
+        }
+      ],
+      "branchPaths": {
+        "spine": [
+          0,
+          1
+        ]
+      }
+    },
+    "easy": {
+      "perPetal": 3,
+      "totalCells": 18,
+      "layout": [
+        {
+          "slot": 0,
+          "kind": "spine",
+          "side": null,
+          "attach": null,
+          "layer": 1,
+          "radius": 1,
+          "angle": 0
+        },
+        {
+          "slot": 1,
+          "kind": "spine",
+          "side": null,
+          "attach": null,
+          "layer": 2,
+          "radius": 1.75,
+          "angle": 0
+        },
+        {
+          "slot": 2,
+          "kind": "spine",
+          "side": null,
+          "attach": null,
+          "layer": 3,
+          "radius": 2.5,
+          "angle": 0
+        }
+      ],
+      "branchPaths": {
+        "spine": [
+          0,
+          1,
+          2
+        ]
+      }
+    },
+    "medium": {
+      "perPetal": 4,
+      "totalCells": 24,
+      "layout": [
+        {
+          "slot": 0,
+          "kind": "spine",
+          "side": null,
+          "attach": null,
+          "layer": 1,
+          "radius": 1,
+          "angle": 0
+        },
+        {
+          "slot": 1,
+          "kind": "spine",
+          "side": null,
+          "attach": null,
+          "layer": 2,
+          "radius": 1.75,
+          "angle": 0
+        },
+        {
+          "slot": 2,
+          "kind": "branch",
+          "side": "L",
+          "attach": 1,
+          "layer": 2,
+          "radius": 2.05,
+          "angle": -46
+        },
+        {
+          "slot": 3,
+          "kind": "branch",
+          "side": "R",
+          "attach": 1,
+          "layer": 2,
+          "radius": 2.05,
+          "angle": 46
+        }
+      ],
+      "branchPaths": {
+        "spine": [
+          0,
+          1
+        ],
+        "left": [
+          1,
+          2
+        ],
+        "right": [
+          1,
+          3
+        ]
+      }
+    },
+    "hard": {
+      "perPetal": 5,
+      "totalCells": 30,
+      "layout": [
+        {
+          "slot": 0,
+          "kind": "spine",
+          "side": null,
+          "attach": null,
+          "layer": 1,
+          "radius": 1,
+          "angle": 0
+        },
+        {
+          "slot": 1,
+          "kind": "spine",
+          "side": null,
+          "attach": null,
+          "layer": 2,
+          "radius": 1.72,
+          "angle": 0
+        },
+        {
+          "slot": 2,
+          "kind": "spine",
+          "side": null,
+          "attach": null,
+          "layer": 3,
+          "radius": 2.42,
+          "angle": 0
+        },
+        {
+          "slot": 3,
+          "kind": "branch",
+          "side": "L",
+          "attach": 2,
+          "layer": 3,
+          "radius": 2.78,
+          "angle": -40
+        },
+        {
+          "slot": 4,
+          "kind": "branch",
+          "side": "R",
+          "attach": 2,
+          "layer": 3,
+          "radius": 2.78,
+          "angle": 40
+        }
+      ],
+      "branchPaths": {
+        "spine": [
+          0,
+          1,
+          2
+        ],
+        "left": [
+          1,
+          2,
+          3
+        ],
+        "right": [
+          1,
+          2,
+          4
+        ]
+      }
+    },
+    "hell": {
+      "perPetal": 6,
+      "totalCells": 36,
+      "layout": [
+        {
+          "slot": 0,
+          "kind": "spine",
+          "side": null,
+          "attach": null,
+          "layer": 1,
+          "radius": 1,
+          "angle": 0
+        },
+        {
+          "slot": 1,
+          "kind": "spine",
+          "side": null,
+          "attach": null,
+          "layer": 2,
+          "radius": 1.75,
+          "angle": 0
+        },
+        {
+          "slot": 2,
+          "kind": "branch",
+          "side": "L",
+          "attach": 1,
+          "layer": 2,
+          "radius": 1.98,
+          "angle": -48
+        },
+        {
+          "slot": 3,
+          "kind": "branch",
+          "side": "R",
+          "attach": 1,
+          "layer": 2,
+          "radius": 1.98,
+          "angle": 48
+        },
+        {
+          "slot": 4,
+          "kind": "branch",
+          "side": "L",
+          "attach": 1,
+          "layer": 3,
+          "radius": 2.72,
+          "angle": -22
+        },
+        {
+          "slot": 5,
+          "kind": "branch",
+          "side": "R",
+          "attach": 1,
+          "layer": 3,
+          "radius": 2.72,
+          "angle": 22
+        }
+      ],
+      "branchPaths": {
+        "spine": [
+          0,
+          1
+        ],
+        "left": [
+          1,
+          2
+        ],
+        "right": [
+          1,
+          3
+        ],
+        "leftOuter": [
+          1,
+          4
+        ],
+        "rightOuter": [
+          1,
+          5
+        ]
+      }
+    }
+  },
+  "puzzles": {
+    "beginner": {
+      "tier": "beginner",
+      "label": "Beginner",
+      "solution": {
+        "P0S0": 2,
+        "P0S1": 6,
+        "P1S0": 4,
+        "P1S1": 2,
+        "P2S0": 6,
+        "P2S1": 1,
+        "P3S0": 3,
+        "P3S1": 4,
+        "P4S0": 5,
+        "P4S1": 3,
+        "P5S0": 1,
+        "P5S1": 5
+      },
+      "givens": {
+        "P0S0": 2,
+        "P0S1": 6,
+        "P1S1": 2,
+        "P2S0": 6,
+        "P4S0": 5,
+        "P4S1": 3,
+        "P5S0": 1,
+        "P5S1": 5,
+        "P3S1": 4
+      },
+      "relations": []
+    },
+    "easy": {
+      "tier": "easy",
+      "label": "Easy",
+      "solution": {
+        "P0S0": 1,
+        "P0S1": 5,
+        "P0S2": 3,
+        "P1S0": 6,
+        "P1S1": 2,
+        "P1S2": 4,
+        "P2S0": 4,
+        "P2S1": 3,
+        "P2S2": 6,
+        "P3S0": 5,
+        "P3S1": 6,
+        "P3S2": 2,
+        "P4S0": 2,
+        "P4S1": 1,
+        "P4S2": 5,
+        "P5S0": 3,
+        "P5S1": 4,
+        "P5S2": 1
+      },
+      "givens": {
+        "P1S2": 4,
+        "P2S2": 6,
+        "P4S1": 1,
+        "P0S1": 5,
+        "P5S2": 1,
+        "P3S0": 5,
+        "P1S1": 2,
+        "P0S0": 1,
+        "P4S0": 2,
+        "P0S2": 3
+      },
+      "relations": [
+        {
+          "id": "E1",
+          "kind": "same",
+          "a": [
+            "P3S0",
+            "P3S1",
+            "P3S2"
+          ],
+          "b": [
+            "P5S0",
+            "P5S1",
+            "P5S2"
+          ]
+        },
+        {
+          "id": "E2",
+          "kind": "same",
+          "a": [
+            "P0S0",
+            "P0S1",
+            "P0S2"
+          ],
+          "b": [
+            "P3S0",
+            "P3S1",
+            "P3S2"
+          ]
+        }
+      ]
+    },
+    "medium": {
+      "tier": "medium",
+      "label": "Medium",
+      "solution": {
+        "P0S0": 5,
+        "P0S1": 3,
+        "P0S2": 1,
+        "P0S3": 2,
+        "P1S0": 6,
+        "P1S1": 5,
+        "P1S2": 2,
+        "P1S3": 1,
+        "P2S0": 1,
+        "P2S1": 6,
+        "P2S2": 4,
+        "P2S3": 5,
+        "P3S0": 3,
+        "P3S1": 2,
+        "P3S2": 6,
+        "P3S3": 4,
+        "P4S0": 4,
+        "P4S1": 1,
+        "P4S2": 5,
+        "P4S3": 3,
+        "P5S0": 2,
+        "P5S1": 4,
+        "P5S2": 3,
+        "P5S3": 6
+      },
+      "givens": {
+        "P4S0": 4,
+        "P1S2": 2,
+        "P2S0": 1,
+        "P3S0": 3,
+        "P4S1": 1,
+        "P3S2": 6,
+        "P3S3": 4,
+        "P2S3": 5,
+        "P5S2": 3,
+        "P1S1": 5
+      },
+      "relations": [
+        {
+          "id": "E1",
+          "kind": "same",
+          "a": [
+            "P3S1",
+            "P3S2"
+          ],
+          "b": [
+            "P5S1",
+            "P5S3"
+          ]
+        },
+        {
+          "id": "E2",
+          "kind": "same",
+          "a": [
+            "P1S1",
+            "P1S3"
+          ],
+          "b": [
+            "P3S0",
+            "P3S1"
+          ]
+        },
+        {
+          "id": "E3",
+          "kind": "same",
+          "a": [
+            "P5S1",
+            "P5S2"
+          ],
+          "b": [
+            "P0S0",
+            "P0S1"
+          ]
+        }
+      ]
+    },
+    "hard": {
+      "tier": "hard",
+      "label": "Hard",
+      "solution": {
+        "P0S0": 4,
+        "P0S1": 5,
+        "P0S2": 6,
+        "P0S3": 2,
+        "P0S4": 3,
+        "P1S0": 1,
+        "P1S1": 2,
+        "P1S2": 4,
+        "P1S3": 6,
+        "P1S4": 5,
+        "P2S0": 6,
+        "P2S1": 4,
+        "P2S2": 5,
+        "P2S3": 3,
+        "P2S4": 1,
+        "P3S0": 3,
+        "P3S1": 1,
+        "P3S2": 2,
+        "P3S3": 4,
+        "P3S4": 6,
+        "P4S0": 5,
+        "P4S1": 6,
+        "P4S2": 3,
+        "P4S3": 1,
+        "P4S4": 2,
+        "P5S0": 2,
+        "P5S1": 3,
+        "P5S2": 1,
+        "P5S3": 5,
+        "P5S4": 4
+      },
+      "givens": {
+        "P4S1": 6,
+        "P0S0": 4,
+        "P2S3": 3,
+        "P4S3": 1,
+        "P4S2": 3,
+        "P1S4": 5,
+        "P5S4": 4
+      },
+      "relations": [
+        {
+          "id": "E1",
+          "kind": "same",
+          "a": [
+            "P0S0",
+            "P0S1",
+            "P0S2"
+          ],
+          "b": [
+            "P1S0",
+            "P1S1",
+            "P1S2"
+          ]
+        },
+        {
+          "id": "E2",
+          "kind": "reverse",
+          "a": [
+            "P4S1",
+            "P4S2",
+            "P4S3"
+          ],
+          "b": [
+            "P0S0",
+            "P0S1",
+            "P0S2"
+          ]
+        },
+        {
+          "id": "E3",
+          "kind": "same",
+          "a": [
+            "P1S1",
+            "P1S2",
+            "P1S3"
+          ],
+          "b": [
+            "P3S1",
+            "P3S2",
+            "P3S3"
+          ]
+        },
+        {
+          "id": "E4",
+          "kind": "same",
+          "a": [
+            "P0S1",
+            "P0S2",
+            "P0S3"
+          ],
+          "b": [
+            "P2S1",
+            "P2S2",
+            "P2S4"
+          ]
+        },
+        {
+          "id": "E5",
+          "kind": "same",
+          "a": [
+            "P0S1",
+            "P0S2",
+            "P0S3"
+          ],
+          "b": [
+            "P5S0",
+            "P5S1",
+            "P5S2"
+          ]
+        }
+      ]
+    },
+    "hell": {
+      "tier": "hell",
+      "label": "Hell",
+      "solution": {
+        "P0S0": 3,
+        "P0S1": 2,
+        "P0S2": 4,
+        "P0S3": 1,
+        "P0S4": 6,
+        "P0S5": 5,
+        "P1S0": 6,
+        "P1S1": 3,
+        "P1S2": 1,
+        "P1S3": 5,
+        "P1S4": 2,
+        "P1S5": 4,
+        "P2S0": 5,
+        "P2S1": 1,
+        "P2S2": 6,
+        "P2S3": 4,
+        "P2S4": 3,
+        "P2S5": 2,
+        "P3S0": 2,
+        "P3S1": 4,
+        "P3S2": 3,
+        "P3S3": 6,
+        "P3S4": 5,
+        "P3S5": 1,
+        "P4S0": 4,
+        "P4S1": 5,
+        "P4S2": 2,
+        "P4S3": 3,
+        "P4S4": 1,
+        "P4S5": 6,
+        "P5S0": 1,
+        "P5S1": 6,
+        "P5S2": 5,
+        "P5S3": 2,
+        "P5S4": 4,
+        "P5S5": 3
+      },
+      "givens": {
+        "P5S5": 3,
+        "P2S0": 5,
+        "P4S4": 1,
+        "P3S0": 2,
+        "P3S5": 1,
+        "P5S4": 4,
+        "P5S1": 6,
+        "P4S0": 4,
+        "P1S5": 4
+      },
+      "relations": [
+        {
+          "id": "E1",
+          "kind": "same",
+          "a": [
+            "P0S1",
+            "P0S4"
+          ],
+          "b": [
+            "P1S1",
+            "P1S3"
+          ]
+        },
+        {
+          "id": "E2",
+          "kind": "same",
+          "a": [
+            "P0S1",
+            "P0S4"
+          ],
+          "b": [
+            "P4S1",
+            "P4S5"
+          ]
+        },
+        {
+          "id": "E3",
+          "kind": "reverse",
+          "a": [
+            "P5S1",
+            "P5S2"
+          ],
+          "b": [
+            "P4S0",
+            "P4S1"
+          ]
+        },
+        {
+          "id": "E4",
+          "kind": "same",
+          "a": [
+            "P1S1",
+            "P1S4"
+          ],
+          "b": [
+            "P5S1",
+            "P5S4"
+          ]
+        },
+        {
+          "id": "E5",
+          "kind": "reverse",
+          "a": [
+            "P4S1",
+            "P4S4"
+          ],
+          "b": [
+            "P1S1",
+            "P1S5"
+          ]
+        }
+      ]
+    }
+  }
+}

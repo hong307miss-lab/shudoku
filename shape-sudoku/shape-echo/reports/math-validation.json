@@ -1,0 +1,1701 @@
+{
+  "generatedAt": "2026-12-21T06:47:40.270Z",
+  "samplesPerTier": 10,
+  "tiers": [
+    "beginner",
+    "easy",
+    "medium",
+    "hard",
+    "hell"
+  ],
+  "geometry": {
+    "beginner": {
+      "cellsPerPetal": 2,
+      "totalCells": 12,
+      "slots": 2,
+      "rotationalSymmetry": true,
+      "guideEdges": 12,
+      "guideEdgesStayInOneLayer": true,
+      "decorations": 2,
+      "branchPaths": [
+        "spine"
+      ]
+    },
+    "easy": {
+      "cellsPerPetal": 3,
+      "totalCells": 18,
+      "slots": 3,
+      "rotationalSymmetry": true,
+      "guideEdges": 18,
+      "guideEdgesStayInOneLayer": true,
+      "decorations": 2,
+      "branchPaths": [
+        "spine"
+      ]
+    },
+    "medium": {
+      "cellsPerPetal": 4,
+      "totalCells": 24,
+      "slots": 4,
+      "rotationalSymmetry": true,
+      "guideEdges": 24,
+      "guideEdgesStayInOneLayer": true,
+      "decorations": 2,
+      "branchPaths": [
+        "spine",
+        "left",
+        "right"
+      ]
+    },
+    "hard": {
+      "cellsPerPetal": 5,
+      "totalCells": 30,
+      "slots": 5,
+      "rotationalSymmetry": true,
+      "guideEdges": 30,
+      "guideEdgesStayInOneLayer": true,
+      "decorations": 2,
+      "branchPaths": [
+        "spine",
+        "left",
+        "right"
+      ]
+    },
+    "hell": {
+      "cellsPerPetal": 6,
+      "totalCells": 36,
+      "slots": 6,
+      "rotationalSymmetry": true,
+      "guideEdges": 36,
+      "guideEdgesStayInOneLayer": true,
+      "decorations": 2,
+      "branchPaths": [
+        "spine",
+        "left",
+        "right",
+        "leftOuter",
+        "rightOuter"
+      ]
+    }
+  },
+  "echoStepsByTier": {
+    "beginner": 0,
+    "easy": 2.5,
+    "medium": 4.7,
+    "hard": 10.6,
+    "hell": 7.4
+  },
+  "deductionsPerCellByTier": {
+    "beginner": 1.25,
+    "easy": 2.28,
+    "medium": 2.82,
+    "hard": 3.37,
+    "hell": 3.46
+  },
+  "ladderNonDecreasing": true,
+  "perTier": {
+    "beginner": {
+      "tier": "beginner",
+      "label": "Beginner",
+      "samples": 10,
+      "cluesAvg": 9,
+      "cluesRange": [
+        9,
+        9
+      ],
+      "echoAvg": 0,
+      "echoKinds": [],
+      "solutionsWithoutEchoAvg": 1,
+      "solutionsWithoutEchoMax": 1,
+      "totalCells": 12,
+      "logicStepsAvg": 15,
+      "deductionsPerCell": 1.25,
+      "echoStepsAvg": 0,
+      "logicStepsRange": [
+        15,
+        15
+      ],
+      "criteria": {
+        "uniqueSolution": true,
+        "echoNotABRestatement": null,
+        "logicSolvable": true,
+        "logicSound": true,
+        "echoParticipates": null,
+        "difficultyFromReasoning": true,
+        "hardNotEasierThanEcho": true
+      },
+      "perPuzzle": [
+        {
+          "seed": 1000,
+          "clues": 9,
+          "echoCount": 0,
+          "echoKinds": [],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 1,
+          "unique": true,
+          "echoNecessary": null,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": false,
+          "logicSteps": 15,
+          "echoSteps": 0,
+          "basicCanSolve": true
+        },
+        {
+          "seed": 1001,
+          "clues": 9,
+          "echoCount": 0,
+          "echoKinds": [],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 1,
+          "unique": true,
+          "echoNecessary": null,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": false,
+          "logicSteps": 15,
+          "echoSteps": 0,
+          "basicCanSolve": true
+        },
+        {
+          "seed": 1002,
+          "clues": 9,
+          "echoCount": 0,
+          "echoKinds": [],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 1,
+          "unique": true,
+          "echoNecessary": null,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": false,
+          "logicSteps": 15,
+          "echoSteps": 0,
+          "basicCanSolve": true
+        },
+        {
+          "seed": 1003,
+          "clues": 9,
+          "echoCount": 0,
+          "echoKinds": [],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 1,
+          "unique": true,
+          "echoNecessary": null,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": false,
+          "logicSteps": 15,
+          "echoSteps": 0,
+          "basicCanSolve": true
+        },
+        {
+          "seed": 1004,
+          "clues": 9,
+          "echoCount": 0,
+          "echoKinds": [],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 1,
+          "unique": true,
+          "echoNecessary": null,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": false,
+          "logicSteps": 15,
+          "echoSteps": 0,
+          "basicCanSolve": true
+        },
+        {
+          "seed": 1005,
+          "clues": 9,
+          "echoCount": 0,
+          "echoKinds": [],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 1,
+          "unique": true,
+          "echoNecessary": null,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": false,
+          "logicSteps": 15,
+          "echoSteps": 0,
+          "basicCanSolve": true
+        },
+        {
+          "seed": 1006,
+          "clues": 9,
+          "echoCount": 0,
+          "echoKinds": [],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 1,
+          "unique": true,
+          "echoNecessary": null,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": false,
+          "logicSteps": 15,
+          "echoSteps": 0,
+          "basicCanSolve": true
+        },
+        {
+          "seed": 1007,
+          "clues": 9,
+          "echoCount": 0,
+          "echoKinds": [],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 1,
+          "unique": true,
+          "echoNecessary": null,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": false,
+          "logicSteps": 15,
+          "echoSteps": 0,
+          "basicCanSolve": true
+        },
+        {
+          "seed": 1008,
+          "clues": 9,
+          "echoCount": 0,
+          "echoKinds": [],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 1,
+          "unique": true,
+          "echoNecessary": null,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": false,
+          "logicSteps": 15,
+          "echoSteps": 0,
+          "basicCanSolve": true
+        },
+        {
+          "seed": 1009,
+          "clues": 9,
+          "echoCount": 0,
+          "echoKinds": [],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 1,
+          "unique": true,
+          "echoNecessary": null,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": false,
+          "logicSteps": 15,
+          "echoSteps": 0,
+          "basicCanSolve": true
+        }
+      ],
+      "example": {
+        "seed": 1000,
+        "givenCount": 9,
+        "echoCount": 0,
+        "solution": {
+          "P0S0": 2,
+          "P0S1": 6,
+          "P1S0": 4,
+          "P1S1": 2,
+          "P2S0": 6,
+          "P2S1": 1,
+          "P3S0": 3,
+          "P3S1": 4,
+          "P4S0": 5,
+          "P4S1": 3,
+          "P5S0": 1,
+          "P5S1": 5
+        },
+        "givens": {
+          "P0S0": 2,
+          "P0S1": 6,
+          "P1S1": 2,
+          "P2S0": 6,
+          "P4S0": 5,
+          "P4S1": 3,
+          "P5S0": 1,
+          "P5S1": 5,
+          "P3S1": 4
+        },
+        "relations": [],
+        "echoExamples": [
+          "  (no Echo relations at this tier)"
+        ]
+      }
+    },
+    "easy": {
+      "tier": "easy",
+      "label": "Easy",
+      "samples": 10,
+      "cluesAvg": 9.5,
+      "cluesRange": [
+        8,
+        10
+      ],
+      "echoAvg": 1.3,
+      "echoKinds": [
+        "same"
+      ],
+      "solutionsWithoutEchoAvg": 9.2,
+      "solutionsWithoutEchoMax": 20,
+      "totalCells": 18,
+      "logicStepsAvg": 41,
+      "deductionsPerCell": 2.28,
+      "echoStepsAvg": 2.5,
+      "logicStepsRange": [
+        38,
+        46
+      ],
+      "criteria": {
+        "uniqueSolution": true,
+        "echoNotABRestatement": true,
+        "logicSolvable": true,
+        "logicSound": true,
+        "echoParticipates": true,
+        "difficultyFromReasoning": true,
+        "hardNotEasierThanEcho": true
+      },
+      "perPuzzle": [
+        {
+          "seed": 1097,
+          "clues": 10,
+          "echoCount": 2,
+          "echoKinds": [
+            "same",
+            "same"
+          ],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 5,
+          "unique": true,
+          "echoNecessary": true,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": true,
+          "logicSteps": 38,
+          "echoSteps": 3,
+          "basicCanSolve": false
+        },
+        {
+          "seed": 1098,
+          "clues": 10,
+          "echoCount": 1,
+          "echoKinds": [
+            "same"
+          ],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 7,
+          "unique": true,
+          "echoNecessary": true,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": true,
+          "logicSteps": 40,
+          "echoSteps": 2,
+          "basicCanSolve": false
+        },
+        {
+          "seed": 1099,
+          "clues": 10,
+          "echoCount": 1,
+          "echoKinds": [
+            "same"
+          ],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 6,
+          "unique": true,
+          "echoNecessary": true,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": true,
+          "logicSteps": 39,
+          "echoSteps": 2,
+          "basicCanSolve": false
+        },
+        {
+          "seed": 1100,
+          "clues": 9,
+          "echoCount": 1,
+          "echoKinds": [
+            "same"
+          ],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 2,
+          "unique": true,
+          "echoNecessary": true,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": true,
+          "logicSteps": 45,
+          "echoSteps": 2,
+          "basicCanSolve": false
+        },
+        {
+          "seed": 1101,
+          "clues": 9,
+          "echoCount": 1,
+          "echoKinds": [
+            "same"
+          ],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 10,
+          "unique": true,
+          "echoNecessary": true,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": true,
+          "logicSteps": 42,
+          "echoSteps": 3,
+          "basicCanSolve": false
+        },
+        {
+          "seed": 1102,
+          "clues": 9,
+          "echoCount": 2,
+          "echoKinds": [
+            "same",
+            "same"
+          ],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 14,
+          "unique": true,
+          "echoNecessary": true,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": true,
+          "logicSteps": 43,
+          "echoSteps": 3,
+          "basicCanSolve": false
+        },
+        {
+          "seed": 1103,
+          "clues": 10,
+          "echoCount": 1,
+          "echoKinds": [
+            "same"
+          ],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 2,
+          "unique": true,
+          "echoNecessary": true,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": true,
+          "logicSteps": 40,
+          "echoSteps": 1,
+          "basicCanSolve": false
+        },
+        {
+          "seed": 1104,
+          "clues": 10,
+          "echoCount": 1,
+          "echoKinds": [
+            "same"
+          ],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 6,
+          "unique": true,
+          "echoNecessary": true,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": true,
+          "logicSteps": 39,
+          "echoSteps": 2,
+          "basicCanSolve": false
+        },
+        {
+          "seed": 1105,
+          "clues": 10,
+          "echoCount": 1,
+          "echoKinds": [
+            "same"
+          ],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 20,
+          "unique": true,
+          "echoNecessary": true,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": true,
+          "logicSteps": 38,
+          "echoSteps": 3,
+          "basicCanSolve": false
+        },
+        {
+          "seed": 1106,
+          "clues": 8,
+          "echoCount": 2,
+          "echoKinds": [
+            "same",
+            "same"
+          ],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 20,
+          "unique": true,
+          "echoNecessary": true,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": true,
+          "logicSteps": 46,
+          "echoSteps": 4,
+          "basicCanSolve": false
+        }
+      ],
+      "example": {
+        "seed": 1097,
+        "givenCount": 10,
+        "echoCount": 2,
+        "solution": {
+          "P0S0": 1,
+          "P0S1": 5,
+          "P0S2": 3,
+          "P1S0": 6,
+          "P1S1": 2,
+          "P1S2": 4,
+          "P2S0": 4,
+          "P2S1": 3,
+          "P2S2": 6,
+          "P3S0": 5,
+          "P3S1": 6,
+          "P3S2": 2,
+          "P4S0": 2,
+          "P4S1": 1,
+          "P4S2": 5,
+          "P5S0": 3,
+          "P5S1": 4,
+          "P5S2": 1
+        },
+        "givens": {
+          "P1S2": 4,
+          "P2S2": 6,
+          "P4S1": 1,
+          "P0S1": 5,
+          "P5S2": 1,
+          "P3S0": 5,
+          "P1S1": 2,
+          "P0S0": 1,
+          "P4S0": 2,
+          "P0S2": 3
+        },
+        "relations": [
+          {
+            "id": "E1",
+            "kind": "same",
+            "a": [
+              "P3S0",
+              "P3S1",
+              "P3S2"
+            ],
+            "b": [
+              "P5S0",
+              "P5S1",
+              "P5S2"
+            ]
+          },
+          {
+            "id": "E2",
+            "kind": "same",
+            "a": [
+              "P0S0",
+              "P0S1",
+              "P0S2"
+            ],
+            "b": [
+              "P3S0",
+              "P3S1",
+              "P3S2"
+            ]
+          }
+        ],
+        "echoExamples": [
+          "  E1 same     P3S0,P3S1,P3S2 [5→6→2] ↑↓   vs   P5S0,P5S1,P5S2 [3→4→1] ↑↓",
+          "  E2 same     P0S0,P0S1,P0S2 [1→5→3] ↑↓   vs   P3S0,P3S1,P3S2 [5→6→2] ↑↓"
+        ]
+      }
+    },
+    "medium": {
+      "tier": "medium",
+      "label": "Medium",
+      "samples": 10,
+      "cluesAvg": 9.9,
+      "cluesRange": [
+        9,
+        10
+      ],
+      "echoAvg": 3.5,
+      "echoKinds": [
+        "same"
+      ],
+      "solutionsWithoutEchoAvg": 18.7,
+      "solutionsWithoutEchoMax": 20,
+      "totalCells": 24,
+      "logicStepsAvg": 67.7,
+      "deductionsPerCell": 2.82,
+      "echoStepsAvg": 4.7,
+      "logicStepsRange": [
+        65,
+        73
+      ],
+      "criteria": {
+        "uniqueSolution": true,
+        "echoNotABRestatement": true,
+        "logicSolvable": true,
+        "logicSound": true,
+        "echoParticipates": true,
+        "difficultyFromReasoning": true,
+        "hardNotEasierThanEcho": true
+      },
+      "perPuzzle": [
+        {
+          "seed": 1194,
+          "clues": 10,
+          "echoCount": 3,
+          "echoKinds": [
+            "same",
+            "same",
+            "same"
+          ],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 15,
+          "unique": true,
+          "echoNecessary": true,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": true,
+          "logicSteps": 69,
+          "echoSteps": 5,
+          "basicCanSolve": false
+        },
+        {
+          "seed": 1195,
+          "clues": 9,
+          "echoCount": 4,
+          "echoKinds": [
+            "same",
+            "same",
+            "same",
+            "same"
+          ],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 20,
+          "unique": true,
+          "echoNecessary": true,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": true,
+          "logicSteps": 73,
+          "echoSteps": 7,
+          "basicCanSolve": false
+        },
+        {
+          "seed": 1196,
+          "clues": 10,
+          "echoCount": 3,
+          "echoKinds": [
+            "same",
+            "same",
+            "same"
+          ],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 20,
+          "unique": true,
+          "echoNecessary": true,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": true,
+          "logicSteps": 66,
+          "echoSteps": 4,
+          "basicCanSolve": false
+        },
+        {
+          "seed": 1197,
+          "clues": 10,
+          "echoCount": 3,
+          "echoKinds": [
+            "same",
+            "same",
+            "same"
+          ],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 12,
+          "unique": true,
+          "echoNecessary": true,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": true,
+          "logicSteps": 66,
+          "echoSteps": 3,
+          "basicCanSolve": false
+        },
+        {
+          "seed": 1198,
+          "clues": 10,
+          "echoCount": 3,
+          "echoKinds": [
+            "same",
+            "same",
+            "same"
+          ],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 20,
+          "unique": true,
+          "echoNecessary": true,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": true,
+          "logicSteps": 66,
+          "echoSteps": 8,
+          "basicCanSolve": false
+        },
+        {
+          "seed": 1199,
+          "clues": 10,
+          "echoCount": 3,
+          "echoKinds": [
+            "same",
+            "same",
+            "same"
+          ],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 20,
+          "unique": true,
+          "echoNecessary": true,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": true,
+          "logicSteps": 67,
+          "echoSteps": 3,
+          "basicCanSolve": false
+        },
+        {
+          "seed": 1200,
+          "clues": 10,
+          "echoCount": 4,
+          "echoKinds": [
+            "same",
+            "same",
+            "same",
+            "same"
+          ],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 20,
+          "unique": true,
+          "echoNecessary": true,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": true,
+          "logicSteps": 70,
+          "echoSteps": 5,
+          "basicCanSolve": false
+        },
+        {
+          "seed": 1201,
+          "clues": 10,
+          "echoCount": 4,
+          "echoKinds": [
+            "same",
+            "same",
+            "same",
+            "same"
+          ],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 20,
+          "unique": true,
+          "echoNecessary": true,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": true,
+          "logicSteps": 66,
+          "echoSteps": 4,
+          "basicCanSolve": false
+        },
+        {
+          "seed": 1202,
+          "clues": 10,
+          "echoCount": 4,
+          "echoKinds": [
+            "same",
+            "same",
+            "same",
+            "same"
+          ],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 20,
+          "unique": true,
+          "echoNecessary": true,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": true,
+          "logicSteps": 69,
+          "echoSteps": 2,
+          "basicCanSolve": false
+        },
+        {
+          "seed": 1203,
+          "clues": 10,
+          "echoCount": 4,
+          "echoKinds": [
+            "same",
+            "same",
+            "same",
+            "same"
+          ],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 20,
+          "unique": true,
+          "echoNecessary": true,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": true,
+          "logicSteps": 65,
+          "echoSteps": 6,
+          "basicCanSolve": false
+        }
+      ],
+      "example": {
+        "seed": 1194,
+        "givenCount": 10,
+        "echoCount": 3,
+        "solution": {
+          "P0S0": 5,
+          "P0S1": 3,
+          "P0S2": 1,
+          "P0S3": 2,
+          "P1S0": 6,
+          "P1S1": 5,
+          "P1S2": 2,
+          "P1S3": 1,
+          "P2S0": 1,
+          "P2S1": 6,
+          "P2S2": 4,
+          "P2S3": 5,
+          "P3S0": 3,
+          "P3S1": 2,
+          "P3S2": 6,
+          "P3S3": 4,
+          "P4S0": 4,
+          "P4S1": 1,
+          "P4S2": 5,
+          "P4S3": 3,
+          "P5S0": 2,
+          "P5S1": 4,
+          "P5S2": 3,
+          "P5S3": 6
+        },
+        "givens": {
+          "P4S0": 4,
+          "P1S2": 2,
+          "P2S0": 1,
+          "P3S0": 3,
+          "P4S1": 1,
+          "P3S2": 6,
+          "P3S3": 4,
+          "P2S3": 5,
+          "P5S2": 3,
+          "P1S1": 5
+        },
+        "relations": [
+          {
+            "id": "E1",
+            "kind": "same",
+            "a": [
+              "P3S1",
+              "P3S2"
+            ],
+            "b": [
+              "P5S1",
+              "P5S3"
+            ]
+          },
+          {
+            "id": "E2",
+            "kind": "same",
+            "a": [
+              "P1S1",
+              "P1S3"
+            ],
+            "b": [
+              "P3S0",
+              "P3S1"
+            ]
+          },
+          {
+            "id": "E3",
+            "kind": "same",
+            "a": [
+              "P5S1",
+              "P5S2"
+            ],
+            "b": [
+              "P0S0",
+              "P0S1"
+            ]
+          }
+        ],
+        "echoExamples": [
+          "  E1 same     P3S1,P3S2 [2→6] ↑   vs   P5S1,P5S3 [4→6] ↑",
+          "  E2 same     P1S1,P1S3 [5→1] ↓   vs   P3S0,P3S1 [3→2] ↓",
+          "  E3 same     P5S1,P5S2 [4→3] ↓   vs   P0S0,P0S1 [5→3] ↓"
+        ]
+      }
+    },
+    "hard": {
+      "tier": "hard",
+      "label": "Hard",
+      "samples": 10,
+      "cluesAvg": 8.4,
+      "cluesRange": [
+        7,
+        9
+      ],
+      "echoAvg": 4.7,
+      "echoKinds": [
+        "same",
+        "reverse"
+      ],
+      "solutionsWithoutEchoAvg": 20,
+      "solutionsWithoutEchoMax": 20,
+      "totalCells": 30,
+      "logicStepsAvg": 101.2,
+      "deductionsPerCell": 3.37,
+      "echoStepsAvg": 10.6,
+      "logicStepsRange": [
+        97,
+        107
+      ],
+      "criteria": {
+        "uniqueSolution": true,
+        "echoNotABRestatement": true,
+        "logicSolvable": true,
+        "logicSound": true,
+        "echoParticipates": true,
+        "difficultyFromReasoning": true,
+        "hardNotEasierThanEcho": true
+      },
+      "perPuzzle": [
+        {
+          "seed": 1291,
+          "clues": 7,
+          "echoCount": 5,
+          "echoKinds": [
+            "same",
+            "reverse",
+            "same",
+            "same",
+            "same"
+          ],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 20,
+          "unique": true,
+          "echoNecessary": true,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": true,
+          "logicSteps": 103,
+          "echoSteps": 17,
+          "basicCanSolve": false
+        },
+        {
+          "seed": 1292,
+          "clues": 8,
+          "echoCount": 5,
+          "echoKinds": [
+            "same",
+            "reverse",
+            "same",
+            "same",
+            "same"
+          ],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 20,
+          "unique": true,
+          "echoNecessary": true,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": true,
+          "logicSteps": 100,
+          "echoSteps": 11,
+          "basicCanSolve": false
+        },
+        {
+          "seed": 1293,
+          "clues": 9,
+          "echoCount": 5,
+          "echoKinds": [
+            "reverse",
+            "same",
+            "same",
+            "same",
+            "same"
+          ],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 20,
+          "unique": true,
+          "echoNecessary": true,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": true,
+          "logicSteps": 100,
+          "echoSteps": 11,
+          "basicCanSolve": false
+        },
+        {
+          "seed": 1294,
+          "clues": 8,
+          "echoCount": 4,
+          "echoKinds": [
+            "reverse",
+            "same",
+            "same",
+            "same"
+          ],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 20,
+          "unique": true,
+          "echoNecessary": true,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": true,
+          "logicSteps": 107,
+          "echoSteps": 10,
+          "basicCanSolve": false
+        },
+        {
+          "seed": 1295,
+          "clues": 9,
+          "echoCount": 5,
+          "echoKinds": [
+            "same",
+            "same",
+            "reverse",
+            "same",
+            "same"
+          ],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 20,
+          "unique": true,
+          "echoNecessary": true,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": true,
+          "logicSteps": 98,
+          "echoSteps": 6,
+          "basicCanSolve": false
+        },
+        {
+          "seed": 1296,
+          "clues": 9,
+          "echoCount": 5,
+          "echoKinds": [
+            "same",
+            "reverse",
+            "same",
+            "same",
+            "same"
+          ],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 20,
+          "unique": true,
+          "echoNecessary": true,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": true,
+          "logicSteps": 97,
+          "echoSteps": 9,
+          "basicCanSolve": false
+        },
+        {
+          "seed": 1297,
+          "clues": 9,
+          "echoCount": 4,
+          "echoKinds": [
+            "reverse",
+            "same",
+            "same",
+            "same"
+          ],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 20,
+          "unique": true,
+          "echoNecessary": true,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": true,
+          "logicSteps": 101,
+          "echoSteps": 8,
+          "basicCanSolve": false
+        },
+        {
+          "seed": 1298,
+          "clues": 9,
+          "echoCount": 4,
+          "echoKinds": [
+            "same",
+            "same",
+            "same",
+            "reverse"
+          ],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 20,
+          "unique": true,
+          "echoNecessary": true,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": true,
+          "logicSteps": 99,
+          "echoSteps": 9,
+          "basicCanSolve": false
+        },
+        {
+          "seed": 1299,
+          "clues": 8,
+          "echoCount": 5,
+          "echoKinds": [
+            "reverse",
+            "same",
+            "same",
+            "same",
+            "same"
+          ],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 20,
+          "unique": true,
+          "echoNecessary": true,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": true,
+          "logicSteps": 102,
+          "echoSteps": 10,
+          "basicCanSolve": false
+        },
+        {
+          "seed": 1300,
+          "clues": 8,
+          "echoCount": 5,
+          "echoKinds": [
+            "reverse",
+            "same",
+            "same",
+            "same",
+            "same"
+          ],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 20,
+          "unique": true,
+          "echoNecessary": true,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": true,
+          "logicSteps": 105,
+          "echoSteps": 15,
+          "basicCanSolve": false
+        }
+      ],
+      "example": {
+        "seed": 1291,
+        "givenCount": 7,
+        "echoCount": 5,
+        "solution": {
+          "P0S0": 4,
+          "P0S1": 5,
+          "P0S2": 6,
+          "P0S3": 2,
+          "P0S4": 3,
+          "P1S0": 1,
+          "P1S1": 2,
+          "P1S2": 4,
+          "P1S3": 6,
+          "P1S4": 5,
+          "P2S0": 6,
+          "P2S1": 4,
+          "P2S2": 5,
+          "P2S3": 3,
+          "P2S4": 1,
+          "P3S0": 3,
+          "P3S1": 1,
+          "P3S2": 2,
+          "P3S3": 4,
+          "P3S4": 6,
+          "P4S0": 5,
+          "P4S1": 6,
+          "P4S2": 3,
+          "P4S3": 1,
+          "P4S4": 2,
+          "P5S0": 2,
+          "P5S1": 3,
+          "P5S2": 1,
+          "P5S3": 5,
+          "P5S4": 4
+        },
+        "givens": {
+          "P4S1": 6,
+          "P0S0": 4,
+          "P2S3": 3,
+          "P4S3": 1,
+          "P4S2": 3,
+          "P1S4": 5,
+          "P5S4": 4
+        },
+        "relations": [
+          {
+            "id": "E1",
+            "kind": "same",
+            "a": [
+              "P0S0",
+              "P0S1",
+              "P0S2"
+            ],
+            "b": [
+              "P1S0",
+              "P1S1",
+              "P1S2"
+            ]
+          },
+          {
+            "id": "E2",
+            "kind": "reverse",
+            "a": [
+              "P4S1",
+              "P4S2",
+              "P4S3"
+            ],
+            "b": [
+              "P0S0",
+              "P0S1",
+              "P0S2"
+            ]
+          },
+          {
+            "id": "E3",
+            "kind": "same",
+            "a": [
+              "P1S1",
+              "P1S2",
+              "P1S3"
+            ],
+            "b": [
+              "P3S1",
+              "P3S2",
+              "P3S3"
+            ]
+          },
+          {
+            "id": "E4",
+            "kind": "same",
+            "a": [
+              "P0S1",
+              "P0S2",
+              "P0S3"
+            ],
+            "b": [
+              "P2S1",
+              "P2S2",
+              "P2S4"
+            ]
+          },
+          {
+            "id": "E5",
+            "kind": "same",
+            "a": [
+              "P0S1",
+              "P0S2",
+              "P0S3"
+            ],
+            "b": [
+              "P5S0",
+              "P5S1",
+              "P5S2"
+            ]
+          }
+        ],
+        "echoExamples": [
+          "  E1 same     P0S0,P0S1,P0S2 [4→5→6] ↑↑   vs   P1S0,P1S1,P1S2 [1→2→4] ↑↑",
+          "  E2 reverse  P4S1,P4S2,P4S3 [6→3→1] ↓↓   vs   P0S0,P0S1,P0S2 [4→5→6] ↑↑",
+          "  E3 same     P1S1,P1S2,P1S3 [2→4→6] ↑↑   vs   P3S1,P3S2,P3S3 [1→2→4] ↑↑",
+          "  E4 same     P0S1,P0S2,P0S3 [5→6→2] ↑↓   vs   P2S1,P2S2,P2S4 [4→5→1] ↑↓",
+          "  E5 same     P0S1,P0S2,P0S3 [5→6→2] ↑↓   vs   P5S0,P5S1,P5S2 [2→3→1] ↑↓"
+        ]
+      }
+    },
+    "hell": {
+      "tier": "hell",
+      "label": "Hell",
+      "samples": 10,
+      "cluesAvg": 8.8,
+      "cluesRange": [
+        8,
+        9
+      ],
+      "echoAvg": 5.4,
+      "echoKinds": [
+        "same",
+        "reverse"
+      ],
+      "solutionsWithoutEchoAvg": 20,
+      "solutionsWithoutEchoMax": 20,
+      "totalCells": 36,
+      "logicStepsAvg": 124.6,
+      "deductionsPerCell": 3.46,
+      "echoStepsAvg": 7.4,
+      "logicStepsRange": [
+        114,
+        134
+      ],
+      "criteria": {
+        "uniqueSolution": true,
+        "echoNotABRestatement": true,
+        "logicSolvable": true,
+        "logicSound": true,
+        "echoParticipates": true,
+        "difficultyFromReasoning": true,
+        "hardNotEasierThanEcho": true
+      },
+      "perPuzzle": [
+        {
+          "seed": 1388,
+          "clues": 9,
+          "echoCount": 5,
+          "echoKinds": [
+            "same",
+            "same",
+            "reverse",
+            "same",
+            "reverse"
+          ],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 20,
+          "unique": true,
+          "echoNecessary": true,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": true,
+          "logicSteps": 131,
+          "echoSteps": 6,
+          "basicCanSolve": false
+        },
+        {
+          "seed": 1389,
+          "clues": 9,
+          "echoCount": 5,
+          "echoKinds": [
+            "same",
+            "reverse",
+            "same",
+            "reverse",
+            "same"
+          ],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 20,
+          "unique": true,
+          "echoNecessary": true,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": true,
+          "logicSteps": 128,
+          "echoSteps": 9,
+          "basicCanSolve": false
+        },
+        {
+          "seed": 1390,
+          "clues": 9,
+          "echoCount": 5,
+          "echoKinds": [
+            "same",
+            "reverse",
+            "reverse",
+            "same",
+            "same"
+          ],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 20,
+          "unique": true,
+          "echoNecessary": true,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": true,
+          "logicSteps": 128,
+          "echoSteps": 5,
+          "basicCanSolve": false
+        },
+        {
+          "seed": 1391,
+          "clues": 9,
+          "echoCount": 6,
+          "echoKinds": [
+            "reverse",
+            "same",
+            "reverse",
+            "same",
+            "same",
+            "same"
+          ],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 20,
+          "unique": true,
+          "echoNecessary": true,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": true,
+          "logicSteps": 116,
+          "echoSteps": 5,
+          "basicCanSolve": false
+        },
+        {
+          "seed": 1392,
+          "clues": 8,
+          "echoCount": 5,
+          "echoKinds": [
+            "reverse",
+            "reverse",
+            "same",
+            "same",
+            "same"
+          ],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 20,
+          "unique": true,
+          "echoNecessary": true,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": true,
+          "logicSteps": 134,
+          "echoSteps": 10,
+          "basicCanSolve": false
+        },
+        {
+          "seed": 1393,
+          "clues": 9,
+          "echoCount": 6,
+          "echoKinds": [
+            "reverse",
+            "reverse",
+            "same",
+            "same",
+            "same",
+            "same"
+          ],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 20,
+          "unique": true,
+          "echoNecessary": true,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": true,
+          "logicSteps": 126,
+          "echoSteps": 8,
+          "basicCanSolve": false
+        },
+        {
+          "seed": 1394,
+          "clues": 9,
+          "echoCount": 5,
+          "echoKinds": [
+            "reverse",
+            "same",
+            "same",
+            "reverse",
+            "same"
+          ],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 20,
+          "unique": true,
+          "echoNecessary": true,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": true,
+          "logicSteps": 122,
+          "echoSteps": 7,
+          "basicCanSolve": false
+        },
+        {
+          "seed": 1395,
+          "clues": 9,
+          "echoCount": 5,
+          "echoKinds": [
+            "same",
+            "same",
+            "reverse",
+            "same",
+            "reverse"
+          ],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 20,
+          "unique": true,
+          "echoNecessary": true,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": true,
+          "logicSteps": 114,
+          "echoSteps": 6,
+          "basicCanSolve": false
+        },
+        {
+          "seed": 1396,
+          "clues": 9,
+          "echoCount": 6,
+          "echoKinds": [
+            "reverse",
+            "reverse",
+            "same",
+            "same",
+            "same",
+            "same"
+          ],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 20,
+          "unique": true,
+          "echoNecessary": true,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": true,
+          "logicSteps": 116,
+          "echoSteps": 9,
+          "basicCanSolve": false
+        },
+        {
+          "seed": 1397,
+          "clues": 8,
+          "echoCount": 6,
+          "echoKinds": [
+            "reverse",
+            "same",
+            "reverse",
+            "same",
+            "same",
+            "same"
+          ],
+          "solutionsWithEcho": 1,
+          "solutionsWithoutEcho": 20,
+          "unique": true,
+          "echoNecessary": true,
+          "logicSolved": true,
+          "logicSound": true,
+          "usedRuleE": true,
+          "logicSteps": 131,
+          "echoSteps": 9,
+          "basicCanSolve": false
+        }
+      ],
+      "example": {
+        "seed": 1388,
+        "givenCount": 9,
+        "echoCount": 5,
+        "solution": {
+          "P0S0": 3,
+          "P0S1": 2,
+          "P0S2": 4,
+          "P0S3": 1,
+          "P0S4": 6,
+          "P0S5": 5,
+          "P1S0": 6,
+          "P1S1": 3,
+          "P1S2": 1,
+          "P1S3": 5,
+          "P1S4": 2,
+          "P1S5": 4,
+          "P2S0": 5,
+          "P2S1": 1,
+          "P2S2": 6,
+          "P2S3": 4,
+          "P2S4": 3,
+          "P2S5": 2,
+          "P3S0": 2,
+          "P3S1": 4,
+          "P3S2": 3,
+          "P3S3": 6,
+          "P3S4": 5,
+          "P3S5": 1,
+          "P4S0": 4,
+          "P4S1": 5,
+          "P4S2": 2,
+          "P4S3": 3,
+          "P4S4": 1,
+          "P4S5": 6,
+          "P5S0": 1,
+          "P5S1": 6,
+          "P5S2": 5,
+          "P5S3": 2,
+          "P5S4": 4,
+          "P5S5": 3
+        },
+        "givens": {
+          "P5S5": 3,
+          "P2S0": 5,
+          "P4S4": 1,
+          "P3S0": 2,
+          "P3S5": 1,
+          "P5S4": 4,
+          "P5S1": 6,
+          "P4S0": 4,
+          "P1S5": 4
+        },
+        "relations": [
+          {
+            "id": "E1",
+            "kind": "same",
+            "a": [
+              "P0S1",
+              "P0S4"
+            ],
+            "b": [
+              "P1S1",
+              "P1S3"
+            ]
+          },
+          {
+            "id": "E2",
+            "kind": "same",
+            "a": [
+              "P0S1",
+              "P0S4"
+            ],
+            "b": [
+              "P4S1",
+              "P4S5"
+            ]
+          },
+          {
+            "id": "E3",
+            "kind": "reverse",
+            "a": [
+              "P5S1",
+              "P5S2"
+            ],
+            "b": [
+              "P4S0",
+              "P4S1"
+            ]
+          },
+          {
+            "id": "E4",
+            "kind": "same",
+            "a": [
+              "P1S1",
+              "P1S4"
+            ],
+            "b": [
+              "P5S1",
+              "P5S4"
+            ]
+          },
+          {
+            "id": "E5",
+            "kind": "reverse",
+            "a": [
+              "P4S1",
+              "P4S4"
+            ],
+            "b": [
+              "P1S1",
+              "P1S5"
+            ]
+          }
+        ],
+        "echoExamples": [
+          "  E1 same     P0S1,P0S4 [2→6] ↑   vs   P1S1,P1S3 [3→5] ↑",
+          "  E2 same     P0S1,P0S4 [2→6] ↑   vs   P4S1,P4S5 [5→6] ↑",
+          "  E3 reverse  P5S1,P5S2 [6→5] ↓   vs   P4S0,P4S1 [4→5] ↑",
+          "  E4 same     P1S1,P1S4 [3→2] ↓   vs   P5S1,P5S4 [6→4] ↓",
+          "  E5 reverse  P4S1,P4S4 [5→1] ↓   vs   P1S1,P1S5 [3→4] ↑"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,252 @@
+'use strict';
+
+/**
+ * Shape Echo - the prototype screen.
+ *
+ * Wires the pure game state to the SVG renderer and the controls: difficulty tabs, the
+ * full-flake / dug-puzzle switch, the 1-6 keypad, erase / notes / undo / restart, the rule check,
+ * the Echo relation chips and the success feedback.
+ *
+ * Everything a future production build will hang off is stubbed behind `window.ShapeEchoHooks`
+ * (Daily Challenge, Free Play, score, sound, the completion animation) - this round only fires the
+ * events, it does not implement the effects.
+ */
+(function () {
+  const pack = window.SHAPE_ECHO_PACK;
+  const State = window.ShapeEchoState;
+  const R = window.ShapeEchoRender;
+
+  const TIER_LABEL = {
+    beginner: 'Beginner',
+    easy: 'Easy',
+    medium: 'Medium',
+    hard: 'Hard',
+    hell: 'Hell',
+  };
+
+  /* Reserved hooks - the production build plugs into these; the prototype only fires them. */
+  window.ShapeEchoHooks = window.ShapeEchoHooks || {
+    onSelect() {},
+    onCheck() {},
+    onComplete() {},
+    onTierChange() {},
+    onEchoFocus() {},
+  };
+
+  const svg = document.getElementById('flake');
+  const tabsEl = document.getElementById('tabs');
+  const modesEl = document.getElementById('modes');
+  const keypadEl = document.getElementById('keypad');
+  const chipsEl = document.getElementById('echo-chips');
+  const statusEl = document.getElementById('status');
+  const bannerEl = document.getElementById('banner');
+  const notesBtn = document.getElementById('btn-notes');
+
+  let tier = pack.tiers[0];
+  let mode = 'puzzle';
+  let model = null;
+  let layout = null;
+  let game = null;
+  let activeEcho = null;
+  let celebrated = false;
+
+  /* ------------------------------ building ------------------------------ */
+
+  function buildTabs() {
+    tabsEl.innerHTML = '';
+    for (const t of pack.tiers) {
+      const count = pack.geometry[t].totalCells;
+      const b = document.createElement('button');
+      b.className = 'tab' + (t === tier ? ' active' : '');
+      b.dataset.tier = t;
+      b.textContent = `${TIER_LABEL[t]} · ${count}`;
+      b.addEventListener('click', () => selectTier(t));
+      tabsEl.appendChild(b);
+    }
+  }
+
+  function buildKeypad() {
+    keypadEl.innerHTML = '';
+    for (let n = 1; n <= 6; n += 1) {
+      const b = document.createElement('button');
+      b.className = 'key';
+      b.textContent = String(n);
+      b.addEventListener('click', () => { game.setValue(n); draw(); });
+      keypadEl.appendChild(b);
+    }
+  }
+
+  /** Sample numbers of a relation, read off the printed answer, for the chip. */
+  function relationSample(rel) {
+    const sol = pack.puzzles[tier].solution;
+    const a = rel.a.map((id) => sol[id]).join('→');
+    const b = rel.b.map((id) => sol[id]).join('→');
+    return `${a} vs ${b}`;
+  }
+
+  function buildChips() {
+    chipsEl.innerHTML = '';
+    const rels = game.relations;
+    if (rels.length === 0) {
+      chipsEl.innerHTML = '<span class="muted" style="font-size:12px;color:rgba(207,233,255,.5)">本档没有 Echo（A/B 基础教学）</span>';
+      return;
+    }
+    const all = document.createElement('button');
+    all.className = 'chip' + (activeEcho === 'ALL' ? ' active' : '');
+    all.textContent = '全部';
+    all.addEventListener('click', () => { activeEcho = activeEcho === 'ALL' ? null : 'ALL'; window.ShapeEchoHooks.onEchoFocus(activeEcho); draw(); });
+    chipsEl.appendChild(all);
+
+    for (const rel of rels) {
+      const b = document.createElement('button');
+      b.className = `chip ${rel.kind}` + (activeEcho === rel.id ? ' active' : '');
+      const dir = rel.kind === 'same' ? '同向' : '反向';
+      b.innerHTML = `${rel.id} <span class="dir">${dir}</span> <span class="sample">${relationSample(rel)}</span>`;
+      b.addEventListener('click', () => {
+        activeEcho = activeEcho === rel.id ? null : rel.id;
+        window.ShapeEchoHooks.onEchoFocus(activeEcho);
+        draw();
+      });
+      chipsEl.appendChild(b);
+    }
+  }
+
+  /* ------------------------------ transitions ------------------------------ */
+
+  function selectTier(t) {
+    if (t === tier) return;
+    tier = t;
+    model = State.createModel(tier, pack.geometry[tier]);
+    layout = R.buildLayout(pack, tier);
+    R.buildStatic(svg, pack, layout);
+    for (const b of tabsEl.children) b.classList.toggle('active', b.dataset.tier === tier);
+    newGame();
+    window.ShapeEchoHooks.onTierChange(tier, mode);
+  }
+
+  function selectMode(m) {
+    if (m === mode) return;
+    mode = m;
+    for (const b of modesEl.children) b.classList.toggle('active', b.dataset.mode === mode);
+    newGame();
+  }
+
+  function newGame() {
+    const p = pack.puzzles[tier];
+    const base = { solution: p.solution, relations: p.relations };
+    const spec = mode === 'solution'
+      ? { ...base, givens: p.solution }
+      : { ...base, givens: p.givens };
+    game = State.createGame(model, spec);
+    activeEcho = mode === 'solution' && p.relations.length > 0 ? 'ALL' : null;
+    celebrated = false;
+    hideBanner();
+    buildChips();
+    updateKeypadEnabled();
+    draw();
+  }
+
+  /* ------------------------------ rendering ------------------------------ */
+
+  function updateKeypadEnabled() {
+    const locked = mode === 'solution';
+    for (const b of keypadEl.children) b.disabled = locked;
+  }
+
+  function setStatus(text, cls) {
+    statusEl.textContent = text;
+    statusEl.className = 'status' + (cls ? ` ${cls}` : '');
+  }
+
+  function showBanner(text, bad) {
+    bannerEl.textContent = text;
+    bannerEl.className = 'banner' + (bad ? ' bad' : '');
+    bannerEl.hidden = false;
+  }
+
+  function hideBanner() { bannerEl.hidden = true; }
+
+  function draw() {
+    R.render(svg, pack, layout, { game, activeEcho });
+    notesBtn.classList.toggle('on', game.state.notesMode);
+    if (mode === 'solution') {
+      setStatus(`完整雪花 · ${model.cells.length} 格 · ${game.relations.length} 组 Echo`);
+    } else {
+      const filled = game.filledCount();
+      setStatus(`已填 ${filled}/${model.cells.length} 格 · 规则 A/B${game.relations.length ? '+Echo' : ''}`);
+    }
+    maybeCelebrate();
+  }
+
+  /** Fire the reserved completion event once, when the flake is finished and legal. */
+  function maybeCelebrate() {
+    if (mode !== 'puzzle' || celebrated) return;
+    if (game.isComplete() && game.rulesSatisfied()) {
+      celebrated = true;
+      const info = { tier, cells: model.cells.length, echoes: game.relations.length, moves: game.state.history.length };
+      showBanner('完成！规则 A、B 与 Echo 全部满足 ✨');
+      window.ShapeEchoHooks.onComplete(info);
+    }
+  }
+
+  /* ------------------------------ interactions ------------------------------ */
+
+  svg.addEventListener('click', (ev) => {
+    const cell = ev.target.closest('.cell');
+    if (!cell) return;
+    const id = cell.dataset.cell;
+    game.select(id);
+    window.ShapeEchoHooks.onSelect(id);
+    draw();
+  });
+
+  document.getElementById('btn-erase').addEventListener('click', () => { game.erase(); draw(); });
+  document.getElementById('btn-undo').addEventListener('click', () => { game.undo(); draw(); });
+  document.getElementById('btn-restart').addEventListener('click', () => { game.restart(); celebrated = false; hideBanner(); draw(); });
+  notesBtn.addEventListener('click', () => { game.toggleNotes(); draw(); });
+
+  document.getElementById('btn-check').addEventListener('click', () => {
+    const res = game.check();
+    window.ShapeEchoHooks.onCheck(res);
+    if (mode === 'solution') { setStatus('完整雪花展示中，切到「挖空谜题」开始填写。'); return; }
+    if (res.ok) {
+      setStatus('规则检查通过：唯一解与全部约束满足。', 'ok');
+      maybeCelebrate();
+    } else if (res.conflicts.length || res.echoViolations.length) {
+      setStatus(`发现冲突：${res.conflicts.length} 格破坏 A/B，${res.echoViolations.length} 格破坏 Echo。`, 'bad');
+    } else if (res.complete) {
+      setStatus(`填满了，但有 ${res.wrong.length} 个数字不符合唯一解。`, 'bad');
+    } else {
+      setStatus(`已填 ${res.filled}/${res.total}，暂无冲突，继续。`);
+    }
+    draw();
+  });
+
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key >= '1' && ev.key <= '6') { game.setValue(Number(ev.key)); draw(); }
+    else if (ev.key === 'Backspace' || ev.key === 'Delete') { game.erase(); draw(); }
+    else if (ev.key === 'n' || ev.key === 'N') { game.toggleNotes(); draw(); }
+  });
+
+  for (const b of modesEl.children) b.addEventListener('click', () => selectMode(b.dataset.mode));
+
+  /* ------------------------------ boot ------------------------------ */
+
+  buildTabs();
+  buildKeypad();
+  model = State.createModel(tier, pack.geometry[tier]);
+  layout = R.buildLayout(pack, tier);
+  R.buildStatic(svg, pack, layout);
+  newGame();
+
+  // Expose for the screenshot harness and any future embedding.
+  window.ShapeEcho = {
+    get tier() { return tier; },
+    get mode() { return mode; },
+    selectTier,
+    selectMode,
+    focusEcho(id) { activeEcho = id; draw(); },
+    refresh: draw,
+    getGame: () => game,
+  };
+})();

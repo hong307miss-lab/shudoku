@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Shape Echo — 六瓣雪花原型</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand"><span class="dot"></span> Shape&nbsp;Echo <small>六瓣雪花 · 原型</small></div>
+    <nav class="tabs" id="tabs" aria-label="难度"></nav>
+    <div class="modes" id="modes">
+      <button data-mode="puzzle" class="mode active">挖空谜题</button>
+      <button data-mode="solution" class="mode">完整雪花</button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <section class="board">
+      <svg id="flake" class="flake" aria-label="六瓣雪花"></svg>
+      <div class="banner" id="banner" hidden></div>
+    </section>
+
+    <aside class="side">
+      <div class="keypad" id="keypad" aria-label="输入数字"></div>
+
+      <div class="tools">
+        <button id="btn-notes" class="tool" title="Notes（也可按 N）">Notes</button>
+        <button id="btn-erase" class="tool" title="擦除（也可按退格）">擦除</button>
+        <button id="btn-undo" class="tool" title="撤销">撤销</button>
+        <button id="btn-restart" class="tool" title="重来">重来</button>
+      </div>
+
+      <button id="btn-check" class="primary">检查规则</button>
+      <div class="status" id="status" role="status"></div>
+
+      <div class="echo-panel">
+        <div class="echo-head">Echo 关系 <span class="hint">点击查看相关分枝</span></div>
+        <div class="chips" id="echo-chips"></div>
+      </div>
+
+      <details class="rules" open>
+        <summary>规则说明</summary>
+        <ul>
+          <li><b>规则 A · 对应位置不重复</b>：六瓣中<b>相同编号</b>的六个格子，数字恰好是 1–6 各一次。</li>
+          <li><b>规则 B · 同瓣不重复</b>：同一瓣内所有格子数字互不相同。</li>
+          <li><b>Echo · 同向</b>：两条分枝的数字升降方向一致。<br><span class="ex">例：<code>2→5</code> 上升，<code>1→4</code> 也上升。</span></li>
+          <li><b>Echo · 反向</b>：两条分枝的升降方向相反。<br><span class="ex">例：<code>2→5</code> 上升，<code>6→3</code> 反而下降。</span></li>
+        </ul>
+        <p class="muted">点格子会高亮其它五瓣的对应位置；点 Echo 标签会画出该关系涉及的两条分枝（箭头表示方向）。</p>
+      </details>
+    </aside>
+  </main>
+</div>
+
+<script src="puzzles.js"></script>
+<script src="game-state.js"></script>
+<script src="snowflake.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

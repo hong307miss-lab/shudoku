@@ -1,0 +1,284 @@
+'use strict';
+
+/**
+ * Shape Echo - the six-petal snowflake geometry.
+ *
+ * This module is the single source of truth for the variant's SHAPE. It is deliberately
+ * independent of the production Kali's Sudoku code and of every other shape variant: nothing here
+ * is required by, and nothing here imports, any runtime.
+ *
+ * The snowflake is built from SIX petals that are exact 60-degree rotations of one another. Each
+ * petal is described ONCE (a list of nodes in "petal space", with a radius and an angle measured
+ * from the petal's own axis) and the six petals are the same list rotated by 0, 60, 120, ... 300
+ * degrees. That is what makes the flake strictly rotationally symmetric: petal p maps onto petal
+ * p+1 by the rotation about the centre, so a node's "slot" is stable across petals.
+ *
+ * A node is one of:
+ *   - a SPINE node  - on the petal axis (angle 0), walking outward from the centre;
+ *   - a BRANCH node - off the axis on the left (negative angle) or right (positive angle) of the
+ *                     axis, attached to a spine node. Branches are real, playable geometry: they
+ *                     carry numbers and they are what the Echo relations are built on.
+ *
+ * Five fixed candidate structures ship (one per tier). The only thing that changes between tiers
+ * is how many nodes a petal has and how the branches are laid out:
+ *
+ *   | tier     | cells/petal | total cells | structure                             |
+ *   |----------|------------:|------------:|---------------------------------------|
+ *   | beginner |           2 |          12 | spine(2)                              |
+ *   | easy     |           3 |          18 | spine(3)                              |
+ *   | medium   |           4 |          24 | spine(2) + branch pair on the tip     |
+ *   | hard     |           5 |          30 | spine(3) + branch pair on the tip     |
+ *   | hell     |           6 |          36 | spine(2) + two branch pairs (2 layers)|
+ *
+ * Beginner and Easy are teaching shapes: a plain arm the player learns A/B on. Medium is the first
+ * shape with real branches; Hard grows the arm and keeps one branch pair; Hell keeps the short arm
+ * but sows TWO branch layers (a wide pair and a long pair), which is the "multi-layer branches" the
+ * Echo chains are built from.
+ *
+ * Every fillable node is drawn on a hexagonal pedestal, and the decorative crystals (the centre
+ * flake and the sparkle ring) are a different, clearly non-editable shape. The auxiliary guide
+ * lines only ever join nodes with the SAME slot id across the six petals - i.e. nodes in the same
+ * topological layer - so a guide can never link two cells that are not rotational images of each
+ * other.
+ */
+
+const PETALS = 6;
+const PETAL_ANGLE = 360 / PETALS; // 60 degrees
+const VALUES = [1, 2, 3, 4, 5, 6];
+
+/** A stable drawing radius for each node, in "flake units". The renderer scales the whole flake. */
+const TIER_ORDER = ['beginner', 'easy', 'medium', 'hard', 'hell'];
+
+/**
+ * The per-petal node layout of every tier, in petal space.
+ * `slot` is the index a node keeps across all six petals (so `P2S1` and `P5S1` are the same
+ * position in two different petals). `angle` is measured from the petal axis in degrees; negative
+ * is the petal's left, positive is its right. `attach` is the slot of the spine node a branch
+ * hangs off (null for spine nodes).
+ */
+const TIER_LAYOUT = {
+  beginner: {
+    perPetal: 2,
+    nodes: [
+      { slot: 0, kind: 'spine', layer: 1, radius: 1.05, angle: 0, attach: null, side: null },
+      { slot: 1, kind: 'spine', layer: 2, radius: 2.05, angle: 0, attach: null, side: null },
+    ],
+  },
+  easy: {
+    perPetal: 3,
+    nodes: [
+      { slot: 0, kind: 'spine', layer: 1, radius: 1.00, angle: 0, attach: null, side: null },
+      { slot: 1, kind: 'spine', layer: 2, radius: 1.75, angle: 0, attach: null, side: null },
+      { slot: 2, kind: 'spine', layer: 3, radius: 2.50, angle: 0, attach: null, side: null },
+    ],
+  },
+  medium: {
+    perPetal: 4,
+    nodes: [
+      { slot: 0, kind: 'spine', layer: 1, radius: 1.00, angle: 0, attach: null, side: null },
+      { slot: 1, kind: 'spine', layer: 2, radius: 1.75, angle: 0, attach: null, side: null },
+      { slot: 2, kind: 'branch', layer: 2, radius: 2.05, angle: -46, attach: 1, side: 'L' },
+      { slot: 3, kind: 'branch', layer: 2, radius: 2.05, angle: 46, attach: 1, side: 'R' },
+    ],
+  },
+  hard: {
+    perPetal: 5,
+    nodes: [
+      { slot: 0, kind: 'spine', layer: 1, radius: 1.00, angle: 0, attach: null, side: null },
+      { slot: 1, kind: 'spine', layer: 2, radius: 1.72, angle: 0, attach: null, side: null },
+      { slot: 2, kind: 'spine', layer: 3, radius: 2.42, angle: 0, attach: null, side: null },
+      { slot: 3, kind: 'branch', layer: 3, radius: 2.78, angle: -40, attach: 2, side: 'L' },
+      { slot: 4, kind: 'branch', layer: 3, radius: 2.78, angle: 40, attach: 2, side: 'R' },
+    ],
+  },
+  hell: {
+    perPetal: 6,
+    nodes: [
+      { slot: 0, kind: 'spine', layer: 1, radius: 1.00, angle: 0, attach: null, side: null },
+      { slot: 1, kind: 'spine', layer: 2, radius: 1.75, angle: 0, attach: null, side: null },
+      { slot: 2, kind: 'branch', layer: 2, radius: 1.98, angle: -48, attach: 1, side: 'L' },
+      { slot: 3, kind: 'branch', layer: 2, radius: 1.98, angle: 48, attach: 1, side: 'R' },
+      { slot: 4, kind: 'branch', layer: 3, radius: 2.72, angle: -22, attach: 1, side: 'L' },
+      { slot: 5, kind: 'branch', layer: 3, radius: 2.72, angle: 22, attach: 1, side: 'R' },
+    ],
+  },
+};
+
+/**
+ * The named branch PATHS of every tier, as ordered slot sequences inside one petal. A path always
+ * walks outward along a branch (or the spine), so it is a real, connected stretch of the arm.
+ * These are the units the Echo relations pair up - an Echo compares one directed path with another.
+ */
+const BRANCH_PATHS = {
+  beginner: { spine: [0, 1] },
+  easy: { spine: [0, 1, 2] },
+  medium: { spine: [0, 1], left: [1, 2], right: [1, 3] },
+  hard: { spine: [0, 1, 2], left: [1, 2, 3], right: [1, 2, 4] },
+  hell: {
+    spine: [0, 1],
+    left: [1, 2],
+    right: [1, 3],
+    leftOuter: [1, 4],
+    rightOuter: [1, 5],
+  },
+};
+
+/** The decorative crystals, in flake units. They are drawn, never filled, and never clickable. */
+const DECORATIONS = {
+  center: { id: 'center', radius: 0.42 },
+  sparkleRing: { id: 'sparkleRing', radius: 3.15, count: 12 },
+};
+
+const cellId = (petal, slot) => `P${petal}S${slot}`;
+const parseCell = (id) => {
+  const m = /^P(\d)S(\d)$/.exec(id);
+  if (!m) return null;
+  return { petal: Number(m[1]), slot: Number(m[2]) };
+};
+
+/** The petal-space node definition of a tier, or null for an unknown name. */
+function tierLayout(tier) {
+  return TIER_LAYOUT[tier] || null;
+}
+
+function tierExists(tier) {
+  return Object.prototype.hasOwnProperty.call(TIER_LAYOUT, tier);
+}
+
+/** Every fillable cell id of a tier, in petal-major, slot-minor order (P0S0, P0S1, ... P5S(k-1)). */
+function cellIds(tier) {
+  const layout = tierLayout(tier);
+  if (!layout) return [];
+  const ids = [];
+  for (let p = 0; p < PETALS; p += 1) {
+    for (let s = 0; s < layout.perPetal; s += 1) ids.push(cellId(p, s));
+  }
+  return ids;
+}
+
+/** The cell ids of one petal, slots in order. */
+function petalCellIds(tier, petal) {
+  const layout = tierLayout(tier);
+  return layout ? layout.nodes.map((node) => cellId(petal, node.slot)) : [];
+}
+
+/** How many slots (cells) one petal holds. */
+function perPetal(tier) {
+  const layout = tierLayout(tier);
+  return layout ? layout.perPetal : 0;
+}
+
+/** Total fillable cells of a tier. */
+function cellCount(tier) {
+  return perPetal(tier) * PETALS;
+}
+
+/** The node definition of a slot inside a petal (petal independent). */
+function nodeOfSlot(tier, slot) {
+  const layout = tierLayout(tier);
+  if (!layout) return null;
+  return layout.nodes.find((node) => node.slot === slot) || null;
+}
+
+/**
+ * The absolute polar angle (degrees, clockwise from straight up) and radius of a cell, in flake
+ * units. Petal p sits at p * 60 degrees and a node is offset from its petal axis by its own angle.
+ */
+function polarOfCell(tier, id) {
+  const parsed = parseCell(id);
+  if (!parsed) return null;
+  const node = nodeOfSlot(tier, parsed.slot);
+  if (!node) return null;
+  return { angleDeg: parsed.petal * PETAL_ANGLE + node.angle, radius: node.radius };
+}
+
+/** Cartesian position in flake units, y up-is-negative (SVG convention). */
+function positionOfCell(tier, id) {
+  const polar = polarOfCell(tier, id);
+  if (!polar) return null;
+  const theta = (polar.angleDeg * Math.PI) / 180;
+  return { x: Math.sin(theta) * polar.radius, y: -Math.cos(theta) * polar.radius, radius: polar.radius, angleDeg: polar.angleDeg };
+}
+
+/** All cell ids grouped by slot: `slotGroups[s]` is the six rotationally corresponding cells. */
+function slotGroups(tier) {
+  const groups = [];
+  for (let s = 0; s < perPetal(tier); s += 1) {
+    groups.push(Array.from({ length: PETALS }, (_, p) => cellId(p, s)));
+  }
+  return groups;
+}
+
+/**
+ * The auxiliary guide lines: for every slot, the hexagon that joins its six cells in petal order
+ * (0-1-2-3-4-5-0). Because a slot's six cells are exact rotations of each other, every guide edge
+ * stays inside one topological layer - a guide never links two cells of different slots.
+ */
+function ringGuides(tier) {
+  const edges = [];
+  for (const group of slotGroups(tier)) {
+    for (let i = 0; i < PETALS; i += 1) {
+      edges.push([group[i], group[(i + 1) % PETALS]]);
+    }
+  }
+  return edges;
+}
+
+/** The branch paths of a tier, resolved into concrete ordered cell-id lists per petal. */
+function branchPathCells(tier, petal, pathName) {
+  const paths = BRANCH_PATHS[tier];
+  if (!paths || !paths[pathName]) return null;
+  return paths[pathName].map((slot) => cellId(petal, slot));
+}
+
+/** Names of the branch paths a tier offers. */
+function branchPathNames(tier) {
+  return Object.keys(BRANCH_PATHS[tier] || {});
+}
+
+/**
+ * The green light for a solver: does `board` (a complete or partial map of cell -> value) respect
+ * rotation? It is a convenience only - the maths does not need it, but the renderer uses it to
+ * assert that the six petals really are rotations of one another.
+ */
+function rotationallySymmetric(tier, nodePositions) {
+  const ids = cellIds(tier);
+  const eps = 1e-9;
+  for (const id of ids) {
+    const parsed = parseCell(id);
+    const next = cellId((parsed.petal + 1) % PETALS, parsed.slot);
+    const a = nodePositions[id];
+    const b = nodePositions[next];
+    if (!a || !b) continue;
+    const ra = Math.hypot(a.x, a.y);
+    const rb = Math.hypot(b.x, b.y);
+    if (Math.abs(ra - rb) > eps) return false;
+  }
+  return true;
+}
+
+module.exports = {
+  PETALS,
+  PETAL_ANGLE,
+  VALUES,
+  TIER_ORDER,
+  TIER_LAYOUT,
+  BRANCH_PATHS,
+  DECORATIONS,
+  cellId,
+  parseCell,
+  tierLayout,
+  tierExists,
+  cellIds,
+  petalCellIds,
+  perPetal,
+  cellCount,
+  nodeOfSlot,
+  polarOfCell,
+  positionOfCell,
+  slotGroups,
+  ringGuides,
+  branchPathCells,
+  branchPathNames,
+  rotationallySymmetric,
+};
