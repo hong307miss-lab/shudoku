@@ -676,6 +676,61 @@ async function main() {
   await snapshot(client, VIEWPORTS[3], 'mobile-360x800-hell-echo.png');
   await evaluate(client, clickSel('.se-vbtn[data-view="flake"]'));
 
+  /* -------- 12b. acceptance shots: the Hell readability states -------- */
+  // The round is judged at Discord 1226x560 and the phone 390x844, so those are the two we shoot.
+  const disc = VIEWPORTS[0];
+  const phone = VIEWPORTS[2];
+  await sleep(160);
+
+  // (a) the default board: nothing selected, the six arms at their quiet weight.
+  await snapshot(client, disc, 'accept-hell-default-discord-1226x560.png');
+  await snapshot(client, phone, 'accept-hell-default-mobile-390x844.png');
+
+  const pick = await evaluate(client, `(() => {
+    const cells = [...document.querySelectorAll('.se-cell')];
+    const spine = cells.find((c) => !c.querySelector('.se-pedestal.is-branch'));
+    const branch = cells.find((c) => c.querySelector('.se-pedestal.is-branch'));
+    return { spine: spine ? spine.dataset.cell : null, branch: branch ? branch.dataset.cell : null };
+  })()`);
+  check('hell: a spine cell and a branch cell can be found to photograph',
+    Boolean(pick.spine && pick.branch), JSON.stringify(pick));
+
+  // (b) a SPINE selection: its own arm and the opposite arm of the same Rule-C diameter both light,
+  // exactly one diameter axis shows, and its Echo partners are ringed. Still no Echo stroke.
+  await evaluate(client, clickSel(`.se-cell[data-cell="${pick.spine}"]`));
+  await sleep(200);
+  const spineState = await evaluate(client, `(() => ({
+    armLit: document.querySelectorAll('.se-arm-line.is-arm-lit').length,
+    diamLit: document.querySelectorAll('.se-diams .se-diam-axis.is-lit').length,
+    sel: document.querySelectorAll('.se-pedestal.is-sel').length,
+    strokes: document.querySelectorAll('.se-echo-line').length,
+  }))()`);
+  check('hell: a spine selection lights two arms and one Rule-C diameter, with no Echo stroke',
+    spineState.armLit === 2 && spineState.diamLit === 1 && spineState.sel === 1 && spineState.strokes === 0,
+    JSON.stringify(spineState));
+  await snapshot(client, disc, 'accept-hell-spine-selected-discord-1226x560.png');
+  await snapshot(client, phone, 'accept-hell-spine-selected-mobile-390x844.png');
+
+  // (c) a BRANCH selection: only the one twig that carries the cell lights, and no diameter.
+  await evaluate(client, clickSel(`.se-cell[data-cell="${pick.branch}"]`));
+  await sleep(200);
+  const branchState = await evaluate(client, `(() => ({
+    boneLit: document.querySelectorAll('.se-crystal-bone.is-bone-lit').length,
+    diamLit: document.querySelectorAll('.se-diams .se-diam-axis.is-lit').length,
+  }))()`);
+  check('hell: a branch selection lights exactly its own twig and no diameter',
+    branchState.boneLit === 1 && branchState.diamLit === 0, JSON.stringify(branchState));
+  await snapshot(client, disc, 'accept-hell-branch-selected-discord-1226x560.png');
+
+  // (d) ECHO view with one relation focused: the two strokes, their endpoints and direction labels.
+  await evaluate(client, clickSel('.se-vbtn[data-view="echo"]'));
+  await evaluate(client, clickSel('.se-chip:nth-child(2)'));
+  await sleep(200);
+  await snapshot(client, disc, 'accept-hell-echo-focus-discord-1226x560.png');
+  await snapshot(client, phone, 'accept-hell-echo-focus-mobile-390x844.png');
+  await evaluate(client, clickSel('.se-vbtn[data-view="flake"]'));
+  await sleep(120);
+
   const series = {
     labels: VIEWPORTS.map((v) => v.name),
     minCenterPx: VIEWPORTS.map((v) => measures[v.name].minCenter),

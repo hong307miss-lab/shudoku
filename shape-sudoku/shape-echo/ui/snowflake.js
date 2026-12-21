@@ -53,7 +53,11 @@
     // sequence sweeps outward, so what the player watches grow is exactly the crystal drawn under
     // the board: six thin fronds meeting at a small centre crystal, never centre spokes and never a
     // closed rim.
-    const crystal = crystalDecoration(spec, tier);
+    //
+    // Hell uses the CELL-ALIGNED arm instead: the same six boles, but its twigs are no longer
+    // free-hand ornament — they are the real branch cells growing off the arm (see skeletonDecoration),
+    // which is what makes the 36-cell board readable.
+    const crystal = SKELETON_TIERS.has(tier) ? skeletonDecoration(spec, tier) : crystalDecoration(spec, tier);
     // The three diameter axes, each the tip-to-tip polyline of one opposite petal pair.
     const axes = (spec.diameters || []).map((d) => ({
       index: d.index,
@@ -68,6 +72,8 @@
       axes,
       arms: crystal.boles,
       twigs: crystal.twigs,
+      stems: crystal.stems || [],
+      bones: crystal.bones || [],
     };
   }
 
@@ -118,6 +124,17 @@
 
   /** Where a bole leaves the centre crystal (just past the centre plate). */
   const CENTRE_R0 = 0.52;
+
+  /**
+   * The tiers whose dendrite is CELL-ALIGNED instead of free-hand (see skeletonDecoration). Only
+   * Hell: at 36 cells the free-hand ornament is more noise than signal, so its twigs become the real
+   * branch cells and the arm becomes one explicit, continuous main line.
+   */
+  const SKELETON_TIERS = new Set(['hell']);
+
+  /** How far a branch twig leaves the arm inboard of its cell, and how far it runs on past it. */
+  const BONE_BACK = 0.45;
+  const BONE_EXT = 0.50;
 
   /**
    * The dendritic crystal of a tier, as plain polyline data so BOTH the static picture and the win
@@ -199,6 +216,91 @@
     return { slivers, boles, cores, barbs, spurs, twigs, sparkles };
   }
 
+  /**
+   * Hell's CELL-ALIGNED arm. Same six boles as the generic dendrite, but the side twigs are not
+   * free-hand: each one is drawn THROUGH a real branch cell, so the picture and the maths agree on
+   * which cell hangs off which arm. That is the whole point of Hell's redesign —
+   *   * the stem (bole + its full-length core line) is ONE continuous main arm running from the
+   *     centre crystal straight out through both spine cells, so the six main branches are
+   *     unmistakable and the outer cells read as the arm's own nodes rather than as a ring;
+   *   * every branch cell gets a twig that leaves the arm inboard of the cell, runs through it and
+   *     pokes a little past it, so a branch cell visibly grows off the arm;
+   *   * with no free-hand barbs left there is nothing ornamental left to be confused with a cell.
+   *
+   * The arm only crosses a spine node where it docks into it: `buildStatic` masks the whole crystal
+   * against the cell hexes, so no skeleton line ever runs under a number.
+   *
+   * `stems` and `bones` are what `buildStatic` tags with `data-petal` / `data-cell` so a selection
+   * can light the arm (and the twig) the selected cell really belongs to.
+   */
+  function skeletonDecoration(spec, tier) {
+    const K = CRYSTAL[tier] || CRYSTAL.medium;
+    const spineR = spec.layout.filter((n) => n.kind === 'spine').map((n) => n.radius).sort((a, b) => a - b);
+    const R = spineR[spineR.length - 1] || 1.75;
+    const R0 = CENTRE_R0;
+    const RT = R + K.tip;
+    const branches = spec.layout.filter((n) => n.kind === 'branch');
+
+    const polar = (deg, radius) => {
+      const a = rad(deg);
+      return { x: Math.sin(a) * radius, y: -Math.cos(a) * radius };
+    };
+
+    const slivers = [];
+    const boles = [];
+    const cores = [];
+    const twigs = [];
+    const sparkles = [];
+    const stems = [];
+    const bones = [];
+
+    for (let p = 0; p < 6; p += 1) {
+      const axis = p * 60;
+      const a = rad(axis);
+      const perpX = Math.cos(a);
+      const perpY = Math.sin(a);
+
+      // The main arm: the same slender tapered bole as every other tier, so an arm is still a
+      // BRANCH and never a spoke.
+      const ts = [0, 0.3, 0.62, 1];
+      const left = [];
+      const right = [];
+      const centre = [];
+      for (const t of ts) {
+        const r = R0 + (RT - R0) * t;
+        const hw = 0.030 * (1 - 0.9 * t);
+        const c = polar(axis, r);
+        centre.push(c);
+        left.push({ x: c.x + perpX * hw, y: c.y + perpY * hw });
+        right.push({ x: c.x - perpX * hw, y: c.y - perpY * hw });
+      }
+      slivers.push([...left, ...right.reverse()]);
+      boles.push(centre);
+      // The arm's own ice line: ONE continuous stroke from the centre crystal out past the last
+      // spine cell, so all six main branches read as six unbroken arms. `buildStatic` masks it
+      // against the cell hexes, so it docks INTO each spine node instead of crossing its number.
+      cores.push([polar(axis, R0), polar(axis, RT)]);
+      sparkles.push(polar(axis, RT));
+      stems.push({ petal: p });
+
+      // One twig per real branch cell: leave the arm inboard of the cell, run through it, a little on.
+      for (const n of branches) {
+        const cell = polar(axis + n.angle, n.radius);
+        const root = polar(axis, Math.max(R0 + 0.10, n.radius - BONE_BACK));
+        const dx = cell.x - root.x;
+        const dy = cell.y - root.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const tip = { x: cell.x + (dx / len) * BONE_EXT, y: cell.y + (dy / len) * BONE_EXT };
+        const seg = [root, tip];
+        // Keep the twigs petal-grouped (four per petal, in slot order) so the win sequence can still
+        // feather them out one frond at a time.
+        twigs.push(seg);
+        bones.push({ petal: p, cell: `P${p}S${n.slot}`, seg });
+      }
+    }
+    return { slivers, boles, cores, barbs: [], spurs: [], twigs, sparkles, stems, bones };
+  }
+
   /* --------------------------- static scene (per tier) --------------------------- */
 
   function buildStatic(svg, meta, layout) {
@@ -221,13 +323,49 @@
     // slender tapered slivers (so an arm reads as a branch, never a spoke) and every twig is a thin
     // plain line, so a crystal twig can never be mistaken for a hexagonal number cell. There is
     // deliberately no closed rim and no centre hub, so the flake reads as a snowflake, not a wheel.
+    //
+    // Hell draws the CELL-ALIGNED skeleton instead (see skeletonDecoration): the arm is one
+    // continuous ice line and every twig is a real branch cell. Both are masked against the cell
+    // hexes below, and both carry `data-petal` / `data-cell` so a selection can light the arm it
+    // belongs to and the twig that hangs off it.
     const crystal = layout.crystal;
+    const cellAligned = layout.stems.length > 0;
     const gCrystal = el('g', { class: 'se-crystal' });
-    for (const poly of crystal.slivers) gCrystal.appendChild(el('path', { class: 'se-crystal-arm', d: `${pathOf(poly)} Z` }));
-    for (const seg of crystal.cores) gCrystal.appendChild(el('path', { class: 'se-crystal-core', d: pathOf(seg) }));
+    if (cellAligned) gCrystal.setAttribute('mask', 'url(#se-cell-mask)');
+    crystal.slivers.forEach((poly, i) => {
+      const attrs = { class: 'se-crystal-arm', d: `${pathOf(poly)} Z` };
+      if (cellAligned) attrs['data-petal'] = String(layout.stems[i].petal);
+      gCrystal.appendChild(el('path', attrs));
+    });
+    crystal.cores.forEach((seg, i) => {
+      const attrs = { class: cellAligned ? 'se-crystal-core se-arm-line' : 'se-crystal-core', d: pathOf(seg) };
+      if (cellAligned) attrs['data-petal'] = String(layout.stems[i].petal);
+      gCrystal.appendChild(el('path', attrs));
+    });
     for (const seg of crystal.barbs) gCrystal.appendChild(el('path', { class: 'se-crystal-barb', d: pathOf(seg) }));
     for (const seg of crystal.spurs) gCrystal.appendChild(el('path', { class: 'se-crystal-spur', d: pathOf(seg) }));
+    for (const bone of crystal.bones || []) {
+      gCrystal.appendChild(el('path', {
+        class: 'se-crystal-bone', 'data-cell': bone.cell, 'data-petal': String(bone.petal), d: pathOf(bone.seg),
+      }));
+    }
     svg.appendChild(gCrystal);
+
+    // The mask that keeps the skeleton out of the numbers: white everywhere, a small black hexagon
+    // over every fillable cell, so arm and twig dock INTO a node's edge instead of running under it.
+    // Only the cell-aligned tiers need it; the free-hand dendrite never crosses a cell anyway.
+    if (cellAligned) {
+      const mask = el('mask', {
+        id: 'se-cell-mask', maskUnits: 'userSpaceOnUse',
+        x: -VIEW, y: -VIEW, width: VIEW * 2, height: VIEW * 2,
+      });
+      mask.appendChild(el('rect', { x: -VIEW, y: -VIEW, width: VIEW * 2, height: VIEW * 2, fill: '#fff' }));
+      for (const id of Object.keys(layout.positions)) {
+        const pos = layout.positions[id];
+        mask.appendChild(el('polygon', { points: hexPoints(pos.x, pos.y, HEX_R + 0.02), fill: '#000' }));
+      }
+      defs.appendChild(mask);
+    }
 
     // The three diameter axes, faint by default; a selection lights one of them.
     const gDiam = el('g', { class: 'se-diams' });
@@ -300,9 +438,15 @@
   /**
    * Paint the current state.
    * view = { game, viewMode: 'flake'|'echo', activeEcho, hint }
-   *   - viewMode 'flake': selection drives slot/petal/diameter highlighting (no Echo strokes);
+   *   - viewMode 'flake': the selection drives slot / petal / diameter highlighting, and it also
+   *     lifts the Echo relations it sits on (their partner cells ring gold / violet). No Echo
+   *     strokes at all, so the board stays quiet while solving;
    *   - viewMode 'echo' : activeEcho is a relation id to spotlight, or 'ALL' for a faint overview.
    * `hint` = { cell, families } from game.buildHint(), used to light the families of a hint.
+   *
+   * Hell's cell-aligned skeleton is lit from the same selection: the main arm a cell hangs off
+   * brightens, and a spine cell lights the opposite arm of its Rule-C diameter with it (so the
+   * whole diameter reads as one string) while a branch cell lights its own twig.
    */
   function render(svg, layout, view) {
     const { game, viewMode, activeEcho, hint } = view;
@@ -322,6 +466,17 @@
       const axis = layout.axes.find((a) => a.cells.includes(selected));
       if (axis) litDiam.add(axis.index);
     }
+
+    // Which main arm(s) and which twig the selection lights (only the cell-aligned tiers have any).
+    const litArms = new Set();
+    const litBones = new Set();
+    if (selected && flake) {
+      const p = model.petalOf[selected];
+      litArms.add(p);
+      if (model.kindOf[selected] === 'spine') litArms.add((p + 3) % 6);
+      else litBones.add(selected);
+    }
+
     const hintFamilies = hint ? hint.families : null;
     if (hintFamilies) {
       for (const id of hintFamilies.slot) slotHl.add(id);
@@ -332,6 +487,10 @@
     const rels = game.relations;
     const focus = !flake && activeEcho && activeEcho !== 'ALL' ? rels.find((r) => r.id === activeEcho) || null : null;
     const overview = !flake && activeEcho === 'ALL';
+    // FLAKE view: the relations the current selection sits on are lifted out of the quiet, and only
+    // their partner cells are marked. The strokes stay a job for ECHO view, because one cell can sit
+    // on up to nine relations and drawing them all at once is exactly the congestion we are removing.
+    const touched = flake && selected ? rels.filter((r) => r.a.includes(selected) || r.b.includes(selected)) : [];
 
     const focusCells = new Set();
     const echoA = new Set();
@@ -344,12 +503,29 @@
       endA.add(focus.a[0]); endA.add(focus.a[focus.a.length - 1]);
       endB.add(focus.b[0]); endB.add(focus.b[focus.b.length - 1]);
     }
+    for (const r of touched) {
+      r.a.forEach((id) => echoA.add(id));
+      r.b.forEach((id) => echoB.add(id));
+    }
 
     // diameter axes
     const gDiam = svg.querySelector('.se-diams');
     [...gDiam.children].forEach((path, i) => {
       path.classList.toggle('is-lit', litDiam.has(i));
     });
+
+    // the cell-aligned skeleton: lift the arm the selection hangs off (and, for a spine cell, the
+    // opposite arm of the same diameter) plus the selected branch cell's own twig.
+    const gCrystal = svg.querySelector('.se-crystal');
+    if (gCrystal) {
+      gCrystal.querySelectorAll('path[data-petal]').forEach((path) => {
+        if (path.classList.contains('se-crystal-bone')) {
+          path.classList.toggle('is-bone-lit', litBones.has(path.dataset.cell));
+        } else {
+          path.classList.toggle('is-arm-lit', litArms.has(Number(path.dataset.petal)));
+        }
+      });
+    }
 
     // cells
     const gCells = svg.querySelector('.se-cells');

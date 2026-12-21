@@ -373,14 +373,37 @@ body.shape-echo-open {
 .shape-echo-root .se-crystal-barb { fill: none; stroke: rgba(198, 232, 255, 0.4); stroke-width: 0.019; }
 .shape-echo-root .se-crystal-spur { fill: none; stroke: rgba(198, 232, 255, 0.28); stroke-width: 0.013; }
 
-/* The three Rule-C diameter axes: hidden while solving so the flake never reads as a spoke wheel.
-   Selecting a cell lifts ONLY its own axis, which is exactly when the diameter matters. */
+/* Hell's CELL-ALIGNED skeleton (see skeletonDecoration). The main arm is one continuous ice line
+   running out of the centre crystal through both spine cells — the six arms are what the player has
+   to see at a glance — and every branch cell hangs off its arm on its own finer twig. Both are
+   masked out of the cell hexes by the renderer, so no skeleton line ever runs under a number, and
+   the whole layer sits UNDER the pedestals, so it can never outrank a fillable cell. A selection
+   lifts only the arm the cell belongs to (and, for a spine cell, the opposite arm of the same
+   Rule-C diameter) plus a branch cell's own twig; every other arm stays at its quiet default. */
+.shape-echo-root .se-arm-line { fill: none; stroke: rgba(206, 238, 255, 0.5); stroke-width: 0.028; }
+.shape-echo-root .se-crystal-bone { fill: none; stroke: rgba(186, 224, 255, 0.3); stroke-width: 0.017; }
+.shape-echo-root .se-crystal-arm.is-arm-lit { fill: rgba(196, 234, 255, 0.4); }
+.shape-echo-root .se-arm-line.is-arm-lit {
+  stroke: rgba(230, 249, 255, 0.96);
+  stroke-width: 0.052;
+  filter: drop-shadow(0 0 0.1px rgba(140, 216, 255, 0.9));
+}
+.shape-echo-root .se-crystal-bone.is-bone-lit {
+  stroke: var(--se-accent);
+  stroke-width: 0.042;
+  filter: drop-shadow(0 0 0.08px rgba(111, 224, 255, 0.85));
+}
+
+/* The three Rule-C diameter axes: a whisper of a continuous guide while solving, so a player can
+   already trace which spine cells share one diameter, but faint enough that three of them never
+   read as a spoke wheel over the six real arms. Selecting a cell on an axis lifts ONLY that axis to
+   full strength — which is exactly when the diameter matters. */
 .shape-echo-root .se-diams .se-diam-axis {
   fill: none;
-  stroke: rgba(143, 212, 255, 0.7);
-  stroke-width: 0.04;
+  stroke: rgba(143, 212, 255, 0.5);
+  stroke-width: 0.018;
   stroke-linecap: round;
-  opacity: 0;
+  opacity: 0.16;
   transition: opacity 0.18s, stroke-width 0.18s;
 }
 .shape-echo-root .se-diams .se-diam-axis.is-lit {
@@ -416,6 +439,10 @@ body.shape-echo-open {
 .shape-echo-root .se-pedestal.is-wrong { fill: rgba(255, 120, 80, 0.3); stroke: #ff9b6b; stroke-width: 0.05; }
 .shape-echo-root .se-pedestal.is-echo-a { stroke: var(--se-gold); stroke-width: 0.055; }
 .shape-echo-root .se-pedestal.is-echo-b { stroke: var(--se-violet); stroke-width: 0.055; }
+/* The selected cell keeps its own accent even when it sits on an Echo relation, so the "where am I"
+   cue is never lost among the relation rings. */
+.shape-echo-root .se-pedestal.is-sel.is-echo-a,
+.shape-echo-root .se-pedestal.is-sel.is-echo-b { stroke: var(--se-accent); }
 .shape-echo-root .se-pedestal.is-dim { opacity: 0.2; }
 
 .shape-echo-root .se-echo-end { fill: none; pointer-events: none; }
@@ -427,12 +454,15 @@ body.shape-echo-open {
 .shape-echo-root .se-note { fill: rgba(200, 225, 255, 0.72); font-size: 0.15px; font-family: inherit; }
 
 /* Echo strokes live UNDER the cells (drawn earlier in the SVG), so an arrow can never sit on a
-   digit and never steals a click. */
+   digit and never steals a click. In FLAKE view there are none at all: a selection only rings the
+   partner cells, and the strokes wait for the ECHO view — one cell can sit on nine relations, and
+   drawing them all is precisely the congestion this tier is being cleaned of. The overview keeps
+   every relation, but faint enough to read as texture rather than as a thicket. */
 .shape-echo-root .se-echo-lines { pointer-events: none; }
 .shape-echo-root .se-echo-line { fill: none; stroke-width: 0.055; stroke-linecap: round; stroke-dasharray: 0.12 0.09; opacity: 0.95; }
 .shape-echo-root .se-echo-line.se-echo-a { stroke: var(--se-gold); }
 .shape-echo-root .se-echo-line.se-echo-b { stroke: var(--se-violet); }
-.shape-echo-root .se-echo-line.se-echo-ov { stroke: rgba(150, 200, 255, 0.4); stroke-width: 0.03; opacity: 0.55; }
+.shape-echo-root .se-echo-line.se-echo-ov { stroke: rgba(150, 200, 255, 0.3); stroke-width: 0.024; opacity: 0.5; }
 .shape-echo-root .se-echo-dir { font-family: inherit; font-size: 0.34px; font-weight: 700; pointer-events: none; }
 .shape-echo-root .se-echo-dir.se-dir-a { fill: var(--se-gold); }
 .shape-echo-root .se-echo-dir.se-dir-b { fill: var(--se-violet); }
