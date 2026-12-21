@@ -4,20 +4,22 @@
  * Shape Echo — the completion performance: a snowflake grows in crystal, plus its own chime.
  *
  * This is deliberately NOT the butterfly's flight. The butterfly lifts off and folds; the flake has
- * no wings and no fold. Instead the win is a CRYSTAL GROWING: the centre lights, the six real arms
- * frost outward along the very paths the rules use, the side twigs bud, the whole flower turns a
- * slow quarter and sheds fine light motes, and only then does the result card appear.
+ * no wings and no fold. Instead the win is a CRYSTAL GROWING: the centre crystal lights, the six
+ * arms frost outward as the crystal boles the board is already drawn on, the side twigs then feather
+ * out petal by petal, the whole flake floats up with a gentle tilt and sheds fine light motes, and
+ * only then does the result card appear. It is six-fold and it never spins flat, so it reads as an
+ * ice crystal, not a wheel.
  *
  * Two ideas keep it honest:
- *   * the arms and twigs are the layout's REAL polylines (`layout.arms` / `layout.twigs`), so what
- *     glows is the geometry the player just solved, never a decorative guess;
+ *   * the arms and twigs are the SAME dendritic crystal the board is drawn on (`layout.arms` /
+ *     `layout.twigs`), so it grows the very fronds the player just solved under;
  *   * the growth is a per-path stroke sweep, not a fade — the light really travels outward.
  *
  * The chime is a short, high, glassy arpeggio of pure sine partials (E6-A6-C7-E7 with two soft
  * overtones each). It shares no waveform, no sweep and no noise bed with the butterfly, so the two
  * games are audibly different.
  *
- * `prefers-reduced-motion` skips the sweep, the spin and the motes and shows the lit crystal at
+ * `prefers-reduced-motion` skips the sweep, the float and the motes and shows the lit crystal at
  * once; muting is independent of that. The caller guarantees the sequence runs exactly once.
  */
 (function (global) {
@@ -151,19 +153,12 @@
     back.appendChild(lift);
     nodes.push(lift);
 
-    // The centre crystal: a glow disc, a hexagon and six spokes, all scaling up from nothing.
+    // The centre crystal: a glow disc and a faceted core (a hexagon with a rotated inner facet),
+    // scaling up from nothing. No spokes — the centre lights as a crystal, never as a wheel hub.
     const centre = el('g', { class: 'se-anim-centre' });
     centre.appendChild(el('circle', { class: 'se-anim-glow', cx: 0, cy: 0, r: 3.2 }));
     centre.appendChild(el('polygon', { class: 'se-anim-core', points: polyPoints(0.62, 6, -Math.PI / 2) }));
-    for (let k = 0; k < 6; k += 1) {
-      const a = (Math.PI / 3) * k;
-      centre.appendChild(el('line', {
-        class: 'se-anim-spoke',
-        x1: 0, y1: 0,
-        x2: (Math.cos(a) * 0.98).toFixed(4),
-        y2: (Math.sin(a) * 0.98).toFixed(4),
-      }));
-    }
+    centre.appendChild(el('polygon', { class: 'se-anim-facet', points: polyPoints(0.34, 6, -Math.PI / 2 + Math.PI / 6) }));
     rot.appendChild(centre);
 
     // The six real arms and every real twig as their own paths, masked on creation so nothing is
@@ -198,18 +193,27 @@
 
     Sound.chime();
     after(reduced ? 0 : 320, () => {
-      armPaths.forEach((p, i) => sweep(p, reduced ? 0 : i * 70, 480));
+      armPaths.forEach((p, i) => sweep(p, reduced ? 0 : i * 70, 440));
     });
-    after(reduced ? 0 : 780, () => {
-      twigPaths.forEach((p, i) => sweep(p, reduced ? 0 : i * 32, 340));
+    after(reduced ? 0 : 900, () => {
+      // Side twigs grow petal by petal, so the six fronds feather outward one after another instead
+      // of the whole rim flashing at once.
+      const perPetal = Math.max(1, Math.ceil(twigPaths.length / 6));
+      twigPaths.forEach((p, i) => {
+        const petal = Math.floor(i / perPetal);
+        const within = i % perPetal;
+        sweep(p, reduced ? 0 : petal * 42 + within * 14, 300);
+      });
     });
 
     if (!reduced) {
-      after(300, () => centre.classList.add('is-lit'));
-      after(900, () => { rot.classList.add('is-spin'); lift.classList.add('is-lift'); });
+      after(240, () => centre.classList.add('is-lit'));
+      // Once the arms and twigs have frosted outward the whole flake FLOATS and tilts a few degrees;
+      // it never spins flat, so the six-fold crystal stays a crystal.
+      after(1650, () => lift.classList.add('is-float'));
 
       // Light motes: a bounded burst from the rim, each with its own direction and timing.
-      after(1050, () => {
+      after(1200, () => {
         const box = document.createElementNS(SVGNS, 'g');
         box.setAttribute('class', 'se-anim-motes');
         const count = 26;
@@ -236,7 +240,7 @@
       centre.classList.add('is-lit');
     }
 
-    after(reduced ? 120 : 3000, finish);
+    after(reduced ? 120 : 3400, finish);
 
     return {
       stop() {

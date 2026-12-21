@@ -362,28 +362,38 @@ body.shape-echo-open {
 
 /* ------------------------------ the snowflake svg ------------------------------ */
 
-.shape-echo-root .se-guides .se-guide { fill: none; stroke: rgba(150, 200, 255, 0.09); stroke-width: 0.012; }
-.shape-echo-root .se-arms .se-arm { fill: none; stroke: rgba(150, 200, 255, 0.32); stroke-width: 0.05; stroke-linecap: round; }
-.shape-echo-root .se-arms .se-twig { fill: none; stroke: rgba(150, 200, 255, 0.24); stroke-width: 0.035; stroke-linecap: round; }
+/* The dendritic crystal: thin, translucent strokes UNDER the board. Every arm is a slender tapered
+   bole (filled, so it reads as a branch, never a spoke) with feathered side twigs, and a crystal
+   twig is always a line while a fillable node is always a hexagon — so the two can never be
+   confused. Everything here stays faint next to the hex cells, which carry the numbers. */
+.shape-echo-root .se-crystal { pointer-events: none; }
+.shape-echo-root .se-crystal path { stroke-linecap: round; stroke-linejoin: round; }
+.shape-echo-root .se-crystal-arm { fill: rgba(170, 218, 255, 0.16); stroke: none; }
+.shape-echo-root .se-crystal-core { fill: none; stroke: rgba(224, 246, 255, 0.55); stroke-width: 0.018; }
+.shape-echo-root .se-crystal-barb { fill: none; stroke: rgba(198, 232, 255, 0.4); stroke-width: 0.019; }
+.shape-echo-root .se-crystal-spur { fill: none; stroke: rgba(198, 232, 255, 0.28); stroke-width: 0.013; }
 
-/* The three diameter axes: faint ice-blue by default, and ONLY the selected cell's axis lifts. */
+/* The three Rule-C diameter axes: hidden while solving so the flake never reads as a spoke wheel.
+   Selecting a cell lifts ONLY its own axis, which is exactly when the diameter matters. */
 .shape-echo-root .se-diams .se-diam-axis {
   fill: none;
-  stroke: rgba(143, 212, 255, 0.12);
-  stroke-width: 0.03;
+  stroke: rgba(143, 212, 255, 0.7);
+  stroke-width: 0.04;
   stroke-linecap: round;
-  transition: stroke 0.18s, stroke-width 0.18s, opacity 0.18s;
+  opacity: 0;
+  transition: opacity 0.18s, stroke-width 0.18s;
 }
 .shape-echo-root .se-diams .se-diam-axis.is-lit {
-  stroke: rgba(143, 212, 255, 0.8);
-  stroke-width: 0.05;
+  opacity: 1;
+  stroke: rgba(143, 212, 255, 0.82);
+  stroke-width: 0.045;
   filter: drop-shadow(0 0 0.08px rgba(143, 212, 255, 0.8));
 }
 
 .shape-echo-root .se-decor { pointer-events: none; }
-.shape-echo-root .se-decorHex { fill: rgba(200, 235, 255, 0.1); stroke: rgba(200, 235, 255, 0.4); stroke-width: 0.02; }
-.shape-echo-root .se-decorSpoke { stroke: rgba(200, 235, 255, 0.38); stroke-width: 0.02; }
-.shape-echo-root .se-sparkle line { stroke: rgba(200, 235, 255, 0.38); stroke-width: 0.02; }
+.shape-echo-root .se-decorHex { fill: rgba(200, 235, 255, 0.09); stroke: rgba(200, 235, 255, 0.36); stroke-width: 0.018; }
+.shape-echo-root .se-decorHexInner { fill: rgba(226, 248, 255, 0.16); stroke: rgba(226, 248, 255, 0.5); stroke-width: 0.016; }
+.shape-echo-root .se-sparkle line { stroke: rgba(214, 240, 255, 0.44); stroke-width: 0.016; }
 
 .shape-echo-root .se-cell { cursor: pointer; }
 .shape-echo-root .se-cell text { pointer-events: none; }
@@ -439,9 +449,20 @@ body.shape-echo-open {
 .shape-echo-root .se-anim-centre > * { opacity: 0; }
 .shape-echo-root .se-anim-centre.is-lit > * { opacity: 1; transition: opacity 220ms ease; }
 
-.shape-echo-root .se-anim-glow { fill: rgba(150, 215, 255, 0.16); }
-.shape-echo-root .se-anim-core { fill: rgba(226, 248, 255, 0.92); filter: drop-shadow(0 0 0.12px rgba(180, 235, 255, 0.95)); }
-.shape-echo-root .se-anim-spoke { stroke: rgba(200, 238, 255, 0.85); stroke-width: 0.03; stroke-linecap: round; }
+.shape-echo-root .se-anim-glow { fill: rgba(150, 215, 255, 0.2); filter: blur(0.7px); }
+.shape-echo-root .se-anim-core {
+  fill: rgba(226, 248, 255, 0.92);
+  filter: drop-shadow(0 0 0.12px rgba(180, 235, 255, 0.95));
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+.shape-echo-root .se-anim-centre.is-lit .se-anim-core { animation: se-core-breathe 3.4s ease-in-out forwards; }
+.shape-echo-root .se-anim-facet {
+  fill: none;
+  stroke: rgba(214, 244, 255, 0.72);
+  stroke-width: 0.022;
+  stroke-linecap: round;
+}
 .shape-echo-root .se-anim-arm {
   fill: none;
   stroke: rgba(196, 240, 255, 0.95);
@@ -457,10 +478,20 @@ body.shape-echo-open {
   stroke-linecap: round;
 }
 
-.shape-echo-root .se-anim-rot.is-spin { animation: se-spin 3.4s linear forwards; }
-.shape-echo-root .se-anim-lift.is-lift { animation: se-lift 3.4s ease-in-out forwards; }
-@keyframes se-spin { to { transform: rotate(360deg); } }
-@keyframes se-lift { 0% { transform: scale(1); } 60% { transform: scale(1.05); } 100% { transform: scale(1.03); } }
+/* The flake FLOATS: it drifts upward, swells a touch and tilts a few degrees like a crystal caught
+   in the light. Deliberately no planar spin — the six-fold flake stays a flake, not a wheel. */
+.shape-echo-root .se-anim-lift.is-float { animation: se-float 3.6s cubic-bezier(.3,.1,.2,1) forwards; }
+@keyframes se-float {
+  0%   { transform: translate(0, 0) rotate(0deg) scale(1); }
+  38%  { transform: translate(0, -0.16) rotate(2.4deg) scale(1.05); }
+  68%  { transform: translate(0, -0.09) rotate(-1.3deg) scale(1.035); }
+  100% { transform: translate(0, -0.13) rotate(0.7deg) scale(1.04); }
+}
+@keyframes se-core-breathe {
+  0% { transform: scale(0.9); opacity: 0.85; }
+  22% { transform: scale(1.04); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
 
 .shape-echo-root .se-anim-mote {
   fill: rgba(226, 248, 255, 0.95);

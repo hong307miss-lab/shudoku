@@ -75,31 +75,31 @@ const TIER_LAYOUT = {
   medium: {
     perPetal: 4,
     nodes: [
-      { slot: 0, kind: 'spine', layer: 1, radius: 1.00, angle: 0, attach: null, side: null },
-      { slot: 1, kind: 'spine', layer: 2, radius: 1.75, angle: 0, attach: null, side: null },
-      { slot: 2, kind: 'branch', layer: 2, radius: 2.05, angle: -40, attach: 1, side: 'L' },
-      { slot: 3, kind: 'branch', layer: 2, radius: 2.05, angle: 40, attach: 1, side: 'R' },
+      { slot: 0, kind: 'spine', layer: 1, radius: 1.15, angle: 0, attach: null, side: null },
+      { slot: 1, kind: 'spine', layer: 2, radius: 2.60, angle: 0, attach: null, side: null },
+      { slot: 2, kind: 'branch', layer: 2, radius: 1.95, angle: -16, attach: 1, side: 'L' },
+      { slot: 3, kind: 'branch', layer: 2, radius: 1.95, angle: 16, attach: 1, side: 'R' },
     ],
   },
   hard: {
     perPetal: 5,
     nodes: [
-      { slot: 0, kind: 'spine', layer: 1, radius: 1.00, angle: 0, attach: null, side: null },
-      { slot: 1, kind: 'spine', layer: 2, radius: 1.72, angle: 0, attach: null, side: null },
-      { slot: 2, kind: 'spine', layer: 3, radius: 2.42, angle: 0, attach: null, side: null },
-      { slot: 3, kind: 'branch', layer: 3, radius: 2.78, angle: -40, attach: 2, side: 'L' },
-      { slot: 4, kind: 'branch', layer: 3, radius: 2.78, angle: 40, attach: 2, side: 'R' },
+      { slot: 0, kind: 'spine', layer: 1, radius: 1.05, angle: 0, attach: null, side: null },
+      { slot: 1, kind: 'spine', layer: 2, radius: 1.95, angle: 0, attach: null, side: null },
+      { slot: 2, kind: 'spine', layer: 3, radius: 2.85, angle: 0, attach: null, side: null },
+      { slot: 3, kind: 'branch', layer: 2, radius: 2.42, angle: -17, attach: 2, side: 'L' },
+      { slot: 4, kind: 'branch', layer: 2, radius: 2.42, angle: 17, attach: 2, side: 'R' },
     ],
   },
   hell: {
     perPetal: 6,
     nodes: [
       { slot: 0, kind: 'spine', layer: 1, radius: 1.00, angle: 0, attach: null, side: null },
-      { slot: 1, kind: 'spine', layer: 2, radius: 1.75, angle: 0, attach: null, side: null },
-      { slot: 2, kind: 'branch', layer: 2, radius: 2.00, angle: -40, attach: 1, side: 'L' },
-      { slot: 3, kind: 'branch', layer: 2, radius: 2.00, angle: 40, attach: 1, side: 'R' },
-      { slot: 4, kind: 'branch', layer: 3, radius: 2.72, angle: -20, attach: 1, side: 'L' },
-      { slot: 5, kind: 'branch', layer: 3, radius: 2.72, angle: 20, attach: 1, side: 'R' },
+      { slot: 1, kind: 'spine', layer: 2, radius: 2.75, angle: 0, attach: null, side: null },
+      { slot: 2, kind: 'branch', layer: 2, radius: 1.70, angle: -13, attach: 1, side: 'L' },
+      { slot: 3, kind: 'branch', layer: 2, radius: 1.70, angle: 13, attach: 1, side: 'R' },
+      { slot: 4, kind: 'branch', layer: 3, radius: 2.50, angle: -19, attach: 1, side: 'L' },
+      { slot: 5, kind: 'branch', layer: 3, radius: 2.50, angle: 19, attach: 1, side: 'R' },
     ],
   },
 };
@@ -123,10 +123,15 @@ const BRANCH_PATHS = {
   },
 };
 
-/** The decorative crystals, in flake units. They are drawn, never filled, and never clickable. */
+/**
+ * The decorative crystals, in flake units. They are drawn, never filled, and never clickable.
+ * `sparkleRing.count` is now the six-fold petal count: the renderer places one tiny sparkle at each
+ * petal's branch tip rather than a closed ring, so the decoration follows the snowflake's SIX arms
+ * instead of drawing a wheel-like rim.
+ */
 const DECORATIONS = {
   center: { id: 'center', radius: 0.42 },
-  sparkleRing: { id: 'sparkleRing', radius: 3.15, count: 12 },
+  sparkleRing: { id: 'sparkleRing', radius: 3.05, count: 6 },
 };
 
 const cellId = (petal, slot) => `P${petal}S${slot}`;

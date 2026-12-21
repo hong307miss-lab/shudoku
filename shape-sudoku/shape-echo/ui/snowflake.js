@@ -5,8 +5,12 @@
  *
  * Turns the tier geometry into an SVG. The six petals are the same petal definition rotated
  * 0/60/.../300 degrees, so the picture is exactly the rotationally symmetric shape the maths uses.
- * Every fillable cell is a hexagonal pedestal; the centre crystal and the sparkle ring are
- * DECORATION — drawn in a different, non-editable style and never reacting to clicks.
+ * Every fillable cell is a hexagonal pedestal. Around them the flake grows a DENDRITIC crystal —
+ * main points, side twigs and their finer barbs, all drawn along the six real petal axes — plus a
+ * small faceted centre. That ornament is DECORATION: thin, translucent plain strokes, never a
+ * hexagon and never clickable, so a crystal twig can never be mistaken for a number cell. There is
+ * deliberately no closed hexagonal rim and no centre spokes, so the flake reads as a snowflake
+ * rather than a wheel.
  *
  * Two clearly separated views:
  *   FLAKE — plain solving. Selecting a cell lights its same-layer (slot), same-petal and
@@ -45,29 +49,26 @@
         positions[`P${p}S${n.slot}`] = { x: Math.sin(theta) * n.radius, y: -Math.cos(theta) * n.radius };
       }
     }
-    const arms = [];
-    const twigs = [];
-    const spine = spec.layout.filter((n) => n.kind === 'spine').sort((a, b) => a.radius - b.radius);
-    for (let p = 0; p < meta.petals; p += 1) {
-      arms.push([{ x: 0, y: 0 }, ...spine.map((n) => positions[`P${p}S${n.slot}`])]);
-      for (const n of spec.layout) {
-        if (n.kind !== 'branch') continue;
-        twigs.push([positions[`P${p}S${n.attach}`], positions[`P${p}S${n.slot}`]]);
-      }
-    }
-    const guides = [];
-    for (let s = 0; s < spec.perPetal; s += 1) {
-      const ring = [];
-      for (let p = 0; p < meta.petals; p += 1) ring.push(positions[`P${p}S${s}`]);
-      guides.push(ring);
-    }
+    // The decorative dendrite. Its six boles are the "arms" and its side twigs the "twigs" the win
+    // sequence sweeps outward, so what the player watches grow is exactly the crystal drawn under
+    // the board: six thin fronds meeting at a small centre crystal, never centre spokes and never a
+    // closed rim.
+    const crystal = crystalDecoration(spec, tier);
     // The three diameter axes, each the tip-to-tip polyline of one opposite petal pair.
     const axes = (spec.diameters || []).map((d) => ({
       index: d.index,
       cells: d.cells.slice(),
       points: d.cells.map((id) => positions[id]).filter(Boolean),
     }));
-    return { spec, positions, arms, twigs, guides, axes };
+    return {
+      tier,
+      spec,
+      positions,
+      crystal,
+      axes,
+      arms: crystal.boles,
+      twigs: crystal.twigs,
+    };
   }
 
   const hexPoints = (cx, cy, r) => {
@@ -80,6 +81,123 @@
   };
 
   const pathOf = (points) => points.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(4)} ${p.y.toFixed(4)}`).join(' ');
+
+  /* --------------------------- decorative crystal --------------------------- */
+
+  /**
+   * The dendritic ornament of a tier, in flake units. Six fronds grow along the six real petal axes:
+   * each is a slender crystal bole (so the arm reads as a BRANCH, never a spoke) carrying pairs of
+   * side twigs that lean OUTWARD, and the harder tiers add a finer, wider second layer. There is no
+   * closed ring here and no hub — six feathered arms with a sharp point, which is what makes the
+   * silhouette a snowflake instead of a wheel.
+   *
+   * Per-tier knobs (radii run along the bole, from CENTRE_R0 out to R + tip):
+   *   layers  each is one dendrite tier. `f` are the fractions ALONG THE BOLE where that tier's
+   *           side-twig pairs grow, `spread` is how far off the axis they lean (degrees, outward),
+   *           `lenF` is a fraction of the tier's spine radius R. The first layer is the main
+   *           pair-set; extra layers are the finer second-level branches of the harder tiers;
+   *   tip     how far the arm's point reaches past the outermost spine node.
+   *
+   * Every `spread` leans outward toward its own petal's tip and never crosses into a neighbouring
+   * petal. Everything here is DECORATION ONLY: it carries no number and never takes a click, so a
+   * crystal twig can never be mistaken for a fillable cell.
+   */
+  const CRYSTAL = {
+    beginner: { tip: 0.24, layers: [{ spread: 40, lenF: 0.20, f: [0.34, 0.66, 0.90] }] },
+    easy:     { tip: 0.28, layers: [{ spread: 40, lenF: 0.20, f: [0.26, 0.50, 0.74, 0.92] }] },
+    medium:   { tip: 0.28, layers: [{ spread: 38, lenF: 0.16, f: [0.20, 0.34, 0.54, 0.74, 0.90] }] },
+    hard:     { tip: 0.30, layers: [
+      { spread: 38, lenF: 0.16, f: [0.20, 0.44, 0.56, 0.66, 0.82, 0.92] },
+      { spread: 26, lenF: 0.08, f: [0.32, 0.50, 0.74] },
+    ] },
+    hell:     { tip: 0.32, layers: [
+      { spread: 38, lenF: 0.16, f: [0.18, 0.44, 0.56, 0.66, 0.80, 0.92] },
+      { spread: 26, lenF: 0.08, f: [0.30, 0.52, 0.72, 0.86] },
+    ] },
+  };
+
+  /** Where a bole leaves the centre crystal (just past the centre plate). */
+  const CENTRE_R0 = 0.52;
+
+  /**
+   * The dendritic crystal of a tier, as plain polyline data so BOTH the static picture and the win
+   * animation can draw the very same fronds:
+   *   slivers  six tapered filled polygons - the crystal boles of the static SVG. A filled sliver
+   *            reads as a BRANCH, where a plain line would read as a wheel spoke;
+   *   boles    the six centre polylines of those same boles - the win sequence sweeps these outward;
+   *   cores    six fine lines at the tips;
+   *   barbs    the main side twigs and `spurs` the finer second-level ones (each a [root, tip]);
+   *   sparkles six tiny glints, one at each tip, so the sheen follows the six arms, not a rim.
+   */
+  function crystalDecoration(spec, tier) {
+    const K = CRYSTAL[tier] || CRYSTAL.medium;
+    const spineR = spec.layout.filter((n) => n.kind === 'spine').map((n) => n.radius).sort((a, b) => a - b);
+    const R = spineR[spineR.length - 1] || 1.75;
+    const R0 = CENTRE_R0;
+    const RT = R + K.tip;  // the arm's sharp point
+
+    const slivers = [];
+    const boles = [];
+    const cores = [];
+    const barbs = [];
+    const spurs = [];
+    const twigs = [];
+    const sparkles = [];
+
+    const polar = (deg, radius) => {
+      const a = rad(deg);
+      return { x: Math.sin(a) * radius, y: -Math.cos(a) * radius };
+    };
+    const step = (origin, deg, len) => {
+      const a = rad(deg);
+      return { x: origin.x + Math.sin(a) * len, y: origin.y - Math.cos(a) * len };
+    };
+
+    for (let p = 0; p < 6; p += 1) {
+      const axis = p * 60;
+      const a = rad(axis);
+      const perpX = Math.cos(a);
+      const perpY = Math.sin(a);
+
+      // The bole: a slender crystal arm tapering from a soft base to a sharp point.
+      const ts = [0, 0.3, 0.62, 1];
+      const left = [];
+      const right = [];
+      const centre = [];
+      for (const t of ts) {
+        const r = R0 + (RT - R0) * t;
+        const hw = 0.030 * (1 - 0.9 * t);
+        const c = polar(axis, r);
+        centre.push(c);
+        left.push({ x: c.x + perpX * hw, y: c.y + perpY * hw });
+        right.push({ x: c.x - perpX * hw, y: c.y - perpY * hw });
+      }
+      slivers.push([...left, ...right.reverse()]);
+      boles.push(centre);
+
+      cores.push([polar(axis, R0 + (RT - R0) * 0.86), polar(axis, RT)]);
+      sparkles.push(polar(axis, RT));
+
+      // Side twigs, leaning outward in layered pairs. The second layer leans wider and shorter, the
+      // fine second-level branch of a dendrite; both always lean toward this petal's own tip. They
+      // are kept per petal so the win sequence can grow one frond at a time.
+      const petalTwigs = [];
+      K.layers.forEach((layer, li) => {
+        for (const f of layer.f) {
+          const root = polar(axis, R0 + (RT - R0) * f);
+          const len = R * layer.lenF;
+          for (const side of [-1, 1]) {
+            const tip = step(root, axis + side * layer.spread, len);
+            const seg = [root, tip];
+            (li === 0 ? barbs : spurs).push(seg);
+            petalTwigs.push(seg);
+          }
+        }
+      });
+      twigs.push(...petalTwigs);
+    }
+    return { slivers, boles, cores, barbs, spurs, twigs, sparkles };
+  }
 
   /* --------------------------- static scene (per tier) --------------------------- */
 
@@ -99,14 +217,17 @@
     }
     svg.appendChild(defs);
 
-    const gGuides = el('g', { class: 'se-guides' });
-    for (const ring of layout.guides) gGuides.appendChild(el('path', { class: 'se-guide', d: `${pathOf(ring)} Z` }));
-    svg.appendChild(gGuides);
-
-    const gArms = el('g', { class: 'se-arms' });
-    for (const arm of layout.arms) gArms.appendChild(el('path', { class: 'se-arm', d: pathOf(arm) }));
-    for (const twig of layout.twigs) gArms.appendChild(el('path', { class: 'se-twig', d: pathOf(twig) }));
-    svg.appendChild(gArms);
+    // The dendritic crystal, drawn first so the playable cells always sit above it. Its boles are
+    // slender tapered slivers (so an arm reads as a branch, never a spoke) and every twig is a thin
+    // plain line, so a crystal twig can never be mistaken for a hexagonal number cell. There is
+    // deliberately no closed rim and no centre hub, so the flake reads as a snowflake, not a wheel.
+    const crystal = layout.crystal;
+    const gCrystal = el('g', { class: 'se-crystal' });
+    for (const poly of crystal.slivers) gCrystal.appendChild(el('path', { class: 'se-crystal-arm', d: `${pathOf(poly)} Z` }));
+    for (const seg of crystal.cores) gCrystal.appendChild(el('path', { class: 'se-crystal-core', d: pathOf(seg) }));
+    for (const seg of crystal.barbs) gCrystal.appendChild(el('path', { class: 'se-crystal-barb', d: pathOf(seg) }));
+    for (const seg of crystal.spurs) gCrystal.appendChild(el('path', { class: 'se-crystal-spur', d: pathOf(seg) }));
+    svg.appendChild(gCrystal);
 
     // The three diameter axes, faint by default; a selection lights one of them.
     const gDiam = el('g', { class: 'se-diams' });
@@ -115,28 +236,23 @@
     });
     svg.appendChild(gDiam);
 
+    // The centre crystal: a small faceted plate (two nested hexagons) plus the six petal-tip
+    // sparkles. Deliberately NO spokes and NO ring, so the centre never reads as a wheel hub.
     const dec = meta.decorations;
     const gDeco = el('g', { class: 'se-decor' });
     const centre = el('g', { class: 'se-icicle se-centre' });
     centre.appendChild(el('path', { d: hexPoints(0, 0, dec.center.radius), class: 'se-decorHex' }));
-    for (let k = 0; k < 6; k += 1) {
-      const a = rad(60 * k);
-      centre.appendChild(el('line', {
-        x1: 0, y1: 0,
-        x2: (Math.sin(a) * dec.center.radius * 1.7).toFixed(4),
-        y2: (-Math.cos(a) * dec.center.radius * 1.7).toFixed(4),
-        class: 'se-decorSpoke',
-      }));
-    }
+    centre.appendChild(el('path', {
+      d: hexPoints(0, 0, dec.center.radius * 0.52),
+      class: 'se-decorHexInner',
+      transform: 'rotate(30)',
+    }));
     gDeco.appendChild(centre);
-    for (let i = 0; i < dec.sparkleRing.count; i += 1) {
-      const a = rad((360 / dec.sparkleRing.count) * i);
-      const x = Math.sin(a) * dec.sparkleRing.radius;
-      const y = -Math.cos(a) * dec.sparkleRing.radius;
-      const s = el('g', { class: 'se-sparkle' });
-      s.appendChild(el('line', { x1: (x - 0.14).toFixed(4), y1: y.toFixed(4), x2: (x + 0.14).toFixed(4), y2: y.toFixed(4) }));
-      s.appendChild(el('line', { x1: x.toFixed(4), y1: (y - 0.14).toFixed(4), x2: x.toFixed(4), y2: (y + 0.14).toFixed(4) }));
-      gDeco.appendChild(s);
+    for (const s of crystal.sparkles) {
+      const g = el('g', { class: 'se-sparkle' });
+      g.appendChild(el('line', { x1: (s.x - 0.15).toFixed(4), y1: s.y.toFixed(4), x2: (s.x + 0.15).toFixed(4), y2: s.y.toFixed(4) }));
+      g.appendChild(el('line', { x1: s.x.toFixed(4), y1: (s.y - 0.15).toFixed(4), x2: s.x.toFixed(4), y2: (s.y + 0.15).toFixed(4) }));
+      gDeco.appendChild(g);
     }
     svg.appendChild(gDeco);
 
