@@ -1,19 +1,17 @@
 'use strict';
 
 /**
- * Shape Echo - Round 3 difficulty evidence.
+ * Shape Echo - Hard/Hell difficulty evidence (six crystal regions).
  *
  * Generates a fixed sample of the advanced tiers (Hard, Hell by default) with the same layered
  * logic solver the game gates on, and reports the reasoning vector the ladder is judged by:
  *
- *   - chainedEchoSteps : Echo exclusions whose relation shares a node with another relation
- *                        (a cross-branch deduction, not a single-relation exclusion);
- *   - maxComponent     : the longest chain of Echo relations linked by shared nodes;
- *   - chainPetalSpan   : how many petals that chain reaches across;
- *   - probeCount       : how many candidate refutations the advanced layer needed;
- *   - basicSolves      : how often the BASIC layer alone finishes it (lower is harder);
- *   - deductionsPerCell: recorded reasoning density (scale-free);
- *   - complexity       : a composite that weights the cross-branch signals above raw step count.
+ *   - advancedStepCount : advanced-layer deductions (subsets, locked candidates, refutations);
+ *   - probeCount        : how many of those were outright candidate refutations;
+ *   - ruleDSteps        : recorded deductions that came from a crystal region (Rule D);
+ *   - basicSolves       : how often the BASIC layer alone finishes it (must be 0 for these tiers);
+ *   - deductionsPerCell : recorded reasoning density (scale-free);
+ *   - complexity        : a composite that weights the advanced work above raw step count.
  *
  * Usage:  node reports/run-round3-evidence.js [hard,hell] [count] [baseSeed]
  */
@@ -44,29 +42,27 @@ function sample(tier, count, baseSeed) {
   return out;
 }
 
+const complexity = (r) =>
+  (r.advancedStepCount || 0) * 2 + (r.probeCount || 0) * 3 + (r.ruleDSteps || 0) * 1
+  + (r.deductionsPerCell || 0) * 10;
+
 function aggregate(list) {
   const n = list.length || 1;
   const avg = (key) => round(list.reduce((s, r) => s + (r[key] || 0), 0) / n);
   const max = (key) => list.reduce((m, r) => Math.max(m, r[key] || 0), 0);
-  const complexity = (r) =>
-    (r.chainedEchoSteps || 0) * 2 + (r.probeCount || 0) * 3 + (r.maxComponent || 0) * 4
-    + (r.chainPetalSpan || 0) * 4 + (r.deductionsPerCell || 0) * 10;
   return {
     samples: list.length,
-    avgChainedEchoSteps: avg('chainedEchoSteps'),
-    maxChainedEchoSteps: max('chainedEchoSteps'),
-    avgMaxComponent: avg('maxComponent'),
-    maxMaxComponent: max('maxComponent'),
-    avgChainPetalSpan: avg('chainPetalSpan'),
-    maxChainPetalSpan: max('chainPetalSpan'),
+    avgAdvancedSteps: avg('advancedStepCount'),
+    maxAdvancedSteps: max('advancedStepCount'),
     avgProbeCount: avg('probeCount'),
     maxProbeCount: max('probeCount'),
+    avgRuleDSteps: avg('ruleDSteps'),
     avgDeductionsPerCell: avg('deductionsPerCell'),
     avgSteps: avg('steps'),
     basicSolvesRatio: round(list.filter((r) => r.basicSolves).length / n, 3),
     advancedRequiredRatio: round(list.filter((r) => r.advancedRequired).length / n, 3),
     avgComplexity: round(list.reduce((s, r) => s + complexity(r), 0) / n),
-    maxComplexity: max('complexity') && round(Math.max(...list.map(complexity))),
+    maxComplexity: round(Math.max(...list.map(complexity))),
   };
 }
 
@@ -80,12 +76,12 @@ function main() {
   const outDir = path.join(__dirname);
   fs.writeFileSync(path.join(outDir, 'round3-difficulty.json'), JSON.stringify(report, null, 2));
 
-  const lines = ['# Shape Echo - Round 3 difficulty evidence', '', `samples/tier: ${COUNT}, baseSeed: ${BASE_SEED}`, ''];
-  lines.push('| tier | chained echoes | max chain | petal span | probes | ded/cell | basic solves | complexity |');
-  lines.push('|---|---:|---:|---:|---:|---:|---:|---:|');
+  const lines = ['# Shape Echo - Hard/Hell difficulty evidence (six crystal regions)', '', `samples/tier: ${COUNT}, baseSeed: ${BASE_SEED}`, ''];
+  lines.push('| tier | adv steps | probes | rule-D steps | ded/cell | basic solves | complexity |');
+  lines.push('|---|---:|---:|---:|---:|---:|---:|');
   for (const tier of TIERS) {
     const a = report.tiers[tier].aggregate;
-    lines.push(`| ${tier} | ${a.avgChainedEchoSteps} (max ${a.maxChainedEchoSteps}) | ${a.avgMaxComponent} | ${a.avgChainPetalSpan} | ${a.avgProbeCount} | ${a.avgDeductionsPerCell} | ${a.basicSolvesRatio} | ${a.avgComplexity} |`);
+    lines.push(`| ${tier} | ${a.avgAdvancedSteps} (max ${a.maxAdvancedSteps}) | ${a.avgProbeCount} | ${a.avgRuleDSteps} | ${a.avgDeductionsPerCell} | ${a.basicSolvesRatio} | ${a.avgComplexity} |`);
   }
   lines.push('');
   if (report.tiers.hard && report.tiers.hell) {
@@ -93,10 +89,10 @@ function main() {
     const hell = report.tiers.hell.aggregate;
     const sep = {
       complexity: round(hell.avgComplexity / (h.avgComplexity || 1), 2),
-      chainedEchoes: round(hell.avgChainedEchoSteps / (h.avgChainedEchoSteps || 1), 2),
-      chain: round(hell.avgMaxComponent / (h.avgMaxComponent || 1), 2),
+      advancedSteps: round(hell.avgAdvancedSteps / (h.avgAdvancedSteps || 1), 2),
+      probes: round(hell.avgProbeCount / (h.avgProbeCount || 1), 2),
     };
-    lines.push(`Hell/Hard ratios: complexity ${sep.complexity}x, chained echoes ${sep.chainedEchoes}x, chain ${sep.chain}x`);
+    lines.push(`Hell/Hard ratios: complexity ${sep.complexity}x, advanced steps ${sep.advancedSteps}x, probes ${sep.probes}x`);
     fs.writeFileSync(path.join(outDir, 'round3-difficulty-separation.json'), JSON.stringify(sep, null, 2));
   }
   fs.writeFileSync(path.join(outDir, 'round3-difficulty.md'), lines.join('\n') + '\n');

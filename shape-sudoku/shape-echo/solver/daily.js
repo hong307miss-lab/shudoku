@@ -12,9 +12,9 @@
  *      record, so shipping a fixed manifest keeps tomorrow's puzzle byte-for-byte the same even if
  *      the generator changes later.
  *   2. DEDUP. No two days of a tier may be equivalent. `canonicalSignature` (see canonical.js) is
- *      the dihedral + Echo-direction invariant, so a puzzle that is merely a rotation, a mirror or
- *      a branch-swapped Echo of one already issued is turned away and a fresh one is drawn. The
- *      gate (unique + Echo-necessary + logic-solvable) is never relaxed to make room.
+ *      the dihedral invariant of the clue set, so a puzzle that is merely a rotation or a mirror of
+ *      one already issued is turned away and a fresh one is drawn. The gate (unique +
+ *      region-necessary + logic-solvable) is never relaxed to make room.
  *   3. DETERMINISM. The puzzle for a date is a pure function of the identity, so "resume the same
  *      day's progress" and "never a second puzzle on refresh" fall out of the maths, not storage.
  *
@@ -41,16 +41,20 @@ const DEFAULT_DAYS = 400;
 /**
  * Each tier carries its OWN rule version. It rides in the seed (so a rules change starts last on a
  * different stream) and in every record, so it can never silently re-map a shipped day.
+ *
+ * The `-regions-v1` tags are the release of the six-overlapping-crystal-region rule set (A/B/C/D).
+ * They are deliberately independent of the retired `-rules-v1` (A/B/C + Same/Reverse Echo) tags: the
+ * old bank is NOT a valid bank for the new rules, so every day is re-derived on a fresh stream.
  */
 const RULE_VERSIONS = {
-  beginner: 'shape-echo-beginner-rules-v1',
-  easy: 'shape-echo-easy-rules-v1',
-  medium: 'shape-echo-medium-rules-v1',
-  hard: 'shape-echo-hard-rules-v1',
-  hell: 'shape-echo-hell-rules-v1',
+  beginner: 'shape-echo-beginner-regions-v1',
+  easy: 'shape-echo-easy-regions-v1',
+  medium: 'shape-echo-medium-regions-v1',
+  hard: 'shape-echo-hard-regions-v1',
+  hell: 'shape-echo-hell-regions-v1',
 };
 
-const ruleVersionFor = (tier) => RULE_VERSIONS[tier] || 'shape-echo-rules-v1';
+const ruleVersionFor = (tier) => RULE_VERSIONS[tier] || 'shape-echo-regions-v1';
 
 /** How many salted retries one day may use before it is reported as unfillable. */
 const MAX_SALTS = 64;
@@ -103,7 +107,7 @@ function resolveEntry(dateKey, tier, avoid) {
     const seed = hashSeed(salt === 0 ? identity : `${identity}#${salt}`);
     const puzzle = Gen.generatePuzzle(tier, seed);
     if (!puzzle) continue;
-    const canonical = canonicalSignature(tier, { givens: puzzle.givens, relations: puzzle.relations });
+    const canonical = canonicalSignature(tier, { givens: puzzle.givens });
     if (avoid.has(canonical)) continue;
     return {
       id: puzzleIdForDate(dateKey, tier),
@@ -114,10 +118,9 @@ function resolveEntry(dateKey, tier, avoid) {
       salt,
       canonical,
       givens: puzzle.givens,
-      relations: puzzle.relations,
       givenCount: puzzle.givenCount,
       unique: puzzle.unique,
-      echoNecessary: puzzle.echoNecessary,
+      dNecessary: puzzle.dNecessary,
       logic: puzzle.logic,
     };
   }
@@ -176,17 +179,18 @@ function verifySeries(series, { deep = false } = {}) {
     if (seen.has(entry.canonical)) problems.push(`duplicate canonical at ${entry.dateKey}`);
     seen.add(entry.canonical);
     if (entry.unique !== true) problems.push(`${entry.dateKey} not unique`);
-    // A tier with no Echo relations (the Beginner teaching board) cannot have a load-bearing Echo,
-    // so the check only applies where the puzzle actually carries relations.
-    if (entry.relations.length > 0 && entry.echoNecessary !== true) problems.push(`${entry.dateKey} echo not necessary`);
+    // A tier whose clue set already pins one board under A/B/C alone would not need Rule D at all,
+    // so the regions must be load-bearing on every published day.
+    if (entry.dNecessary !== true) problems.push(`${entry.dateKey} rule D not necessary`);
     if (!entry.logic || entry.logic.solved !== true) problems.push(`${entry.dateKey} needs guessing`);
+    if (entry.logic && entry.logic.usedRuleD !== true) problems.push(`${entry.dateKey} rule D unused in logic`);
     if (entry.ruleVersion !== ruleVersionFor(entry.tier)) problems.push(`${entry.dateKey} rule version mismatch`);
-    const expected = canonicalSignature(entry.tier, { givens: entry.givens, relations: entry.relations });
+    const expected = canonicalSignature(entry.tier, { givens: entry.givens });
     if (entry.canonical !== expected) problems.push(`${entry.dateKey} canonical mismatch`);
     if (deep) {
       const metrics = puzzleMetrics(entry.tier, entry);
       if (!metrics.unique) problems.push(`${entry.dateKey} deep: not unique`);
-      if (entry.relations.length > 0 && !metrics.echoNecessary) problems.push(`${entry.dateKey} deep: echo not necessary`);
+      if (!metrics.dNecessary) problems.push(`${entry.dateKey} deep: rule D not necessary`);
     }
   }
   return { ok: problems.length === 0, problems };
@@ -211,7 +215,7 @@ function buildFreePlayPool({ tier, count = 60, baseSeed = 1, exclude = null, max
     seed += 1;
     guard += 1;
     if (!puzzle) continue;
-    const canonical = canonicalSignature(tier, { givens: puzzle.givens, relations: puzzle.relations });
+    const canonical = canonicalSignature(tier, { givens: puzzle.givens });
     if (seen.has(canonical)) continue;
     seen.add(canonical);
     entries.push({
@@ -220,10 +224,9 @@ function buildFreePlayPool({ tier, count = 60, baseSeed = 1, exclude = null, max
       seed: usedSeed,
       canonical,
       givens: puzzle.givens,
-      relations: puzzle.relations,
       givenCount: puzzle.givenCount,
       unique: puzzle.unique,
-      echoNecessary: puzzle.echoNecessary,
+      dNecessary: puzzle.dNecessary,
       logic: puzzle.logic,
     });
   }

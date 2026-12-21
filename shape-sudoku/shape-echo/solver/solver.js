@@ -1,12 +1,13 @@
 'use strict';
 
 /**
- * Shape Echo - the search solver: how many complete boards satisfy a clue set (and an Echo set).
+ * Shape Echo - the search solver: how many complete boards satisfy a clue set.
  *
  * This is the "is it a real puzzle?" oracle. It answers two questions exactly:
- *   - with the Echo relations on, does the clue set pin exactly ONE board?
- *   - with the Echo relations off, does the clue set still pin exactly one? (If it does, the Echo
- *     relations are not doing any work - the puzzle is a re-statement of A/B and must be rejected.)
+ *   - under the full rule set (A/B/C/D), does the clue set pin exactly ONE board?
+ *   - with Rule D (the overlapping crystal regions) dropped, does the clue set still pin exactly
+ *     one? (If it does, Rule D is doing no work - the puzzle is a re-statement of A/B/C and is
+ *     rejected, because the six regions are the whole point of the variant.)
  *
  * The search assigns one cell at a time and prunes the moment a rule breaks, so it never walks the
  * whole 6^36 space. `limit` stops the walk at the second solution when the caller only needs to
@@ -15,19 +16,19 @@
 
 const G = require('./geometry.js');
 const L = require('./latin.js');
-const Echo = require('./echo.js');
 
 /**
  * Precompute the peer sets every cell is constrained by, once per tier: the other cells of its
- * slot (Rule A), its petal (Rule B) and its diameter (Rule C). Each cell sits on exactly one
- * diameter, so `diam` mirrors the slot/petal maps.
+ * slot (Rule A), its petal (Rule B), its diameter (Rule C) and its crystal regions (Rule D). A cell
+ * can sit on more than one region, so `region` is the union of every region that contains it.
  */
 function peerIndex(tier) {
   const ids = G.cellIds(tier);
   const petal = {};
   const slot = {};
   const diam = {};
-  for (const id of ids) { petal[id] = []; slot[id] = []; diam[id] = []; }
+  const region = {};
+  for (const id of ids) { petal[id] = []; slot[id] = []; diam[id] = []; region[id] = []; }
   for (const group of G.slotGroups(tier)) {
     for (const id of group) slot[id] = group.filter((other) => other !== id);
   }
@@ -38,7 +39,13 @@ function peerIndex(tier) {
   for (const group of G.diameterGroups(tier)) {
     for (const id of group) diam[id] = group.filter((other) => other !== id);
   }
-  return { petal, slot, diam };
+  for (const group of G.regionGroups(tier)) {
+    for (const id of group) {
+      const others = group.filter((other) => other !== id);
+      region[id] = [...new Set([...(region[id] || []), ...others])];
+    }
+  }
+  return { petal, slot, diam, region };
 }
 
 const PEERS = {};
@@ -48,13 +55,14 @@ function peersOf(tier) {
 }
 
 /**
- * Count the solutions of `givens` under A/B/C (and, when `useEcho` is on, under `relations`), up to
- * `limit`. Returns the count - `limit` (default 2) is enough to prove "more than one".
- * `options.useC: false` drops Rule C (used to show C is load-bearing, not a restatement of A/B).
+ * Count the solutions of `givens` under A/B/C (and, unless `useC:false`, Rule C; and, unless
+ * `useD:false`, Rule D), up to `limit`. Returns the count - `limit` (default 2) is enough to prove
+ * "more than one". `options.useD:false` is what shows D is load-bearing rather than a restatement
+ * of A/B/C.
  */
-function countSolutions(tier, givens = {}, relations = [], options = {}) {
+function countSolutions(tier, givens = {}, options = {}) {
   const limit = options.limit != null ? options.limit : 2;
-  const useEcho = options.useEcho !== false;
+  const useD = options.useD !== false;
   const useC = options.useC !== false;
   const ids = G.cellIds(tier);
   const board = L.emptyBoard(tier);
@@ -67,10 +75,9 @@ function countSolutions(tier, givens = {}, relations = [], options = {}) {
   }
   if (!L.rulesAB(board, tier)) return 0;
   if (useC && !L.ruleC(board, tier)) return 0;
-  const rels = useEcho ? relations : [];
-  if (!Echo.relationsConsistent(rels, board)) return 0;
+  if (useD && !L.ruleD(board, tier)) return 0;
 
-  const { petal, slot, diam } = peersOf(tier);
+  const { petal, slot, diam, region } = peersOf(tier);
   const empty = ids.filter((id) => board[id] == null);
 
   let count = 0;
@@ -78,6 +85,7 @@ function countSolutions(tier, givens = {}, relations = [], options = {}) {
     for (const peer of petal[id]) if (board[peer] === v) return false;
     for (const peer of slot[id]) if (board[peer] === v) return false;
     if (useC) for (const peer of diam[id]) if (board[peer] === v) return false;
+    if (useD) for (const peer of region[id]) if (board[peer] === v) return false;
     return true;
   };
 
@@ -88,11 +96,9 @@ function countSolutions(tier, givens = {}, relations = [], options = {}) {
     for (let v = 1; v <= 6; v += 1) {
       if (!assignOk(id, v)) continue;
       board[id] = v;
-      if (rels.length === 0 || Echo.relationsConsistent(rels, board)) {
-        rec(idx + 1);
-        if (count >= limit) { board[id] = null; return; }
-      }
+      rec(idx + 1);
       board[id] = null;
+      if (count >= limit) return;
     }
   };
   rec(0);
@@ -100,25 +106,25 @@ function countSolutions(tier, givens = {}, relations = [], options = {}) {
 }
 
 /** The solutions of `givens`, materialised (bounded by `limit`). */
-function solve(tier, givens = {}, relations = [], options = {}) {
+function solve(tier, givens = {}, options = {}) {
   const limit = options.limit != null ? options.limit : 2;
-  const useEcho = options.useEcho !== false;
+  const useD = options.useD !== false;
   const useC = options.useC !== false;
   const ids = G.cellIds(tier);
   const board = L.emptyBoard(tier);
   for (const id of ids) if (givens[id] != null) board[id] = givens[id];
   if (!L.rulesAB(board, tier)) return [];
   if (useC && !L.ruleC(board, tier)) return [];
-  const rels = useEcho ? relations : [];
-  if (!Echo.relationsConsistent(rels, board)) return [];
+  if (useD && !L.ruleD(board, tier)) return [];
 
-  const { petal, slot, diam } = peersOf(tier);
+  const { petal, slot, diam, region } = peersOf(tier);
   const empty = ids.filter((id) => board[id] == null);
   const found = [];
   const assignOk = (id, v) => {
     for (const peer of petal[id]) if (board[peer] === v) return false;
     for (const peer of slot[id]) if (board[peer] === v) return false;
     if (useC) for (const peer of diam[id]) if (board[peer] === v) return false;
+    if (useD) for (const peer of region[id]) if (board[peer] === v) return false;
     return true;
   };
   const rec = (idx) => {
@@ -128,7 +134,7 @@ function solve(tier, givens = {}, relations = [], options = {}) {
     for (let v = 1; v <= 6; v += 1) {
       if (!assignOk(id, v)) continue;
       board[id] = v;
-      if (rels.length === 0 || Echo.relationsConsistent(rels, board)) rec(idx + 1);
+      rec(idx + 1);
       board[id] = null;
       if (found.length >= limit) return;
     }
@@ -137,31 +143,28 @@ function solve(tier, givens = {}, relations = [], options = {}) {
   return found;
 }
 
-/** Is `board` a legal, complete A/B/C + Echo solution of the tier? (`useC:false` reads A/B only.) */
-function isValidSolution(tier, board, relations = [], options = {}) {
-  return L.isValidSolution(board, tier, options) && Echo.relationsHold(relations, board);
+/** Is `board` a legal, complete A/B/C/D solution of the tier? (`useC:false` reads A/B only.) */
+function isValidSolution(tier, board, options = {}) {
+  return L.isValidSolution(board, tier, options);
 }
 
-/** Full puzzle report: legality, solution count with and without Echo, and the Echo-necessity flag. */
-function puzzleReport(tier, givens, relations = [], options = {}) {
+/** Full puzzle report: legality, solution count with and without Rule D, and the D-necessity flag. */
+function puzzleReport(tier, givens, options = {}) {
   const useC = options.useC !== false;
-  const withEcho = countSolutions(tier, givens, relations, { useEcho: true, useC, limit: 2 });
-  const withoutEcho = relations.length > 0
-    ? countSolutions(tier, givens, relations, { useEcho: false, useC, limit: 2 })
-    : withEcho;
-  const withoutEchoC = useC
-    ? countSolutions(tier, givens, relations, { useEcho: false, useC: false, limit: 2 })
+  const withD = countSolutions(tier, givens, { useD: true, useC, limit: 2 });
+  const withoutD = countSolutions(tier, givens, { useD: false, useC, limit: 2 });
+  const withoutDandC = useC
+    ? countSolutions(tier, givens, { useD: false, useC: false, limit: 2 })
     : null;
   const filled = G.cellIds(tier).filter((id) => givens[id] != null).length;
   return {
     givenCount: filled,
-    solutionsWithEcho: withEcho,
-    solutionsWithoutEcho: withoutEcho,
-    solutionsWithoutEchoC: withoutEchoC,
-    unique: withEcho === 1,
-    echoNecessary: withEcho === 1 && withoutEcho >= 2,
-    echoCount: relations.length,
+    solutionsWithD: withD,
+    solutionsWithoutD: withoutD,
+    solutionsWithoutDandC: withoutDandC,
+    unique: withD === 1,
+    dNecessary: withD === 1 && withoutD >= 2,
   };
 }
 
-module.exports = { countSolutions, solve, isValidSolution, puzzleReport, peersOf };
+module.exports = { countSolutions, solve, isValidSolution, puzzleReport, peersOf, peerIndex };

@@ -6,15 +6,15 @@
  * One place that turns a puzzle into the numbers the difficulty ladder is judged on, so the
  * generator, the validation run and the (future) production build all measure difficulty the same
  * way. Nothing here searches: every number comes from the recorded, reasoned solve steps or from
- * the Echo relation graph.
+ * the geometry of the six regions.
  *
  * The headline number is DEDUCTIONS PER CELL (recorded reasoning density): raw step counts grow
  * with the board, so the fair, scale-free reading is "how much reasoning per cell does this puzzle
  * demand". Alongside it we keep the signals that make the ladder honest:
- *   - `advancedRequired` : the basic layer stalls - the puzzle needs candidate refutation;
- *   - `probeCount`       : how many refutations the advanced layer had to make;
- *   - `maxComponent`     : the longest chain of Echo relations linked by shared nodes;
- *   - `chainPetalSpan`   : how many petals that chain reaches across.
+ *   - `advancedRequired` : the basic layer stalls - the puzzle needs the advanced techniques;
+ *   - `advancedStepCount`: how many advanced-layer deductions (subsets, locked candidates, probes);
+ *   - `probeCount`       : how many of those were outright candidate refutations;
+ *   - `ruleDSteps`       : how many recorded deductions came from a crystal region (Rule D).
  */
 
 const G = require('./geometry.js');
@@ -23,88 +23,60 @@ const LS = require('./logic-solver.js');
 
 const round = (n, d = 2) => Number(n.toFixed(d));
 
-/** Graph-level facts about a set of Echo relations (shared nodes, chains, directions, petal span). */
-function relationStats(relations) {
-  const n = relations.length;
-  const cellSet = relations.map((r) => new Set([...r.a, ...r.b]));
-  const petalSet = relations.map((r) => new Set([...r.a, ...r.b].map((id) => G.parseCell(id).petal)));
-  const adj = Array.from({ length: n }, () => new Set());
-  let linkedPairs = 0;
-  for (let i = 0; i < n; i += 1) {
-    for (let j = i + 1; j < n; j += 1) {
-      let shares = false;
-      for (const id of cellSet[j]) if (cellSet[i].has(id)) { shares = true; break; }
-      if (shares) { adj[i].add(j); adj[j].add(i); linkedPairs += 1; }
-    }
+/** Geometric facts about a tier's six regions: sizes, overlap, coverage. */
+function regionStats(tier) {
+  const groups = G.regionGroups(tier);
+  const of = G.regionOfCell(tier);
+  const cells = G.cellIds(tier);
+  let memberships = 0;
+  let shared = 0;
+  let uncovered = 0;
+  for (const id of cells) {
+    const n = (of[id] || []).length;
+    memberships += n;
+    if (n > 1) shared += 1;
+    if (n === 0) uncovered += 1;
   }
-
-  const seen = new Set();
-  let maxComponent = 0;
-  let chainPetalSpan = 0;
-  for (let i = 0; i < n; i += 1) {
-    if (seen.has(i)) continue;
-    const stack = [i];
-    seen.add(i);
-    const comp = [];
-    while (stack.length) {
-      const c = stack.pop();
-      comp.push(c);
-      for (const d of adj[c]) if (!seen.has(d)) { seen.add(d); stack.push(d); }
-    }
-    maxComponent = Math.max(maxComponent, comp.length);
-    const span = new Set();
-    for (const c of comp) for (const p of petalSet[c]) span.add(p);
-    chainPetalSpan = Math.max(chainPetalSpan, span.size);
-  }
-
-  const intraShared = relations.filter((r) => r.meta && r.meta.shared > 0).length;
-  const reverseCount = relations.filter((r) => r.kind === 'reverse').length;
-  const sameCount = relations.filter((r) => r.kind === 'same').length;
-
   return {
-    relationCount: n,
-    sameCount,
-    reverseCount,
-    linkedPairs,
-    maxComponent,
-    chainPetalSpan,
-    intraShared,
-    crossPetalChain: maxComponent >= 3 && chainPetalSpan >= 3,
+    regionCount: groups.length,
+    regionSizes: groups.map((g) => g.length),
+    cells: cells.length,
+    memberships,
+    sharedCells: shared,
+    uncoveredCells: uncovered,
   };
 }
 
 /**
- * The full difficulty vector of one puzzle. `options.basic`/`options.noEcho` let a caller skip the
+ * The full difficulty vector of one puzzle. `options.basic`/`options.noD` let a caller skip the
  * (cheap) comparison solves when it already has them.
  */
 function puzzleMetrics(tier, puzzle, options = {}) {
   const givens = puzzle.givens || puzzle.clues || {};
-  const relations = puzzle.relations || [];
   const cells = G.cellIds(tier).length;
-  const advanced = options.advanced || LS.logicSolve(tier, givens, relations);
-  const basic = options.basic || LS.logicSolve(tier, givens, relations, { advanced: false });
-  const report = options.report || S.puzzleReport(tier, givens, relations);
-  const stats = relationStats(relations);
-  const sound = advanced.solved ? S.isValidSolution(tier, advanced.board, relations) : true;
+  const advanced = options.advanced || LS.logicSolve(tier, givens);
+  const basic = options.basic || LS.logicSolve(tier, givens, { advanced: false });
+  const report = options.report || S.puzzleReport(tier, givens);
+  const stats = regionStats(tier);
+  const sound = advanced.solved ? S.isValidSolution(tier, advanced.board) : true;
   return {
     tier,
     cells,
     clues: report.givenCount,
-    solutionsWithEcho: report.solutionsWithEcho,
-    solutionsWithoutEcho: report.solutionsWithoutEcho,
+    solutionsWithD: report.solutionsWithD,
+    solutionsWithoutD: report.solutionsWithoutD,
     unique: report.unique,
-    echoNecessary: relations.length === 0 ? null : report.echoNecessary,
+    dNecessary: report.dNecessary,
     basicSolves: basic.solved,
     advancedRequired: advanced.solved && !basic.solved,
     logicSolved: advanced.solved,
     logicSound: sound,
     maxLayer: advanced.maxLayer,
     steps: advanced.stepCount,
-    echoSteps: advanced.echoStepCount,
-    chainedEchoSteps: advanced.chainedEchoStepCount,
+    ruleDSteps: advanced.regionStepCount,
+    usedRuleD: advanced.usedRuleD,
     probeCount: advanced.probeCount,
-    usedRuleC: advanced.usedRuleC,
-    usedRuleE: advanced.usedRuleE,
+    advancedStepCount: advanced.advancedStepCount,
     deductionsPerCell: round(advanced.stepCount / cells, 2),
     ...stats,
   };
@@ -113,4 +85,4 @@ function puzzleMetrics(tier, puzzle, options = {}) {
 /** A short human label for the layer a puzzle actually needed. */
 const layerLabel = (metrics) => (metrics.advancedRequired ? 'advanced' : 'basic');
 
-module.exports = { relationStats, puzzleMetrics, layerLabel, round };
+module.exports = { regionStats, puzzleMetrics, layerLabel, round };

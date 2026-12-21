@@ -8,7 +8,7 @@
  * see theirs. Class names are `se-` prefixed for the same reason.
  *
  * The SVG renderer (snowflake.js) uses the same `se-` prefix, so the board's pedestals, guides,
- * diameter axes and Echo strokes are painted here and nowhere else.
+ * diameter axes and the six Rule-D region highlights are painted here and nowhere else.
  * ========================================================================== */
 
 /* The layer the Universe mounts the game into. Same contract as `.shape-shift-view`: fixed, above
@@ -177,20 +177,51 @@ body.shape-echo-open {
 .shape-echo-root .se-clock { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 700; }
 .shape-echo-root .se-best { color: var(--se-gold); font-variant-numeric: tabular-nums; }
 
-.shape-echo-root .se-viewswitch { display: flex; gap: 6px; }
-.shape-echo-root .se-vbtn {
-  flex: 1;
+.shape-echo-root .se-region-panel {
   border: 1px solid var(--se-ice-soft);
-  background: rgba(255, 255, 255, 0.03);
+  border-radius: 12px;
+  padding: 10px;
+  background: var(--se-panel);
+}
+.shape-echo-root .se-region-head { font-size: 12.5px; font-weight: 700; margin-bottom: 8px; }
+.shape-echo-root .se-region-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.shape-echo-root .se-region-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--se-ice-soft);
+  background: rgba(255, 255, 255, 0.04);
   color: var(--se-ice);
-  padding: 6px 0;
-  border-radius: 8px;
+  border-radius: 999px;
+  padding: 5px 10px;
   font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.6px;
   cursor: pointer;
 }
-.shape-echo-root .se-vbtn.is-active { background: rgba(111, 224, 255, 0.18); border-color: var(--se-accent); }
+.shape-echo-root .se-region-btn:hover { background: rgba(111, 224, 255, 0.12); }
+/* Each region button wears its own hue (set inline as --se-hue), which is the same hue the region's
+   hull uses on the board — so the buttons ARE the six-region diagram. The swatch carries the colour;
+   the label stays legible in plain ice. */
+.shape-echo-root .se-region-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: hsl(var(--se-hue, 195) 85% 62%);
+  box-shadow: 0 0 8px hsl(var(--se-hue, 195) 85% 62% / 0.7);
+}
+.shape-echo-root .se-region-btn.is-active {
+  background: hsl(var(--se-hue, 195) 80% 60% / 0.22);
+  border-color: hsl(var(--se-hue, 195) 85% 62%);
+}
+.shape-echo-root .se-region-all.is-active { background: rgba(111, 224, 255, 0.22); border-color: var(--se-accent); }
+.shape-echo-root .se-region-caption {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: rgba(212, 236, 255, 0.72);
+  background: rgba(255, 255, 255, 0.045);
+  border-radius: 8px;
+  padding: 7px 9px;
+}
 
 .shape-echo-root .se-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .shape-echo-root .se-key {
@@ -237,7 +268,7 @@ body.shape-echo-open {
 .shape-echo-root .se-status.se-ok { color: var(--se-good); }
 .shape-echo-root .se-status.se-bad { color: var(--se-bad); }
 
-/* ------------------------------ hint & echo panels ------------------------------ */
+/* ------------------------------ hint panel ------------------------------ */
 
 .shape-echo-root .se-hintbox {
   border: 1px solid rgba(255, 209, 102, 0.5);
@@ -251,40 +282,7 @@ body.shape-echo-open {
 .shape-echo-root .se-hint-title { font-weight: 700; color: var(--se-gold); display: flex; align-items: center; gap: 8px; }
 .shape-echo-root .se-hint-stage { margin-left: auto; font-size: 11px; font-weight: 500; color: rgba(212, 236, 255, 0.6); }
 .shape-echo-root .se-hint-more { margin-top: 6px; font-size: 11px; color: rgba(212, 236, 255, 0.55); }
-
-.shape-echo-root .se-echo-panel {
-  border: 1px solid var(--se-ice-soft);
-  border-radius: 12px;
-  padding: 10px;
-  background: var(--se-panel);
-}
-.shape-echo-root .se-echo-head { font-size: 12.5px; font-weight: 700; margin-bottom: 8px; }
 .shape-echo-root .se-hintsub { color: rgba(212, 236, 255, 0.45); font-weight: 400; font-size: 11px; }
-.shape-echo-root .se-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.shape-echo-root .se-chip {
-  border: 1px solid var(--se-ice-soft);
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--se-ice);
-  border-radius: 999px;
-  padding: 5px 10px;
-  font-size: 12px;
-  cursor: pointer;
-}
-.shape-echo-root .se-chip.se-same { border-color: rgba(255, 209, 102, 0.6); }
-.shape-echo-root .se-chip.se-reverse { border-color: rgba(155, 140, 255, 0.7); }
-.shape-echo-root .se-chip.is-active { background: rgba(111, 224, 255, 0.22); border-color: var(--se-accent); }
-.shape-echo-root .se-chip .se-dir { opacity: 0.72; margin-left: 4px; }
-
-.shape-echo-root .se-echo-caption {
-  margin-top: 8px;
-  font-size: 12px;
-  line-height: 1.5;
-  background: rgba(255, 255, 255, 0.045);
-  border-radius: 8px;
-  padding: 7px 9px;
-}
-.shape-echo-root .se-cap-a { color: var(--se-gold); font-variant-numeric: tabular-nums; }
-.shape-echo-root .se-cap-b { color: var(--se-violet); font-variant-numeric: tabular-nums; }
 
 .shape-echo-root .se-rules {
   border: 1px solid var(--se-ice-soft);
@@ -421,6 +419,19 @@ body.shape-echo-open {
 .shape-echo-root .se-cell { cursor: pointer; }
 .shape-echo-root .se-cell text { pointer-events: none; }
 
+/* The Rule-D region hull: a soft coloured boundary behind the six cells of the picked region. It is
+   drawn UNDER the cells (the `se-regions` group precedes the cell group in the SVG), it never fills
+   a cell and never carries a digit, and it takes no clicks — so it can never cover a number or steal
+   a tap. Its hue comes from the same --se-hue the region's button wears. */
+.shape-echo-root .se-regions { pointer-events: none; }
+.shape-echo-root .se-region-hull {
+  fill: hsl(var(--se-hue, 195) 85% 62% / 0.15);
+  stroke: hsl(var(--se-hue, 195) 85% 68% / 0.88);
+  stroke-width: 0.03;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 0.12px hsl(var(--se-hue, 195) 85% 62% / 0.6));
+}
+
 /* A pedestal is a fillable node. `.is-branch` marks a side branch so it reads as part of the arm;
    the decorative crystals above carry none of these classes and are never clickable. */
 .shape-echo-root .se-pedestal {
@@ -434,40 +445,20 @@ body.shape-echo-open {
 .shape-echo-root .se-pedestal.is-slot { fill: rgba(111, 224, 255, 0.2); stroke: rgba(111, 224, 255, 0.8); }
 .shape-echo-root .se-pedestal.is-petal { fill: rgba(180, 220, 255, 0.13); }
 .shape-echo-root .se-pedestal.is-diam { fill: rgba(143, 212, 255, 0.22); stroke: rgba(143, 212, 255, 0.85); }
+/* Rule-D focus: the six cells of the picked region stay lit and everything else fades. A cell shared
+   with a neighbouring region is ringed in gold — and it lights for BOTH its regions, because it is
+   listed in both. Placed before `.is-sel` so the "where am I" cue still wins on a selected cell. */
+.shape-echo-root .se-pedestal.is-region { fill: rgba(120, 210, 255, 0.24); stroke: rgba(150, 230, 255, 0.95); stroke-width: 0.05; }
+.shape-echo-root .se-pedestal.is-region-shared { stroke: var(--se-gold); stroke-width: 0.06; stroke-dasharray: 0.07 0.045; }
+.shape-echo-root .se-pedestal.is-region-dim { opacity: 0.2; }
 .shape-echo-root .se-pedestal.is-sel { stroke: var(--se-accent); stroke-width: 0.055; }
+.shape-echo-root .se-pedestal.is-sel.is-region-dim { opacity: 1; }
 .shape-echo-root .se-pedestal.is-conflict { fill: rgba(255, 80, 80, 0.32); stroke: var(--se-bad); stroke-width: 0.05; }
 .shape-echo-root .se-pedestal.is-wrong { fill: rgba(255, 120, 80, 0.3); stroke: #ff9b6b; stroke-width: 0.05; }
-.shape-echo-root .se-pedestal.is-echo-a { stroke: var(--se-gold); stroke-width: 0.055; }
-.shape-echo-root .se-pedestal.is-echo-b { stroke: var(--se-violet); stroke-width: 0.055; }
-/* The selected cell keeps its own accent even when it sits on an Echo relation, so the "where am I"
-   cue is never lost among the relation rings. */
-.shape-echo-root .se-pedestal.is-sel.is-echo-a,
-.shape-echo-root .se-pedestal.is-sel.is-echo-b { stroke: var(--se-accent); }
-.shape-echo-root .se-pedestal.is-dim { opacity: 0.2; }
-
-.shape-echo-root .se-echo-end { fill: none; pointer-events: none; }
-.shape-echo-root .se-echo-end.se-end-a { stroke: var(--se-gold); stroke-width: 0.05; }
-.shape-echo-root .se-echo-end.se-end-b { stroke: var(--se-violet); stroke-width: 0.05; }
 
 .shape-echo-root .se-val { fill: #eaf6ff; font-size: 0.42px; font-weight: 700; font-family: inherit; }
 .shape-echo-root .se-pedestal.is-given + text.se-val { fill: #f2fbff; }
 .shape-echo-root .se-note { fill: rgba(200, 225, 255, 0.72); font-size: 0.15px; font-family: inherit; }
-
-/* Echo strokes live UNDER the cells (drawn earlier in the SVG), so an arrow can never sit on a
-   digit and never steals a click. In FLAKE view there are none at all: a selection only rings the
-   partner cells, and the strokes wait for the ECHO view — one cell can sit on nine relations, and
-   drawing them all is precisely the congestion this tier is being cleaned of. The overview keeps
-   every relation, but faint enough to read as texture rather than as a thicket. */
-.shape-echo-root .se-echo-lines { pointer-events: none; }
-.shape-echo-root .se-echo-line { fill: none; stroke-width: 0.055; stroke-linecap: round; stroke-dasharray: 0.12 0.09; opacity: 0.95; }
-.shape-echo-root .se-echo-line.se-echo-a { stroke: var(--se-gold); }
-.shape-echo-root .se-echo-line.se-echo-b { stroke: var(--se-violet); }
-.shape-echo-root .se-echo-line.se-echo-ov { stroke: rgba(150, 200, 255, 0.3); stroke-width: 0.024; opacity: 0.5; }
-.shape-echo-root .se-echo-dir { font-family: inherit; font-size: 0.34px; font-weight: 700; pointer-events: none; }
-.shape-echo-root .se-echo-dir.se-dir-a { fill: var(--se-gold); }
-.shape-echo-root .se-echo-dir.se-dir-b { fill: var(--se-violet); }
-.shape-echo-root path.se-echoArrowA { fill: var(--se-gold); }
-.shape-echo-root path.se-echoArrowB { fill: var(--se-violet); }
 
 /* ------------------------------ the completion performance ------------------------------ */
 

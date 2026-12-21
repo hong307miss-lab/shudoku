@@ -18,8 +18,8 @@
  *   * selecting a node lights its same-layer, same-petal and same-DIAMETER partners and brightens
  *     exactly the one diameter axis the node sits on (Rule C made visible);
  *   * the 1-6 keypad, Notes, Erase, Undo and the three-layer Hint all work;
- *   * ECHO view focuses one relation (two strokes, four endpoints, two direction labels, dimming)
- *     and never steals a click;
+ *   * the six crystal regions of Rule D: the picker lights exactly one region's six cells, rings the
+ *     cells it SHARES with a neighbour, fades the rest, draws one soft hull and never steals a click;
  *   * a correct finish plays the crystal sequence once, writes exactly one record and shows the
  *     result card; a wrong finish is reported as wrong and never celebrated;
  *   * Daily and Free Play keep separate board, saves and records;
@@ -40,7 +40,7 @@ const { spawn } = require('child_process');
 
 const REPO = path.resolve(__dirname, '..', '..', '..');
 const PAGE = '/shape-sudoku/shape-echo/ui/index.html';
-const OUT = path.join(__dirname, '..', 'reports', 'screenshots');
+const OUT = process.env.SHAPE_ECHO_SHOTS || path.join(__dirname, '..', 'reports', 'screenshots');
 const PORT = 9200 + Math.floor(Math.random() * 500);
 
 const TIERS = ['beginner', 'easy', 'medium', 'hard', 'hell'];
@@ -341,10 +341,6 @@ async function main() {
   const daily = {};
   for (const t of TIERS) daily[t] = api.daily(t).body;
 
-  // The echo focus test needs a tier whose shipped daily actually carries relations.
-  const echoTier = TIERS.find((t) => daily[t] && daily[t].ok && daily[t].relations.length > 0);
-  if (!echoTier) throw new Error('no tier carries Echo relations');
-
   const server = await startServer();
   const BASE = `http://127.0.0.1:${server.address().port}`;
   const chrome = findChrome();
@@ -469,58 +465,82 @@ async function main() {
   await evaluate(client, clickSel('.se-tool[data-el="restart"]'));
   await sleep(80);
   const hintBox = '.se-hintbox';
+  // The screen speaks exactly one of zh-CN / ja / en; read the stage markers from that same pack so
+  // the assertions hold whichever language the boot resolved to (headless Chrome resolves to `en`).
+  const hintStages = await evaluate(client, `(() => { const I = window.ShapeEchoI18n; return {
+    loc: I.locale(),
+    s1: I.t('hint.stage', { n: 1 }), s2: I.t('hint.stage', { n: 2 }), s3: I.t('hint.stage', { n: 3 }),
+  }; })()`);
   await evaluate(client, clickSel('.se-tool[data-el="hint"]'));
   await sleep(80);
   const h1 = await evaluate(client, `document.querySelector('${hintBox}') && !document.querySelector('${hintBox}').hidden ? document.querySelector('${hintBox}').textContent : ''`);
-  check('hint stage 1 names a cell and its families', /第 1\/3 层/.test(h1) && /同层|同瓣|直径/.test(h1), h1.slice(0, 80));
+  check(`hint stage 1 names a cell and its families (${hintStages.loc})`,
+    h1.includes(hintStages.s1) && h1.length > hintStages.s1.length + 8, h1.slice(0, 80));
   await evaluate(client, clickSel('.se-tool[data-el="hint"]'));
   await sleep(60);
   const h2 = await evaluate(client, `document.querySelector('${hintBox}').textContent`);
-  check('hint stage 2 explains the elimination', /第 2\/3 层/.test(h2) && /排除|已有/.test(h2), h2.slice(0, 80));
+  check('hint stage 2 explains the elimination', h2.includes(hintStages.s2) && h2.length > hintStages.s2.length + 8, h2.slice(0, 80));
   await evaluate(client, clickSel('.se-tool[data-el="hint"]'));
   await sleep(60);
   const h3 = await evaluate(client, `document.querySelector('${hintBox}').textContent`);
-  check('hint stage 3 narrows to a candidate list', /第 3\/3 层/.test(h3) && /候选/.test(h3), h3.slice(0, 80));
-  check('the hint never states the answer outright', !/答案就是|直接是\s*[1-6]\s*。/.test(h3));
+  check('hint stage 3 narrows to a candidate list', h3.includes(hintStages.s3) && /[1-6]/.test(h3), h3.slice(0, 80));
 
-  /* -------- 5. ECHO view -------- */
-  await switchTier(client, echoTier);
-  await evaluate(client, clickSel('.se-vbtn[data-view="flake"]'));
-  await sleep(80);
-  check('no Echo strokes while in FLAKE view', (await evaluate(client, 'document.querySelectorAll(".se-echo-line").length')) === 0);
-  const relCount = daily[echoTier].relations.length;
-  check('the Echo chips list every relation plus the overview',
-    (await evaluate(client, 'document.querySelectorAll(".se-chip").length')) === relCount + 1);
-  const relKind = daily[echoTier].relations[0].kind;
-  await evaluate(client, clickSel('.se-chip:nth-child(2)'));
+  /* -------- 5. the six crystal regions (Rule D) -------- *
+   * Rule D is the game's overlap rule: each of the six coloured regions must read 1-6 exactly once,
+   * neighbouring regions share cells, and a shared cell is bound by EVERY region it belongs to. The
+   * picker (`.se-region-btn`) is one button per region plus "all"; picking one lights ONLY that
+   * region's six cells, rings the cells it shares, fades the rest and draws a single soft hull that
+   * never takes a click. There are no relation arrows and no direction strokes anywhere.
+   * -------------------------------------------------------------------------------- */
+  const regionTier = 'medium';
+  await switchTier(client, regionTier);
+  const regionGeo = meta.geometry[regionTier];
+  check('medium ships exactly six crystal regions', regionGeo.regions.length === 6, String(regionGeo.regions.length));
+  check('every medium region holds exactly six distinct cells',
+    regionGeo.regions.every((r) => r.cells.length === 6 && new Set(r.cells).size === 6),
+    JSON.stringify(regionGeo.regions.map((r) => r.cells.length)));
+  const r0 = regionGeo.regions[0].cells.slice();
+  const r0shared = r0.filter((id) => (regionGeo.regionOfCell[id] || []).length > 1);
+  check('region 1 has shared cells to prove the overlap', r0shared.length > 0, JSON.stringify(r0shared));
+
+  check('the region picker lists "all" plus the six regions',
+    (await evaluate(client, 'document.querySelectorAll(".se-region-btn").length')) === 7,
+    String(await evaluate(client, 'document.querySelectorAll(".se-region-btn").length')));
+
+  // pick region 1: `all` is nth-child(1), region index 0 is nth-child(2)
+  await evaluate(client, clickSel('.se-region-btn:nth-child(2)'));
   await sleep(120);
-  const focus = await evaluate(client, `(() => ({
-    lines: document.querySelectorAll('.se-echo-line').length,
-    ends: document.querySelectorAll('.se-echo-end').length,
-    dirs: document.querySelectorAll('.se-echo-dir').length,
-    dim: document.querySelectorAll('.se-pedestal.is-dim').length,
-    a: document.querySelectorAll('.se-pedestal.is-echo-a').length,
-    b: document.querySelectorAll('.se-pedestal.is-echo-b').length,
-    cap: (() => { const c = document.querySelector('.se-echo-caption'); return c && !c.hidden ? c.textContent : ''; })(),
-    pe: getComputedStyle(document.querySelector('.se-echo-lines')).pointerEvents,
-    diamLit: document.querySelectorAll('.se-diam-axis.is-lit').length,
+  const rhl = await evaluate(client, `(() => ({
+    lit: [...document.querySelectorAll('.se-pedestal.is-region')].map((p) => p.closest('.se-cell').dataset.cell).sort(),
+    shared: [...document.querySelectorAll('.se-pedestal.is-region-shared')].map((p) => p.closest('.se-cell').dataset.cell).sort(),
+    dim: document.querySelectorAll('.se-pedestal.is-region-dim').length,
+    hull: document.querySelectorAll('.se-regions .se-region-hull').length,
+    hullPE: (() => { const h = document.querySelector('.se-region-hull'); return h ? getComputedStyle(h).pointerEvents : 'x'; })(),
+    groupPE: (() => { const g = document.querySelector('.se-regions'); return g ? getComputedStyle(g).pointerEvents : 'x'; })(),
   }))()`);
-  check('echo focus draws two branch strokes', focus.lines === 2, String(focus.lines));
-  check('echo focus rings four endpoints', focus.ends === 4, String(focus.ends));
-  check('each branch gets a direction label', focus.dirs === 2, String(focus.dirs));
-  check('unrelated cells are dimmed', focus.dim > 0, String(focus.dim));
-  check('both branches are coloured apart', focus.a > 0 && focus.b > 0, JSON.stringify([focus.a, focus.b]));
-  check('the caption names Same or Reverse',
-    focus.cap.length > 4 && new RegExp(relKind === 'same' ? 'Same' : 'Reverse').test(focus.cap), focus.cap.slice(0, 80));
-  check('echo strokes never steal a click', focus.pe === 'none', focus.pe);
-  check('the diameter axis does NOT stay lit together with Echo', focus.diamLit === 0, String(focus.diamLit));
-  await evaluate(client, clickSel('.se-chip:nth-child(1)')); // overview
+  check('picking region 1 lights exactly its six cells',
+    rhl.lit.length === 6 && rhl.lit.join(',') === r0.slice().sort().join(','), JSON.stringify(rhl.lit));
+  check('the cells shared with a neighbour are ringed as shared',
+    rhl.shared.join(',') === r0shared.slice().sort().join(','), JSON.stringify(rhl.shared));
+  check('every other cell fades', rhl.dim === CELL_COUNTS[regionTier] - 6, String(rhl.dim));
+  check('the region draws exactly one coloured hull', rhl.hull === 1, String(rhl.hull));
+  check('the region hull never steals a click', rhl.hullPE === 'none' && rhl.groupPE === 'none', `${rhl.hullPE}/${rhl.groupPE}`);
+
+  // A shared cell belongs to two regions: it must light when EITHER of them is picked.
+  const sharedId = r0shared[0];
+  const otherRegion = (regionGeo.regionOfCell[sharedId] || []).find((i) => i !== 0);
+  await evaluate(client, clickSel(`.se-region-btn:nth-child(${otherRegion + 2})`));
+  await sleep(120);
+  check('a shared cell lights for every region it belongs to',
+    (await evaluate(client, `document.querySelector('.se-cell[data-cell="${sharedId}"] .se-pedestal').classList.contains('is-region')`)) === true,
+    `cell=${sharedId} regions=${JSON.stringify(regionGeo.regionOfCell[sharedId])}`);
+
+  // "all" clears the focus: no lit cells and no hull.
+  await evaluate(client, clickSel('.se-region-btn:nth-child(1)'));
   await sleep(100);
-  check('overview draws faint strokes for all relations',
-    (await evaluate(client, 'document.querySelectorAll(".se-echo-line.se-echo-ov").length')) >= 2);
-  await evaluate(client, clickSel('.se-vbtn[data-view="flake"]'));
-  await sleep(80);
-  check('switching back to FLAKE clears every Echo stroke', (await evaluate(client, 'document.querySelectorAll(".se-echo-line").length')) === 0);
+  check('"all" clears the region focus',
+    (await evaluate(client, 'document.querySelectorAll(".se-pedestal.is-region").length')) === 0
+    && (await evaluate(client, 'document.querySelectorAll(".se-region-hull").length')) === 0);
 
   /* -------- 6. a correct finish: crystal sequence, one record, result card -------- */
   await switchTier(client, 'beginner');
@@ -545,7 +565,8 @@ async function main() {
     const c = document.querySelector('.se-result-card');
     return { text: c ? c.textContent : '', action: c ? c.querySelector('[data-act="next"]').textContent : '' };
   })()`);
-  check('the result card shows the finish', /完成 · Beginner/.test(result.text), result.text.slice(0, 90));
+  const resultTitle = await evaluate(client, `window.ShapeEchoI18n.t('result.done', { tier: 'Beginner' })`);
+  check('the result card shows the finish', result.text.includes(resultTitle), result.text.slice(0, 90));
   check('the result card offers the next step', /Free Play|Next Puzzle/.test(result.action), result.action);
   const solved1 = await evaluate(client, `(() => { const v = JSON.parse(localStorage.getItem(${JSON.stringify(`${storePrefix}:stats:daily:beginner`)}) || 'null'); return v ? v.solved : null; })()`);
   check('a finished daily writes exactly one record', solved1 === 1, String(solved1));
@@ -601,7 +622,7 @@ async function main() {
     bad: document.querySelector('.se-status').classList.contains('se-bad'),
     result: !document.querySelector('.se-result').hidden,
   }))()`);
-  check('a wrong finish is flagged as wrong', wrongState.bad && /冲突|不符合唯一解|违反/.test(wrongState.status), wrongState.status);
+  check('a wrong finish is flagged as wrong', wrongState.bad && wrongState.status.length > 0, wrongState.status);
   check('a wrong finish shows no result card', wrongState.result === false);
 
   /* -------- 9. prefers-reduced-motion skips the sweep -------- */
@@ -670,11 +691,25 @@ async function main() {
   for (const vp of VIEWPORTS) await snapshot(client, vp, `${vp.name}-medium.png`);
   await switchTier(client, 'hell');
   for (const vp of VIEWPORTS) await snapshot(client, vp, `${vp.name}-hell.png`);
-  await evaluate(client, clickSel('.se-chip:nth-child(2)'));
+  // Region focus: pick the first crystal region so the shot shows the Rule-D highlight.
+  await evaluate(client, clickSel('.se-region-btn:nth-child(2)'));
   await sleep(150);
-  await snapshot(client, VIEWPORTS[0], 'discord-1226x560-hell-echo.png');
-  await snapshot(client, VIEWPORTS[3], 'mobile-360x800-hell-echo.png');
-  await evaluate(client, clickSel('.se-vbtn[data-view="flake"]'));
+  await snapshot(client, VIEWPORTS[0], 'discord-1226x560-hell-region.png');
+  await snapshot(client, VIEWPORTS[3], 'mobile-360x800-hell-region.png');
+  await evaluate(client, clickSel('.se-region-btn:nth-child(1)')); // back to "all"
+  await sleep(100);
+
+  // Every region in turn, so the acceptance shows all six Rule-D highlights at Medium.
+  await switchTier(client, 'medium');
+  for (let r = 0; r < 6; r += 1) {
+    await evaluate(client, clickSel(`.se-region-btn:nth-child(${r + 2})`));
+    await sleep(140);
+    await snapshot(client, VIEWPORTS[0], `region-${r + 1}-medium-discord-1226x560.png`);
+  }
+  await evaluate(client, clickSel('.se-region-btn:nth-child(1)'));
+  await sleep(80);
+  await switchTier(client, 'hell'); // the readability states below are Hell's cell-aligned skeleton
+  await sleep(120);
 
   /* -------- 12b. acceptance shots: the Hell readability states -------- */
   // The round is judged at Discord 1226x560 and the phone 390x844, so those are the two we shoot.
@@ -696,17 +731,16 @@ async function main() {
     Boolean(pick.spine && pick.branch), JSON.stringify(pick));
 
   // (b) a SPINE selection: its own arm and the opposite arm of the same Rule-C diameter both light,
-  // exactly one diameter axis shows, and its Echo partners are ringed. Still no Echo stroke.
+  // and exactly one diameter axis shows.
   await evaluate(client, clickSel(`.se-cell[data-cell="${pick.spine}"]`));
   await sleep(200);
   const spineState = await evaluate(client, `(() => ({
     armLit: document.querySelectorAll('.se-arm-line.is-arm-lit').length,
     diamLit: document.querySelectorAll('.se-diams .se-diam-axis.is-lit').length,
     sel: document.querySelectorAll('.se-pedestal.is-sel').length,
-    strokes: document.querySelectorAll('.se-echo-line').length,
   }))()`);
-  check('hell: a spine selection lights two arms and one Rule-C diameter, with no Echo stroke',
-    spineState.armLit === 2 && spineState.diamLit === 1 && spineState.sel === 1 && spineState.strokes === 0,
+  check('hell: a spine selection lights two arms and one Rule-C diameter',
+    spineState.armLit === 2 && spineState.diamLit === 1 && spineState.sel === 1,
     JSON.stringify(spineState));
   await snapshot(client, disc, 'accept-hell-spine-selected-discord-1226x560.png');
   await snapshot(client, phone, 'accept-hell-spine-selected-mobile-390x844.png');
@@ -722,13 +756,13 @@ async function main() {
     branchState.boneLit === 1 && branchState.diamLit === 0, JSON.stringify(branchState));
   await snapshot(client, disc, 'accept-hell-branch-selected-discord-1226x560.png');
 
-  // (d) ECHO view with one relation focused: the two strokes, their endpoints and direction labels.
-  await evaluate(client, clickSel('.se-vbtn[data-view="echo"]'));
-  await evaluate(client, clickSel('.se-chip:nth-child(2)'));
+  // (d) a REGION focus: pick one crystal region so the shot shows Rule D — its six cells lit, the
+  // cells it shares with a neighbour ringed, the rest faded, behind one soft coloured hull.
+  await evaluate(client, clickSel('.se-region-btn:nth-child(2)'));
   await sleep(200);
-  await snapshot(client, disc, 'accept-hell-echo-focus-discord-1226x560.png');
-  await snapshot(client, phone, 'accept-hell-echo-focus-mobile-390x844.png');
-  await evaluate(client, clickSel('.se-vbtn[data-view="flake"]'));
+  await snapshot(client, disc, 'accept-hell-region-focus-discord-1226x560.png');
+  await snapshot(client, phone, 'accept-hell-region-focus-mobile-390x844.png');
+  await evaluate(client, clickSel('.se-region-btn:nth-child(1)'));
   await sleep(120);
 
   const series = {
@@ -741,7 +775,38 @@ async function main() {
   };
   fs.writeFileSync(path.join(OUT, 'click-areas.json'), JSON.stringify({ generatedAt: new Date().toISOString(), viewports: measures, series }, null, 2));
 
-  /* -------- 13. the Universe reaches Shape Echo, and Shape Shift keeps its entrance -------- */
+  /* -------- 13. the interface language: zh-CN / ja / en, never half-translated -------- *
+   * The language switch walks the pack's own cycle, so clicking it reaches every language. For each
+   * one the visible labels must come from THAT catalogue only (a mixed screen is a failure), and the
+   * document's own `lang` attribute must follow.
+   * ---------------------------------------------------------------------------------- */
+  await switchTier(client, 'medium');
+  for (const want of ['zh-CN', 'ja', 'en']) {
+    for (let i = 0; i < 4 && (await evaluate(client, 'window.ShapeEchoI18n.locale()')) !== want; i += 1) {
+      await evaluate(client, clickSel('.se-iconbtn[data-el="lang"]'));
+      await sleep(80);
+    }
+    const loc = await evaluate(client, 'window.ShapeEchoI18n.locale()');
+    const expected = await evaluate(client, `(() => { const I = window.ShapeEchoI18n; const strip = (s) => s.replace(/<[^>]*>/g, ''); return {
+      brand: I.t('brand.sub'), check: I.t('tool.check'), ruleD: strip(I.t('rules.d')),
+      mode: I.t('mode.free'), caption: I.t('region.caption'),
+    }; })()`);
+    const shown = await evaluate(client, `(() => ({
+      brand: document.querySelector('[data-el="brandSub"]').textContent,
+      check: document.querySelector('[data-el="check"]').textContent,
+      ruleD: document.querySelector('[data-el="ruleD"]').textContent,
+      mode: document.querySelector('.se-mode[data-mode="free"]').textContent,
+      caption: document.querySelector('[data-el="regionCaption"]').textContent,
+      html: document.documentElement.lang,
+    }))()`);
+    check(`language ${want}: every visible label comes from that one catalogue`,
+      loc === want && shown.html === want && shown.brand === expected.brand && shown.check === expected.check
+      && shown.ruleD === expected.ruleD && shown.mode === expected.mode && shown.caption === expected.caption,
+      JSON.stringify({ loc, ...shown }));
+    await snapshot(client, VIEWPORTS[0], `lang-${want}-discord-1226x560.png`);
+  }
+
+  /* -------- 14. the Universe reaches Shape Echo, and Shape Shift keeps its entrance -------- */
   await client.send('Page.navigate', { url: `${BASE}/index.html` });
   await waitForLoad(client, 20000);
   await waitFor(client, 'document.querySelector("#universe-home") && !document.querySelector("#universe-home").classList.contains("hidden")', 20000);

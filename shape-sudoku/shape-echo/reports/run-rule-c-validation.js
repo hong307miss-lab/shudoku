@@ -13,10 +13,11 @@
  *   2. ENOUGH LEGAL TERMINALS EXIST - a large sample of C-satisfying answer keys is drawn, and the
  *      share of PLAIN A/B Latin squares that happen to satisfy C is measured to show C is a real
  *      restriction (not free) yet leaves plenty of completions.
- *   3. C IS NOT REDUNDANT AND ECHO IS STILL NECESSARY - for a representative puzzle of every tier
- *      the solution space is counted under A/B, under A/B/C, and under A/B/C + Echo. A/B/C must be
- *      strictly smaller than A/B (C is load-bearing) and A/B/C + Echo must be exactly one while
- *      A/B/C is not (Echo is load-bearing). The layered logic solver must also actually use Rule C.
+ *   3. C IS NOT REDUNDANT AND D IS STILL NECESSARY - for a representative puzzle of every tier the
+ *      solution space is counted under A/B, under A/B/C, and under A/B/C + the six regions (D).
+ *      A/B/C must be strictly smaller than A/B (C is load-bearing) and A/B/C/D must be exactly one
+ *      while A/B/C is not (the regions are load-bearing). The layered logic solver must also
+ *      actually use Rule C.
  *
  * Run:  node shape-sudoku/shape-echo/reports/run-rule-c-validation.js
  */
@@ -115,30 +116,29 @@ function solutionSpaceReport() {
     for (let k = 0; k < SPACE_SAMPLES; k += 1) {
       const puzzle = Gen.generatePuzzle(tier, 9000 + i * 131 + k * 977);
       if (!puzzle) continue;
-      const rels = puzzle.relations;
-      const ab = S.countSolutions(tier, puzzle.givens, [], { useC: false, useEcho: false, limit: LIMIT });
-      const abc = S.countSolutions(tier, puzzle.givens, [], { useC: true, useEcho: false, limit: LIMIT });
-      const abce = S.countSolutions(tier, puzzle.givens, rels, { useC: true, useEcho: true, limit: LIMIT });
-      const solve = LS.logicSolve(tier, puzzle.givens, rels);
+      const ab = S.countSolutions(tier, puzzle.givens, { useC: false, useD: false, limit: LIMIT });
+      const abc = S.countSolutions(tier, puzzle.givens, { useC: true, useD: false, limit: LIMIT });
+      const abcd = S.countSolutions(tier, puzzle.givens, { useC: true, useD: true, limit: LIMIT });
+      const solve = LS.logicSolve(tier, puzzle.givens);
       rows.push({
         seed: puzzle.seed,
         clues: puzzle.givenCount,
-        echoCount: rels.length,
         abSolutions: ab,
         abcSolutions: abc,
-        abcEchoSolutions: abce,
+        abcdSolutions: abcd,
         cReduces: ab > abc,
-        echoNecessary: rels.length === 0 ? null : (abc > 1 && abce === 1),
+        dNecessary: abc > 1 && abcd === 1,
         logicUsesC: solve.usedRuleC,
+        logicUsesD: solve.usedRuleD,
         logicSolved: solve.solved,
       });
     }
     out[tier] = {
       samples: rows.length,
       cReducesSamples: rows.filter((r) => r.cReduces).length,
-      echoNecessarySamples: rows.filter((r) => r.echoNecessary === true).length,
-      echoAtAllSamples: rows.filter((r) => r.echoNecessary !== null).length,
+      dNecessarySamples: rows.filter((r) => r.dNecessary).length,
       logicUsesCSamples: rows.filter((r) => r.logicUsesC).length,
+      logicUsesDSamples: rows.filter((r) => r.logicUsesD).length,
       logicSolvedSamples: rows.filter((r) => r.logicSolved).length,
       example: rows[0] || null,
       rows,
@@ -159,11 +159,12 @@ function main() {
   const allCReduces = TIERS.every(
     (t) => existence[t].cShareAmongPlain < 1 && spaces[t].cReducesSamples > 0,
   );
-  // Echo is still necessary wherever a tier carries Echo at all (every sample must rely on it).
-  const allEchoNecessary = TIERS.every(
-    (t) => spaces[t].echoAtAllSamples === 0 || spaces[t].echoNecessarySamples === spaces[t].echoAtAllSamples,
+  // Regions (D) are necessary wherever they are drawn at all: every sample must rely on them.
+  const allDNecessary = TIERS.every(
+    (t) => spaces[t].dNecessarySamples === spaces[t].samples,
   );
   const cUsedInLogic = TIERS.every((t) => spaces[t].logicUsesCSamples > 0);
+  const dUsedInLogic = TIERS.every((t) => spaces[t].logicUsesDSamples > 0);
   const allLogicSolved = TIERS.every((t) => spaces[t].logicSolvedSamples === spaces[t].samples);
 
   const report = {
@@ -172,7 +173,7 @@ function main() {
     diameters,
     existence,
     solutionSpaces: spaces,
-    verdict: { allDiamOk, allEnoughTerminals, allCReduces, allEchoNecessary, cUsedInLogic, allLogicSolved },
+    verdict: { allDiamOk, allEnoughTerminals, allCReduces, allDNecessary, cUsedInLogic, dUsedInLogic, allLogicSolved },
   };
 
   fs.writeFileSync(path.join(__dirname, 'rule-c-validation.json'), JSON.stringify(report, null, 2));
@@ -207,22 +208,23 @@ function main() {
     md.push(`| ${tier} | ${e.distinctTerminalsDrawn}/${e.drawn} | ${e.plainLatinSatisfyingC}/${e.plainLatinSampled} (${(e.cShareAmongPlain * 100).toFixed(1)}%) |`);
   }
   md.push('');
-  md.push('## 3. 解空间对比（A/B vs A/B/C vs A/B/C/Echo）');
+  md.push('## 3. 解空间对比（A/B vs A/B/C vs A/B/C/D）');
   md.push('');
   md.push(`每档抽样 ${SPACE_SAMPLES} 题；计数上界 ${LIMIT}（“≥”表示饱和）。`);
   md.push('');
-  md.push('| 难度 | 样本 | 去掉 C 后解更多 | Echo 必要 | 逻辑用到 C | 逻辑可解 | 代表题 线索/A-B/A-BC/A-BCE |');
-  md.push('|---|---:|---:|:--:|:--:|:--:|---|');
+  md.push('| 难度 | 样本 | 去掉 C 后解更多 | 区域 D 必要 | 逻辑用到 C | 逻辑用到 D | 逻辑可解 | 代表题 线索/A-B/A-BC/A-BCD |');
+  md.push('|---|---:|---:|:--:|:--:|:--:|:--:|---|');
   for (const tier of TIERS) {
     const s = spaces[tier];
     const ex = s.example;
     const exStr = ex
-      ? `${ex.clues} / ${ex.abSolutions} / ${ex.abcSolutions} / ${ex.abcEchoSolutions}`
+      ? `${ex.clues} / ${ex.abSolutions} / ${ex.abcSolutions} / ${ex.abcdSolutions}`
       : '-';
     md.push(
       `| ${tier} | ${s.samples} | ${s.cReducesSamples}/${s.samples}`
-      + ` | ${s.echoAtAllSamples === 0 ? 'N/A' : `${s.echoNecessarySamples}/${s.echoAtAllSamples}`}`
+      + ` | ${s.dNecessarySamples}/${s.samples}`
       + ` | ${s.logicUsesCSamples}/${s.samples}`
+      + ` | ${s.logicUsesDSamples}/${s.samples}`
       + ` | ${s.logicSolvedSamples}/${s.samples}`
       + ` | ${exStr} |`,
     );
@@ -236,8 +238,9 @@ function main() {
   md.push(`- 三条直径均正确取自真实主枝节点：${allDiamOk ? '✓' : '✗'}`);
   md.push(`- 每档均能绘制出充足的合法 C 终盘：${allEnoughTerminals ? '✓' : '✗'}`);
   md.push(`- A/B/C 解空间严格小于 A/B（C 非冗余）：${allCReduces ? '✓' : '✗'}`);
-  md.push(`- 加回 Echo 后唯一（Echo 仍必要）：${allEchoNecessary ? '✓' : '✗'}`);
+  md.push(`- 加上六个区域后唯一（D 必要）：${allDNecessary ? '✓' : '✗'}`);
   md.push(`- 分层逻辑求解确实用到规则 C：${cUsedInLogic ? '✓' : '✗'}`);
+  md.push(`- 分层逻辑求解确实用到规则 D：${dUsedInLogic ? '✓' : '✗'}`);
   md.push(`- 全部样本均可被分层逻辑求解：${allLogicSolved ? '✓' : '✗'}`);
   md.push('');
   fs.writeFileSync(path.join(__dirname, 'rule-c-validation.md'), md.join('\n'));

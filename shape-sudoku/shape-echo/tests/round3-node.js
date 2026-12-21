@@ -6,12 +6,17 @@
  * The maths, the shipped banks and the strict dedup are all verified here, offline. Nothing in this
  * file is shipped; it is the acceptance run a release must pass before the data files are committed.
  *
+ * The rule set is A / B / C / D: same-layer, same-petal, the three main-arm diameters, and the six
+ * overlapping crystal regions. The retired Same / Reverse Echo relations are NOT tested here — they
+ * play no part in the maths any more.
+ *
  * Coverage:
- *   1. geometry   - the three diameters name real spine nodes of the real geometry (Rule C source);
+ *   1. geometry   - the three diameters name real spine nodes (Rule C source) and the Rule D regions
+ *                   are well formed (six cells each, stable ids, the per-tier count, overlaps);
  *   2. ruleC      - a repeated value on one diameter is rejected, a legal board passes;
- *   3. necessity  - C and Echo each shrink the solution space to a unique answer (C is not redundant);
+ *   3. necessity  - C and D each shrink the solution space; both are load-bearing, not restatements;
  *   4. bank       - daily-bank.json: 400 days/tier, all gates, canonical-stable, deterministic;
- *   5. dedup      - no two days of a tier are dihedral/Echo-equivalent;
+ *   5. dedup      - no two days of a tier are dihedral-equivalent;
  *   6. freeplay   - the pool excludes every reserved daily canonical and holds no repeat;
  *   7. separation - the recorded Hard/Hell difficulty separation meets the bar.
  *
@@ -55,9 +60,12 @@ function loadJson(file, dir = DATA_DIR) {
 
 /* ============================== 1. geometry ============================== */
 
-section('1. geometry / diameter identification');
+section('1. geometry / diameters and the six regions');
 
 const EXPECTED_SPINE = { beginner: [0, 1], easy: [0, 1, 2], medium: [0, 1], hard: [0, 1, 2], hell: [0, 1] };
+// Rule D regions per tier: the two teaching boards cut the flake into two / three bands (no overlap),
+// the three real tiers carry the six overlapping crystal regions.
+const EXPECTED_REGIONS = { beginner: 2, easy: 3, medium: 6, hard: 6, hell: 6 };
 
 for (const tier of TIERS) {
   const specs = G.diameterSpecs(tier);
@@ -98,14 +106,37 @@ for (const tier of TIERS) {
   const branchIds = G.cellIds(tier).filter((id) => G.nodeOfSlot(tier, G.parseCell(id).slot).kind === 'branch');
   check(`${tier}: no branch cell belongs to a diameter`, branchIds.every((id) => !flat.includes(id)));
 
-  // The generated answer key satisfies A/B/C by construction.
+  // Rule D regions: the expected count for the tier, each of six distinct, real cells; ids stable.
+  const regionGroups = G.regionGroups(tier);
+  const regionSpecs = G.regionSpecs(tier);
+  const ofCell = G.regionOfCell(tier);
+  const ids = G.cellIds(tier);
+  const wantRegions = EXPECTED_REGIONS[tier];
+  check(`${tier}: ${wantRegions} regions`, regionGroups.length === wantRegions, `got ${regionGroups.length}`);
+  check(`${tier}: regionSpecs mirrors regionGroups`,
+    regionSpecs.length === wantRegions && regionSpecs.every((r, i) => r.cells.length === regionGroups[i].length));
+  for (const r of regionSpecs) {
+    check(`${tier}: region ${r.index} holds exactly 6 cells`, r.cells.length === 6, `got ${r.cells.length}`);
+    check(`${tier}: region ${r.index} has no duplicate cell`, new Set(r.cells).size === r.cells.length);
+    for (const id of r.cells) {
+      check(`${tier}: region ${r.index} cell ${id} is a real cell`, ids.includes(id), id);
+      check(`${tier}: regionOfCell[${id}] names region ${r.index}`,
+        (ofCell[id] || []).includes(r.index), JSON.stringify(ofCell[id]));
+    }
+  }
+  // Every cell id in regionOfCell is a real cell, and no membership points at a phantom region.
+  check(`${tier}: regionOfCell keys are exactly the tier cells`,
+    Object.keys(ofCell).length === ids.length && ids.every((id) => id in ofCell));
+
+  // The generated answer key satisfies A/B/C/D by construction.
   const puzzle = Gen.generatePuzzle(tier, 12345);
   if (puzzle) {
+    const solved = S.solve(tier, puzzle.givens, { limit: 1 })[0];
     const board = L.emptyBoard(tier);
-    const solved = S.solve(tier, puzzle.givens, puzzle.relations, { limit: 1 })[0];
-    for (const id of G.cellIds(tier)) board[id] = solved[id];
+    for (const id of ids) board[id] = solved[id];
     check(`${tier}: answer key holds Rule C`, L.ruleC(board, tier));
-    check(`${tier}: answer key holds A/B/C`, L.rulesABC(board, tier));
+    check(`${tier}: answer key holds Rule D`, L.ruleD(board, tier));
+    check(`${tier}: answer key holds A/B/C/D`, L.rulesABCD(board, tier));
   }
 }
 
@@ -120,7 +151,7 @@ for (const tier of TIERS) {
   board[d0[1]] = 4; // two spine cells of one diameter share a value
   check(`${tier}: a repeated diameter value fails Rule C`, L.ruleC(board, tier) === false);
   check(`${tier}: countSolutions prunes a Rule-C clash to zero`,
-    S.countSolutions(tier, { [d0[0]]: 4, [d0[1]]: 4 }, [], { limit: 1 }) === 0);
+    S.countSolutions(tier, { [d0[0]]: 4, [d0[1]]: 4 }, { limit: 1 }) === 0);
 
   const board2 = L.emptyBoard(tier);
   board2[d0[0]] = 4;
@@ -130,33 +161,24 @@ for (const tier of TIERS) {
 
 /* ============================== 3. necessity ============================== */
 
-section('3. C and Echo are each load-bearing');
+section('3. C and D are each load-bearing');
 
-// 3a. Per-puzzle: A/B/C/Echo pins exactly one board, while A/B alone (no C, no Echo) and A/B/C
-// (no Echo) each admit more than one. Echo is necessary given A/B/C.
-const cSubsumedByEcho = {};
+// 3a. Per-puzzle: A/B/C/D pins exactly one board, while A/B/C alone (no D) and A/B alone (no C, no
+// D) each admit more than one. Both C and D are necessary given the rules beneath them.
 for (const tier of TIERS) {
   let checked = 0;
   for (let seed = 90000; checked < 3 && seed < 90000 + 400; seed += 1) {
     const puzzle = Gen.generatePuzzle(tier, seed);
     if (!puzzle || !puzzle.unique) continue;
     checked += 1;
-    const report = S.puzzleReport(tier, puzzle.givens, puzzle.relations);
+    const report = S.puzzleReport(tier, puzzle.givens);
     const label = `${tier}#${seed}`;
-    check(`${label}: unique under A/B/C/Echo`, report.solutionsWithEcho === 1,
-      `withEcho=${report.solutionsWithEcho}`);
-    if (puzzle.relations.length > 0) {
-      check(`${label}: Echo necessary (A/B/C alone has >1 solution)`, report.solutionsWithoutEcho >= 2,
-        `withoutEcho=${report.solutionsWithoutEcho}`);
-    }
+    check(`${label}: unique under A/B/C/D`, report.solutionsWithD === 1,
+      `withD=${report.solutionsWithD}`);
+    check(`${label}: D necessary (A/B/C alone has >1 solution)`, report.solutionsWithoutD >= 2,
+      `withoutD=${report.solutionsWithoutD}`);
     check(`${label}: the full rule set is load-bearing (A/B alone has >1 solution)`,
-      report.solutionsWithoutEchoC >= 2, `withoutEchoC=${report.solutionsWithoutEchoC}`);
-    // Honest tally: does dropping C while keeping Echo break uniqueness? (Not a gate: a puzzle may
-    // have its C enforced by Echo already; the rule-level witness below proves C is a real rule.)
-    if (puzzle.relations.length > 0) {
-      const withEchoNoC = S.countSolutions(tier, puzzle.givens, puzzle.relations, { useEcho: true, useC: false, limit: 2 });
-      if (withEchoNoC >= 2) cSubsumedByEcho[tier] = (cSubsumedByEcho[tier] || 0) + 1;
-    }
+      report.solutionsWithoutDandC >= 2, `withoutDandC=${report.solutionsWithoutDandC}`);
   }
   check(`${tier}: sampled >=3 puzzles for the necessity check`, checked >= 3, `got ${checked}`);
 }
@@ -164,29 +186,20 @@ for (const tier of TIERS) {
 // 3b. Rule-level witness that C is NOT implied by A/B: some complete A/B board violates Rule C on
 // every tier, so C genuinely removes boards that A/B alone would allow.
 for (const tier of TIERS) {
-  const abBoards = S.solve(tier, {}, [], { useC: false, useEcho: false, limit: 12 });
+  const abBoards = S.solve(tier, {}, { useC: false, useD: false, limit: 12 });
   const violating = abBoards.filter((b) => !L.ruleC(b, tier)).length;
   check(`${tier}: Rule C removes boards that A/B admits`, violating > 0,
     `${violating}/${abBoards.length} A/B boards violate C`);
 }
 
-// 3c. Rule-level witness that Echo is NOT implied by A/B/C: some complete A/B/C board violates the
-// Echo set, so Echo genuinely removes boards the base rules would allow.
+// 3c. Rule-level witness that D is NOT implied by A/B/C: some complete A/B/C board violates the
+// region rule, so D genuinely removes boards the base rules would allow.
 for (const tier of TIERS) {
-  let relations = [];
-  for (let seed = 91000; seed < 91200 && relations.length === 0; seed += 1) {
-    const puzzle = Gen.generatePuzzle(tier, seed);
-    if (puzzle && puzzle.unique) relations = puzzle.relations;
-  }
-  if (relations.length === 0) continue; // tiers whose puzzles carry no Echo need no Echo witness
-  const abcBoards = S.solve(tier, {}, relations, { useC: true, useEcho: false, limit: 12 });
-  const violating = abcBoards.filter((b) => !S.isValidSolution(tier, b, relations)).length;
-  check(`${tier}: Echo removes boards that A/B/C admits`, violating > 0,
-    `${violating}/${abcBoards.length} A/B/C boards violate Echo`);
+  const abcBoards = S.solve(tier, {}, { useC: true, useD: false, limit: 12 });
+  const violating = abcBoards.filter((b) => !L.ruleD(b, tier)).length;
+  check(`${tier}: Rule D removes boards that A/B/C admits`, violating > 0,
+    `${violating}/${abcBoards.length} A/B/C boards violate D`);
 }
-
-process.stdout.write(`  (info) dropped-C-kept-Echo breaks uniqueness on: ${
-  TIERS.map((t) => `${t}=${cSubsumedByEcho[t] || 0}/3`).join(', ')}\n`);
 
 /* ============================== 4. bank structure ============================== */
 
@@ -199,7 +212,7 @@ const summary = loadJson('build-summary.json');
 if (!bank) {
   check('daily-bank.json exists (run reports/build-banks.js first)', false, 'file missing');
 } else {
-  check('bank ruleVersionRoot is shape-echo-rules-v1', bank.ruleVersionRoot === 'shape-echo-rules-v1', bank.ruleVersionRoot);
+  check('bank ruleVersionRoot is shape-echo-regions-v1', bank.ruleVersionRoot === 'shape-echo-regions-v1', bank.ruleVersionRoot);
   check('bank timezone is Asia/Tokyo', bank.timeZone === 'Asia/Tokyo', bank.timeZone);
   check('bank declares 400 days', bank.days === 400, String(bank.days));
   check('bank startDate is a real date', /^\d{4}-\d{2}-\d{2}$/.test(bank.startDate), bank.startDate);
@@ -224,9 +237,7 @@ if (!bank) {
       if (canon.has(entry.canonical)) check(`${tier}: canonical repeats at ${entry.dateKey}`, false);
       canon.add(entry.canonical);
       if (entry.unique !== true) check(`${tier}: ${entry.dateKey} not unique`, false);
-      if (entry.relations.length > 0 && entry.echoNecessary !== true) {
-        check(`${tier}: ${entry.dateKey} echo not necessary`, false);
-      }
+      if (entry.dNecessary !== true) check(`${tier}: ${entry.dateKey} rule D not necessary`, false);
       if (!entry.logic || entry.logic.solved !== true) check(`${tier}: ${entry.dateKey} needs guessing`, false);
       if (entry.ruleVersion !== Daily.ruleVersionFor(tier)) check(`${tier}: ${entry.dateKey} rule version mismatch`, false);
     }
@@ -264,8 +275,7 @@ if (bank) {
     const entry = t.entries[0];
     for (const geom of [{ rotate: 2, reflect: false }, { rotate: 1, reflect: true }, { rotate: 4, reflect: true }]) {
       const g2 = C.transformBoard(tier, entry.givens, geom);
-      const r2 = C.transformRelations(tier, entry.relations, geom);
-      const sig = C.canonicalSignature(tier, { givens: g2, relations: r2 });
+      const sig = C.canonicalSignature(tier, { givens: g2 });
       check(`${tier}: canonical invariant under rotate=${geom.rotate} reflect=${geom.reflect}`,
         sig === entry.canonical);
     }
@@ -291,9 +301,7 @@ if (pool && bank) {
       if (seen.has(entry.canonical)) repeats += 1;
       seen.add(entry.canonical);
       if (entry.unique !== true) check(`${tier}: pool entry ${entry.id} not unique`, false);
-      if (entry.relations.length > 0 && entry.echoNecessary !== true) {
-        check(`${tier}: pool entry ${entry.id} echo not necessary`, false);
-      }
+      if (entry.dNecessary !== true) check(`${tier}: pool entry ${entry.id} rule D not necessary`, false);
     }
     check(`${tier}: pool excludes every reserved daily canonical`, overlap === 0, `overlap=${overlap}`);
     check(`${tier}: pool has no internal repeat`, repeats === 0, `repeats=${repeats}`);
@@ -311,8 +319,8 @@ if (!sep) {
   check('round3-difficulty-separation.json exists', false, 'file missing');
 } else {
   check('overall complexity ratio Hell/Hard >= 1.20', sep.complexity >= 1.2, String(sep.complexity));
-  check('chained-Echo ratio Hell/Hard >= 1.10', sep.chainedEchoes >= 1.1, String(sep.chainedEchoes));
-  check('chain-depth ratio Hell/Hard >= 1.20', sep.chain >= 1.2, String(sep.chain));
+  check('advanced-step ratio Hell/Hard >= 1.20', sep.advancedSteps >= 1.2, String(sep.advancedSteps));
+  check('probe-count ratio Hell/Hard >= 1.20', sep.probes >= 1.2, String(sep.probes));
 }
 
 /* ------------------------------ summary ------------------------------ */

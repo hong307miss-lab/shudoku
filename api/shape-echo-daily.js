@@ -61,13 +61,13 @@ function answerFor(tier, entry) {
     return data.answers.get(key);
   }
 
-  const found = S.solve(tier, entry.givens, entry.relations, { limit: 1 });
+  const found = S.solve(tier, entry.givens, { limit: 1 });
   const solution = found.length > 0 ? found[0] : null;
   data.answers.set(key, solution);
   return solution;
 }
 
-/** The one puzzle the client needs: clues, Echo relations and the recovered answer. */
+/** The one puzzle the client needs: clues, the six crystal regions and the recovered answer. */
 function publicEntry(tier, entry) {
   return {
     id: entry.id,
@@ -75,7 +75,8 @@ function publicEntry(tier, entry) {
     dateKey: entry.dateKey || null,
     ruleVersion: entry.ruleVersion || Daily.ruleVersionFor(tier),
     givens: entry.givens,
-    relations: entry.relations,
+    regions: G.regionSpecs(tier),
+    regionOfCell: G.regionOfCell(tier),
     givenCount: entry.givenCount,
     solution: answerFor(tier, entry),
   };
@@ -100,6 +101,8 @@ function meta() {
       branchPaths,
       spineSlots: G.spineSlots(tier),
       diameters: G.diameterSpecs(tier),
+      regions: G.regionSpecs(tier),
+      regionOfCell: G.regionOfCell(tier),
     };
   }
 

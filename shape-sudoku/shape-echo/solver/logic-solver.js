@@ -15,28 +15,26 @@
  *     - B      : same-petal all-different - the same two deductions over one arm;
  *     - C      : same-diameter all-different - the same two deductions over the spine cells of one
  *                diameter (a six-cell diameter is a full 1..6, so it carries the hidden single too);
- *     - E      : a SINGLE Echo relation's direct exclusion - exact arc consistency on that one
- *                relation: "with 3 here, this relation could never be completed, so 3 is out".
+ *     - D      : crystal-region all-different - the same two deductions over one of the six
+ *                overlapping regions. A region is ALWAYS six cells, so it always carries the hidden
+ *                single, and a shared cell is bound by every region that contains it.
  *
  *   LAYER "advanced" - what a strong player does when the basics stall:
- *     - E(chain): an Echo exclusion whose relation shares a node with another relation, so the
- *                 value is knocked out by a CROSS-BRANCH chain rather than one relation alone;
  *     - probe  : candidate refutation with contradiction propagation ("assume P3S1=4; the basics
- *                 then force ... which empties P5S2 - impossible, so P3S1 != 4"). Each probe keeps
- *                 the full sub-chain that produced the contradiction, so the refutation is
- *                 explainable. This is a bounded hypothetical (failed-literal) technique, NOT
- *                 recursive backtracking: the hypothesis is only ever checked with the BASIC
- *                 propagator, and a puzzle that still stalls after probing is reported as
- *                 `needsGuessing` rather than being force-solved.
+ *                then force ... which empties P5S2 - impossible, so P3S1 != 4"). Each probe keeps
+ *                the full sub-chain that produced the contradiction, so the refutation is
+ *                explainable. This is a bounded hypothetical (failed-literal) technique, NOT
+ *                recursive backtracking: the hypothesis is only ever checked with the BASIC
+ *                propagator, and a puzzle that still stalls after probing is reported as
+ *                `needsGuessing` rather than being force-solved.
  *
- * `logicSolve(tier, givens, relations, { advanced: false })` reproduces the pure basic fixpoint -
- * that is how the generator proves a Hard/Hell puzzle actually needs the advanced layer, and
- * `useEcho: false` drops Rule E entirely (how it proves the Echo relations are load-bearing).
+ * `logicSolve(tier, givens, { advanced: false })` reproduces the pure basic fixpoint - that is how
+ * the generator proves a Hard/Hell puzzle actually needs the advanced layer, and `useD: false`
+ * drops Rule D entirely (how it proves the regions are load-bearing).
  */
 
 const G = require('./geometry.js');
 const L = require('./latin.js');
-const Echo = require('./echo.js');
 
 const BASIC = 'basic';
 const ADVANCED = 'advanced';
@@ -61,19 +59,37 @@ function cloneDomains(domains) {
 /**
  * Build a propagation context. `singlesNoted` tracks the cells already announced as determined so a
  * cell is only ever reported once (givens are pre-marked, so a clue is never re-reported as a step).
- * `useC: false` drops Rule C (how the comparison run measures C's contribution).
+ * `useC: false` drops Rule C and `useD: false` drops Rule D (how the comparison runs measure their
+ * contribution).
  */
-function makeContext(tier, givens, relations, useEcho, useC) {
+function makeContext(tier, givens, useD, useC) {
   const domains = domainsFromGivens(tier, givens);
   const noted = new Set();
   for (const id of G.cellIds(tier)) if (domains[id].size === 1) noted.add(id);
+  const slotGroups = G.slotGroups(tier);
+  const petalGroups = Array.from({ length: G.PETALS }, (_, p) => G.petalCellIds(tier, p));
+  const diameterGroups = useC ? G.diameterGroups(tier) : [];
+  const regionGroups = useD ? G.regionGroups(tier) : [];
+  // The "named" view of every all-different group, used by the advanced techniques (subsets and
+  // locked candidates need to know which rule a group belongs to, and the group's cell set).
+  const labelled = [
+    ...slotGroups.map((ids) => ({ label: 'A', name: 'slot', ids })),
+    ...petalGroups.map((ids) => ({ label: 'B', name: 'petal', ids })),
+    ...diameterGroups.map((ids) => ({ label: 'C', name: 'diameter', ids })),
+    ...regionGroups.map((ids) => ({ label: 'D', name: 'region', ids })),
+  ];
+  for (const g of labelled) g.set = new Set(g.ids);
   return {
     tier,
     domains,
-    slotGroups: G.slotGroups(tier),
-    petalGroups: Array.from({ length: G.PETALS }, (_, p) => G.petalCellIds(tier, p)),
-    diameterGroups: useC ? G.diameterGroups(tier) : [],
-    rels: useEcho ? relations : [],
+    slotGroups,
+    petalGroups,
+    diameterGroups,
+    regionGroups,
+    allGroups: labelled,
+    // A group with exactly VALUES.length cells MUST hold 1..6 once each; only those groups may be
+    // the source of the deductions that assume "this value is somewhere in the group".
+    fullGroups: labelled.filter((g) => g.ids.length === L.VALUES.length),
     singlesNoted: noted,
   };
 }
@@ -81,7 +97,7 @@ function makeContext(tier, givens, relations, useEcho, useC) {
 /* ------------------------------ shared helpers ------------------------------ */
 
 /** The human name of a group rule, for the step's detail text. */
-const GROUP_NAME = { A: 'slot', B: 'petal', C: 'diameter' };
+const GROUP_NAME = { A: 'slot', B: 'petal', C: 'diameter', D: 'region' };
 
 /**
  * All-different over a group under one rule label. Returns true when it changed something.
@@ -90,9 +106,10 @@ const GROUP_NAME = { A: 'slot', B: 'petal', C: 'diameter' };
  *   - naked: a pinned value is removed from the group's other cells (valid for any all-different);
  *   - hidden single: a value that fits only one cell of the group is pinned there - valid ONLY when
  *     the group must contain every value exactly once, i.e. exactly `L.VALUES.length` cells. A slot
- *     group always has six cells, so Rule A always qualifies; a petal only qualifies at Hell (six
- *     cells). At the smaller tiers Rule B is all-different (a value may be absent), so pinning would
- *     be unsound and is skipped.
+ *     group always has six cells, so Rule A always qualifies; a region group always has six cells
+ *     too, so Rule D always qualifies; a petal only qualifies at Hell (six cells). At the smaller
+ *     tiers Rule B is all-different (a value may be absent), so pinning would be unsound and is
+ *     skipped.
  */
 function propagateGroup(group, label, domains, steps) {
   let changed = false;
@@ -136,56 +153,126 @@ function propagateGroup(group, label, domains, steps) {
   return changed;
 }
 
-/** Relation -> the other relations that share at least one cell (the cross-branch links). */
-function echoLinks(relations) {
-  const links = new Map();
-  for (const rel of relations) {
-    const cells = new Set([...rel.a, ...rel.b]);
-    const neighbours = [];
-    for (const other of relations) {
-      if (other === rel) continue;
-      if ([...other.a, ...other.b].some((id) => cells.has(id))) neighbours.push(other.id);
-    }
-    links.set(rel.id, neighbours);
-  }
-  return links;
+/* ------------------------------ advanced techniques ------------------------------ */
+
+/** All k-sized subsets of `arr` - the technique search space is tiny (groups hold at most 6). */
+function combos(arr, k) {
+  const out = [];
+  const walk = (start, picked) => {
+    if (picked.length === k) { out.push(picked.slice()); return; }
+    for (let i = start; i < arr.length; i += 1) { picked.push(arr[i]); walk(i + 1, picked); picked.pop(); }
+  };
+  walk(0, []);
+  return out;
 }
 
 /**
- * Rule E: exact arc consistency for each Echo relation, on both branches. A value that has no
- * completion of the relation is removed from that cell. When the relation shares a node with
- * another relation the step is tagged with the linked relation ids, which is the trace evidence of
- * a cross-branch (chained) Echo deduction.
+ * Naked subset (pair/triple/quad): if `k` cells of a group between them allow only `k` different
+ * values, those values are used up there, so every OTHER cell of the group loses them. Sound for
+ * ANY all-different group - it only uses pigeonhole, never "the group must hold every value".
  */
-function propagateEcho(relations, domains, steps) {
-  if (relations.length === 0) return false;
-  const links = echoLinks(relations);
+function groupNakedSubsets(group, label, domains, steps) {
   let changed = false;
-  for (const rel of relations) {
-    const feasible = Echo.relationFeasible(rel, domains);
-    for (let i = 0; i < rel.a.length; i += 1) {
-      const targets = [
-        { id: rel.a[i], set: feasible.a[i] },
-        { id: rel.b[i], set: feasible.b[i] },
-      ];
-      for (const { id, set } of targets) {
-        const doomed = [...domains[id]].filter((v) => !set.has(v));
-        if (doomed.length === 0) continue;
-        for (const v of doomed) domains[id].delete(v);
-        const via = links.get(rel.id) || [];
-        steps.push({
-          layer: BASIC,
-          rule: 'E',
-          cell: id,
-          detail: `echo ${rel.id} (${rel.kind}) has no completion with this value`,
-          removed: doomed,
-          via,
-        });
-        changed = true;
+  const name = GROUP_NAME[label] || 'group';
+  const maxK = Math.min(4, group.length - 1);
+  for (let k = 2; k <= maxK; k += 1) {
+    for (const cells of combos(group, k)) {
+      const union = new Set();
+      for (const id of cells) for (const v of domains[id]) union.add(v);
+      if (union.size !== k) continue;
+      const values = [...union].sort((a, b) => a - b);
+      for (const other of group) {
+        if (cells.includes(other)) continue;
+        for (const v of values) {
+          if (!domains[other].has(v)) continue;
+          domains[other].delete(v);
+          steps.push({
+            layer: ADVANCED,
+            rule: 'naked-subset',
+            cell: other,
+            removed: [v],
+            detail: `${cells.join('/')} are the only cells of their ${name} that can hold ${values.join(',')}, so ${v} leaves`,
+          });
+          changed = true;
+        }
       }
     }
   }
   return changed;
+}
+
+/**
+ * Hidden subset (pair/triple/quad): if `k` values of a group fit in only `k` of its cells, those
+ * cells hold nothing else. Sound ONLY when the group is a full 1..6 (six cells): it needs "each of
+ * those values really has to be placed inside the group", which a short group (where a value may be
+ * absent) does not guarantee.
+ */
+function groupHiddenSubsets(group, label, domains, steps) {
+  if (group.length !== L.VALUES.length) return false;
+  let changed = false;
+  const name = GROUP_NAME[label] || 'group';
+  const maxK = Math.min(4, L.VALUES.length - 2);
+  for (let k = 2; k <= maxK; k += 1) {
+    for (const values of combos(L.VALUES, k)) {
+      const holders = group.filter((id) => values.some((v) => domains[id].has(v)));
+      if (holders.length !== k) continue;
+      for (const id of holders) {
+        for (const v of [...domains[id]]) {
+          if (values.includes(v)) continue;
+          domains[id].delete(v);
+          steps.push({
+            layer: ADVANCED,
+            rule: 'hidden-subset',
+            cell: id,
+            removed: [v],
+            detail: `${values.join(',')} fit only in ${holders.join('/')} of their ${name}, so ${v} leaves`,
+          });
+          changed = true;
+        }
+      }
+    }
+  }
+  return changed;
+}
+
+/**
+ * Locked candidates (pointing): a full group must contain every value, so if all the places a value
+ * can go inside it also lie in another group, that value occupies one of the shared cells and can
+ * leave the rest of the other group. This is the deduction that makes the OVERLAPPING regions pay
+ * off - a region and a petal/slot that cut across each other hand each other eliminations.
+ */
+function lockedCandidates(ctx, domains, steps) {
+  let changed = false;
+  for (const source of ctx.fullGroups) {
+    for (const v of L.VALUES) {
+      const spots = source.ids.filter((id) => domains[id].has(v));
+      if (spots.length === 0 || spots.length === source.ids.length) continue;
+      for (const target of ctx.allGroups) {
+        if (target.label === source.label && target.ids === source.ids) continue;
+        if (!spots.every((id) => target.set.has(id))) continue;
+        for (const id of target.ids) {
+          if (source.set.has(id) || !domains[id].has(v)) continue;
+          domains[id].delete(v);
+          steps.push({
+            layer: ADVANCED,
+            rule: 'locked-candidate',
+            cell: id,
+            removed: [v],
+            detail: `${v} must sit in ${spots.join('/')} of one ${source.name}, so it leaves the rest of the ${target.name}`,
+          });
+          changed = true;
+        }
+      }
+    }
+  }
+  return changed;
+}
+
+/** Total number of candidates left - the stability probe for the advanced fixpoint. */
+function domainMass(domains) {
+  let total = 0;
+  for (const id of Object.keys(domains)) total += domains[id].size;
+  return total;
 }
 
 /** Announce newly-determined cells once, so the trace reads as a human would narrate it. */
@@ -204,7 +291,7 @@ function noteSingles(tier, ctx, steps) {
   }
 }
 
-/** One basic fixpoint pass: singles noted, A, B, C, then rule E; repeated until stable. */
+/** One basic fixpoint pass: singles noted, A, B, C, D; repeated until stable. */
 function basicFixpoint(tier, ctx, steps) {
   let changed = true;
   let passes = 0;
@@ -218,7 +305,7 @@ function basicFixpoint(tier, ctx, steps) {
     if (isEmptyDomain(ctx.domains)) return true;
     for (const group of ctx.diameterGroups) if (propagateGroup(group, 'C', ctx.domains, steps)) changed = true;
     if (isEmptyDomain(ctx.domains)) return true;
-    if (ctx.rels.length > 0 && propagateEcho(ctx.rels, ctx.domains, steps)) changed = true;
+    for (const group of ctx.regionGroups) if (propagateGroup(group, 'D', ctx.domains, steps)) changed = true;
     if (isEmptyDomain(ctx.domains)) return true;
     passes += 1;
     if (passes > 2000) break;
@@ -227,9 +314,39 @@ function basicFixpoint(tier, ctx, steps) {
 }
 
 /**
+ * The advanced fixpoint: the basic layer, then the candidate techniques that a careful player
+ * reaches for when singles stall - naked subsets, hidden subsets and locked candidates - repeated
+ * until the board stops giving anything away. Returns true when it has hit a contradiction.
+ */
+function advancedFixpoint(tier, ctx, steps) {
+  let passes = 0;
+  while (true) {
+    const before = domainMass(ctx.domains);
+    if (basicFixpoint(tier, ctx, steps)) return true;
+    for (const group of ctx.slotGroups) groupNakedSubsets(group, 'A', ctx.domains, steps);
+    if (isEmptyDomain(ctx.domains)) return true;
+    for (const group of ctx.petalGroups) groupNakedSubsets(group, 'B', ctx.domains, steps);
+    if (isEmptyDomain(ctx.domains)) return true;
+    for (const group of ctx.diameterGroups) groupNakedSubsets(group, 'C', ctx.domains, steps);
+    if (isEmptyDomain(ctx.domains)) return true;
+    for (const group of ctx.regionGroups) groupNakedSubsets(group, 'D', ctx.domains, steps);
+    if (isEmptyDomain(ctx.domains)) return true;
+    for (const group of ctx.fullGroups) groupHiddenSubsets(group.ids, group.label, ctx.domains, steps);
+    if (isEmptyDomain(ctx.domains)) return true;
+    lockedCandidates(ctx, ctx.domains, steps);
+    if (isEmptyDomain(ctx.domains)) return true;
+    passes += 1;
+    if (domainMass(ctx.domains) === before || passes > 400) return false;
+  }
+}
+
+/**
  * Advanced layer: candidate refutation with contradiction propagation. For every undetermined cell
- * and every remaining candidate, assume the value, run the BASIC propagator, and if it contradicts,
- * drop the candidate and keep the whole contradiction chain as the explanation.
+ * and every remaining candidate, assume the value, run the ADVANCED propagator, and if it
+ * contradicts, drop the candidate and keep the whole contradiction chain as the explanation. The
+ * trial runs the advanced fixpoint (not just the basics) so a refutation is found whenever the
+ * candidate techniques can see the dead end - this is what makes the layer strictly stronger than
+ * the basic-propagation-only version.
  */
 function probePass(tier, ctx, steps, limit) {
   let changed = false;
@@ -249,11 +366,13 @@ function probePass(tier, ctx, steps, limit) {
         slotGroups: ctx.slotGroups,
         petalGroups: ctx.petalGroups,
         diameterGroups: ctx.diameterGroups,
-        rels: ctx.rels,
+        regionGroups: ctx.regionGroups,
+        allGroups: ctx.allGroups,
+        fullGroups: ctx.fullGroups,
         singlesNoted: new Set(ctx.singlesNoted),
       };
       let contradict = isEmptyDomain(trial);
-      if (!contradict) contradict = basicFixpoint(tier, trialCtx, chain);
+      if (!contradict) contradict = advancedFixpoint(tier, trialCtx, chain);
       if (contradict) {
         ctx.domains[id].delete(v);
         steps.push({
@@ -261,7 +380,7 @@ function probePass(tier, ctx, steps, limit) {
           rule: 'probe',
           cell: id,
           removed: [v],
-          detail: `assume ${id}=${v} - the basics then force a contradiction, so ${v} cannot be here`,
+          detail: `assume ${id}=${v} - the rules then force a contradiction, so ${v} cannot be here`,
           chain: chain.slice(0, 60),
         });
         changed = true;
@@ -280,10 +399,9 @@ function finish(tier, ctx, steps, contradictory) {
   const unsolved = ids.filter((id) => ctx.domains[id].size !== 1);
   const board = {};
   for (const id of ids) board[id] = ctx.domains[id].size === 1 ? [...ctx.domains[id]][0] : null;
-  const echoSteps = steps.filter((s) => s.rule === 'E');
+  const regionSteps = steps.filter((s) => s.rule === 'D');
   const probeSteps = steps.filter((s) => s.rule === 'probe');
   const advancedSteps = steps.filter((s) => s.layer === ADVANCED);
-  const chainedEcho = echoSteps.filter((s) => s.via && s.via.length > 0);
   return {
     solved: !contradictory && unsolved.length === 0,
     contradictory,
@@ -293,10 +411,8 @@ function finish(tier, ctx, steps, contradictory) {
     usedRuleA: steps.some((s) => s.rule === 'A'),
     usedRuleB: steps.some((s) => s.rule === 'B'),
     usedRuleC: steps.some((s) => s.rule === 'C'),
-    usedRuleE: echoSteps.length > 0,
-    echoStepCount: echoSteps.length,
-    chainedEchoStepCount: chainedEcho.length,
-    usedChainedEcho: chainedEcho.length > 0,
+    usedRuleD: regionSteps.length > 0,
+    regionStepCount: regionSteps.length,
     probeCount: probeSteps.length,
     advancedStepCount: advancedSteps.length,
     usedAdvanced: advancedSteps.length > 0,
@@ -308,49 +424,50 @@ function finish(tier, ctx, steps, contradictory) {
 }
 
 /**
- * Solve by reasoning alone. `options.useEcho: false` drops Rule E; `options.useC: false` drops Rule
- * C; `options.advanced: false` stops at the basic layer. Returns the recorded steps, whether the
- * board is fully solved, which layers and rules were used, and the final domains.
+ * Solve by reasoning alone. `options.useD: false` drops Rule D; `options.useC: false` drops Rule C;
+ * `options.advanced: false` stops at the basic layer. Returns the recorded steps, whether the board
+ * is fully solved, which layers and rules were used, and the final domains.
  */
-function logicSolve(tier, givens = {}, relations = [], options = {}) {
-  const useEcho = options.useEcho !== false;
+function logicSolve(tier, givens = {}, options = {}) {
+  const useD = options.useD !== false;
   const useC = options.useC !== false;
   const advanced = options.advanced !== false;
-  const probeLimit = options.probeLimit != null ? options.probeLimit : 600;
-  const ctx = makeContext(tier, givens, relations, useEcho, useC);
+  const probeLimit = options.probeLimit != null ? options.probeLimit : 160;
+  const ctx = makeContext(tier, givens, useD, useC);
   const steps = [];
 
   if (isEmptyDomain(ctx.domains)) return finish(tier, ctx, steps, true);
 
-  basicFixpoint(tier, ctx, steps);
-  if (isEmptyDomain(ctx.domains)) return finish(tier, ctx, steps, true);
+  if (!advanced) {
+    basicFixpoint(tier, ctx, steps);
+    return finish(tier, ctx, steps, isEmptyDomain(ctx.domains));
+  }
 
-  if (advanced) {
-    let rounds = 0;
-    while (rounds < 300) {
-      if (!probePass(tier, ctx, steps, probeLimit)) break;
-      basicFixpoint(tier, ctx, steps);
-      if (isEmptyDomain(ctx.domains)) return finish(tier, ctx, steps, true);
-      rounds += 1;
-    }
+  if (advancedFixpoint(tier, ctx, steps)) return finish(tier, ctx, steps, true);
+
+  let rounds = 0;
+  while (rounds < 40) {
+    if (!probePass(tier, ctx, steps, probeLimit)) break;
+    if (advancedFixpoint(tier, ctx, steps)) return finish(tier, ctx, steps, true);
+    rounds += 1;
   }
   return finish(tier, ctx, steps, false);
 }
 
 /** The trace-friendly view of a solve: the ordered, reasoned steps. */
-function solveWithTrace(tier, givens = {}, relations = [], options = {}) {
-  const result = logicSolve(tier, givens, relations, options);
+function solveWithTrace(tier, givens = {}, options = {}) {
+  const result = logicSolve(tier, givens, options);
   return { ...result, trace: result.steps };
 }
 
 /** Which rule families and layers the recorded solve actually needed. */
-function requiredRuleFamilies(tier, givens, relations = []) {
-  const result = logicSolve(tier, givens, relations);
+function requiredRuleFamilies(tier, givens = {}, options = {}) {
+  const result = logicSolve(tier, givens, options);
   const families = [];
   if (result.usedRuleA) families.push('A');
   if (result.usedRuleB) families.push('B');
   if (result.usedRuleC) families.push('C');
-  if (result.usedRuleE) families.push('E');
+  if (result.usedRuleD) families.push('D');
   if (result.usedAdvanced) families.push('probe');
   return { ...result, families };
 }
@@ -359,8 +476,8 @@ module.exports = {
   BASIC,
   ADVANCED,
   domainsFromGivens,
+  propagateGroup,
   logicSolve,
   solveWithTrace,
   requiredRuleFamilies,
-  propagateEcho,
 };

@@ -83,12 +83,19 @@ function slimEntry(entry) {
     salt: entry.salt,
     canonical: entry.canonical,
     givens: entry.givens,
-    relations: entry.relations.map((rel) => ({ id: rel.id, kind: rel.kind, a: rel.a, b: rel.b })),
     givenCount: entry.givenCount,
     unique: entry.unique,
-    echoNecessary: entry.echoNecessary,
+    dNecessary: entry.dNecessary,
     logic: entry.logic
-      ? { solved: entry.logic.solved, layer: entry.logic.layer, stepCount: entry.logic.stepCount, probeCount: entry.logic.probeCount }
+      ? {
+        solved: entry.logic.solved,
+        layer: entry.logic.layer,
+        stepCount: entry.logic.stepCount,
+        regionStepCount: entry.logic.regionStepCount,
+        probeCount: entry.logic.probeCount,
+        advancedStepCount: entry.logic.advancedStepCount,
+        usedRuleD: entry.logic.usedRuleD,
+      }
       : null,
   };
 }
@@ -100,10 +107,9 @@ function slimPoolEntry(entry) {
     seed: entry.seed,
     canonical: entry.canonical,
     givens: entry.givens,
-    relations: entry.relations.map((rel) => ({ id: rel.id, kind: rel.kind, a: rel.a, b: rel.b })),
     givenCount: entry.givenCount,
     unique: entry.unique,
-    echoNecessary: entry.echoNecessary,
+    dNecessary: entry.dNecessary,
   };
 }
 
@@ -114,7 +120,7 @@ function main() {
 
   const bank = {
     generatedAt: new Date().toISOString(),
-    ruleVersionRoot: 'shape-echo-rules-v1',
+    ruleVersionRoot: 'shape-echo-regions-v1',
     timeZone: Daily.TIME_ZONE,
     startDate: cfg.start,
     days: cfg.days,

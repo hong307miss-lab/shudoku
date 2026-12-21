@@ -134,6 +134,39 @@ const DECORATIONS = {
   sparkleRing: { id: 'sparkleRing', radius: 3.05, count: 6 },
 };
 
+/**
+ * Rule D - the overlapping crystal REGIONS, defined on stable cell ids (never screen coordinates).
+ *
+ * The player sees six (or, on the teaching boards, two/three) coloured regions; every region holds
+ * exactly six DISTINCT fillable cells, and those six cells must read 1..6 exactly once. A region
+ * spans a real stretch of the snowflake - one arm together with the twigs that the two neighbouring
+ * arms lean in with - so the regions OVERLAP: a shared cell belongs to every region that contains it
+ * and is therefore bound by all of their 1..6 constraints at once.
+ *
+ * Because the petals are a rotation of one another, a region is described once ("which of this
+ * petal's slots belong to the region, and which slots to borrow from the neighbouring petals") and
+ * then rotated to the six petals. The layout differs per tier on purpose - the arms no longer have
+ * the same geometry - so the region index of one tier is NEVER reused by another:
+ *
+ *   beginner : two half-flakes (petals 0-2 and 3-5); no overlap, a gentle first taste of "six cells,
+ *              one of each".
+ *   easy     : three thirds (petals 0-1, 2-3, 4-5); still no overlap.
+ *   medium   : the arm itself (its two spine cells and its two tip twigs) plus the two twigs the
+ *              neighbouring arms lean in with -> six cells, overlapping its neighbours by two.
+ *   hard     : the arm without its innermost root cell (S0) plus both neighbours' leaning twigs.
+ *   hell     : the arm without its root cell plus the next petal's leaning twig; the two-branch-per
+ *              side arms cannot carry two borrowed twigs without exceeding six.
+ */
+const REGION_SPEC = {
+  beginner: { mode: 'block', blocks: [[0, 1, 2], [3, 4, 5]] },
+  easy: { mode: 'block', blocks: [[0, 1], [2, 3], [4, 5]] },
+  medium: { mode: 'fan', keep: [0, 1, 2, 3], borrow: [{ d: -1, s: 3 }, { d: 1, s: 2 }] },
+  hard: { mode: 'fan', keep: [1, 2, 3, 4], borrow: [{ d: 1, s: 3 }, { d: -1, s: 4 }] },
+  hell: { mode: 'fan', keep: [1, 2, 3, 4, 5], borrow: [{ d: 1, s: 3 }] },
+};
+
+const mod = (a, n) => ((a % n) + n) % n;
+
 const cellId = (petal, slot) => `P${petal}S${slot}`;
 const parseCell = (id) => {
   const m = /^P(\d)S(\d)$/.exec(id);
@@ -275,6 +308,57 @@ function diameterGroups(tier) {
   return diameterSpecs(tier).map((spec) => spec.cells);
 }
 
+/* ------------------------------ regions (Rule D) ------------------------------ */
+
+/**
+ * The regions of a tier, each a list of six distinct cell ids. Rotated from REGION_SPEC so every
+ * petal carries one region (or, on the teaching boards, so the flake is cut into two/three bands).
+ */
+function regionGroups(tier) {
+  const spec = REGION_SPEC[tier];
+  if (!spec) return [];
+  if (spec.mode === 'block') {
+    return spec.blocks.map((petals) => petals.flatMap((p) => petalCellIds(tier, p)));
+  }
+  const out = [];
+  for (let p = 0; p < PETALS; p += 1) {
+    const set = new Set(
+      petalCellIds(tier, p).filter((id) => spec.keep.includes(Number(id.slice(id.indexOf('S') + 1)))),
+    );
+    for (const b of spec.borrow) set.add(cellId(mod(p + b.d, PETALS), b.s));
+    out.push([...set]);
+  }
+  return out;
+}
+
+/** The regions of a tier as `{ index, id, labelKey, cells }` - what the UI labels and highlights. */
+function regionSpecs(tier) {
+  return regionGroups(tier).map((cells, index) => ({
+    index,
+    id: `R${index + 1}`,
+    labelKey: `region.${index + 1}`,
+    cells,
+  }));
+}
+
+/** cell id -> the sorted region indices it belongs to (shared cells list more than one). */
+function regionOfCell(tier) {
+  const groups = regionGroups(tier);
+  const map = {};
+  for (const id of cellIds(tier)) map[id] = [];
+  groups.forEach((cells, index) => {
+    for (const c of cells) {
+      if (!map[c]) map[c] = [];
+      if (!map[c].includes(index)) map[c].push(index);
+    }
+  });
+  for (const id of Object.keys(map)) map[id].sort((a, b) => a - b);
+  return map;
+}
+
+/** The region indices that contain `cell`, or [] when the cell lies outside every region. */
+const regionsOfCell = (tier, cell) => regionOfCell(tier)[cell] || [];
+
 /** The branch paths of a tier, resolved into concrete ordered cell-id lists per petal. */
 function branchPathCells(tier, petal, pathName) {
   const paths = BRANCH_PATHS[tier];
@@ -333,6 +417,11 @@ module.exports = {
   spineSlots,
   diameterSpecs,
   diameterGroups,
+  REGION_SPEC,
+  regionGroups,
+  regionSpecs,
+  regionOfCell,
+  regionsOfCell,
   branchPathCells,
   branchPathNames,
   rotationallySymmetric,

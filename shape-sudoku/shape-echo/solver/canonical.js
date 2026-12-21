@@ -13,19 +13,16 @@
  *                       slot with its mirror slot (radius kept, angle negated); a spine slot maps
  *                       to itself. Rotations and reflections together are the 12 dihedral moves.
  *
- * An Echo relation is a DIRECTED constraint, and two writings of one relation mean the same thing:
- * swapping the two branches (the constraint is symmetric) and reversing BOTH branches (both step
- * signatures negate, so a `same` relation stays `same` and a `reverse` stays `reverse`). A
- * canonical relation is the smallest of those four writings, so a mirrored or branch-swapped
- * relation is recognised as identical rather than counted twice.
+ * Every rule of the variant is a fixed feature of the shape - slot groups, petal groups, diameters
+ * and the six regions are all defined on the petals - so a dihedral move maps the whole rule set
+ * onto itself and only the CLUES have to be transformed.
  *
- * WHAT IS DELIBERATELY *NOT* A SYMMETRY: relabelling the digits. The base rules A/B survive a digit
- * permutation, but the Echo rules do not - think of 2->5 (up) and 1->4 (up) under the swap 1<->6,
- * 2<->5: the branches become 5->2 (down) and 6->1 (down), still `same`, but 2->5 vs 6->3 (a
- * `reverse`) becomes 5->2 vs 1->6 (both down) - a `same`. Only the identity is order-preserving on
- * the fixed domain 1..6, so digit relabelling is excluded on purpose.
+ * WHAT IS DELIBERATELY *NOT* A SYMMETRY: relabelling the digits. 1..6 are not interchangeable: the
+ * regions and diameters demand the exact values, and a player reading the clues differently would
+ * not be facing the same puzzle. Only the identity is order-preserving on the fixed domain 1..6, so
+ * digit relabelling is excluded on purpose.
  *
- * `canonicalSignature` is therefore the lexicographically smallest serialisation a puzzle takes
+ * `canonicalSignature` is therefore the lexicographically smallest clue serialisation a puzzle takes
  * over those 12 moves, which makes it a stable, order-independent key for a dedup set.
  */
 
@@ -79,51 +76,25 @@ function transformBoard(tier, values, geom) {
   return out;
 }
 
-function transformRelations(tier, relations, geom) {
-  return relations.map((rel) => ({
-    kind: rel.kind,
-    a: rel.a.map((id) => transformCell(tier, id, geom.rotate, geom.reflect)),
-    b: rel.b.map((id) => transformCell(tier, id, geom.rotate, geom.reflect)),
-  }));
-}
-
-/** The smallest of the four equal-meaning writings of one relation. */
-function canonicalRelation(rel) {
-  const rev = (list) => list.slice().reverse();
-  const forms = [
-    [rel.a, rel.b],
-    [rel.b, rel.a],
-    [rev(rel.a), rev(rel.b)],
-    [rev(rel.b), rev(rel.a)],
-  ];
-  return forms
-    .map(([a, b]) => `${rel.kind}:${a.join('>')}|${b.join('>')}`)
-    .sort()[0];
-}
-
-/** Serialise one already-transformed (givens, relations) pair in a fixed cell order. */
-function serialize(tier, values, relations) {
-  const clues = G.cellIds(tier)
+/** Serialise one already-transformed clue set in a fixed cell order. */
+function serialize(tier, values) {
+  return G.cellIds(tier)
     .filter((id) => values[id] != null)
     .map((id) => `${id}=${values[id]}`)
     .join(',');
-  const rels = relations.map(canonicalRelation).sort().join(';');
-  return `${clues}|${rels}`;
 }
 
 /**
  * The canonical signature of a puzzle: the smallest serialisation over the 12 dihedral moves.
- * Equal signatures mean the two puzzles are symmetry images of each other (rotation, reflection,
- * and/or a branch-swap / branch-reversal of the Echo relations).
+ * Equal signatures mean the two puzzles are symmetry images of each other (a rotation and/or a
+ * reflection of the snowflake).
  */
 function canonicalSignature(tier, puzzle = {}) {
   const givens = puzzle.givens || {};
-  const relations = puzzle.relations || [];
   let best = null;
   for (const geom of GEOMETRIES) {
     const g = transformBoard(tier, givens, geom);
-    const r = transformRelations(tier, relations, geom);
-    const sig = serialize(tier, g, r);
+    const sig = serialize(tier, g);
     if (best === null || sig < best) best = sig;
   }
   return best;
@@ -139,8 +110,6 @@ module.exports = {
   slotMirror,
   transformCell,
   transformBoard,
-  transformRelations,
-  canonicalRelation,
   serialize,
   canonicalSignature,
   equivalenceKind,

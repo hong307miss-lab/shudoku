@@ -13,12 +13,15 @@
  *   - the tier switch (Beginner 12 / Easy 18 / Medium 24 / Hard 30 / Hell 36);
  *   - Daily vs Free Play, with their own progress, clock and best, kept strictly apart;
  *   - the 1-6 keypad, Notes, Erase, Undo, the layered Hint, Restart and the sound toggle;
- *   - the two viewing states — FLAKE (same layer / petal / diameter) and ECHO (one relation lit);
+ *   - the six-region picker that drives Rule D's "colour the region" highlight;
+ *   - the interface language (Simplified Chinese / Japanese / English), chosen once for the whole
+ *     screen so no label is ever half-translated;
  *   - the save/restore of an unfinished board across a refresh;
  *   - the once-only completion performance (anim.js) and the result card.
  *
- * Rules A, B, C and Echo are NOT implemented here: game-state.js owns the maths and snowflake.js
- * owns the picture. This file only drives them.
+ * Rules A, B, C and D are NOT implemented here: game-state.js owns the maths and snowflake.js owns
+ * the picture. This file only drives them. The retired Same / Reverse Echo relations are gone —
+ * there is no relation list, no direction button and no Echo term anywhere on this screen.
  */
 (function (global) {
   'use strict';
@@ -29,9 +32,16 @@
 
   const TIERS = ['beginner', 'easy', 'medium', 'hard', 'hell'];
   const TIER_LABEL = { beginner: 'Beginner', easy: 'Easy', medium: 'Medium', hard: 'Hard', hell: 'Hell' };
-  const TIER_NEXT = { beginner: 'Medium 是真正的常规难度，建议从这里开始常规练习。', easy: 'Medium 引入侧枝与更多 Echo，建议接着挑战。' };
+  const ADVISE_KEY = { beginner: 'advise.beginner', easy: 'advise.easy' };
+  const LANG_LABEL = { 'zh-CN': '中文', ja: '日本語', en: 'EN' };
 
   const API_BASE = '/api/shape-echo';
+
+  /** Translate through the shared language pack; falls back to the key if the pack is absent. */
+  const tr = (key, vars) => {
+    const i18n = global.ShapeEchoI18n;
+    return i18n ? i18n.t(key, vars) : key;
+  };
 
   /* ------------------------------ the read-only server ------------------------------ */
 
@@ -101,8 +111,7 @@
       store: null,
       tier: TIERS.includes(opts.initialTier) ? opts.initialTier : 'beginner',
       mode: 'daily',
-      viewMode: 'flake',
-      activeEcho: null,
+      activeRegion: null,
       model: null,
       layout: null,
       game: null,
@@ -130,62 +139,55 @@
     app.className = 'se-app';
     app.innerHTML = [
       '<header class="se-topbar">',
-      '  <div class="se-brand"><span class="se-dot"></span>Shape&nbsp;Echo<small>六瓣雪花</small></div>',
-      '  <nav class="se-tabs" data-el="tabs" aria-label="难度"></nav>',
+      '  <div class="se-brand"><span class="se-dot"></span>Shape&nbsp;Echo<small data-el="brandSub"></small></div>',
+      '  <nav class="se-tabs" data-el="tabs" data-aria="tier.aria"></nav>',
       '  <div class="se-right">',
       '    <div class="se-modes" data-el="modes">',
-      '      <button type="button" data-mode="daily" class="se-mode is-active">Daily</button>',
-      '      <button type="button" data-mode="free" class="se-mode">Free Play</button>',
+      '      <button type="button" data-mode="daily" class="se-mode is-active"></button>',
+      '      <button type="button" data-mode="free" class="se-mode"></button>',
       '    </div>',
-      '    <button type="button" class="se-iconbtn" data-el="sound" aria-pressed="false" title="声音开关">声音</button>',
-      '    <button type="button" class="se-iconbtn se-back" data-el="back" aria-label="返回">返回</button>',
+      '    <button type="button" class="se-iconbtn" data-el="lang"></button>',
+      '    <button type="button" class="se-iconbtn" data-el="sound" aria-pressed="false"></button>',
+      '    <button type="button" class="se-iconbtn se-back" data-el="back"></button>',
       '  </div>',
       '</header>',
       '<main class="se-stage">',
       '  <section class="se-board">',
-      '    <svg class="se-flake" data-el="flake" role="img" aria-label="六瓣雪花棋盘"></svg>',
+      '    <svg class="se-flake" data-el="flake" role="img"></svg>',
       '    <div class="se-banner" data-el="banner" hidden></div>',
       '    <div class="se-result" data-el="result" hidden></div>',
       '  </section>',
       '  <aside class="se-side">',
       '    <div class="se-metabar">',
-      '      <span class="se-modelabel" data-el="modeLabel">Daily</span>',
+      '      <span class="se-modelabel" data-el="modeLabel"></span>',
       '      <span class="se-clock" data-el="clock">00:00</span>',
       '      <span class="se-best" data-el="best"></span>',
       '    </div>',
-      '    <div class="se-viewswitch" data-el="viewswitch" role="tablist" aria-label="查看状态">',
-      '      <button type="button" data-view="flake" class="se-vbtn is-active" role="tab">FLAKE</button>',
-      '      <button type="button" data-view="echo" class="se-vbtn" role="tab">ECHO</button>',
+      '    <div class="se-region-panel">',
+      '      <div class="se-region-head"><span data-el="regionHead"></span> <span class="se-hintsub" data-el="regionSub"></span></div>',
+      '      <div class="se-region-btns" data-el="regionBtns"></div>',
+      '      <div class="se-region-caption" data-el="regionCaption"></div>',
       '    </div>',
-      '    <div class="se-keypad" data-el="keypad" aria-label="输入数字"></div>',
+      '    <div class="se-keypad" data-el="keypad" data-aria="keypad.aria"></div>',
       '    <div class="se-tools">',
-      '      <button type="button" class="se-tool" data-el="notes" title="Notes（N）">Notes</button>',
-      '      <button type="button" class="se-tool" data-el="erase" title="擦除（退格）">擦除</button>',
-      '      <button type="button" class="se-tool" data-el="undo" title="撤销（Z）">撤销</button>',
-      '      <button type="button" class="se-tool" data-el="hint" title="分层提示（H）">提示</button>',
-      '      <button type="button" class="se-tool" data-el="restart" title="重来（R）">重来</button>',
+      '      <button type="button" class="se-tool" data-el="notes"></button>',
+      '      <button type="button" class="se-tool" data-el="erase"></button>',
+      '      <button type="button" class="se-tool" data-el="undo"></button>',
+      '      <button type="button" class="se-tool" data-el="hint"></button>',
+      '      <button type="button" class="se-tool" data-el="restart"></button>',
       '    </div>',
-      '    <button type="button" class="se-primary" data-el="check">检查</button>',
+      '    <button type="button" class="se-primary" data-el="check"></button>',
       '    <div class="se-status" data-el="status" role="status"></div>',
       '    <div class="se-hintbox" data-el="hintbox" hidden></div>',
-      '    <div class="se-echo-panel">',
-      '      <div class="se-echo-head">Echo 关系 <span class="se-hintsub" data-el="echosub"></span></div>',
-      '      <div class="se-chips" data-el="chips"></div>',
-      '      <div class="se-echo-caption" data-el="caption" hidden></div>',
-      '    </div>',
       '    <details class="se-rules">',
-      '      <summary>规则说明</summary>',
+      '      <summary data-el="rulesSummary"></summary>',
       '      <ul>',
-      '        <li><b>规则 A · 同层（对应位置）不重复</b>：六瓣中同一个位置的六个格子，数字恰好是 1–6 各一次。</li>',
-      '        <li><b>规则 B · 同瓣不重复</b>：同一瓣内所有格子数字互不相同。</li>',
-      '        <li><b>规则 C · 直径不重复</b>：三条贯穿中心的主枝直径上，所有主干数字互不重复。',
-      '          <span class="se-ex">例（Beginner 12 格）：上—下主轴为 <code>6·2·3·4</code>，右上—左下为 <code>2·4·5·3</code>，左上—右下为 <code>5·1·6·3</code>；',
-      '          若某条直径出现两个相同的数字（如 <code>3·2·3·4</code>），即违反规则 C。侧枝格子不算在直径内。</span></li>',
-      '        <li><b>Echo · 同向</b>：两条分枝的数字升降方向一致。<span class="se-ex">例：<code>2→5</code> 上升，<code>1→4</code> 也上升。</span></li>',
-      '        <li><b>Echo · 反向</b>：两条分枝的升降方向相反。<span class="se-ex">例：<code>2→5</code> 上升，<code>6→3</code> 却下降。</span></li>',
+      '        <li data-el="ruleA"></li>',
+      '        <li data-el="ruleB"></li>',
+      '        <li data-el="ruleC"></li>',
+      '        <li data-el="ruleD"></li>',
       '      </ul>',
-      '      <p class="se-muted">FLAKE：点格子高亮同层 / 同瓣 / 同直径的位置，并点亮所在直径的淡蓝轴线；ECHO：聚焦一条关系，显示两条分枝的 Same / Reverse 方向、端点与箭头，其余淡化。',
-      '      直径轴线只在选中时高亮，不会与 Echo 箭头长期同时亮起。</p>',
+      '      <p class="se-muted" data-el="rulesNote"></p>',
       '    </details>',
       '  </aside>',
       '</main>',
@@ -206,6 +208,45 @@
 
     const isProgressed = () => Boolean(ui.game) && !ui.celebrated
       && (ui.game.filledCount() > ui.game.givenCount() || ui.game.state.history.length > 0);
+
+    /* -------- language -------- */
+
+    // Every visible string is painted from ONE catalogue, so switching language repaints the whole
+    // screen and can never leave a label in the previous language.
+    function applyLocale() {
+      const i18n = global.ShapeEchoI18n;
+      if (!i18n) return;
+      ui.el.brandSub.textContent = tr('brand.sub');
+      ui.el.tabs.setAttribute('aria-label', tr('tier.aria'));
+      ui.el.modes.querySelector('[data-mode="daily"]').textContent = tr('mode.daily');
+      ui.el.modes.querySelector('[data-mode="free"]').textContent = tr('mode.free');
+      ui.el.lang.textContent = LANG_LABEL[i18n.locale()] || i18n.locale();
+      ui.el.lang.title = tr('lang.title');
+      ui.el.lang.setAttribute('aria-label', tr('lang.aria'));
+      ui.el.sound.textContent = tr('sound');
+      ui.el.sound.title = tr('sound.title');
+      ui.el.back.textContent = tr('back');
+      ui.el.back.setAttribute('aria-label', tr('back'));
+      ui.el.flake.setAttribute('aria-label', tr('flake.aria'));
+      ui.el.keypad.setAttribute('aria-label', tr('keypad.aria'));
+      ui.el.notes.textContent = tr('tool.notes'); ui.el.notes.title = tr('tool.notes.title');
+      ui.el.erase.textContent = tr('tool.erase'); ui.el.erase.title = tr('tool.erase.title');
+      ui.el.undo.textContent = tr('tool.undo'); ui.el.undo.title = tr('tool.undo.title');
+      ui.el.hint.textContent = tr('tool.hint'); ui.el.hint.title = tr('tool.hint.title');
+      ui.el.restart.textContent = tr('tool.restart'); ui.el.restart.title = tr('tool.restart.title');
+      ui.el.check.textContent = tr('tool.check');
+      ui.el.regionHead.textContent = tr('panel.regions');
+      ui.el.regionSub.textContent = tr('panel.regions.sub');
+      ui.el.regionCaption.textContent = tr('region.caption');
+      ui.el.rulesSummary.textContent = tr('rules.summary');
+      ui.el.ruleA.innerHTML = tr('rules.a');
+      ui.el.ruleB.innerHTML = tr('rules.b');
+      ui.el.ruleC.innerHTML = tr('rules.c');
+      ui.el.ruleD.innerHTML = tr('rules.d');
+      ui.el.rulesNote.textContent = tr('rules.note');
+      ui.el.modeLabel.textContent = ui.mode === 'daily' ? tr('mode.daily') : tr('mode.free');
+      buildRegionButtons();
+    }
 
     /* -------- clock -------- */
 
@@ -254,9 +295,9 @@
     function updateStatus() {
       const filled = ui.game.filledCount();
       const total = ui.game.model.cells.length;
-      const parts = [`已填 ${filled}/${total} 格`];
-      parts.push(`规则 A/B/C${ui.game.relations.length ? ' · Echo' : ''}`);
-      if (ui.mode === 'free') parts.push('Free Play');
+      const parts = [tr('status.filled', { filled, total })];
+      parts.push(tr('status.rules'));
+      if (ui.mode === 'free') parts.push(tr('status.free'));
       setStatus(parts.join(' · '));
     }
 
@@ -269,8 +310,7 @@
       }
       R.render(ui.el.flake, ui.layout, {
         game: ui.game,
-        viewMode: ui.viewMode,
-        activeEcho: ui.activeEcho,
+        activeRegion: ui.activeRegion,
         hint: ui.hint,
       });
       markWrong();
@@ -279,7 +319,7 @@
       maybeCelebrate();
     }
 
-    /* -------- tabs / modes / views -------- */
+    /* -------- tabs / modes / regions -------- */
 
     function buildTabs() {
       ui.el.tabs.innerHTML = '';
@@ -307,97 +347,68 @@
       }
     }
 
-    function setView(mode) {
-      if (ui.viewMode === mode) return;
-      ui.viewMode = mode;
-      if (mode === 'flake') ui.activeEcho = null;
-      ui.el.viewswitch.querySelectorAll('.se-vbtn').forEach((b) => b.classList.toggle('is-active', b.dataset.view === mode));
-      buildChips();
-      updateCaption();
-      draw();
+    /**
+     * The Rule-D picker: "all" plus one button per crystal region, each wearing its own hue so the
+     * button itself is the six-region diagram. Picking a region lights only that region's six cells
+     * (a cell shared with a neighbour lights for BOTH regions, because it appears in both lists).
+     */
+    function buildRegionButtons() {
+      const wrap = ui.el.regionBtns;
+      if (!wrap) return;
+      wrap.innerHTML = '';
+      const regions = (ui.model && ui.model.regions) || [];
+
+      const all = document.createElement('button');
+      all.type = 'button';
+      all.className = `se-region-btn se-region-all${ui.activeRegion == null ? ' is-active' : ''}`;
+      all.textContent = tr('region.all');
+      all.addEventListener('click', () => { ui.activeRegion = null; buildRegionButtons(); draw(); });
+      wrap.appendChild(all);
+
+      if (regions.length === 0) {
+        const note = document.createElement('span');
+        note.className = 'se-muted se-smb';
+        note.textContent = tr('region.none');
+        wrap.appendChild(note);
+        return;
+      }
+
+      for (const r of regions) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `se-region-btn${ui.activeRegion === r.index ? ' is-active' : ''}`;
+        b.style.setProperty('--se-hue', String(R.regionHue(r.index)));
+        const sw = document.createElement('span');
+        sw.className = 'se-region-swatch';
+        b.appendChild(sw);
+        const label = document.createElement('span');
+        label.textContent = tr('region.n', { n: r.index + 1 });
+        b.appendChild(label);
+        b.addEventListener('click', () => {
+          ui.activeRegion = ui.activeRegion === r.index ? null : r.index;
+          buildRegionButtons();
+          draw();
+        });
+        wrap.appendChild(b);
+      }
     }
 
     function setMode(mode) {
       if (ui.mode === mode) return;
-      if (isProgressed() && !global.confirm('当前棋盘还没完成，切换会放弃这局的进度。要继续吗？')) return;
+      if (isProgressed() && !global.confirm(tr('confirm.mode'))) return;
       ui.mode = mode;
       ui.el.modes.querySelectorAll('.se-mode').forEach((b) => b.classList.toggle('is-active', b.dataset.mode === mode));
-      ui.el.modeLabel.textContent = mode === 'daily' ? 'Daily' : 'Free Play';
+      ui.el.modeLabel.textContent = mode === 'daily' ? tr('mode.daily') : tr('mode.free');
       loadCurrent();
     }
 
     function requestTier(t) {
       if (t === ui.tier) return;
-      if (isProgressed() && !global.confirm(`切换到 ${TIER_LABEL[t]} 会放弃当前进度。要继续吗？`)) return;
+      if (isProgressed() && !global.confirm(tr('confirm.tier', { tier: TIER_LABEL[t] }))) return;
       ui.tier = t;
       ui.el.tabs.querySelectorAll('.se-tab').forEach((b) => b.classList.toggle('is-active', b.dataset.tier === t));
       ui.store.putSettings({ tier: t });
       loadCurrent();
-    }
-
-    /* -------- Echo chips / caption -------- */
-
-    function relationSample(rel) {
-      const sol = ui.game.state.solution;
-      if (!sol) return '';
-      const ar = (branch) => R.branchArrows(branch, sol);
-      return `${rel.a.map((id) => sol[id]).join('·')} [${ar(rel.a)}] vs ${rel.b.map((id) => sol[id]).join('·')} [${ar(rel.b)}]`;
-    }
-
-    function buildChips() {
-      const chips = ui.el.chips;
-      chips.innerHTML = '';
-      const rels = ui.game.relations;
-      if (rels.length === 0) {
-        chips.innerHTML = '<span class="se-muted se-smb">本档没有 Echo（基础教学：只用 A / B / C）。</span>';
-        return;
-      }
-      const all = document.createElement('button');
-      all.type = 'button';
-      all.className = `se-chip${ui.viewMode === 'echo' && ui.activeEcho === 'ALL' ? ' is-active' : ''}`;
-      all.textContent = '总览';
-      all.addEventListener('click', () => {
-        ui.viewMode = 'echo';
-        ui.activeEcho = ui.activeEcho === 'ALL' ? null : 'ALL';
-        ui.el.viewswitch.querySelectorAll('.se-vbtn').forEach((b) => b.classList.toggle('is-active', b.dataset.view === 'echo'));
-        buildChips(); updateCaption(); draw();
-      });
-      chips.appendChild(all);
-
-      for (const rel of rels) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        const on = ui.viewMode === 'echo' && ui.activeEcho === rel.id;
-        b.className = `se-chip se-${rel.kind}${on ? ' is-active' : ''}`;
-        b.innerHTML = `${rel.id} <span class="se-dir">${rel.kind === 'same' ? 'Same' : 'Reverse'}</span>`;
-        b.title = relationSample(rel);
-        b.addEventListener('click', () => {
-          ui.viewMode = 'echo';
-          ui.activeEcho = ui.activeEcho === rel.id ? null : rel.id;
-          ui.el.viewswitch.querySelectorAll('.se-vbtn').forEach((v) => v.classList.toggle('is-active', v.dataset.view === 'echo'));
-          buildChips(); updateCaption(); draw();
-        });
-        chips.appendChild(b);
-      }
-    }
-
-    function updateCaption() {
-      const cap = ui.el.caption;
-      if (ui.viewMode !== 'echo' || !ui.activeEcho) { cap.hidden = true; cap.textContent = ''; return; }
-      if (ui.activeEcho === 'ALL') {
-        cap.hidden = false;
-        cap.innerHTML = '总览：所有 Echo 关系的细淡线。点单个标签聚焦其中一条，看清端点与方向。';
-        return;
-      }
-      const rel = ui.game.relations.find((r) => r.id === ui.activeEcho);
-      if (!rel) { cap.hidden = true; cap.textContent = ''; return; }
-      const sol = ui.game.state.solution;
-      const dir = rel.kind === 'same' ? 'Same · 同向' : 'Reverse · 反向';
-      const expl = rel.kind === 'same' ? '两条分枝升降方向一致' : '两条分枝一升一降';
-      cap.hidden = false;
-      cap.innerHTML = `<b>${rel.id} · ${dir}</b> — ${expl}。<br>`
-        + `<span class="se-cap-a">A ${rel.a.map((id) => sol[id]).join('→')}</span> ｜ `
-        + `<span class="se-cap-b">B ${rel.b.map((id) => sol[id]).join('→')}</span>`;
     }
 
     /* -------- hints -------- */
@@ -407,18 +418,17 @@
     function showHintBox(hint) {
       ui.el.hintbox.hidden = false;
       ui.el.hintbox.innerHTML = [
-        `<div class="se-hint-title">${hint.title}<span class="se-hint-stage">第 ${hint.stage}/3 层</span></div>`,
+        `<div class="se-hint-title">${hint.title}<span class="se-hint-stage">${tr('hint.stage', { n: hint.stage })}</span></div>`,
         ...hint.lines.map((l) => `<p>${l}</p>`),
-        `<div class="se-hint-more">再点一次「提示」看下一层。</div>`,
+        `<div class="se-hint-more">${tr('hint.more')}</div>`,
       ].join('');
     }
 
     function doHint() {
       if (ui.celebrated) return;
       const hint = ui.game.buildHint();
-      if (!hint) { setStatus('没有可提示的空格了。'); return; }
+      if (!hint) { setStatus(tr('hint.none')); return; }
       ui.hint = hint;
-      if (ui.viewMode === 'echo') setView('flake');
       showHintBox(hint);
       draw();
     }
@@ -455,22 +465,22 @@
     function showResult(seconds, moves, stats) {
       if (ui.destroyed) return;
       const box = ui.el.result;
-      const advise = TIER_NEXT[ui.tier] ? `<p class="se-result-note">${TIER_NEXT[ui.tier]}</p>` : '';
+      const advise = ADVISE_KEY[ui.tier] ? `<p class="se-result-note">${tr(ADVISE_KEY[ui.tier])}</p>` : '';
       box.hidden = false;
       box.innerHTML = [
         '<div class="se-result-card">',
-        `  <div class="se-result-title">完成 · ${TIER_LABEL[ui.tier]}</div>`,
+        `  <div class="se-result-title">${tr('result.done', { tier: TIER_LABEL[ui.tier] })}</div>`,
         `  <div class="se-result-rows">`,
-        `    <span>模式</span><b>${ui.mode === 'daily' ? 'Daily' : 'Free Play'}</b>`,
-        `    <span>用时</span><b>${fmtClock(seconds * 1000)}</b>`,
-        `    <span>落子</span><b>${moves}</b>`,
-        `    <span>最佳</span><b>${fmtClock((stats.best || seconds) * 1000)}</b>`,
+        `    <span>${tr('result.mode')}</span><b>${ui.mode === 'daily' ? tr('result.mode.daily') : tr('result.mode.free')}</b>`,
+        `    <span>${tr('result.time')}</span><b>${fmtClock(seconds * 1000)}</b>`,
+        `    <span>${tr('result.moves')}</span><b>${moves}</b>`,
+        `    <span>${tr('result.best')}</span><b>${fmtClock((stats.best || seconds) * 1000)}</b>`,
         `  </div>`,
         advise,
         '  <div class="se-result-actions">',
-        `    <button type="button" class="se-primary" data-act="next">${ui.mode === 'free' ? 'Next Puzzle' : '再来一局 Free Play'}</button>`,
-        '    <button type="button" class="se-tool" data-act="replay">重玩本局</button>',
-        '    <button type="button" class="se-tool" data-act="close">关闭</button>',
+        `    <button type="button" class="se-primary" data-act="next">${ui.mode === 'free' ? tr('result.nextFree') : tr('result.toFree')}</button>`,
+        `    <button type="button" class="se-tool" data-act="replay">${tr('result.replay')}</button>`,
+        `    <button type="button" class="se-tool" data-act="close">${tr('result.close')}</button>`,
         '  </div>',
         '</div>',
       ].join('\n');
@@ -494,13 +504,13 @@
 
     function checkNow() {
       const res = ui.game.check();
-      if (res.ok) { setStatus('规则 A / B / C 与全部 Echo 都满足，唯一解正确。', 'se-ok'); return; }
-      if (res.conflicts.length || res.echoViolations.length) {
-        setStatus(`发现冲突：${res.conflicts.length} 格违反 A / B / C，${res.echoViolations.length} 格违反 Echo。`, 'se-bad');
+      if (res.ok) { setStatus(tr('check.ok'), 'se-ok'); return; }
+      if (res.conflicts.length) {
+        setStatus(tr('check.conflict', { n: res.conflicts.length }), 'se-bad');
       } else if (res.complete) {
-        setStatus(`填满了，但有 ${res.wrong.length} 个数字不符合唯一解。`, 'se-bad');
+        setStatus(tr('check.wrong', { n: res.wrong.length }), 'se-bad');
       } else {
-        setStatus(`已填 ${res.filled}/${res.total}，暂未发现冲突。`);
+        setStatus(tr('check.partial', { filled: res.filled, total: res.total }));
       }
     }
 
@@ -512,6 +522,7 @@
       ui.puzzle = puzzle;
       ui.hint = null;
       ui.wrong = new Set();
+      ui.activeRegion = null;
       hideHintBox();
       hideBanner();
       ui.el.result.hidden = true;
@@ -526,22 +537,18 @@
       if (save) { ui.game.hydrate(save); ui.elapsedMs = Math.max(0, save.elapsed || 0); }
       startClock();
 
-      ui.viewMode = 'flake';
-      ui.activeEcho = null;
-      ui.el.viewswitch.querySelectorAll('.se-vbtn').forEach((b) => b.classList.toggle('is-active', b.dataset.view === 'flake'));
-      buildChips();
-      updateCaption();
+      buildRegionButtons();
       refreshBest();
       draw();
     }
 
     function refreshBest() {
       const stats = ui.store.stats(ui.mode, ui.tier);
-      ui.el.best.textContent = stats.best == null ? '' : `最佳 ${fmtClock(stats.best * 1000)}`;
+      ui.el.best.textContent = stats.best == null ? '' : `${tr('result.best')} ${fmtClock(stats.best * 1000)}`;
     }
 
     function loadCurrent() {
-      setStatus('正在载入题目…');
+      setStatus(tr('load.daily'));
       if (ui.anim) { ui.anim.stop(); ui.anim = null; }
       ui.celebrated = false;
       stopClock();
@@ -554,12 +561,12 @@
         if (!ok) {
           hideHintBox();
           ui.el.flake.innerHTML = '';
-          setStatus(body && body.error ? `今日题目不可用：${body.error}` : '今日题目不可用。', 'se-bad');
+          setStatus(body && body.error ? tr('load.dailyFailReason', { reason: body.error }) : tr('load.dailyFail'), 'se-bad');
           ui.game = null;
           return;
         }
         newPuzzle(body);
-      }).catch(() => { if (!ui.destroyed) setStatus('网络错误：无法载入今日题目。', 'se-bad'); });
+      }).catch(() => { if (!ui.destroyed) setStatus(tr('load.netDaily'), 'se-bad'); });
     }
 
     function loadFreePuzzle() {
@@ -585,10 +592,10 @@
         return attempt(12);
       }).then((res) => {
         if (ui.destroyed || !res) return;
-        if (!res.ok) { setStatus(res.body && res.body.error ? res.body.error : '无法载入 Free Play 题目。', 'se-bad'); return; }
+        if (!res.ok) { setStatus(res.body && res.body.error ? res.body.error : tr('load.freeFail'), 'se-bad'); return; }
         ui.store.pushRecent(tier, res.body.id);
         newPuzzle(res.body);
-      }).catch(() => { if (!ui.destroyed) setStatus('网络错误：无法载入 Free Play 题目。', 'se-bad'); });
+      }).catch(() => { if (!ui.destroyed) setStatus(tr('load.netFree'), 'se-bad'); });
     }
 
     /* -------- events -------- */
@@ -629,6 +636,14 @@
     }
 
     ui.el.back.addEventListener('click', () => { if (typeof opts.onBack === 'function') opts.onBack(); else if (typeof opts.onUniverse === 'function') opts.onUniverse(); });
+    ui.el.lang.addEventListener('click', () => {
+      const i18n = global.ShapeEchoI18n;
+      if (!i18n) return;
+      const loc = i18n.setLocale(i18n.next());
+      if (ui.store) ui.store.putSettings({ lang: loc });
+      applyLocale();
+      draw();
+    });
     ui.el.sound.addEventListener('click', () => {
       ui.muted = !ui.muted;
       Anim.Sound.setMuted(ui.muted);
@@ -644,29 +659,38 @@
     // otherwise the correct / wrong verdict would be wiped before the player could read it.
     ui.el.check.addEventListener('click', () => { draw(); checkNow(); });
     ui.el.modes.querySelectorAll('.se-mode').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
-    ui.el.viewswitch.querySelectorAll('.se-vbtn').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
 
     const onHide = () => persist();
     global.addEventListener('pagehide', onHide);
 
     /* -------- boot -------- */
 
+    // Paint the skeleton in the language the player is most likely to read before the first request
+    // lands; the saved choice (below) then wins if it differs.
+    if (global.ShapeEchoI18n) {
+      global.ShapeEchoI18n.setLocale(global.ShapeEchoI18n.detect());
+      applyLocale();
+    }
+
     API.meta().then(({ ok, body }) => {
       if (ui.destroyed) return;
-      if (!ok) { setStatus('无法读取 Shape Echo 元数据。', 'se-bad'); return; }
+      if (!ok) { setStatus(tr('load.metaFail'), 'se-bad'); return; }
       ui.meta = body;
       ui.store = makeStore(body.ruleVersionRoot || 'v0');
       const settings = ui.store.settings();
       // An explicitly opened tier (the tile the player clicked in the Universe) wins; the saved
       // tier is only the fallback for the standalone page, which opens with no initial tier.
       if (!TIERS.includes(opts.initialTier) && TIERS.includes(settings.tier)) ui.tier = settings.tier;
+      if (settings.lang && global.ShapeEchoI18n) {
+        global.ShapeEchoI18n.setLocale(global.ShapeEchoI18n.detect(settings.lang));
+      }
       ui.muted = Boolean(settings.muted);
       Anim.Sound.setMuted(ui.muted);
       buildTabs();
       buildKeypad();
-      ui.el.modeLabel.textContent = 'Daily';
+      applyLocale();
       loadCurrent();
-    }).catch(() => { if (!ui.destroyed) setStatus('网络错误：无法读取 Shape Echo 元数据。', 'se-bad'); });
+    }).catch(() => { if (!ui.destroyed) setStatus(tr('load.netMeta'), 'se-bad'); });
 
     return {
       destroy() {

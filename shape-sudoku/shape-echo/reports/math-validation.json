@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T08:16:21.749Z",
+  "generatedAt": "2026-12-21T22:25:48.822Z",
   "samples": {
     "beginner": 10,
     "easy": 10,
@@ -14,6 +14,12 @@
     "hard",
     "hell"
   ],
+  "rules": {
+    "A": "同层对应位置（同 slot 六格）1-6 不重复",
+    "B": "同一雪瓣（同 petal）数字不重复",
+    "C": "三条主枝直径（spine 格）数字不重复",
+    "D": "六个重叠雪花区域：每区恰好六格，填 1-6 各一次；共用格同时受其所属全部区域约束"
+  },
   "geometry": {
     "beginner": {
       "cellsPerPetal": 2,
@@ -25,7 +31,54 @@
       "decorations": 2,
       "branchPaths": [
         "spine"
-      ]
+      ],
+      "regions": 2,
+      "regionSizes": [
+        6,
+        6
+      ],
+      "regionSizesAllSix": true,
+      "memberships": 12,
+      "sharedCells": 0,
+      "uncoveredCells": 0,
+      "membershipTable": {
+        "P0S0": [
+          1
+        ],
+        "P0S1": [
+          1
+        ],
+        "P1S0": [
+          1
+        ],
+        "P1S1": [
+          1
+        ],
+        "P2S0": [
+          1
+        ],
+        "P2S1": [
+          1
+        ],
+        "P3S0": [
+          2
+        ],
+        "P3S1": [
+          2
+        ],
+        "P4S0": [
+          2
+        ],
+        "P4S1": [
+          2
+        ],
+        "P5S0": [
+          2
+        ],
+        "P5S1": [
+          2
+        ]
+      }
     },
     "easy": {
       "cellsPerPetal": 3,
@@ -37,7 +90,73 @@
       "decorations": 2,
       "branchPaths": [
         "spine"
-      ]
+      ],
+      "regions": 3,
+      "regionSizes": [
+        6,
+        6,
+        6
+      ],
+      "regionSizesAllSix": true,
+      "memberships": 18,
+      "sharedCells": 0,
+      "uncoveredCells": 0,
+      "membershipTable": {
+        "P0S0": [
+          1
+        ],
+        "P0S1": [
+          1
+        ],
+        "P0S2": [
+          1
+        ],
+        "P1S0": [
+          1
+        ],
+        "P1S1": [
+          1
+        ],
+        "P1S2": [
+          1
+        ],
+        "P2S0": [
+          2
+        ],
+        "P2S1": [
+          2
+        ],
+        "P2S2": [
+          2
+        ],
+        "P3S0": [
+          2
+        ],
+        "P3S1": [
+          2
+        ],
+        "P3S2": [
+          2
+        ],
+        "P4S0": [
+          3
+        ],
+        "P4S1": [
+          3
+        ],
+        "P4S2": [
+          3
+        ],
+        "P5S0": [
+          3
+        ],
+        "P5S1": [
+          3
+        ],
+        "P5S2": [
+          3
+        ]
+      }
     },
     "medium": {
       "cellsPerPetal": 4,
@@ -51,7 +170,106 @@
         "spine",
         "left",
         "right"
-      ]
+      ],
+      "regions": 6,
+      "regionSizes": [
+        6,
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      "regionSizesAllSix": true,
+      "memberships": 36,
+      "sharedCells": 12,
+      "uncoveredCells": 0,
+      "membershipTable": {
+        "P0S0": [
+          1
+        ],
+        "P0S1": [
+          1
+        ],
+        "P0S2": [
+          1,
+          6
+        ],
+        "P0S3": [
+          1,
+          2
+        ],
+        "P1S0": [
+          2
+        ],
+        "P1S1": [
+          2
+        ],
+        "P1S2": [
+          1,
+          2
+        ],
+        "P1S3": [
+          2,
+          3
+        ],
+        "P2S0": [
+          3
+        ],
+        "P2S1": [
+          3
+        ],
+        "P2S2": [
+          2,
+          3
+        ],
+        "P2S3": [
+          3,
+          4
+        ],
+        "P3S0": [
+          4
+        ],
+        "P3S1": [
+          4
+        ],
+        "P3S2": [
+          3,
+          4
+        ],
+        "P3S3": [
+          4,
+          5
+        ],
+        "P4S0": [
+          5
+        ],
+        "P4S1": [
+          5
+        ],
+        "P4S2": [
+          4,
+          5
+        ],
+        "P4S3": [
+          5,
+          6
+        ],
+        "P5S0": [
+          6
+        ],
+        "P5S1": [
+          6
+        ],
+        "P5S2": [
+          5,
+          6
+        ],
+        "P5S3": [
+          1,
+          6
+        ]
+      }
     },
     "hard": {
       "cellsPerPetal": 5,
@@ -65,7 +283,112 @@
         "spine",
         "left",
         "right"
-      ]
+      ],
+      "regions": 6,
+      "regionSizes": [
+        6,
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      "regionSizesAllSix": true,
+      "memberships": 36,
+      "sharedCells": 12,
+      "uncoveredCells": 6,
+      "membershipTable": {
+        "P0S0": [],
+        "P0S1": [
+          1
+        ],
+        "P0S2": [
+          1
+        ],
+        "P0S3": [
+          1,
+          6
+        ],
+        "P0S4": [
+          1,
+          2
+        ],
+        "P1S0": [],
+        "P1S1": [
+          2
+        ],
+        "P1S2": [
+          2
+        ],
+        "P1S3": [
+          1,
+          2
+        ],
+        "P1S4": [
+          2,
+          3
+        ],
+        "P2S0": [],
+        "P2S1": [
+          3
+        ],
+        "P2S2": [
+          3
+        ],
+        "P2S3": [
+          2,
+          3
+        ],
+        "P2S4": [
+          3,
+          4
+        ],
+        "P3S0": [],
+        "P3S1": [
+          4
+        ],
+        "P3S2": [
+          4
+        ],
+        "P3S3": [
+          3,
+          4
+        ],
+        "P3S4": [
+          4,
+          5
+        ],
+        "P4S0": [],
+        "P4S1": [
+          5
+        ],
+        "P4S2": [
+          5
+        ],
+        "P4S3": [
+          4,
+          5
+        ],
+        "P4S4": [
+          5,
+          6
+        ],
+        "P5S0": [],
+        "P5S1": [
+          6
+        ],
+        "P5S2": [
+          6
+        ],
+        "P5S3": [
+          5,
+          6
+        ],
+        "P5S4": [
+          1,
+          6
+        ]
+      }
     },
     "hell": {
       "cellsPerPetal": 6,
@@ -81,82 +404,206 @@
         "right",
         "leftOuter",
         "rightOuter"
-      ]
+      ],
+      "regions": 6,
+      "regionSizes": [
+        6,
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      "regionSizesAllSix": true,
+      "memberships": 36,
+      "sharedCells": 6,
+      "uncoveredCells": 6,
+      "membershipTable": {
+        "P0S0": [],
+        "P0S1": [
+          1
+        ],
+        "P0S2": [
+          1
+        ],
+        "P0S3": [
+          1,
+          6
+        ],
+        "P0S4": [
+          1
+        ],
+        "P0S5": [
+          1
+        ],
+        "P1S0": [],
+        "P1S1": [
+          2
+        ],
+        "P1S2": [
+          2
+        ],
+        "P1S3": [
+          1,
+          2
+        ],
+        "P1S4": [
+          2
+        ],
+        "P1S5": [
+          2
+        ],
+        "P2S0": [],
+        "P2S1": [
+          3
+        ],
+        "P2S2": [
+          3
+        ],
+        "P2S3": [
+          2,
+          3
+        ],
+        "P2S4": [
+          3
+        ],
+        "P2S5": [
+          3
+        ],
+        "P3S0": [],
+        "P3S1": [
+          4
+        ],
+        "P3S2": [
+          4
+        ],
+        "P3S3": [
+          3,
+          4
+        ],
+        "P3S4": [
+          4
+        ],
+        "P3S5": [
+          4
+        ],
+        "P4S0": [],
+        "P4S1": [
+          5
+        ],
+        "P4S2": [
+          5
+        ],
+        "P4S3": [
+          4,
+          5
+        ],
+        "P4S4": [
+          5
+        ],
+        "P4S5": [
+          5
+        ],
+        "P5S0": [],
+        "P5S1": [
+          6
+        ],
+        "P5S2": [
+          6
+        ],
+        "P5S3": [
+          5,
+          6
+        ],
+        "P5S4": [
+          6
+        ],
+        "P5S5": [
+          6
+        ]
+      }
     }
   },
-  "echoStepsByTier": {
-    "beginner": 0,
-    "easy": 3.8,
-    "medium": 4.4,
-    "hard": 4.65,
-    "hell": 3.45
-  },
   "deductionsPerCellByTier": {
-    "beginner": 1.5,
-    "easy": 3.03,
-    "medium": 3.42,
-    "hard": 4.28,
-    "hell": 4.41
-  },
-  "maxComponentByTier": {
-    "beginner": 0,
-    "easy": 1.4,
-    "medium": 2.5,
-    "hard": 3.7,
-    "hell": 4.5
-  },
-  "chainPetalSpanByTier": {
-    "beginner": 0,
-    "easy": 2.4,
-    "medium": 3.1,
-    "hard": 4.2,
-    "hell": 4.85
+    "beginner": 2,
+    "easy": 3.56,
+    "medium": 4.3,
+    "hard": 4.48,
+    "hell": 4.52
   },
   "ladderNonDecreasing": true,
-  "ladderComponents": true,
-  "ladderSpan": true,
-  "crossBranchChain": {
-    "tier": "hard",
-    "seed": 1309,
+  "advancedChain": {
+    "tier": "hell",
+    "seed": 1392,
     "cell": "P0S1",
-    "removed": 1,
-    "crossBranch": true,
-    "chainLength": 29,
-    "echoLinksInChain": 21,
+    "removed": 4,
+    "chainLength": 60,
+    "regionLinksInChain": 23,
     "lines": [
-      "假设 P0S1 = 1",
-      "  [single] P0S1  — P0S1 is down to a single candidate 1",
-      "  [A] P1S1 排除 {1}  — P0S1=1 is already used in its slot",
-      "  [A] P3S1 排除 {1}  — P0S1=1 is already used in its slot",
-      "  [A] P4S1 排除 {1}  — P0S1=1 is already used in its slot",
-      "  [A] P5S1 排除 {1}  — P0S1=1 is already used in its slot",
-      "  [B] P0S0 排除 {1}  — P0S1=1 is already used in its petal",
-      "  [B] P0S3 排除 {1}  — P0S1=1 is already used in its petal",
-      "  [B] P0S4 排除 {1}  — P0S1=1 is already used in its petal",
-      "  [E] P1S0 排除 {6}  — echo E1 (reverse) has no completion with this value  (跨分枝联动: 关系 E2,E3,E4)",
-      "  [E] P1S1 排除 {2}  — echo E1 (reverse) has no completion with this value  (跨分枝联动: 关系 E2,E3,E4)",
-      "  [E] P1S2 排除 {6}  — echo E1 (reverse) has no completion with this value  (跨分枝联动: 关系 E2,E3,E4)",
-      "  [E] P3S2 排除 {6}  — echo E2 (same) has no completion with this value  (跨分枝联动: 关系 E1,E3)",
-      "  [E] P3S3 排除 {1,2}  — echo E2 (same) has no completion with this value  (跨分枝联动: 关系 E1,E3)",
-      "  [E] P3S1 排除 {4,6}  — echo E3 (same) has no completion with this value  (跨分枝联动: 关系 E1,E2)",
-      "  [E] P3S2 排除 {2}  — echo E3 (same) has no completion with this value  (跨分枝联动: 关系 E1,E2)",
-      "  [E] P4S1 排除 {6}  — echo E4 (same) has no completion with this value  (跨分枝联动: 关系 E1)",
-      "  [E] P4S2 排除 {2}  — echo E4 (same) has no completion with this value  (跨分枝联动: 关系 E1)",
-      "  [E] P1S1 排除 {6}  — echo E2 (same) has no completion with this value  (跨分枝联动: 关系 E1,E3)",
-      "  [E] P1S2 排除 {2}  — echo E2 (same) has no completion with this value  (跨分枝联动: 关系 E1,E3)",
-      "  [E] P1S0 排除 {4}  — echo E1 (reverse) has no completion with this value  (跨分枝联动: 关系 E2,E3,E4)",
-      "  [E] P1S1 排除 {3}  — echo E1 (reverse) has no completion with this value  (跨分枝联动: 关系 E2,E3,E4)",
-      "  [E] P1S2 排除 {4}  — echo E1 (reverse) has no completion with this value  (跨分枝联动: 关系 E2,E3,E4)",
-      "  [E] P1S1 排除 {4}  — echo E2 (same) has no completion with this value  (跨分枝联动: 关系 E1,E3)",
-      "  [E] P3S1 排除 {2,3}  — echo E2 (same) has no completion with this value  (跨分枝联动: 关系 E1,E3)",
-      "  [E] P1S2 排除 {3}  — echo E2 (same) has no completion with this value  (跨分枝联动: 关系 E1,E3)",
-      "  [E] P3S2 排除 {3,4}  — echo E2 (same) has no completion with this value  (跨分枝联动: 关系 E1,E3)",
-      "  [E] P1S3 排除 {5}  — echo E2 (same) has no completion with this value  (跨分枝联动: 关系 E1,E3)",
-      "  [E] P3S3 排除 {4,6}  — echo E2 (same) has no completion with this value  (跨分枝联动: 关系 E1,E3)",
-      "  [E] P3S0 排除 {1,2,4,6}  — echo E3 (same) has no completion with this value  (跨分枝联动: 关系 E1,E2)",
-      "⇒ 该假设导致候选集为空（矛盾），故 P0S1 ≠ 1"
+      "假设 P0S1 = 4",
+      "  [single] P0S1  — P0S1 is down to a single candidate 4",
+      "  [A] P2S1 排除 {4}  — P0S1=4 is already used in its slot",
+      "  [A] P4S1 排除 {4}  — P0S1=4 is already used in its slot",
+      "  [B] P0S4 排除 {4}  — P0S1=4 is already used in its petal",
+      "  [B] P0S0 排除 {3}  — P0S4=3 is already used in its petal",
+      "  [B] P0S3 排除 {3}  — P0S4=3 is already used in its petal",
+      "  [B] P2S0 排除 {3,5,6}  — 4 fits this cell only in its petal",
+      "  [C] P3S0 排除 {4}  — P0S1=4 is already used in its diameter",
+      "  [D] P1S3 排除 {2}  — P0S3=2 is already used in its region",
+      "  [D] P1S3 排除 {3}  — P0S4=3 is already used in its region",
+      "  [D] P1S1 排除 {6}  — P1S3=6 is already used in its region",
+      "  [D] P1S5 排除 {6}  — P1S3=6 is already used in its region",
+      "  [D] P2S3 排除 {6}  — P1S3=6 is already used in its region",
+      "  [D] P3S3 排除 {3,5,6}  — 4 fits this cell only in its region",
+      "  [D] P4S3 排除 {4}  — P3S3=4 is already used in its region",
+      "  [D] P3S2 排除 {2,3,5}  — 6 fits this cell only in its region",
+      "  [D] P4S4 排除 {1,3,5}  — 4 fits this cell only in its region",
+      "  [D] P5S1 排除 {2}  — P0S3=2 is already used in its region",
+      "  [D] P5S2 排除 {2}  — P0S3=2 is already used in its region",
+      "  [D] P5S3 排除 {2}  — P0S3=2 is already used in its region",
+      "  [single] P0S0  — P0S0 is down to a single candidate 6",
+      "  [single] P0S3  — P0S3 is down to a single candidate 2",
+      "  [single] P0S4  — P0S4 is down to a single candidate 3",
+      "  [single] P1S3  — P1S3 is down to a single candidate 6",
+      "  [single] P2S0  — P2S0 is down to a single candidate 4",
+      "  [single] P3S2  — P3S2 is down to a single candidate 6",
+      "  [single] P3S3  — P3S3 is down to a single candidate 4",
+      "  [single] P4S4  — P4S4 is down to a single candidate 4",
+      "  [A] P1S0 排除 {6}  — P0S0=6 is already used in its slot",
+      "  [A] P2S2 排除 {6}  — P3S2=6 is already used in its slot",
+      "  [A] P4S2 排除 {6}  — P3S2=6 is already used in its slot",
+      "  [A] P4S2 排除 {3,5}  — 2 fits this cell only in its slot",
+      "  [A] P4S3 排除 {2}  — P0S3=2 is already used in its slot",
+      "  [A] P1S4 排除 {3}  — P0S4=3 is already used in its slot",
+      "  [A] P3S4 排除 {3}  — P0S4=3 is already used in its slot",
+      "  [A] P1S4 排除 {5}  — P3S4=5 is already used in its slot",
+      "  [B] P1S0 排除 {1}  — P1S4=1 is already used in its petal",
+      "  [B] P3S0 排除 {5}  — P3S4=5 is already used in its petal",
+      "  [B] P3S1 排除 {5}  — P3S4=5 is already used in its petal",
+      "  [B] P4S0 排除 {2}  — P4S2=2 is already used in its petal",
+      "  [B] P4S1 排除 {2}  — P4S2=2 is already used in its petal",
+      "  [B] P4S5 排除 {2}  — P4S2=2 is already used in its petal",
+      "  [B] P4S0 排除 {3,5}  — 1 fits this cell only in its petal",
+      "  [B] P5S0 排除 {3}  — 2 fits this cell only in its petal",
+      "  [D] P2S3 排除 {1}  — P1S4=1 is already used in its region",
+      "  [D] P2S1 排除 {3,5,6}  — 1 fits this cell only in its region",
+      "  [D] P2S5 排除 {3}  — 6 fits this cell only in its region",
+      "  [D] P4S3 排除 {5}  — P3S4=5 is already used in its region",
+      "  [D] P3S1 排除 {3}  — P4S3=3 is already used in its region",
+      "  [D] P4S1 排除 {3}  — P4S3=3 is already used in its region",
+      "  [D] P4S5 排除 {3}  — P4S3=3 is already used in its region",
+      "  [D] P5S3 排除 {3}  — P4S3=3 is already used in its region",
+      "  [D] P4S1 排除 {6}  — P4S5=6 is already used in its region",
+      "  [D] P5S3 排除 {5}  — 1 fits this cell only in its region",
+      "  [D] P5S1 排除 {1}  — P5S3=1 is already used in its region",
+      "  [single] P1S4  — P1S4 is down to a single candidate 1",
+      "  [single] P2S1  — P2S1 is down to a single candidate 1",
+      "  [single] P2S5  — P2S5 is down to a single candidate 6",
+      "  [single] P3S1  — P3S1 is down to a single candidate 2",
+      "  [single] P3S4  — P3S4 is down to a single candidate 5",
+      "⇒ 该假设导致候选集为空（矛盾），故 P0S1 ≠ 4"
     ],
-    "score": 146
+    "score": 23
   },
   "perTier": {
     "beginner": {
@@ -164,313 +611,374 @@
       "label": "Beginner",
       "layer": "basic",
       "samples": 10,
-      "cluesAvg": 9,
+      "cluesAvg": 8,
       "cluesRange": [
-        9,
-        9
+        8,
+        8
       ],
-      "echoAvg": 0,
-      "echoKinds": [],
-      "reverseAvg": 0,
-      "relationsKept": 0,
-      "relationsRedundant": 0,
-      "solutionsWithoutEchoAvg": 1,
-      "solutionsWithoutEchoMax": 1,
+      "regions": 2,
+      "regionSizes": [
+        6,
+        6
+      ],
+      "memberships": 12,
+      "sharedCells": 0,
+      "uncoveredCells": 0,
+      "solutionsWithoutDAvg": 2,
+      "solutionsWithoutDMax": 2,
       "totalCells": 12,
-      "logicStepsAvg": 18,
-      "deductionsPerCell": 1.5,
-      "echoStepsAvg": 0,
-      "chainedEchoStepsAvg": 0,
+      "logicStepsAvg": 24,
+      "deductionsPerCell": 2,
+      "ruleDStepsAvg": 3.8,
+      "advancedStepsAvg": 0,
       "probeAvg": 0,
       "basicSolvesCount": 10,
       "advancedRequiredCount": 0,
-      "maxComponentAvg": 0,
-      "chainPetalSpanAvg": 0,
+      "rulesUsed": {
+        "A": 10,
+        "B": 5,
+        "C": 8,
+        "D": 10
+      },
       "criteria": {
         "uniqueSolution": true,
-        "echoNotABRestatement": null,
-        "echoNoRedundantArrow": true,
+        "regionSizesAreSix": true,
+        "regionNotABRestatement": true,
         "logicSolvable": true,
         "logicSound": true,
-        "echoParticipates": null,
+        "regionParticipates": true,
         "layerHonest": true,
         "difficultyFromReasoning": true,
-        "hardNotEasierThanEcho": true
+        "ladderNonDecreasing": true
       },
       "perPuzzle": [
         {
           "seed": 1000,
-          "clues": 9,
-          "echoCount": 0,
-          "echoKinds": [],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 1,
+          "clues": 8,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": null,
-          "relationsNecessary": 0,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": true,
           "advancedRequired": false,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": false,
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": false,
+          "usedRuleD": true,
+          "ruleDSteps": 3,
           "probeCount": 0,
-          "chainedEchoSteps": 0,
-          "logicSteps": 18,
-          "echoSteps": 0,
-          "deductionsPerCell": 1.5,
-          "maxComponent": 0,
-          "chainPetalSpan": 0
+          "advancedStepCount": 0,
+          "logicSteps": 24,
+          "deductionsPerCell": 2
         },
         {
           "seed": 1001,
-          "clues": 9,
-          "echoCount": 0,
-          "echoKinds": [],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 1,
+          "clues": 8,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": null,
-          "relationsNecessary": 0,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": true,
           "advancedRequired": false,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": false,
+          "usedRuleA": true,
+          "usedRuleB": false,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 3,
           "probeCount": 0,
-          "chainedEchoSteps": 0,
-          "logicSteps": 18,
-          "echoSteps": 0,
-          "deductionsPerCell": 1.5,
-          "maxComponent": 0,
-          "chainPetalSpan": 0
+          "advancedStepCount": 0,
+          "logicSteps": 24,
+          "deductionsPerCell": 2
         },
         {
           "seed": 1002,
-          "clues": 9,
-          "echoCount": 0,
-          "echoKinds": [],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 1,
+          "clues": 8,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": null,
-          "relationsNecessary": 0,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": true,
           "advancedRequired": false,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": false,
+          "usedRuleA": true,
+          "usedRuleB": false,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 3,
           "probeCount": 0,
-          "chainedEchoSteps": 0,
-          "logicSteps": 18,
-          "echoSteps": 0,
-          "deductionsPerCell": 1.5,
-          "maxComponent": 0,
-          "chainPetalSpan": 0
+          "advancedStepCount": 0,
+          "logicSteps": 24,
+          "deductionsPerCell": 2
         },
         {
           "seed": 1003,
-          "clues": 9,
-          "echoCount": 0,
-          "echoKinds": [],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 1,
+          "clues": 8,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": null,
-          "relationsNecessary": 0,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": true,
           "advancedRequired": false,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": false,
+          "usedRuleA": true,
+          "usedRuleB": false,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 3,
           "probeCount": 0,
-          "chainedEchoSteps": 0,
-          "logicSteps": 18,
-          "echoSteps": 0,
-          "deductionsPerCell": 1.5,
-          "maxComponent": 0,
-          "chainPetalSpan": 0
+          "advancedStepCount": 0,
+          "logicSteps": 24,
+          "deductionsPerCell": 2
         },
         {
           "seed": 1004,
-          "clues": 9,
-          "echoCount": 0,
-          "echoKinds": [],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 1,
+          "clues": 8,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": null,
-          "relationsNecessary": 0,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": true,
           "advancedRequired": false,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": false,
+          "usedRuleA": true,
+          "usedRuleB": false,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 5,
           "probeCount": 0,
-          "chainedEchoSteps": 0,
-          "logicSteps": 18,
-          "echoSteps": 0,
-          "deductionsPerCell": 1.5,
-          "maxComponent": 0,
-          "chainPetalSpan": 0
+          "advancedStepCount": 0,
+          "logicSteps": 24,
+          "deductionsPerCell": 2
         },
         {
           "seed": 1005,
-          "clues": 9,
-          "echoCount": 0,
-          "echoKinds": [],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 1,
+          "clues": 8,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": null,
-          "relationsNecessary": 0,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": true,
           "advancedRequired": false,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": false,
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 7,
           "probeCount": 0,
-          "chainedEchoSteps": 0,
-          "logicSteps": 18,
-          "echoSteps": 0,
-          "deductionsPerCell": 1.5,
-          "maxComponent": 0,
-          "chainPetalSpan": 0
+          "advancedStepCount": 0,
+          "logicSteps": 24,
+          "deductionsPerCell": 2
         },
         {
           "seed": 1006,
-          "clues": 9,
-          "echoCount": 0,
-          "echoKinds": [],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 1,
+          "clues": 8,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": null,
-          "relationsNecessary": 0,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": true,
           "advancedRequired": false,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": false,
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": false,
+          "usedRuleD": true,
+          "ruleDSteps": 3,
           "probeCount": 0,
-          "chainedEchoSteps": 0,
-          "logicSteps": 18,
-          "echoSteps": 0,
-          "deductionsPerCell": 1.5,
-          "maxComponent": 0,
-          "chainPetalSpan": 0
+          "advancedStepCount": 0,
+          "logicSteps": 24,
+          "deductionsPerCell": 2
         },
         {
           "seed": 1007,
-          "clues": 9,
-          "echoCount": 0,
-          "echoKinds": [],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 1,
+          "clues": 8,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": null,
-          "relationsNecessary": 0,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": true,
           "advancedRequired": false,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": false,
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 3,
           "probeCount": 0,
-          "chainedEchoSteps": 0,
-          "logicSteps": 18,
-          "echoSteps": 0,
-          "deductionsPerCell": 1.5,
-          "maxComponent": 0,
-          "chainPetalSpan": 0
+          "advancedStepCount": 0,
+          "logicSteps": 24,
+          "deductionsPerCell": 2
         },
         {
           "seed": 1008,
-          "clues": 9,
-          "echoCount": 0,
-          "echoKinds": [],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 1,
+          "clues": 8,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": null,
-          "relationsNecessary": 0,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": true,
           "advancedRequired": false,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": false,
+          "usedRuleA": true,
+          "usedRuleB": false,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 5,
           "probeCount": 0,
-          "chainedEchoSteps": 0,
-          "logicSteps": 18,
-          "echoSteps": 0,
-          "deductionsPerCell": 1.5,
-          "maxComponent": 0,
-          "chainPetalSpan": 0
+          "advancedStepCount": 0,
+          "logicSteps": 24,
+          "deductionsPerCell": 2
         },
         {
           "seed": 1009,
-          "clues": 9,
-          "echoCount": 0,
-          "echoKinds": [],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 1,
+          "clues": 8,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": null,
-          "relationsNecessary": 0,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": true,
           "advancedRequired": false,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": false,
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 3,
           "probeCount": 0,
-          "chainedEchoSteps": 0,
-          "logicSteps": 18,
-          "echoSteps": 0,
-          "deductionsPerCell": 1.5,
-          "maxComponent": 0,
-          "chainPetalSpan": 0
+          "advancedStepCount": 0,
+          "logicSteps": 24,
+          "deductionsPerCell": 2
         }
       ],
       "example": {
         "seed": 1000,
-        "givenCount": 9,
-        "echoCount": 0,
+        "givenCount": 8,
         "solution": {
           "P0S0": 2,
           "P0S1": 6,
-          "P1S0": 4,
-          "P1S1": 2,
-          "P2S0": 6,
-          "P2S1": 1,
-          "P3S0": 3,
-          "P3S1": 4,
-          "P4S0": 5,
+          "P1S0": 5,
+          "P1S1": 1,
+          "P2S0": 3,
+          "P2S1": 4,
+          "P3S0": 4,
+          "P3S1": 5,
+          "P4S0": 6,
           "P4S1": 3,
           "P5S0": 1,
-          "P5S1": 5
+          "P5S1": 2
         },
         "givens": {
           "P0S0": 2,
           "P0S1": 6,
-          "P1S1": 2,
-          "P2S0": 6,
-          "P4S0": 5,
+          "P1S0": 5,
+          "P1S1": 1,
+          "P3S0": 4,
+          "P4S0": 6,
           "P4S1": 3,
-          "P5S0": 1,
-          "P5S1": 5,
-          "P3S1": 4
+          "P5S1": 2
         },
-        "relations": [],
-        "echoExamples": [
-          "  (本档没有 Echo 关系)"
+        "regions": [
+          {
+            "index": 0,
+            "id": "R1",
+            "labelKey": "region.1",
+            "cells": [
+              "P0S0",
+              "P0S1",
+              "P1S0",
+              "P1S1",
+              "P2S0",
+              "P2S1"
+            ]
+          },
+          {
+            "index": 1,
+            "id": "R2",
+            "labelKey": "region.2",
+            "cells": [
+              "P3S0",
+              "P3S1",
+              "P4S0",
+              "P4S1",
+              "P5S0",
+              "P5S1"
+            ]
+          }
+        ],
+        "regionOfCell": {
+          "P0S0": [
+            0
+          ],
+          "P0S1": [
+            0
+          ],
+          "P1S0": [
+            0
+          ],
+          "P1S1": [
+            0
+          ],
+          "P2S0": [
+            0
+          ],
+          "P2S1": [
+            0
+          ],
+          "P3S0": [
+            1
+          ],
+          "P3S1": [
+            1
+          ],
+          "P4S0": [
+            1
+          ],
+          "P4S1": [
+            1
+          ],
+          "P5S0": [
+            1
+          ],
+          "P5S1": [
+            1
+          ]
+        },
+        "regionLines": [
+          "  R1 (6 格): P0S0, P0S1, P1S0, P1S1, P2S0, P2S1",
+          "  R2 (6 格): P3S0, P3S1, P4S0, P4S1, P5S0, P5S1"
         ]
       }
     },
@@ -479,380 +987,412 @@
       "label": "Easy",
       "layer": "basic",
       "samples": 10,
-      "cluesAvg": 8.6,
+      "cluesAvg": 7,
       "cluesRange": [
+        7,
+        7
+      ],
+      "regions": 3,
+      "regionSizes": [
         6,
-        10
+        6,
+        6
       ],
-      "echoAvg": 1.8,
-      "echoKinds": [
-        "same"
-      ],
-      "reverseAvg": 0,
-      "relationsKept": 18,
-      "relationsRedundant": 0,
-      "solutionsWithoutEchoAvg": 2,
-      "solutionsWithoutEchoMax": 2,
+      "memberships": 18,
+      "sharedCells": 0,
+      "uncoveredCells": 0,
+      "solutionsWithoutDAvg": 2,
+      "solutionsWithoutDMax": 2,
       "totalCells": 18,
-      "logicStepsAvg": 54.5,
-      "deductionsPerCell": 3.03,
-      "echoStepsAvg": 3.8,
-      "chainedEchoStepsAvg": 1.7,
+      "logicStepsAvg": 64.1,
+      "deductionsPerCell": 3.56,
+      "ruleDStepsAvg": 9.8,
+      "advancedStepsAvg": 0,
       "probeAvg": 0,
       "basicSolvesCount": 10,
       "advancedRequiredCount": 0,
-      "maxComponentAvg": 1.4,
-      "chainPetalSpanAvg": 2.4,
+      "rulesUsed": {
+        "A": 10,
+        "B": 10,
+        "C": 10,
+        "D": 10
+      },
       "criteria": {
         "uniqueSolution": true,
-        "echoNotABRestatement": true,
-        "echoNoRedundantArrow": true,
+        "regionSizesAreSix": true,
+        "regionNotABRestatement": true,
         "logicSolvable": true,
         "logicSound": true,
-        "echoParticipates": true,
+        "regionParticipates": true,
         "layerHonest": true,
         "difficultyFromReasoning": true,
-        "hardNotEasierThanEcho": true
+        "ladderNonDecreasing": true
       },
       "perPuzzle": [
         {
           "seed": 1097,
-          "clues": 10,
-          "echoCount": 2,
-          "echoKinds": [
-            "same",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 7,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 2,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": true,
           "advancedRequired": false,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 13,
           "probeCount": 0,
-          "chainedEchoSteps": 0,
-          "logicSteps": 46,
-          "echoSteps": 5,
-          "deductionsPerCell": 2.56,
-          "maxComponent": 1,
-          "chainPetalSpan": 2
+          "advancedStepCount": 0,
+          "logicSteps": 63,
+          "deductionsPerCell": 3.5
         },
         {
           "seed": 1098,
-          "clues": 9,
-          "echoCount": 1,
-          "echoKinds": [
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 7,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 1,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": true,
           "advancedRequired": false,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 10,
           "probeCount": 0,
-          "chainedEchoSteps": 0,
-          "logicSteps": 53,
-          "echoSteps": 2,
-          "deductionsPerCell": 2.94,
-          "maxComponent": 1,
-          "chainPetalSpan": 2
+          "advancedStepCount": 0,
+          "logicSteps": 64,
+          "deductionsPerCell": 3.56
         },
         {
           "seed": 1099,
-          "clues": 9,
-          "echoCount": 2,
-          "echoKinds": [
-            "same",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 7,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 2,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": true,
           "advancedRequired": false,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 8,
           "probeCount": 0,
-          "chainedEchoSteps": 0,
-          "logicSteps": 53,
-          "echoSteps": 4,
-          "deductionsPerCell": 2.94,
-          "maxComponent": 1,
-          "chainPetalSpan": 2
+          "advancedStepCount": 0,
+          "logicSteps": 66,
+          "deductionsPerCell": 3.67
         },
         {
           "seed": 1100,
-          "clues": 6,
-          "echoCount": 2,
-          "echoKinds": [
-            "same",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 7,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 2,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": true,
           "advancedRequired": false,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 12,
           "probeCount": 0,
-          "chainedEchoSteps": 4,
+          "advancedStepCount": 0,
           "logicSteps": 66,
-          "echoSteps": 4,
-          "deductionsPerCell": 3.67,
-          "maxComponent": 2,
-          "chainPetalSpan": 3
+          "deductionsPerCell": 3.67
         },
         {
           "seed": 1101,
-          "clues": 8,
-          "echoCount": 2,
-          "echoKinds": [
-            "same",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 7,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 2,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": true,
           "advancedRequired": false,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 6,
           "probeCount": 0,
-          "chainedEchoSteps": 5,
-          "logicSteps": 58,
-          "echoSteps": 5,
-          "deductionsPerCell": 3.22,
-          "maxComponent": 2,
-          "chainPetalSpan": 3
+          "advancedStepCount": 0,
+          "logicSteps": 63,
+          "deductionsPerCell": 3.5
         },
         {
           "seed": 1102,
-          "clues": 8,
-          "echoCount": 2,
-          "echoKinds": [
-            "same",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 7,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 2,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": true,
           "advancedRequired": false,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 12,
           "probeCount": 0,
-          "chainedEchoSteps": 0,
-          "logicSteps": 57,
-          "echoSteps": 4,
-          "deductionsPerCell": 3.17,
-          "maxComponent": 1,
-          "chainPetalSpan": 2
+          "advancedStepCount": 0,
+          "logicSteps": 65,
+          "deductionsPerCell": 3.61
         },
         {
           "seed": 1103,
-          "clues": 10,
-          "echoCount": 2,
-          "echoKinds": [
-            "same",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 7,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 2,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": true,
           "advancedRequired": false,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 11,
           "probeCount": 0,
-          "chainedEchoSteps": 3,
-          "logicSteps": 47,
-          "echoSteps": 3,
-          "deductionsPerCell": 2.61,
-          "maxComponent": 2,
-          "chainPetalSpan": 3
+          "advancedStepCount": 0,
+          "logicSteps": 64,
+          "deductionsPerCell": 3.56
         },
         {
           "seed": 1104,
-          "clues": 8,
-          "echoCount": 2,
-          "echoKinds": [
-            "same",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 7,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 2,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": true,
           "advancedRequired": false,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 11,
           "probeCount": 0,
-          "chainedEchoSteps": 0,
-          "logicSteps": 58,
-          "echoSteps": 5,
-          "deductionsPerCell": 3.22,
-          "maxComponent": 1,
-          "chainPetalSpan": 2
+          "advancedStepCount": 0,
+          "logicSteps": 61,
+          "deductionsPerCell": 3.39
         },
         {
           "seed": 1105,
-          "clues": 8,
-          "echoCount": 2,
-          "echoKinds": [
-            "same",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 7,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 2,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": true,
           "advancedRequired": false,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 9,
           "probeCount": 0,
-          "chainedEchoSteps": 5,
-          "logicSteps": 59,
-          "echoSteps": 5,
-          "deductionsPerCell": 3.28,
-          "maxComponent": 2,
-          "chainPetalSpan": 3
+          "advancedStepCount": 0,
+          "logicSteps": 63,
+          "deductionsPerCell": 3.5
         },
         {
           "seed": 1106,
-          "clues": 10,
-          "echoCount": 1,
-          "echoKinds": [
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 7,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 1,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": true,
           "advancedRequired": false,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 6,
           "probeCount": 0,
-          "chainedEchoSteps": 0,
-          "logicSteps": 48,
-          "echoSteps": 1,
-          "deductionsPerCell": 2.67,
-          "maxComponent": 1,
-          "chainPetalSpan": 2
+          "advancedStepCount": 0,
+          "logicSteps": 66,
+          "deductionsPerCell": 3.67
         }
       ],
       "example": {
         "seed": 1097,
-        "givenCount": 10,
-        "echoCount": 2,
+        "givenCount": 7,
         "solution": {
-          "P0S0": 2,
-          "P0S1": 4,
-          "P0S2": 1,
-          "P1S0": 6,
+          "P0S0": 4,
+          "P0S1": 5,
+          "P0S2": 2,
+          "P1S0": 1,
           "P1S1": 3,
-          "P1S2": 4,
-          "P2S0": 4,
-          "P2S1": 2,
+          "P1S2": 6,
+          "P2S0": 2,
+          "P2S1": 4,
           "P2S2": 5,
           "P3S0": 3,
           "P3S1": 6,
-          "P3S2": 2,
+          "P3S2": 1,
           "P4S0": 5,
-          "P4S1": 1,
-          "P4S2": 3,
-          "P5S0": 1,
-          "P5S1": 5,
-          "P5S2": 6
+          "P4S1": 2,
+          "P4S2": 4,
+          "P5S0": 6,
+          "P5S1": 1,
+          "P5S2": 3
         },
         "givens": {
-          "P4S2": 3,
-          "P2S0": 4,
-          "P4S0": 5,
-          "P3S0": 3,
-          "P5S2": 6,
-          "P4S1": 1,
-          "P1S1": 3,
-          "P5S0": 1,
-          "P3S1": 6,
-          "P5S1": 5
+          "P0S1": 5,
+          "P2S0": 2,
+          "P2S1": 4,
+          "P4S1": 2,
+          "P5S1": 1,
+          "P5S2": 3,
+          "P3S1": 6
         },
-        "relations": [
+        "regions": [
           {
-            "id": "E1",
-            "kind": "same",
-            "a": [
+            "index": 0,
+            "id": "R1",
+            "labelKey": "region.1",
+            "cells": [
               "P0S0",
               "P0S1",
-              "P0S2"
-            ],
-            "b": [
+              "P0S2",
+              "P1S0",
+              "P1S1",
+              "P1S2"
+            ]
+          },
+          {
+            "index": 1,
+            "id": "R2",
+            "labelKey": "region.2",
+            "cells": [
+              "P2S0",
+              "P2S1",
+              "P2S2",
               "P3S0",
               "P3S1",
               "P3S2"
             ]
           },
           {
-            "id": "E2",
-            "kind": "same",
-            "a": [
-              "P1S0",
-              "P1S1",
-              "P1S2"
-            ],
-            "b": [
+            "index": 2,
+            "id": "R3",
+            "labelKey": "region.3",
+            "cells": [
               "P4S0",
               "P4S1",
-              "P4S2"
+              "P4S2",
+              "P5S0",
+              "P5S1",
+              "P5S2"
             ]
           }
         ],
-        "echoExamples": [
-          "  E1 same    P0S0,P0S1,P0S2 [2→4→1] ↑↓  ∥  P3S0,P3S1,P3S2 [3→6→2] ↑↓",
-          "  E2 same    P1S0,P1S1,P1S2 [6→3→4] ↓↑  ∥  P4S0,P4S1,P4S2 [5→1→3] ↓↑"
+        "regionOfCell": {
+          "P0S0": [
+            0
+          ],
+          "P0S1": [
+            0
+          ],
+          "P0S2": [
+            0
+          ],
+          "P1S0": [
+            0
+          ],
+          "P1S1": [
+            0
+          ],
+          "P1S2": [
+            0
+          ],
+          "P2S0": [
+            1
+          ],
+          "P2S1": [
+            1
+          ],
+          "P2S2": [
+            1
+          ],
+          "P3S0": [
+            1
+          ],
+          "P3S1": [
+            1
+          ],
+          "P3S2": [
+            1
+          ],
+          "P4S0": [
+            2
+          ],
+          "P4S1": [
+            2
+          ],
+          "P4S2": [
+            2
+          ],
+          "P5S0": [
+            2
+          ],
+          "P5S1": [
+            2
+          ],
+          "P5S2": [
+            2
+          ]
+        },
+        "regionLines": [
+          "  R1 (6 格): P0S0, P0S1, P0S2, P1S0, P1S1, P1S2",
+          "  R2 (6 格): P2S0, P2S1, P2S2, P3S0, P3S1, P3S2",
+          "  R3 (6 格): P4S0, P4S1, P4S2, P5S0, P5S1, P5S2"
         ]
       }
     },
@@ -861,403 +1401,492 @@
       "label": "Medium",
       "layer": "basic",
       "samples": 10,
-      "cluesAvg": 9.8,
+      "cluesAvg": 6,
       "cluesRange": [
-        9,
-        10
+        6,
+        6
       ],
-      "echoAvg": 2.7,
-      "echoKinds": [
-        "same"
+      "regions": 6,
+      "regionSizes": [
+        6,
+        6,
+        6,
+        6,
+        6,
+        6
       ],
-      "reverseAvg": 0,
-      "relationsKept": 27,
-      "relationsRedundant": 0,
-      "solutionsWithoutEchoAvg": 2,
-      "solutionsWithoutEchoMax": 2,
+      "memberships": 36,
+      "sharedCells": 12,
+      "uncoveredCells": 0,
+      "solutionsWithoutDAvg": 2,
+      "solutionsWithoutDMax": 2,
       "totalCells": 24,
-      "logicStepsAvg": 82.1,
-      "deductionsPerCell": 3.42,
-      "echoStepsAvg": 4.4,
-      "chainedEchoStepsAvg": 3.8,
+      "logicStepsAvg": 103.1,
+      "deductionsPerCell": 4.3,
+      "ruleDStepsAvg": 29,
+      "advancedStepsAvg": 0,
       "probeAvg": 0,
       "basicSolvesCount": 10,
       "advancedRequiredCount": 0,
-      "maxComponentAvg": 2.5,
-      "chainPetalSpanAvg": 3.1,
+      "rulesUsed": {
+        "A": 10,
+        "B": 10,
+        "C": 10,
+        "D": 10
+      },
       "criteria": {
         "uniqueSolution": true,
-        "echoNotABRestatement": true,
-        "echoNoRedundantArrow": true,
+        "regionSizesAreSix": true,
+        "regionNotABRestatement": true,
         "logicSolvable": true,
         "logicSound": true,
-        "echoParticipates": true,
+        "regionParticipates": true,
         "layerHonest": true,
         "difficultyFromReasoning": true,
-        "hardNotEasierThanEcho": true
+        "ladderNonDecreasing": true
       },
       "perPuzzle": [
         {
           "seed": 1194,
-          "clues": 9,
-          "echoCount": 3,
-          "echoKinds": [
-            "same",
-            "same",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 6,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 3,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": true,
           "advancedRequired": false,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 25,
           "probeCount": 0,
-          "chainedEchoSteps": 5,
-          "logicSteps": 82,
-          "echoSteps": 5,
-          "deductionsPerCell": 3.42,
-          "maxComponent": 3,
-          "chainPetalSpan": 3
+          "advancedStepCount": 0,
+          "logicSteps": 102,
+          "deductionsPerCell": 4.25
         },
         {
           "seed": 1195,
-          "clues": 10,
-          "echoCount": 2,
-          "echoKinds": [
-            "same",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 6,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 2,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": true,
           "advancedRequired": false,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 29,
           "probeCount": 0,
-          "chainedEchoSteps": 0,
-          "logicSteps": 79,
-          "echoSteps": 3,
-          "deductionsPerCell": 3.29,
-          "maxComponent": 1,
-          "chainPetalSpan": 2
+          "advancedStepCount": 0,
+          "logicSteps": 106,
+          "deductionsPerCell": 4.42
         },
         {
           "seed": 1196,
-          "clues": 10,
-          "echoCount": 2,
-          "echoKinds": [
-            "same",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 6,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 2,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": true,
           "advancedRequired": false,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 27,
           "probeCount": 0,
-          "chainedEchoSteps": 3,
-          "logicSteps": 83,
-          "echoSteps": 3,
-          "deductionsPerCell": 3.46,
-          "maxComponent": 2,
-          "chainPetalSpan": 3
+          "advancedStepCount": 0,
+          "logicSteps": 102,
+          "deductionsPerCell": 4.25
         },
         {
           "seed": 1197,
-          "clues": 10,
-          "echoCount": 3,
-          "echoKinds": [
-            "same",
-            "same",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 6,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 3,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": true,
           "advancedRequired": false,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 30,
           "probeCount": 0,
-          "chainedEchoSteps": 6,
-          "logicSteps": 83,
-          "echoSteps": 6,
-          "deductionsPerCell": 3.46,
-          "maxComponent": 3,
-          "chainPetalSpan": 3
+          "advancedStepCount": 0,
+          "logicSteps": 104,
+          "deductionsPerCell": 4.33
         },
         {
           "seed": 1198,
-          "clues": 9,
-          "echoCount": 4,
-          "echoKinds": [
-            "same",
-            "same",
-            "same",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 6,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 4,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": true,
           "advancedRequired": false,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 39,
           "probeCount": 0,
-          "chainedEchoSteps": 7,
-          "logicSteps": 87,
-          "echoSteps": 7,
-          "deductionsPerCell": 3.63,
-          "maxComponent": 4,
-          "chainPetalSpan": 4
+          "advancedStepCount": 0,
+          "logicSteps": 108,
+          "deductionsPerCell": 4.5
         },
         {
           "seed": 1199,
-          "clues": 10,
-          "echoCount": 2,
-          "echoKinds": [
-            "same",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 6,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 2,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": true,
           "advancedRequired": false,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 34,
           "probeCount": 0,
-          "chainedEchoSteps": 2,
-          "logicSteps": 83,
-          "echoSteps": 2,
-          "deductionsPerCell": 3.46,
-          "maxComponent": 2,
-          "chainPetalSpan": 3
+          "advancedStepCount": 0,
+          "logicSteps": 104,
+          "deductionsPerCell": 4.33
         },
         {
           "seed": 1200,
-          "clues": 10,
-          "echoCount": 3,
-          "echoKinds": [
-            "same",
-            "same",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 6,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 3,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": true,
           "advancedRequired": false,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 28,
           "probeCount": 0,
-          "chainedEchoSteps": 4,
-          "logicSteps": 81,
-          "echoSteps": 4,
-          "deductionsPerCell": 3.38,
-          "maxComponent": 3,
-          "chainPetalSpan": 4
+          "advancedStepCount": 0,
+          "logicSteps": 100,
+          "deductionsPerCell": 4.17
         },
         {
           "seed": 1201,
-          "clues": 10,
-          "echoCount": 2,
-          "echoKinds": [
-            "same",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 6,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 2,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": true,
           "advancedRequired": false,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 21,
           "probeCount": 0,
-          "chainedEchoSteps": 4,
-          "logicSteps": 82,
-          "echoSteps": 4,
-          "deductionsPerCell": 3.42,
-          "maxComponent": 2,
-          "chainPetalSpan": 3
+          "advancedStepCount": 0,
+          "logicSteps": 99,
+          "deductionsPerCell": 4.13
         },
         {
           "seed": 1202,
-          "clues": 10,
-          "echoCount": 3,
-          "echoKinds": [
-            "same",
-            "same",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 6,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 3,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": true,
           "advancedRequired": false,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 33,
           "probeCount": 0,
-          "chainedEchoSteps": 3,
-          "logicSteps": 81,
-          "echoSteps": 6,
-          "deductionsPerCell": 3.38,
-          "maxComponent": 2,
-          "chainPetalSpan": 2
+          "advancedStepCount": 0,
+          "logicSteps": 104,
+          "deductionsPerCell": 4.33
         },
         {
           "seed": 1203,
-          "clues": 10,
-          "echoCount": 3,
-          "echoKinds": [
-            "same",
-            "same",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 6,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 3,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": true,
           "advancedRequired": false,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 24,
           "probeCount": 0,
-          "chainedEchoSteps": 4,
-          "logicSteps": 80,
-          "echoSteps": 4,
-          "deductionsPerCell": 3.33,
-          "maxComponent": 3,
-          "chainPetalSpan": 4
+          "advancedStepCount": 0,
+          "logicSteps": 102,
+          "deductionsPerCell": 4.25
         }
       ],
       "example": {
         "seed": 1194,
-        "givenCount": 9,
-        "echoCount": 3,
+        "givenCount": 6,
         "solution": {
-          "P0S0": 4,
-          "P0S1": 6,
-          "P0S2": 3,
-          "P0S3": 5,
-          "P1S0": 3,
-          "P1S1": 4,
-          "P1S2": 5,
-          "P1S3": 6,
-          "P2S0": 5,
-          "P2S1": 1,
-          "P2S2": 2,
+          "P0S0": 3,
+          "P0S1": 4,
+          "P0S2": 5,
+          "P0S3": 1,
+          "P1S0": 6,
+          "P1S1": 3,
+          "P1S2": 2,
+          "P1S3": 5,
+          "P2S0": 2,
+          "P2S1": 6,
+          "P2S2": 4,
           "P2S3": 3,
-          "P3S0": 2,
-          "P3S1": 5,
+          "P3S0": 5,
+          "P3S1": 2,
           "P3S2": 1,
           "P3S3": 4,
-          "P4S0": 6,
-          "P4S1": 2,
-          "P4S2": 4,
-          "P4S3": 1,
-          "P5S0": 1,
-          "P5S1": 3,
-          "P5S2": 6,
-          "P5S3": 2
+          "P4S0": 1,
+          "P4S1": 5,
+          "P4S2": 6,
+          "P4S3": 2,
+          "P5S0": 4,
+          "P5S1": 1,
+          "P5S2": 3,
+          "P5S3": 6
         },
         "givens": {
-          "P3S1": 5,
-          "P0S1": 6,
-          "P2S2": 2,
-          "P3S3": 4,
-          "P3S2": 1,
-          "P1S3": 6,
-          "P2S0": 5,
-          "P3S0": 2,
-          "P1S1": 4
+          "P1S0": 6,
+          "P3S1": 2,
+          "P5S0": 4,
+          "P2S2": 4,
+          "P0S0": 3,
+          "P3S2": 1
         },
-        "relations": [
+        "regions": [
           {
-            "id": "E1",
-            "kind": "same",
-            "a": [
-              "P3S1",
-              "P3S2"
-            ],
-            "b": [
-              "P4S1",
-              "P4S3"
+            "index": 0,
+            "id": "R1",
+            "labelKey": "region.1",
+            "cells": [
+              "P0S0",
+              "P0S1",
+              "P0S2",
+              "P0S3",
+              "P5S3",
+              "P1S2"
             ]
           },
           {
-            "id": "E2",
-            "kind": "same",
-            "a": [
-              "P3S1",
-              "P3S2"
-            ],
-            "b": [
-              "P5S1",
-              "P5S3"
+            "index": 1,
+            "id": "R2",
+            "labelKey": "region.2",
+            "cells": [
+              "P1S0",
+              "P1S1",
+              "P1S2",
+              "P1S3",
+              "P0S3",
+              "P2S2"
             ]
           },
           {
-            "id": "E3",
-            "kind": "same",
-            "a": [
+            "index": 2,
+            "id": "R3",
+            "labelKey": "region.3",
+            "cells": [
+              "P2S0",
+              "P2S1",
+              "P2S2",
+              "P2S3",
+              "P1S3",
+              "P3S2"
+            ]
+          },
+          {
+            "index": 3,
+            "id": "R4",
+            "labelKey": "region.4",
+            "cells": [
               "P3S0",
-              "P3S1"
-            ],
-            "b": [
+              "P3S1",
+              "P3S2",
+              "P3S3",
+              "P2S3",
+              "P4S2"
+            ]
+          },
+          {
+            "index": 4,
+            "id": "R5",
+            "labelKey": "region.5",
+            "cells": [
+              "P4S0",
+              "P4S1",
+              "P4S2",
+              "P4S3",
+              "P3S3",
+              "P5S2"
+            ]
+          },
+          {
+            "index": 5,
+            "id": "R6",
+            "labelKey": "region.6",
+            "cells": [
               "P5S0",
-              "P5S1"
+              "P5S1",
+              "P5S2",
+              "P5S3",
+              "P4S3",
+              "P0S2"
             ]
           }
         ],
-        "echoExamples": [
-          "  E1 same    P3S1,P3S2 [5→1] ↓  ∥  P4S1,P4S3 [2→1] ↓",
-          "  E2 same    P3S1,P3S2 [5→1] ↓  ∥  P5S1,P5S3 [3→2] ↓",
-          "  E3 same    P3S0,P3S1 [2→5] ↑  ∥  P5S0,P5S1 [1→3] ↑"
+        "regionOfCell": {
+          "P0S0": [
+            0
+          ],
+          "P0S1": [
+            0
+          ],
+          "P0S2": [
+            0,
+            5
+          ],
+          "P0S3": [
+            0,
+            1
+          ],
+          "P1S0": [
+            1
+          ],
+          "P1S1": [
+            1
+          ],
+          "P1S2": [
+            0,
+            1
+          ],
+          "P1S3": [
+            1,
+            2
+          ],
+          "P2S0": [
+            2
+          ],
+          "P2S1": [
+            2
+          ],
+          "P2S2": [
+            1,
+            2
+          ],
+          "P2S3": [
+            2,
+            3
+          ],
+          "P3S0": [
+            3
+          ],
+          "P3S1": [
+            3
+          ],
+          "P3S2": [
+            2,
+            3
+          ],
+          "P3S3": [
+            3,
+            4
+          ],
+          "P4S0": [
+            4
+          ],
+          "P4S1": [
+            4
+          ],
+          "P4S2": [
+            3,
+            4
+          ],
+          "P4S3": [
+            4,
+            5
+          ],
+          "P5S0": [
+            5
+          ],
+          "P5S1": [
+            5
+          ],
+          "P5S2": [
+            4,
+            5
+          ],
+          "P5S3": [
+            0,
+            5
+          ]
+        },
+        "regionLines": [
+          "  R1 (6 格): P0S0, P0S1, P0S2, P0S3, P5S3, P1S2   [共用: P0S2, P0S3, P5S3, P1S2]",
+          "  R2 (6 格): P1S0, P1S1, P1S2, P1S3, P0S3, P2S2   [共用: P1S2, P1S3, P0S3, P2S2]",
+          "  R3 (6 格): P2S0, P2S1, P2S2, P2S3, P1S3, P3S2   [共用: P2S2, P2S3, P1S3, P3S2]",
+          "  R4 (6 格): P3S0, P3S1, P3S2, P3S3, P2S3, P4S2   [共用: P3S2, P3S3, P2S3, P4S2]",
+          "  R5 (6 格): P4S0, P4S1, P4S2, P4S3, P3S3, P5S2   [共用: P4S2, P4S3, P3S3, P5S2]",
+          "  R6 (6 格): P5S0, P5S1, P5S2, P5S3, P4S3, P0S2   [共用: P5S2, P5S3, P4S3, P0S2]"
         ]
       }
     },
@@ -1266,731 +1895,734 @@
       "label": "Hard",
       "layer": "advanced",
       "samples": 20,
-      "cluesAvg": 8.1,
+      "cluesAvg": 6.05,
       "cluesRange": [
         6,
-        9
+        7
       ],
-      "echoAvg": 3.85,
-      "echoKinds": [
-        "reverse",
-        "same"
+      "regions": 6,
+      "regionSizes": [
+        6,
+        6,
+        6,
+        6,
+        6,
+        6
       ],
-      "reverseAvg": 1.5,
-      "relationsKept": 77,
-      "relationsRedundant": 0,
-      "solutionsWithoutEchoAvg": 2,
-      "solutionsWithoutEchoMax": 2,
+      "memberships": 36,
+      "sharedCells": 12,
+      "uncoveredCells": 6,
+      "solutionsWithoutDAvg": 2,
+      "solutionsWithoutDMax": 2,
       "totalCells": 30,
-      "logicStepsAvg": 128.45,
-      "deductionsPerCell": 4.28,
-      "echoStepsAvg": 4.65,
-      "chainedEchoStepsAvg": 4.4,
-      "probeAvg": 22.25,
+      "logicStepsAvg": 134.4,
+      "deductionsPerCell": 4.48,
+      "ruleDStepsAvg": 15.25,
+      "advancedStepsAvg": 24.2,
+      "probeAvg": 3.3,
       "basicSolvesCount": 0,
       "advancedRequiredCount": 20,
-      "maxComponentAvg": 3.7,
-      "chainPetalSpanAvg": 4.2,
+      "rulesUsed": {
+        "A": 20,
+        "B": 20,
+        "C": 20,
+        "D": 20
+      },
       "criteria": {
         "uniqueSolution": true,
-        "echoNotABRestatement": true,
-        "echoNoRedundantArrow": true,
+        "regionSizesAreSix": true,
+        "regionNotABRestatement": true,
         "logicSolvable": true,
         "logicSound": true,
-        "echoParticipates": true,
+        "regionParticipates": true,
         "layerHonest": true,
         "difficultyFromReasoning": true,
-        "hardNotEasierThanEcho": true
+        "ladderNonDecreasing": true
       },
       "perPuzzle": [
         {
           "seed": 1291,
-          "clues": 9,
-          "echoCount": 4,
-          "echoKinds": [
-            "reverse",
-            "reverse",
-            "same",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 6,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 4,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": false,
           "advancedRequired": true,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
-          "probeCount": 5,
-          "chainedEchoSteps": 13,
-          "logicSteps": 115,
-          "echoSteps": 13,
-          "deductionsPerCell": 3.83,
-          "maxComponent": 4,
-          "chainPetalSpan": 5
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 11,
+          "probeCount": 0,
+          "advancedStepCount": 15,
+          "logicSteps": 133,
+          "deductionsPerCell": 4.43
         },
         {
           "seed": 1292,
           "clues": 6,
-          "echoCount": 5,
-          "echoKinds": [
-            "same",
-            "reverse",
-            "same",
-            "reverse",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 5,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": false,
           "advancedRequired": true,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
-          "probeCount": 31,
-          "chainedEchoSteps": 7,
-          "logicSteps": 142,
-          "echoSteps": 7,
-          "deductionsPerCell": 4.73,
-          "maxComponent": 5,
-          "chainPetalSpan": 5
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 18,
+          "probeCount": 22,
+          "advancedStepCount": 24,
+          "logicSteps": 130,
+          "deductionsPerCell": 4.33
         },
         {
           "seed": 1293,
-          "clues": 9,
-          "echoCount": 5,
-          "echoKinds": [
-            "reverse",
-            "reverse",
-            "same",
-            "same",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 6,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 5,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": false,
           "advancedRequired": true,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
-          "probeCount": 11,
-          "chainedEchoSteps": 10,
-          "logicSteps": 124,
-          "echoSteps": 10,
-          "deductionsPerCell": 4.13,
-          "maxComponent": 5,
-          "chainPetalSpan": 5
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 22,
+          "probeCount": 0,
+          "advancedStepCount": 19,
+          "logicSteps": 137,
+          "deductionsPerCell": 4.57
         },
         {
           "seed": 1294,
-          "clues": 8,
-          "echoCount": 4,
-          "echoKinds": [
-            "reverse",
-            "same",
-            "same",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 7,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 4,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": false,
           "advancedRequired": true,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
-          "probeCount": 7,
-          "chainedEchoSteps": 11,
-          "logicSteps": 122,
-          "echoSteps": 11,
-          "deductionsPerCell": 4.07,
-          "maxComponent": 4,
-          "chainPetalSpan": 5
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 13,
+          "probeCount": 0,
+          "advancedStepCount": 12,
+          "logicSteps": 127,
+          "deductionsPerCell": 4.23
         },
         {
           "seed": 1295,
-          "clues": 9,
-          "echoCount": 4,
-          "echoKinds": [
-            "same",
-            "same",
-            "same",
-            "reverse"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 6,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 4,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": false,
           "advancedRequired": true,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
-          "probeCount": 21,
-          "chainedEchoSteps": 4,
-          "logicSteps": 125,
-          "echoSteps": 4,
-          "deductionsPerCell": 4.17,
-          "maxComponent": 4,
-          "chainPetalSpan": 5
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 13,
+          "probeCount": 0,
+          "advancedStepCount": 34,
+          "logicSteps": 136,
+          "deductionsPerCell": 4.53
         },
         {
           "seed": 1296,
-          "clues": 8,
-          "echoCount": 4,
-          "echoKinds": [
-            "reverse",
-            "reverse",
-            "same",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 6,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 4,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": false,
           "advancedRequired": true,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
-          "probeCount": 27,
-          "chainedEchoSteps": 1,
-          "logicSteps": 131,
-          "echoSteps": 1,
-          "deductionsPerCell": 4.37,
-          "maxComponent": 4,
-          "chainPetalSpan": 4
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 19,
+          "probeCount": 0,
+          "advancedStepCount": 13,
+          "logicSteps": 133,
+          "deductionsPerCell": 4.43
         },
         {
           "seed": 1297,
-          "clues": 8,
-          "echoCount": 4,
-          "echoKinds": [
-            "reverse",
-            "same",
-            "same",
-            "reverse"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 6,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 4,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": false,
           "advancedRequired": true,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
-          "probeCount": 30,
-          "chainedEchoSteps": 1,
-          "logicSteps": 131,
-          "echoSteps": 1,
-          "deductionsPerCell": 4.37,
-          "maxComponent": 4,
-          "chainPetalSpan": 4
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 19,
+          "probeCount": 0,
+          "advancedStepCount": 16,
+          "logicSteps": 138,
+          "deductionsPerCell": 4.6
         },
         {
           "seed": 1298,
-          "clues": 8,
-          "echoCount": 5,
-          "echoKinds": [
-            "same",
-            "reverse",
-            "reverse",
-            "same",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 6,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 5,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": false,
           "advancedRequired": true,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
-          "probeCount": 35,
-          "chainedEchoSteps": 2,
-          "logicSteps": 132,
-          "echoSteps": 2,
-          "deductionsPerCell": 4.4,
-          "maxComponent": 5,
-          "chainPetalSpan": 5
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 14,
+          "probeCount": 0,
+          "advancedStepCount": 14,
+          "logicSteps": 129,
+          "deductionsPerCell": 4.3
         },
         {
           "seed": 1299,
-          "clues": 8,
-          "echoCount": 4,
-          "echoKinds": [
-            "same",
-            "same",
-            "reverse",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 6,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 4,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": false,
           "advancedRequired": true,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
-          "probeCount": 15,
-          "chainedEchoSteps": 7,
-          "logicSteps": 123,
-          "echoSteps": 7,
-          "deductionsPerCell": 4.1,
-          "maxComponent": 4,
-          "chainPetalSpan": 5
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 10,
+          "probeCount": 0,
+          "advancedStepCount": 30,
+          "logicSteps": 139,
+          "deductionsPerCell": 4.63
         },
         {
           "seed": 1300,
-          "clues": 8,
-          "echoCount": 4,
-          "echoKinds": [
-            "same",
-            "reverse",
-            "same",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 6,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 4,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": false,
           "advancedRequired": true,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
-          "probeCount": 20,
-          "chainedEchoSteps": 3,
-          "logicSteps": 132,
-          "echoSteps": 3,
-          "deductionsPerCell": 4.4,
-          "maxComponent": 4,
-          "chainPetalSpan": 4
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 14,
+          "probeCount": 0,
+          "advancedStepCount": 31,
+          "logicSteps": 134,
+          "deductionsPerCell": 4.47
         },
         {
           "seed": 1301,
-          "clues": 9,
-          "echoCount": 3,
-          "echoKinds": [
-            "reverse",
-            "same",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 6,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 3,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": false,
           "advancedRequired": true,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
-          "probeCount": 15,
-          "chainedEchoSteps": 2,
-          "logicSteps": 123,
-          "echoSteps": 5,
-          "deductionsPerCell": 4.1,
-          "maxComponent": 2,
-          "chainPetalSpan": 3
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 24,
+          "probeCount": 0,
+          "advancedStepCount": 16,
+          "logicSteps": 130,
+          "deductionsPerCell": 4.33
         },
         {
           "seed": 1302,
-          "clues": 9,
-          "echoCount": 4,
-          "echoKinds": [
-            "reverse",
-            "same",
-            "same",
-            "reverse"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 6,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 4,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": false,
           "advancedRequired": true,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
-          "probeCount": 16,
-          "chainedEchoSteps": 3,
-          "logicSteps": 124,
-          "echoSteps": 3,
-          "deductionsPerCell": 4.13,
-          "maxComponent": 4,
-          "chainPetalSpan": 5
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 17,
+          "probeCount": 0,
+          "advancedStepCount": 14,
+          "logicSteps": 134,
+          "deductionsPerCell": 4.47
         },
         {
           "seed": 1303,
-          "clues": 8,
-          "echoCount": 3,
-          "echoKinds": [
-            "reverse",
-            "same",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 6,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 3,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": false,
           "advancedRequired": true,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
-          "probeCount": 30,
-          "chainedEchoSteps": 3,
-          "logicSteps": 131,
-          "echoSteps": 3,
-          "deductionsPerCell": 4.37,
-          "maxComponent": 2,
-          "chainPetalSpan": 3
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 18,
+          "probeCount": 0,
+          "advancedStepCount": 18,
+          "logicSteps": 138,
+          "deductionsPerCell": 4.6
         },
         {
           "seed": 1304,
-          "clues": 7,
-          "echoCount": 3,
-          "echoKinds": [
-            "reverse",
-            "same",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 6,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 3,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": false,
           "advancedRequired": true,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
-          "probeCount": 31,
-          "chainedEchoSteps": 2,
-          "logicSteps": 135,
-          "echoSteps": 2,
-          "deductionsPerCell": 4.5,
-          "maxComponent": 3,
-          "chainPetalSpan": 3
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 12,
+          "probeCount": 23,
+          "advancedStepCount": 41,
+          "logicSteps": 132,
+          "deductionsPerCell": 4.4
         },
         {
           "seed": 1305,
-          "clues": 9,
-          "echoCount": 4,
-          "echoKinds": [
-            "same",
-            "reverse",
-            "same",
-            "reverse"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 6,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 4,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": false,
           "advancedRequired": true,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
-          "probeCount": 16,
-          "chainedEchoSteps": 4,
-          "logicSteps": 123,
-          "echoSteps": 4,
-          "deductionsPerCell": 4.1,
-          "maxComponent": 4,
-          "chainPetalSpan": 5
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 20,
+          "probeCount": 0,
+          "advancedStepCount": 20,
+          "logicSteps": 132,
+          "deductionsPerCell": 4.4
         },
         {
           "seed": 1306,
-          "clues": 9,
-          "echoCount": 2,
-          "echoKinds": [
-            "reverse",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 6,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 2,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": false,
           "advancedRequired": true,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
-          "probeCount": 18,
-          "chainedEchoSteps": 0,
-          "logicSteps": 125,
-          "echoSteps": 2,
-          "deductionsPerCell": 4.17,
-          "maxComponent": 1,
-          "chainPetalSpan": 2
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 16,
+          "probeCount": 0,
+          "advancedStepCount": 15,
+          "logicSteps": 134,
+          "deductionsPerCell": 4.47
         },
         {
           "seed": 1307,
-          "clues": 7,
-          "echoCount": 4,
-          "echoKinds": [
-            "reverse",
-            "reverse",
-            "same",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 6,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 4,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": false,
           "advancedRequired": true,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
-          "probeCount": 34,
-          "chainedEchoSteps": 3,
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 14,
+          "probeCount": 0,
+          "advancedStepCount": 22,
           "logicSteps": 138,
-          "echoSteps": 3,
-          "deductionsPerCell": 4.6,
-          "maxComponent": 4,
-          "chainPetalSpan": 4
+          "deductionsPerCell": 4.6
         },
         {
           "seed": 1308,
-          "clues": 8,
-          "echoCount": 4,
-          "echoKinds": [
-            "reverse",
-            "same",
-            "same",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 6,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 4,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": false,
           "advancedRequired": true,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
-          "probeCount": 29,
-          "chainedEchoSteps": 4,
-          "logicSteps": 131,
-          "echoSteps": 4,
-          "deductionsPerCell": 4.37,
-          "maxComponent": 4,
-          "chainPetalSpan": 4
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 14,
+          "probeCount": 0,
+          "advancedStepCount": 45,
+          "logicSteps": 142,
+          "deductionsPerCell": 4.73
         },
         {
           "seed": 1309,
           "clues": 6,
-          "echoCount": 4,
-          "echoKinds": [
-            "reverse",
-            "same",
-            "same",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 4,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": false,
           "advancedRequired": true,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
-          "probeCount": 39,
-          "chainedEchoSteps": 3,
-          "logicSteps": 141,
-          "echoSteps": 3,
-          "deductionsPerCell": 4.7,
-          "maxComponent": 4,
-          "chainPetalSpan": 4
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 7,
+          "probeCount": 0,
+          "advancedStepCount": 52,
+          "logicSteps": 138,
+          "deductionsPerCell": 4.6
         },
         {
           "seed": 1310,
-          "clues": 9,
-          "echoCount": 3,
-          "echoKinds": [
-            "reverse",
-            "reverse",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 6,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 3,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": false,
           "advancedRequired": true,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
-          "probeCount": 15,
-          "chainedEchoSteps": 5,
-          "logicSteps": 121,
-          "echoSteps": 5,
-          "deductionsPerCell": 4.03,
-          "maxComponent": 3,
-          "chainPetalSpan": 4
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 10,
+          "probeCount": 21,
+          "advancedStepCount": 33,
+          "logicSteps": 134,
+          "deductionsPerCell": 4.47
         }
       ],
       "example": {
         "seed": 1291,
-        "givenCount": 9,
-        "echoCount": 4,
+        "givenCount": 6,
         "solution": {
           "P0S0": 3,
-          "P0S1": 4,
+          "P0S1": 2,
           "P0S2": 5,
           "P0S3": 6,
-          "P0S4": 1,
-          "P1S0": 4,
+          "P0S4": 4,
+          "P1S0": 2,
           "P1S1": 5,
-          "P1S2": 1,
-          "P1S3": 2,
-          "P1S4": 3,
-          "P2S0": 2,
-          "P2S1": 1,
-          "P2S2": 6,
-          "P2S3": 5,
-          "P2S4": 4,
+          "P1S2": 3,
+          "P1S3": 1,
+          "P1S4": 6,
+          "P2S0": 6,
+          "P2S1": 3,
+          "P2S2": 4,
+          "P2S3": 2,
+          "P2S4": 1,
           "P3S0": 1,
-          "P3S1": 2,
-          "P3S2": 4,
-          "P3S3": 3,
-          "P3S4": 6,
-          "P4S0": 5,
+          "P3S1": 4,
+          "P3S2": 6,
+          "P3S3": 5,
+          "P3S4": 2,
+          "P4S0": 4,
           "P4S1": 6,
-          "P4S2": 3,
-          "P4S3": 4,
-          "P4S4": 2,
-          "P5S0": 6,
-          "P5S1": 3,
+          "P4S2": 1,
+          "P4S3": 3,
+          "P4S4": 5,
+          "P5S0": 5,
+          "P5S1": 1,
           "P5S2": 2,
-          "P5S3": 1,
-          "P5S4": 5
+          "P5S3": 4,
+          "P5S4": 3
         },
         "givens": {
-          "P2S0": 2,
-          "P0S2": 5,
-          "P2S4": 4,
-          "P3S4": 6,
-          "P5S3": 1,
-          "P0S4": 1,
-          "P1S1": 5,
-          "P5S0": 6,
-          "P4S0": 5
+          "P2S1": 3,
+          "P5S0": 5,
+          "P3S0": 1,
+          "P4S0": 4,
+          "P3S2": 6,
+          "P5S2": 2
         },
-        "relations": [
+        "regions": [
           {
-            "id": "E1",
-            "kind": "reverse",
-            "a": [
+            "index": 0,
+            "id": "R1",
+            "labelKey": "region.1",
+            "cells": [
               "P0S1",
               "P0S2",
-              "P0S3"
-            ],
-            "b": [
-              "P4S1",
-              "P4S2",
-              "P4S4"
+              "P0S3",
+              "P0S4",
+              "P1S3",
+              "P5S4"
             ]
           },
           {
-            "id": "E2",
-            "kind": "reverse",
-            "a": [
-              "P0S1",
-              "P0S2",
+            "index": 1,
+            "id": "R2",
+            "labelKey": "region.2",
+            "cells": [
+              "P1S1",
+              "P1S2",
+              "P1S3",
+              "P1S4",
+              "P2S3",
               "P0S4"
-            ],
-            "b": [
-              "P2S0",
-              "P2S1",
-              "P2S2"
             ]
           },
           {
-            "id": "E3",
-            "kind": "same",
-            "a": [
+            "index": 2,
+            "id": "R3",
+            "labelKey": "region.3",
+            "cells": [
+              "P2S1",
+              "P2S2",
+              "P2S3",
+              "P2S4",
+              "P3S3",
+              "P1S4"
+            ]
+          },
+          {
+            "index": 3,
+            "id": "R4",
+            "labelKey": "region.4",
+            "cells": [
               "P3S1",
               "P3S2",
-              "P3S3"
-            ],
-            "b": [
-              "P4S0",
-              "P4S1",
-              "P4S2"
+              "P3S3",
+              "P3S4",
+              "P4S3",
+              "P2S4"
             ]
           },
           {
-            "id": "E4",
-            "kind": "same",
-            "a": [
-              "P5S1",
-              "P5S2",
-              "P5S3"
-            ],
-            "b": [
+            "index": 4,
+            "id": "R5",
+            "labelKey": "region.5",
+            "cells": [
               "P4S1",
               "P4S2",
+              "P4S3",
+              "P4S4",
+              "P5S3",
+              "P3S4"
+            ]
+          },
+          {
+            "index": 5,
+            "id": "R6",
+            "labelKey": "region.6",
+            "cells": [
+              "P5S1",
+              "P5S2",
+              "P5S3",
+              "P5S4",
+              "P0S3",
               "P4S4"
             ]
           }
         ],
-        "echoExamples": [
-          "  E1 reverse P0S1,P0S2,P0S3 [4→5→6] ↑↑  ⇄  P4S1,P4S2,P4S4 [6→3→2] ↓↓",
-          "  E2 reverse P0S1,P0S2,P0S4 [4→5→1] ↑↓  ⇄  P2S0,P2S1,P2S2 [2→1→6] ↓↑",
-          "  E3 same    P3S1,P3S2,P3S3 [2→4→3] ↑↓  ∥  P4S0,P4S1,P4S2 [5→6→3] ↑↓",
-          "  E4 same    P5S1,P5S2,P5S3 [3→2→1] ↓↓  ∥  P4S1,P4S2,P4S4 [6→3→2] ↓↓"
+        "regionOfCell": {
+          "P0S0": [],
+          "P0S1": [
+            0
+          ],
+          "P0S2": [
+            0
+          ],
+          "P0S3": [
+            0,
+            5
+          ],
+          "P0S4": [
+            0,
+            1
+          ],
+          "P1S0": [],
+          "P1S1": [
+            1
+          ],
+          "P1S2": [
+            1
+          ],
+          "P1S3": [
+            0,
+            1
+          ],
+          "P1S4": [
+            1,
+            2
+          ],
+          "P2S0": [],
+          "P2S1": [
+            2
+          ],
+          "P2S2": [
+            2
+          ],
+          "P2S3": [
+            1,
+            2
+          ],
+          "P2S4": [
+            2,
+            3
+          ],
+          "P3S0": [],
+          "P3S1": [
+            3
+          ],
+          "P3S2": [
+            3
+          ],
+          "P3S3": [
+            2,
+            3
+          ],
+          "P3S4": [
+            3,
+            4
+          ],
+          "P4S0": [],
+          "P4S1": [
+            4
+          ],
+          "P4S2": [
+            4
+          ],
+          "P4S3": [
+            3,
+            4
+          ],
+          "P4S4": [
+            4,
+            5
+          ],
+          "P5S0": [],
+          "P5S1": [
+            5
+          ],
+          "P5S2": [
+            5
+          ],
+          "P5S3": [
+            4,
+            5
+          ],
+          "P5S4": [
+            0,
+            5
+          ]
+        },
+        "regionLines": [
+          "  R1 (6 格): P0S1, P0S2, P0S3, P0S4, P1S3, P5S4   [共用: P0S3, P0S4, P1S3, P5S4]",
+          "  R2 (6 格): P1S1, P1S2, P1S3, P1S4, P2S3, P0S4   [共用: P1S3, P1S4, P2S3, P0S4]",
+          "  R3 (6 格): P2S1, P2S2, P2S3, P2S4, P3S3, P1S4   [共用: P2S3, P2S4, P3S3, P1S4]",
+          "  R4 (6 格): P3S1, P3S2, P3S3, P3S4, P4S3, P2S4   [共用: P3S3, P3S4, P4S3, P2S4]",
+          "  R5 (6 格): P4S1, P4S2, P4S3, P4S4, P5S3, P3S4   [共用: P4S3, P4S4, P5S3, P3S4]",
+          "  R6 (6 格): P5S1, P5S2, P5S3, P5S4, P0S3, P4S4   [共用: P5S3, P5S4, P0S3, P4S4]"
         ]
       }
     },
@@ -1999,744 +2631,754 @@
       "label": "Hell",
       "layer": "advanced",
       "samples": 20,
-      "cluesAvg": 8.6,
+      "cluesAvg": 7.7,
       "cluesRange": [
         7,
         9
       ],
-      "echoAvg": 4.6,
-      "echoKinds": [
-        "reverse",
-        "same"
+      "regions": 6,
+      "regionSizes": [
+        6,
+        6,
+        6,
+        6,
+        6,
+        6
       ],
-      "reverseAvg": 2.35,
-      "relationsKept": 92,
-      "relationsRedundant": 0,
-      "solutionsWithoutEchoAvg": 2,
-      "solutionsWithoutEchoMax": 2,
+      "memberships": 36,
+      "sharedCells": 6,
+      "uncoveredCells": 6,
+      "solutionsWithoutDAvg": 2,
+      "solutionsWithoutDMax": 2,
       "totalCells": 36,
-      "logicStepsAvg": 158.75,
-      "deductionsPerCell": 4.41,
-      "echoStepsAvg": 3.45,
-      "chainedEchoStepsAvg": 3.3,
-      "probeAvg": 19.65,
+      "logicStepsAvg": 162.85,
+      "deductionsPerCell": 4.52,
+      "ruleDStepsAvg": 11.75,
+      "advancedStepsAvg": 48.25,
+      "probeAvg": 40.65,
       "basicSolvesCount": 0,
       "advancedRequiredCount": 20,
-      "maxComponentAvg": 4.5,
-      "chainPetalSpanAvg": 4.85,
+      "rulesUsed": {
+        "A": 20,
+        "B": 20,
+        "C": 18,
+        "D": 20
+      },
       "criteria": {
         "uniqueSolution": true,
-        "echoNotABRestatement": true,
-        "echoNoRedundantArrow": true,
+        "regionSizesAreSix": true,
+        "regionNotABRestatement": true,
         "logicSolvable": true,
         "logicSound": true,
-        "echoParticipates": true,
+        "regionParticipates": true,
         "layerHonest": true,
         "difficultyFromReasoning": true,
-        "hardNotEasierThanEcho": true
+        "ladderNonDecreasing": true
       },
       "perPuzzle": [
         {
           "seed": 1388,
-          "clues": 9,
-          "echoCount": 4,
-          "echoKinds": [
-            "reverse",
-            "reverse",
-            "same",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 8,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 4,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": false,
           "advancedRequired": true,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
-          "probeCount": 19,
-          "chainedEchoSteps": 1,
-          "logicSteps": 160,
-          "echoSteps": 1,
-          "deductionsPerCell": 4.44,
-          "maxComponent": 4,
-          "chainPetalSpan": 4
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 14,
+          "probeCount": 30,
+          "advancedStepCount": 34,
+          "logicSteps": 163,
+          "deductionsPerCell": 4.53
         },
         {
           "seed": 1389,
-          "clues": 9,
-          "echoCount": 4,
-          "echoKinds": [
-            "reverse",
-            "same",
-            "reverse",
-            "reverse"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 8,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 4,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": false,
           "advancedRequired": true,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
-          "probeCount": 22,
-          "chainedEchoSteps": 4,
-          "logicSteps": 160,
-          "echoSteps": 4,
-          "deductionsPerCell": 4.44,
-          "maxComponent": 4,
-          "chainPetalSpan": 5
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 8,
+          "probeCount": 56,
+          "advancedStepCount": 62,
+          "logicSteps": 165,
+          "deductionsPerCell": 4.58
         },
         {
           "seed": 1390,
-          "clues": 9,
-          "echoCount": 4,
-          "echoKinds": [
-            "same",
-            "same",
-            "reverse",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 8,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 4,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": false,
           "advancedRequired": true,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
-          "probeCount": 13,
-          "chainedEchoSteps": 2,
-          "logicSteps": 156,
-          "echoSteps": 2,
-          "deductionsPerCell": 4.33,
-          "maxComponent": 4,
-          "chainPetalSpan": 5
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 14,
+          "probeCount": 35,
+          "advancedStepCount": 37,
+          "logicSteps": 163,
+          "deductionsPerCell": 4.53
         },
         {
           "seed": 1391,
           "clues": 8,
-          "echoCount": 6,
-          "echoKinds": [
-            "reverse",
-            "reverse",
-            "reverse",
-            "same",
-            "same",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 6,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": false,
           "advancedRequired": true,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
-          "probeCount": 19,
-          "chainedEchoSteps": 3,
-          "logicSteps": 161,
-          "echoSteps": 3,
-          "deductionsPerCell": 4.47,
-          "maxComponent": 6,
-          "chainPetalSpan": 5
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 10,
+          "probeCount": 45,
+          "advancedStepCount": 55,
+          "logicSteps": 164,
+          "deductionsPerCell": 4.56
         },
         {
           "seed": 1392,
-          "clues": 9,
-          "echoCount": 6,
-          "echoKinds": [
-            "reverse",
-            "same",
-            "reverse",
-            "reverse",
-            "same",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 7,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 6,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": false,
           "advancedRequired": true,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
-          "probeCount": 26,
-          "chainedEchoSteps": 2,
-          "logicSteps": 159,
-          "echoSteps": 2,
-          "deductionsPerCell": 4.42,
-          "maxComponent": 6,
-          "chainPetalSpan": 5
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": false,
+          "usedRuleD": true,
+          "ruleDSteps": 7,
+          "probeCount": 70,
+          "advancedStepCount": 84,
+          "logicSteps": 174,
+          "deductionsPerCell": 4.83
         },
         {
           "seed": 1393,
-          "clues": 9,
-          "echoCount": 5,
-          "echoKinds": [
-            "reverse",
-            "same",
-            "reverse",
-            "reverse",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 7,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 5,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": false,
           "advancedRequired": true,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
-          "probeCount": 4,
-          "chainedEchoSteps": 7,
-          "logicSteps": 146,
-          "echoSteps": 7,
-          "deductionsPerCell": 4.06,
-          "maxComponent": 5,
-          "chainPetalSpan": 6
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 14,
+          "probeCount": 38,
+          "advancedStepCount": 43,
+          "logicSteps": 163,
+          "deductionsPerCell": 4.53
         },
         {
           "seed": 1394,
-          "clues": 9,
-          "echoCount": 5,
-          "echoKinds": [
-            "reverse",
-            "same",
-            "reverse",
-            "reverse",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 8,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 5,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": false,
           "advancedRequired": true,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
-          "probeCount": 22,
-          "chainedEchoSteps": 1,
-          "logicSteps": 161,
-          "echoSteps": 1,
-          "deductionsPerCell": 4.47,
-          "maxComponent": 5,
-          "chainPetalSpan": 5
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 9,
+          "probeCount": 24,
+          "advancedStepCount": 45,
+          "logicSteps": 159,
+          "deductionsPerCell": 4.42
         },
         {
           "seed": 1395,
-          "clues": 9,
-          "echoCount": 5,
-          "echoKinds": [
-            "reverse",
-            "same",
-            "same",
-            "reverse",
-            "reverse"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 8,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 5,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": false,
           "advancedRequired": true,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
-          "probeCount": 17,
-          "chainedEchoSteps": 6,
-          "logicSteps": 159,
-          "echoSteps": 6,
-          "deductionsPerCell": 4.42,
-          "maxComponent": 5,
-          "chainPetalSpan": 5
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 11,
+          "probeCount": 44,
+          "advancedStepCount": 51,
+          "logicSteps": 164,
+          "deductionsPerCell": 4.56
         },
         {
           "seed": 1396,
-          "clues": 7,
-          "echoCount": 5,
-          "echoKinds": [
-            "same",
-            "reverse",
-            "reverse",
-            "same",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 8,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 5,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": false,
           "advancedRequired": true,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 13,
           "probeCount": 28,
-          "chainedEchoSteps": 2,
-          "logicSteps": 167,
-          "echoSteps": 2,
-          "deductionsPerCell": 4.64,
-          "maxComponent": 5,
-          "chainPetalSpan": 6
+          "advancedStepCount": 35,
+          "logicSteps": 158,
+          "deductionsPerCell": 4.39
         },
         {
           "seed": 1397,
-          "clues": 8,
-          "echoCount": 5,
-          "echoKinds": [
-            "same",
-            "reverse",
-            "reverse",
-            "same",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 7,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 5,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": false,
           "advancedRequired": true,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
-          "probeCount": 13,
-          "chainedEchoSteps": 9,
-          "logicSteps": 158,
-          "echoSteps": 9,
-          "deductionsPerCell": 4.39,
-          "maxComponent": 5,
-          "chainPetalSpan": 5
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 9,
+          "probeCount": 55,
+          "advancedStepCount": 63,
+          "logicSteps": 166,
+          "deductionsPerCell": 4.61
         },
         {
           "seed": 1398,
-          "clues": 9,
-          "echoCount": 4,
-          "echoKinds": [
-            "same",
-            "same",
-            "reverse",
-            "reverse"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 8,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 4,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": false,
           "advancedRequired": true,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
-          "probeCount": 16,
-          "chainedEchoSteps": 7,
-          "logicSteps": 156,
-          "echoSteps": 7,
-          "deductionsPerCell": 4.33,
-          "maxComponent": 4,
-          "chainPetalSpan": 4
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 15,
+          "probeCount": 47,
+          "advancedStepCount": 50,
+          "logicSteps": 163,
+          "deductionsPerCell": 4.53
         },
         {
           "seed": 1399,
-          "clues": 9,
-          "echoCount": 4,
-          "echoKinds": [
-            "reverse",
-            "reverse",
-            "same",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 8,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 4,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": false,
           "advancedRequired": true,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
-          "probeCount": 23,
-          "chainedEchoSteps": 3,
-          "logicSteps": 155,
-          "echoSteps": 3,
-          "deductionsPerCell": 4.31,
-          "maxComponent": 3,
-          "chainPetalSpan": 4
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 11,
+          "probeCount": 29,
+          "advancedStepCount": 40,
+          "logicSteps": 160,
+          "deductionsPerCell": 4.44
         },
         {
           "seed": 1400,
-          "clues": 9,
-          "echoCount": 4,
-          "echoKinds": [
-            "same",
-            "reverse",
-            "reverse",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 7,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 4,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": false,
           "advancedRequired": true,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
-          "probeCount": 10,
-          "chainedEchoSteps": 4,
-          "logicSteps": 143,
-          "echoSteps": 7,
-          "deductionsPerCell": 3.97,
-          "maxComponent": 3,
-          "chainPetalSpan": 4
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 10,
+          "probeCount": 32,
+          "advancedStepCount": 45,
+          "logicSteps": 167,
+          "deductionsPerCell": 4.64
         },
         {
           "seed": 1401,
-          "clues": 8,
-          "echoCount": 4,
-          "echoKinds": [
-            "reverse",
-            "reverse",
-            "same",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 9,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 4,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": false,
           "advancedRequired": true,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
-          "probeCount": 23,
-          "chainedEchoSteps": 1,
-          "logicSteps": 160,
-          "echoSteps": 1,
-          "deductionsPerCell": 4.44,
-          "maxComponent": 4,
-          "chainPetalSpan": 4
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 11,
+          "probeCount": 33,
+          "advancedStepCount": 40,
+          "logicSteps": 155,
+          "deductionsPerCell": 4.31
         },
         {
           "seed": 1402,
-          "clues": 9,
-          "echoCount": 5,
-          "echoKinds": [
-            "reverse",
-            "reverse",
-            "reverse",
-            "same",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 7,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 5,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": false,
           "advancedRequired": true,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
-          "probeCount": 23,
-          "chainedEchoSteps": 3,
-          "logicSteps": 160,
-          "echoSteps": 3,
-          "deductionsPerCell": 4.44,
-          "maxComponent": 5,
-          "chainPetalSpan": 5
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 19,
+          "probeCount": 25,
+          "advancedStepCount": 35,
+          "logicSteps": 161,
+          "deductionsPerCell": 4.47
         },
         {
           "seed": 1403,
-          "clues": 9,
-          "echoCount": 4,
-          "echoKinds": [
-            "reverse",
-            "same",
-            "reverse",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 8,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 4,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": false,
           "advancedRequired": true,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
-          "probeCount": 23,
-          "chainedEchoSteps": 3,
-          "logicSteps": 159,
-          "echoSteps": 3,
-          "deductionsPerCell": 4.42,
-          "maxComponent": 4,
-          "chainPetalSpan": 4
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 18,
+          "probeCount": 28,
+          "advancedStepCount": 30,
+          "logicSteps": 155,
+          "deductionsPerCell": 4.31
         },
         {
           "seed": 1404,
-          "clues": 8,
-          "echoCount": 5,
-          "echoKinds": [
-            "reverse",
-            "same",
-            "reverse",
-            "reverse",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 7,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 5,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": false,
           "advancedRequired": true,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
-          "probeCount": 16,
-          "chainedEchoSteps": 2,
-          "logicSteps": 165,
-          "echoSteps": 2,
-          "deductionsPerCell": 4.58,
-          "maxComponent": 5,
-          "chainPetalSpan": 5
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 14,
+          "probeCount": 34,
+          "advancedStepCount": 36,
+          "logicSteps": 159,
+          "deductionsPerCell": 4.42
         },
         {
           "seed": 1405,
           "clues": 8,
-          "echoCount": 5,
-          "echoKinds": [
-            "same",
-            "reverse",
-            "reverse",
-            "same",
-            "same"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 5,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": false,
           "advancedRequired": true,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
-          "probeCount": 27,
-          "chainedEchoSteps": 1,
-          "logicSteps": 165,
-          "echoSteps": 1,
-          "deductionsPerCell": 4.58,
-          "maxComponent": 5,
-          "chainPetalSpan": 6
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": false,
+          "usedRuleD": true,
+          "ruleDSteps": 8,
+          "probeCount": 52,
+          "advancedStepCount": 53,
+          "logicSteps": 159,
+          "deductionsPerCell": 4.42
         },
         {
           "seed": 1406,
-          "clues": 9,
-          "echoCount": 4,
-          "echoKinds": [
-            "reverse",
-            "same",
-            "reverse",
-            "reverse"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 8,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 4,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": false,
           "advancedRequired": true,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
-          "probeCount": 25,
-          "chainedEchoSteps": 2,
-          "logicSteps": 158,
-          "echoSteps": 2,
-          "deductionsPerCell": 4.39,
-          "maxComponent": 4,
-          "chainPetalSpan": 5
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 7,
+          "probeCount": 60,
+          "advancedStepCount": 73,
+          "logicSteps": 168,
+          "deductionsPerCell": 4.67
         },
         {
           "seed": 1407,
-          "clues": 8,
-          "echoCount": 4,
-          "echoKinds": [
-            "same",
-            "same",
-            "same",
-            "reverse"
-          ],
-          "solutionsWithEcho": 1,
-          "solutionsWithoutEcho": 2,
+          "clues": 7,
+          "solutionsWithD": 1,
+          "solutionsWithoutD": 2,
+          "solutionsWithoutDandC": 2,
           "unique": true,
-          "echoNecessary": true,
-          "relationsNecessary": 4,
-          "redundantRelations": [],
+          "dNecessary": true,
+          "regionNecessary": true,
           "basicSolves": false,
           "advancedRequired": true,
           "logicSolved": true,
           "logicSound": true,
-          "usedRuleE": true,
-          "probeCount": 24,
-          "chainedEchoSteps": 3,
-          "logicSteps": 167,
-          "echoSteps": 3,
-          "deductionsPerCell": 4.64,
-          "maxComponent": 4,
-          "chainPetalSpan": 5
+          "usedRuleA": true,
+          "usedRuleB": true,
+          "usedRuleC": true,
+          "usedRuleD": true,
+          "ruleDSteps": 13,
+          "probeCount": 48,
+          "advancedStepCount": 54,
+          "logicSteps": 171,
+          "deductionsPerCell": 4.75
         }
       ],
       "example": {
         "seed": 1388,
-        "givenCount": 9,
-        "echoCount": 4,
+        "givenCount": 8,
         "solution": {
-          "P0S0": 4,
-          "P0S1": 1,
-          "P0S2": 3,
+          "P0S0": 3,
+          "P0S1": 2,
+          "P0S2": 5,
           "P0S3": 6,
-          "P0S4": 2,
-          "P0S5": 5,
-          "P1S0": 5,
-          "P1S1": 4,
-          "P1S2": 2,
+          "P0S4": 1,
+          "P0S5": 4,
+          "P1S0": 4,
+          "P1S1": 6,
+          "P1S2": 1,
           "P1S3": 3,
-          "P1S4": 6,
-          "P1S5": 1,
+          "P1S4": 2,
+          "P1S5": 5,
           "P2S0": 2,
-          "P2S1": 5,
-          "P2S2": 6,
+          "P2S1": 1,
+          "P2S2": 3,
           "P2S3": 4,
-          "P2S4": 1,
-          "P2S5": 3,
-          "P3S0": 6,
-          "P3S1": 3,
-          "P3S2": 4,
-          "P3S3": 1,
-          "P3S4": 5,
-          "P3S5": 2,
-          "P4S0": 3,
-          "P4S1": 2,
-          "P4S2": 1,
+          "P2S4": 5,
+          "P2S5": 6,
+          "P3S0": 5,
+          "P3S1": 4,
+          "P3S2": 6,
+          "P3S3": 2,
+          "P3S4": 3,
+          "P3S5": 1,
+          "P4S0": 1,
+          "P4S1": 3,
+          "P4S2": 4,
           "P4S3": 5,
-          "P4S4": 4,
-          "P4S5": 6,
-          "P5S0": 1,
-          "P5S1": 6,
-          "P5S2": 5,
-          "P5S3": 2,
-          "P5S4": 3,
-          "P5S5": 4
+          "P4S4": 6,
+          "P4S5": 2,
+          "P5S0": 6,
+          "P5S1": 5,
+          "P5S2": 2,
+          "P5S3": 1,
+          "P5S4": 4,
+          "P5S5": 3
         },
         "givens": {
-          "P3S4": 5,
-          "P5S3": 2,
-          "P4S4": 4,
-          "P4S0": 3,
-          "P0S4": 2,
-          "P2S2": 6,
-          "P0S0": 4,
-          "P3S2": 4,
-          "P0S5": 5
+          "P1S2": 1,
+          "P1S4": 2,
+          "P5S4": 4,
+          "P4S1": 3,
+          "P2S0": 2,
+          "P0S5": 4,
+          "P4S0": 1,
+          "P0S3": 6
         },
-        "relations": [
+        "regions": [
           {
-            "id": "E1",
-            "kind": "reverse",
-            "a": [
-              "P5S1",
-              "P5S2"
-            ],
-            "b": [
-              "P4S1",
-              "P4S3"
+            "index": 0,
+            "id": "R1",
+            "labelKey": "region.1",
+            "cells": [
+              "P0S1",
+              "P0S2",
+              "P0S3",
+              "P0S4",
+              "P0S5",
+              "P1S3"
             ]
           },
           {
-            "id": "E2",
-            "kind": "reverse",
-            "a": [
-              "P4S1",
-              "P4S2"
-            ],
-            "b": [
-              "P4S1",
-              "P4S3"
+            "index": 1,
+            "id": "R2",
+            "labelKey": "region.2",
+            "cells": [
+              "P1S1",
+              "P1S2",
+              "P1S3",
+              "P1S4",
+              "P1S5",
+              "P2S3"
             ]
           },
           {
-            "id": "E3",
-            "kind": "same",
-            "a": [
-              "P2S0",
-              "P2S1"
-            ],
-            "b": [
-              "P5S0",
-              "P5S1"
+            "index": 2,
+            "id": "R3",
+            "labelKey": "region.3",
+            "cells": [
+              "P2S1",
+              "P2S2",
+              "P2S3",
+              "P2S4",
+              "P2S5",
+              "P3S3"
             ]
           },
           {
-            "id": "E4",
-            "kind": "same",
-            "a": [
+            "index": 3,
+            "id": "R4",
+            "labelKey": "region.4",
+            "cells": [
               "P3S1",
-              "P3S4"
-            ],
-            "b": [
+              "P3S2",
+              "P3S3",
+              "P3S4",
+              "P3S5",
+              "P4S3"
+            ]
+          },
+          {
+            "index": 4,
+            "id": "R5",
+            "labelKey": "region.5",
+            "cells": [
               "P4S1",
-              "P4S4"
+              "P4S2",
+              "P4S3",
+              "P4S4",
+              "P4S5",
+              "P5S3"
+            ]
+          },
+          {
+            "index": 5,
+            "id": "R6",
+            "labelKey": "region.6",
+            "cells": [
+              "P5S1",
+              "P5S2",
+              "P5S3",
+              "P5S4",
+              "P5S5",
+              "P0S3"
             ]
           }
         ],
-        "echoExamples": [
-          "  E1 reverse P5S1,P5S2 [6→5] ↓  ⇄  P4S1,P4S3 [2→5] ↑",
-          "  E2 reverse P4S1,P4S2 [2→1] ↓  ⇄  P4S1,P4S3 [2→5] ↑",
-          "  E3 same    P2S0,P2S1 [2→5] ↑  ∥  P5S0,P5S1 [1→6] ↑",
-          "  E4 same    P3S1,P3S4 [3→5] ↑  ∥  P4S1,P4S4 [2→4] ↑"
+        "regionOfCell": {
+          "P0S0": [],
+          "P0S1": [
+            0
+          ],
+          "P0S2": [
+            0
+          ],
+          "P0S3": [
+            0,
+            5
+          ],
+          "P0S4": [
+            0
+          ],
+          "P0S5": [
+            0
+          ],
+          "P1S0": [],
+          "P1S1": [
+            1
+          ],
+          "P1S2": [
+            1
+          ],
+          "P1S3": [
+            0,
+            1
+          ],
+          "P1S4": [
+            1
+          ],
+          "P1S5": [
+            1
+          ],
+          "P2S0": [],
+          "P2S1": [
+            2
+          ],
+          "P2S2": [
+            2
+          ],
+          "P2S3": [
+            1,
+            2
+          ],
+          "P2S4": [
+            2
+          ],
+          "P2S5": [
+            2
+          ],
+          "P3S0": [],
+          "P3S1": [
+            3
+          ],
+          "P3S2": [
+            3
+          ],
+          "P3S3": [
+            2,
+            3
+          ],
+          "P3S4": [
+            3
+          ],
+          "P3S5": [
+            3
+          ],
+          "P4S0": [],
+          "P4S1": [
+            4
+          ],
+          "P4S2": [
+            4
+          ],
+          "P4S3": [
+            3,
+            4
+          ],
+          "P4S4": [
+            4
+          ],
+          "P4S5": [
+            4
+          ],
+          "P5S0": [],
+          "P5S1": [
+            5
+          ],
+          "P5S2": [
+            5
+          ],
+          "P5S3": [
+            4,
+            5
+          ],
+          "P5S4": [
+            5
+          ],
+          "P5S5": [
+            5
+          ]
+        },
+        "regionLines": [
+          "  R1 (6 格): P0S1, P0S2, P0S3, P0S4, P0S5, P1S3   [共用: P0S3, P1S3]",
+          "  R2 (6 格): P1S1, P1S2, P1S3, P1S4, P1S5, P2S3   [共用: P1S3, P2S3]",
+          "  R3 (6 格): P2S1, P2S2, P2S3, P2S4, P2S5, P3S3   [共用: P2S3, P3S3]",
+          "  R4 (6 格): P3S1, P3S2, P3S3, P3S4, P3S5, P4S3   [共用: P3S3, P4S3]",
+          "  R5 (6 格): P4S1, P4S2, P4S3, P4S4, P4S5, P5S3   [共用: P4S3, P5S3]",
+          "  R6 (6 格): P5S1, P5S2, P5S3, P5S4, P5S5, P0S3   [共用: P5S3, P0S3]"
         ]
       }
     }

@@ -12,13 +12,14 @@
  * deliberately no closed hexagonal rim and no centre spokes, so the flake reads as a snowflake
  * rather than a wheel.
  *
- * Two clearly separated views:
- *   FLAKE — plain solving. Selecting a cell lights its same-layer (slot), same-petal and
- *           same-diameter partners; the three diameter axes are drawn faintly and only the
- *           selected cell's axis brightens. No Echo strokes at all.
- *   ECHO  — one picked relation is spotlighted: its two branches, their rise/fall arrows and their
- *           endpoint rings, with everything else dimmed.
- * The two never light up together, which is what keeps the 36-cell Hell board readable.
+ * Two things can be spotlighted, never as a competing overlay but as one clear focus:
+ *   CELL   — plain solving. Selecting a cell lights its same-layer (slot), same-petal and
+ *            same-diameter partners; the three diameter axes are drawn faintly and only the
+ *            selected cell's axis brightens.
+ *   REGION — selecting one of the six crystal regions lights only its six cells behind a soft
+ *            coloured hull, marks the cells the region SHARES with its neighbours, and fades every
+ *            other cell. There are no relation arrows and no direction strokes: Rule D is a
+ *            colour-the-region rule, so the picture is a coloured region, not a pair of branches.
  *
  * Every class is `se-` prefixed so the stylesheet can be scoped and can never leak into — or be hit
  * by — the Classic board and Shape Shift that share the document.
@@ -308,15 +309,6 @@
     svg.setAttribute('viewBox', `${-VIEW} ${-VIEW} ${VIEW * 2} ${VIEW * 2}`);
 
     const defs = el('defs');
-    for (const [id, cls] of [['se-arrow-a', 'se-echoArrowA'], ['se-arrow-b', 'se-echoArrowB']]) {
-      const marker = el('marker', {
-        id, viewBox: '0 0 10 10', refX: '9.5', refY: '5',
-        markerWidth: '0.36', markerHeight: '0.36',
-        orient: 'auto', markerUnits: 'userSpaceOnUse',
-      });
-      marker.appendChild(el('path', { d: 'M0,0 L10,5 L0,10 Z', class: cls }));
-      defs.appendChild(marker);
-    }
     svg.appendChild(defs);
 
     // The dendritic crystal, drawn first so the playable cells always sit above it. Its boles are
@@ -394,75 +386,77 @@
     }
     svg.appendChild(gDeco);
 
-    svg.appendChild(el('g', { class: 'se-echo-lines' }));
+    svg.appendChild(el('g', { class: 'se-regions' }));
     svg.appendChild(el('g', { class: 'se-crystals' }));
     svg.appendChild(el('g', { class: 'se-cells' }));
   }
 
   /* --------------------------- live layer --------------------------- */
 
-  /** The rise/fall arrows of a branch, read off a values map. */
-  function branchArrows(branch, values) {
-    let out = '';
-    for (let i = 1; i < branch.length; i += 1) {
-      const x = values[branch[i - 1]];
-      const y = values[branch[i]];
-      out += x == null || y == null ? '·' : y > x ? '↑' : y < x ? '↓' : '=';
+  /**
+   * The convex hull of a point set (monotone chain), used to draw the soft coloured boundary of a
+   * selected region behind its cells. A hull of a cell cluster reads as one region blob; shared
+   * cells, which lie on the overlap of two regions, sit inside both hulls.
+   */
+  function convexHull(points) {
+    if (points.length < 3) return points.slice();
+    const pts = points.slice().sort((a, b) => a.x - b.x || a.y - b.y);
+    const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+    const lower = [];
+    for (const p of pts) {
+      while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop();
+      lower.push(p);
     }
-    return out;
+    const upper = [];
+    for (let i = pts.length - 1; i >= 0; i -= 1) {
+      const p = pts[i];
+      while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop();
+      upper.push(p);
+    }
+    lower.pop(); upper.pop();
+    return lower.concat(upper);
   }
 
-  function insetPath(points, margin) {
-    if (points.length < 2) return points;
-    const p = points.map((q) => ({ x: q.x, y: q.y }));
-    const first = p[0];
-    const second = p[1];
-    const last = p[p.length - 1];
-    const prev = p[p.length - 2];
-    const d1 = Math.hypot(second.x - first.x, second.y - first.y) || 1;
-    p[0] = { x: first.x + ((second.x - first.x) / d1) * margin, y: first.y + ((second.y - first.y) / d1) * margin };
-    const d2 = Math.hypot(last.x - prev.x, last.y - prev.y) || 1;
-    p[p.length - 1] = { x: last.x - ((last.x - prev.x) / d2) * margin, y: last.y - ((last.y - prev.y) / d2) * margin };
-    return p;
+  /** Push a hull outward from the centre so the region boundary sits OUTSIDE the cell hexes. */
+  function inflateHull(hull, margin) {
+    return hull.map((p) => {
+      const len = Math.hypot(p.x, p.y) || 1;
+      return { x: p.x + (p.x / len) * margin, y: p.y + (p.y / len) * margin };
+    });
   }
 
-  function branchLabel(g, branch, layout, values, cls) {
-    const outer = layout.positions[branch[branch.length - 1]];
-    const len = Math.hypot(outer.x, outer.y) || 1;
-    const off = 0.44;
-    const tx = outer.x + (outer.x / len) * off;
-    const ty = outer.y + (outer.y / len) * off;
-    g.appendChild(el('text', { class: `se-echo-dir ${cls}`, x: tx.toFixed(4), y: (ty + 0.06).toFixed(4), 'text-anchor': 'middle' }, branchArrows(branch, values)));
-  }
+  const polyPoints = (points) => points.map((p) => `${p.x.toFixed(4)},${p.y.toFixed(4)}`).join(' ');
+
+  /** The hue of a region: six evenly spaced hues, one per crystal region. */
+  const regionHue = (index) => (index * 60) % 360;
 
   /**
    * Paint the current state.
-   * view = { game, viewMode: 'flake'|'echo', activeEcho, hint }
-   *   - viewMode 'flake': the selection drives slot / petal / diameter highlighting, and it also
-   *     lifts the Echo relations it sits on (their partner cells ring gold / violet). No Echo
-   *     strokes at all, so the board stays quiet while solving;
-   *   - viewMode 'echo' : activeEcho is a relation id to spotlight, or 'ALL' for a faint overview.
+   * view = { game, activeRegion, hint }
+   *   - the selection drives slot / petal / diameter highlighting, and it also lights the main arm
+   *     the cell hangs off (Hell's cell-aligned skeleton);
+   *   - activeRegion is a region index (or null). When set, ONLY that region's six cells stay lit,
+   *     behind a soft coloured hull, the cells it SHARES with a neighbour are marked as shared, and
+   *     every other cell is faded. A shared cell lights up for each of its regions in turn, because
+   *     it appears in both regions' cell lists.
    * `hint` = { cell, families } from game.buildHint(), used to light the families of a hint.
    *
-   * Hell's cell-aligned skeleton is lit from the same selection: the main arm a cell hangs off
-   * brightens, and a spine cell lights the opposite arm of its Rule-C diameter with it (so the
-   * whole diameter reads as one string) while a branch cell lights its own twig.
+   * There are no relation arrows and no direction strokes anywhere: Rule D is a colour-the-region
+   * rule, so the picture is a coloured region, never a pair of compared branches.
    */
   function render(svg, layout, view) {
-    const { game, viewMode, activeEcho, hint } = view;
+    const { game, activeRegion, hint } = view;
     const model = game.model;
     const selected = game.state.selection;
     const conflicts = new Set(game.conflicts());
-    const echoes = new Set(game.echoViolations());
-    const solution = game.state.solution;
-    const flake = viewMode !== 'echo';
+    const focusRegion = activeRegion != null ? model.regions.find((r) => r.index === activeRegion) || null : null;
+    const regionSet = focusRegion ? new Set(focusRegion.cells) : null;
 
-    const slotHl = new Set(selected && flake ? game.sameSlot(selected) : []);
-    const petalHl = new Set(selected && flake ? game.samePetal(selected) : []);
-    const diamHl = new Set(selected && flake ? game.sameDiam(selected) : []);
+    const slotHl = new Set(selected ? game.sameSlot(selected) : []);
+    const petalHl = new Set(selected ? game.samePetal(selected) : []);
+    const diamHl = new Set(selected ? game.sameDiam(selected) : []);
     const litDiam = new Set();
-    if (selected && flake && model.diamOf[selected]) {
-      const d = model.diamOf[selected];
+    if (selected && model.diamOf[selected]) {
       const axis = layout.axes.find((a) => a.cells.includes(selected));
       if (axis) litDiam.add(axis.index);
     }
@@ -470,7 +464,7 @@
     // Which main arm(s) and which twig the selection lights (only the cell-aligned tiers have any).
     const litArms = new Set();
     const litBones = new Set();
-    if (selected && flake) {
+    if (selected) {
       const p = model.petalOf[selected];
       litArms.add(p);
       if (model.kindOf[selected] === 'spine') litArms.add((p + 3) % 6);
@@ -482,30 +476,6 @@
       for (const id of hintFamilies.slot) slotHl.add(id);
       for (const id of hintFamilies.petal) petalHl.add(id);
       for (const id of hintFamilies.diam) diamHl.add(id);
-    }
-
-    const rels = game.relations;
-    const focus = !flake && activeEcho && activeEcho !== 'ALL' ? rels.find((r) => r.id === activeEcho) || null : null;
-    const overview = !flake && activeEcho === 'ALL';
-    // FLAKE view: the relations the current selection sits on are lifted out of the quiet, and only
-    // their partner cells are marked. The strokes stay a job for ECHO view, because one cell can sit
-    // on up to nine relations and drawing them all at once is exactly the congestion we are removing.
-    const touched = flake && selected ? rels.filter((r) => r.a.includes(selected) || r.b.includes(selected)) : [];
-
-    const focusCells = new Set();
-    const echoA = new Set();
-    const echoB = new Set();
-    const endA = new Set();
-    const endB = new Set();
-    if (focus) {
-      focus.a.forEach((id) => { focusCells.add(id); echoA.add(id); });
-      focus.b.forEach((id) => { focusCells.add(id); echoB.add(id); });
-      endA.add(focus.a[0]); endA.add(focus.a[focus.a.length - 1]);
-      endB.add(focus.b[0]); endB.add(focus.b[focus.b.length - 1]);
-    }
-    for (const r of touched) {
-      r.a.forEach((id) => echoA.add(id));
-      r.b.forEach((id) => echoB.add(id));
     }
 
     // diameter axes
@@ -527,6 +497,20 @@
       });
     }
 
+    // The region hull: a soft coloured boundary behind the six cells of the picked region, so the
+    // region reads as one coloured shape without ever covering a digit.
+    const gRegions = svg.querySelector('.se-regions');
+    gRegions.innerHTML = '';
+    if (focusRegion && focusRegion.cells.length >= 3) {
+      const pts = focusRegion.cells.map((id) => layout.positions[id]).filter(Boolean);
+      const hull = inflateHull(convexHull(pts), HEX_R + 0.10);
+      gRegions.appendChild(el('polygon', {
+        class: 'se-region-hull',
+        style: `--se-hue:${regionHue(focusRegion.index)}`,
+        points: polyPoints(hull),
+      }));
+    }
+
     // cells
     const gCells = svg.querySelector('.se-cells');
     gCells.innerHTML = '';
@@ -540,14 +524,18 @@
       if (diamHl.has(id)) classes.push('is-diam');
       else if (slotHl.has(id)) classes.push('is-slot');
       else if (petalHl.has(id)) classes.push('is-petal');
-      if (conflicts.has(id) || echoes.has(id)) classes.push('is-conflict');
-      if (focus && !focusCells.has(id)) classes.push('is-dim');
-      if (echoA.has(id)) classes.push('is-echo-a');
-      if (echoB.has(id)) classes.push('is-echo-b');
+      if (conflicts.has(id)) classes.push('is-conflict');
+      if (regionSet) {
+        if (regionSet.has(id)) {
+          classes.push('is-region');
+          // A cell that also belongs to another region is a shared cell: ring it so the overlap is
+          // visible, and note that it lights for BOTH of its regions, not just the picked one.
+          if ((model.regionOf[id] || []).length > 1) classes.push('is-region-shared');
+        } else {
+          classes.push('is-region-dim');
+        }
+      }
       g.appendChild(el('polygon', { points: hexPoints(0, 0, HEX_R), class: classes.join(' ') }));
-
-      if (endA.has(id)) g.appendChild(el('polygon', { class: 'se-echo-end se-end-a', points: hexPoints(0, 0, HEX_R * 1.32) }));
-      if (endB.has(id)) g.appendChild(el('polygon', { class: 'se-echo-end se-end-b', points: hexPoints(0, 0, HEX_R * 1.32) }));
 
       const v = game.state.values[id];
       const notes = game.state.notes[id];
@@ -565,30 +553,13 @@
       }
       gCells.appendChild(g);
     }
-
-    // Echo strokes, drawn under the cells so an arrow can never sit on a digit.
-    const gEcho = svg.querySelector('.se-echo-lines');
-    gEcho.innerHTML = '';
-    const margin = HEX_R + 0.03;
-    if (focus) {
-      const a = insetPath(focus.a.map((id) => layout.positions[id]), margin);
-      const b = insetPath(focus.b.map((id) => layout.positions[id]), margin);
-      gEcho.appendChild(el('path', { class: 'se-echo-line se-echo-a', d: pathOf(a), 'marker-end': 'url(#se-arrow-a)' }));
-      gEcho.appendChild(el('path', { class: 'se-echo-line se-echo-b', d: pathOf(b), 'marker-end': 'url(#se-arrow-b)' }));
-      branchLabel(gEcho, focus.a, layout, solution || game.state.values, 'se-dir-a');
-      branchLabel(gEcho, focus.b, layout, solution || game.state.values, 'se-dir-b');
-    } else if (overview) {
-      for (const r of rels) {
-        const a = insetPath(r.a.map((id) => layout.positions[id]), margin);
-        const b = insetPath(r.b.map((id) => layout.positions[id]), margin);
-        gEcho.appendChild(el('path', { class: 'se-echo-line se-echo-ov', d: pathOf(a) }));
-        gEcho.appendChild(el('path', { class: 'se-echo-line se-echo-ov', d: pathOf(b) }));
-      }
-    }
   }
 
   /** Attach a short "grow" animation to the crystal layer for the win sequence (see anim.js). */
   function crystalLayer(svg) { return svg.querySelector('.se-crystals'); }
 
-  global.ShapeEchoRender = { buildLayout, buildStatic, render, el, hexPoints, pathOf, HEX_R, VIEW, branchArrows, crystalLayer };
+  global.ShapeEchoRender = {
+    buildLayout, buildStatic, render, el, hexPoints, pathOf, HEX_R, VIEW, crystalLayer,
+    regionHue, convexHull, inflateHull,
+  };
 })(typeof window !== 'undefined' ? window : globalThis);

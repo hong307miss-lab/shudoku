@@ -4,13 +4,17 @@
  * Shape Echo — the game state (pure logic: no DOM, no SVG).
  *
  * It owns the selected cell, the typed values, the notes, the undo history, and it answers the
- * questions the screen asks: "which cells clash under A / B / C?", "which Echo steps are broken?",
- * "is the flake finished and legal?", "what is the next layered hint?" and "what does a save look
- * like?".
+ * questions the screen asks: "which cells clash under A / B / C / D?", "is the flake finished and
+ * legal?", "what is the next layered hint?" and "what does a save look like?".
  *
  * The model is derived from the tier geometry the server hands over, so every cell id, slot group,
- * petal group AND diameter group matches the maths exactly. Diameters come from the geometry's real
- * spine node ids (never from a visual straight line), which is what Rule C is defined on.
+ * petal group, diameter group AND crystal region matches the maths exactly. Diameters come from the
+ * geometry's real spine node ids (never from a visual straight line), and the six regions come from
+ * the geometry's stable cell ids (never from screen coordinates) — which is what Rules C and D are
+ * defined on.
+ *
+ * Only A / B / C / D are implemented here. The retired Same / Reverse Echo relations play no part:
+ * there is no relation list, no direction check and no Echo term anywhere in this file.
  *
  * Persistence and the clock live in app.js; this file only produces and consumes a plain snapshot.
  */
@@ -18,6 +22,11 @@
   'use strict';
 
   const VALUES = [1, 2, 3, 4, 5, 6];
+
+  const tr = (key, vars) => {
+    const i18n = global.ShapeEchoI18n;
+    return i18n ? i18n.t(key, vars) : key;
+  };
 
   function parseCell(id) {
     const m = /^P(\d)S(\d)$/.exec(id);
@@ -39,6 +48,15 @@
     const diamOf = {};
     for (const d of diameters) for (const id of d.cells) diamOf[id] = d.cells;
 
+    // Rule D groups: the six crystal regions, on stable cell ids from the geometry.
+    const regions = (spec.regions || []).map((r) => ({ index: r.index, id: r.id, labelKey: r.labelKey, cells: r.cells.slice() }));
+    const regionOf = {};
+    for (const id of cells) regionOf[id] = [];
+    for (const r of regions) for (const id of r.cells) { if (!regionOf[id]) regionOf[id] = []; if (!regionOf[id].includes(r.index)) regionOf[id].push(r.index); }
+    for (const id of Object.keys(regionOf)) regionOf[id].sort((a, b) => a - b);
+    const regionCells = {};
+    for (const r of regions) regionCells[r.index] = r.cells.slice();
+
     const slotOf = {};
     const petalOf = {};
     const kindOf = {};
@@ -55,19 +73,19 @@
       tier, cells, slots, slotGroups, petalGroups, nodeOfSlot,
       branchPaths: spec.branchPaths || {},
       perPetal: slots.length,
-      diameters, diamOf, slotOf, petalOf, kindOf,
+      diameters, diamOf, regions, regionOf, regionCells,
+      slotOf, petalOf, kindOf,
     };
   }
 
   function createGame(model, puzzle) {
-    const { cells, slotGroups, petalGroups, diameters } = model;
+    const { cells, slotGroups, petalGroups, diameters, regions } = model;
     const given = {};
     for (const id of cells) given[id] = puzzle.givens && puzzle.givens[id] != null ? puzzle.givens[id] : null;
 
     const state = {
       model,
       solution: puzzle.solution || null,
-      relations: puzzle.relations || [],
       values: {},
       notes: {},
       selection: null,
@@ -86,11 +104,25 @@
     const sameSlot = (id) => slotGroups[model.slotOf[id]].filter((x) => x !== id);
     const samePetal = (id) => petalGroups[model.petalOf[id]].filter((x) => x !== id);
     const sameDiam = (id) => (model.diamOf[id] || []).filter((x) => x !== id);
+    /** Every OTHER cell that shares a region with `id` (a cell in two regions shares with both). */
+    const sameRegion = (id) => {
+      const out = new Set();
+      for (const r of model.regionOf[id] || []) for (const x of model.regionCells[r]) if (x !== id) out.add(x);
+      return [...out];
+    };
+    /** The region indices a cell belongs to (empty when the cell lies outside every region). */
+    const regionsOf = (id) => (model.regionOf[id] || []).slice();
+    const regionCells = (index) => (model.regionCells[index] || []).slice();
 
-    /** Cells that clash: same value twice in a slot (A), a petal (B) or a diameter (C). */
+    /** Cells that clash: same value twice in a slot (A), a petal (B), a diameter (C) or a region (D). */
     function conflicts() {
       const bad = new Set();
-      const groups = [...slotGroups, ...petalGroups, ...diameters.map((d) => d.cells)];
+      const groups = [
+        ...slotGroups,
+        ...petalGroups,
+        ...diameters.map((d) => d.cells),
+        ...regions.map((r) => r.cells),
+      ];
       for (const group of groups) {
         const seen = new Map();
         for (const id of group) {
@@ -102,70 +134,21 @@
       return bad;
     }
 
-    const stepSign = (x, y) => (x == null || y == null ? null : Math.sign(y - x));
-
-    /** Cells implicated by an already-determined Echo step that does not hold. */
-    function echoViolations() {
-      const bad = new Set();
-      for (const rel of state.relations) {
-        for (let i = 1; i < rel.a.length; i += 1) {
-          const sa = stepSign(state.values[rel.a[i - 1]], state.values[rel.a[i]]);
-          const sb = stepSign(state.values[rel.b[i - 1]], state.values[rel.b[i]]);
-          if (sa == null || sb == null) continue;
-          const ok = rel.kind === 'same' ? sa === sb : sa === -sb;
-          if (!ok) {
-            bad.add(rel.a[i - 1]); bad.add(rel.a[i]); bad.add(rel.b[i - 1]); bad.add(rel.b[i]);
-          }
-        }
-      }
-      return bad;
-    }
-
-    /** The candidate set of a blank cell under A + B + C (+ single-relation Echo exclusion). */
+    /** The candidate set of a blank cell under A + B + C + D (values used by any peer are out). */
     function candidates(id) {
       if (state.values[id] != null) return new Set();
       const out = new Set(VALUES);
       for (const peer of sameSlot(id)) { const v = state.values[peer]; if (v != null) out.delete(v); }
       for (const peer of samePetal(id)) { const v = state.values[peer]; if (v != null) out.delete(v); }
       for (const peer of sameDiam(id)) { const v = state.values[peer]; if (v != null) out.delete(v); }
-      // Echo: a value that would immediately break a relation whose other side is fully known.
-      for (const rel of state.relations) {
-        const inA = rel.a.indexOf(id);
-        const inB = rel.b.indexOf(id);
-        if (inA < 0 && inB < 0) continue;
-        for (const cand of [...out]) {
-          const probe = { ...state.values, [id]: cand };
-          if (!relationConsistent(rel, probe)) out.delete(cand);
-        }
-      }
+      for (const peer of sameRegion(id)) { const v = state.values[peer]; if (v != null) out.delete(v); }
       return out;
-    }
-
-    function relationConsistent(rel, board) {
-      for (let i = 1; i < rel.a.length; i += 1) {
-        const sa = stepSign(board[rel.a[i - 1]], board[rel.a[i]]);
-        const sb = stepSign(board[rel.b[i - 1]], board[rel.b[i]]);
-        if (sa == null || sb == null) continue;
-        if (rel.kind === 'same' ? sa !== sb : sa !== -sb) return false;
-      }
-      return true;
     }
 
     const filledCount = () => cells.filter((id) => state.values[id] != null).length;
     const isComplete = () => filledCount() === cells.length;
 
-    function relationsHold() {
-      for (const rel of state.relations) {
-        for (let i = 1; i < rel.a.length; i += 1) {
-          const sa = Math.sign(state.values[rel.a[i]] - state.values[rel.a[i - 1]]);
-          const sb = Math.sign(state.values[rel.b[i]] - state.values[rel.b[i - 1]]);
-          if (rel.kind === 'same' ? sa !== sb : sa !== -sb) return false;
-        }
-      }
-      return true;
-    }
-
-    const rulesSatisfied = () => conflicts().size === 0 && relationsHold();
+    const rulesSatisfied = () => conflicts().size === 0;
 
     /* --------------------------- edits --------------------------- */
 
@@ -232,7 +215,6 @@
 
     function check() {
       const clash = conflicts();
-      const echoes = echoViolations();
       const complete = isComplete();
       const wrong = new Set();
       if (state.solution) {
@@ -240,12 +222,11 @@
           if (state.values[id] != null && state.values[id] !== state.solution[id]) wrong.add(id);
         }
       }
-      const ok = complete && clash.size === 0 && echoes.size === 0 && wrong.size === 0;
+      const ok = complete && clash.size === 0 && wrong.size === 0;
       state.checkState = {
         ok,
         complete,
         conflicts: [...clash],
-        echoViolations: [...echoes],
         wrong: [...wrong],
         filled: filledCount(),
         total: cells.length,
@@ -265,7 +246,7 @@
     /* --------------------------- hints --------------------------- */
 
     /**
-     * Layered hint. Stage 1 points at the family to look at, stage 2 explains the elimination with
+     * Layered hint. Stage 1 points at the families to look at, stage 2 explains the elimination with
      * concrete numbers, stage 3 narrows to a candidate list. It never states a cell's final value:
      * the player still has to place it.
      */
@@ -288,6 +269,8 @@
       return used;
     }
 
+    const regionLabel = (index) => tr('region.n', { n: index + 1 });
+
     function buildHint() {
       const id = pickHintCell();
       if (!id) return null;
@@ -299,50 +282,58 @@
       const stage = state.hintStage;
       const cand = [...candidates(id)].sort((a, b) => a - b);
       const parsed = parseCell(id);
+      const myRegions = regionsOf(id);
       const families = {
         slot: slotGroups[parsed.slot].slice(),
         petal: petalGroups[parsed.petal].slice(),
         diam: (model.diamOf[id] || []).slice(),
+        regions: myRegions.map((r) => regionCells(r)),
       };
-      const rel = state.relations.find((r) => r.a.includes(id) || r.b.includes(id)) || null;
+      const diamIndex = model.diamOf[id] ? diameters.find((d) => d.cells.includes(id)).index + 1 : 1;
+      const regionNames = myRegions.map(regionLabel).join('、');
       const known = state.solution ? state.solution[id] : null;
 
       if (stage === 1) {
         return {
           cell: id, stage, families,
-          title: `先看 ${id}`,
+          title: tr('hint.title1', { cell: id }),
           lines: [
-            `这一格的数字同时受三个家族约束：同层（slot S${parsed.slot}）、同瓣（petal P${parsed.petal}）、同直径（第 ${(model.diamOf[id] ? diameters.find((d) => d.cells.includes(id)).index + 1 : 1)} 条主轴直径）。`,
-            rel ? `它还落在 Echo 关系 ${rel.id}（${rel.kind === 'same' ? '同向' : '反向'}）上，两条分枝的升降方向必须一致或相反。` : '它不在 Echo 关系上，只用 A / B / C 就能推进。',
-            '先分别数一数这三个家族里已经出现的数字。',
+            tr('hint.stage1.line1', { slot: parsed.slot, petal: parsed.petal, diam: diamIndex }),
+            myRegions.length
+              ? tr('hint.stage1.regions', { regions: regionNames })
+              : tr('hint.stage1.noregion'),
+            tr('hint.stage1.hint'),
           ],
         };
       }
 
       if (stage === 2) {
+        const none = tr('hint.stage2.none');
         const slotUsed = usedIn(families.slot);
         const petalUsed = usedIn(families.petal);
         const diamUsed = usedIn(families.diam);
-        return {
-          cell: id, stage, families,
-          title: `${id} 的排除依据`,
-          lines: [
-            `同层 S${parsed.slot} 已有：${slotUsed.length ? slotUsed.join('、') : '暂无'} → 这些数字不能再出现。`,
-            `同瓣 P${parsed.petal} 已有：${petalUsed.length ? petalUsed.join('、') : '暂无'} → 同瓣数字互不重复。`,
-            `同直径 已有：${diamUsed.length ? diamUsed.join('、') : '暂无'} → 一条直径上的主干数字互不重复。`,
-            rel ? `再看 Echo ${rel.id}：${rel.kind === 'same' ? '两条分枝的升降方向必须一致' : '两条分枝的升降方向必须相反'}。` : '',
-          ].filter(Boolean),
-        };
+        const lines = [
+          tr('hint.stage2.slot', { slot: parsed.slot, used: slotUsed.length ? slotUsed.join('、') : none }),
+          tr('hint.stage2.petal', { petal: parsed.petal, used: petalUsed.length ? petalUsed.join('、') : none }),
+          tr('hint.stage2.diam', { used: diamUsed.length ? diamUsed.join('、') : none }),
+        ];
+        for (const r of myRegions) {
+          const used = usedIn(regionCells(r));
+          lines.push(tr('hint.stage2.region', { region: regionLabel(r), used: used.length ? used.join('、') : none }));
+        }
+        return { cell: id, stage, families, title: tr('hint.title2', { cell: id }), lines };
       }
 
       const wrong = known != null ? cand.filter((c) => c !== known) : [];
       return {
         cell: id, stage, families,
-        title: `${id} 的候选`,
+        title: tr('hint.title3', { cell: id }),
         lines: [
-          `综合 A / B / C 与 Echo，这一格只可能落在：{ ${cand.join(', ')} }。`,
-          wrong.length ? `其中 ${wrong.slice(0, Math.max(1, wrong.length - 1)).join('、')} 都可以排除，剩下的就是答案。` : '这里只剩一个候选，直接填它即可。',
-          '把答案填上后，再检查是否出现新的单一候选。',
+          tr('hint.stage3.cand', { cand: cand.join(', ') }),
+          wrong.length
+            ? tr('hint.stage3.prune', { wrong: wrong.slice(0, Math.max(1, wrong.length - 1)).join('、') })
+            : tr('hint.stage3.one'),
+          tr('hint.stage3.hint'),
         ],
       };
     }
@@ -372,7 +363,6 @@
     return {
       get state() { return state; },
       model,
-      relations: state.relations,
       isGiven,
       select,
       setValue,
@@ -383,9 +373,11 @@
       sameSlot,
       samePetal,
       sameDiam,
+      sameRegion,
+      regionsOf,
+      regionCells,
       candidates,
       conflicts,
-      echoViolations,
       filledCount,
       isComplete,
       rulesSatisfied,

@@ -99,15 +99,39 @@ function ruleC(board, tier) {
   return true;
 }
 
-/** The official rule set: A + B + C. Echo is layered on top by the solver and the logic solver. */
+/** The official rule set: A + B + C + D. */
 const rulesABC = (board, tier) => rulesAB(board, tier) && ruleC(board, tier);
+
+/**
+ * Rule D: every crystal region holds 1..6 exactly once. A region is six DISTINCT cells, so a
+ * partial region is checked for repeats only. A shared cell belongs to several regions and is
+ * therefore checked against each of them - the overlap is real, not decorative.
+ */
+function ruleD(board, tier) {
+  for (const group of G.regionGroups(tier)) {
+    const seen = new Set();
+    for (const id of group) {
+      const v = board[id];
+      if (!isFilled(v)) continue;
+      if (!VALUES.includes(v)) return false;
+      if (seen.has(v)) return false;
+      seen.add(v);
+    }
+  }
+  return true;
+}
+
+/** The full official rule set: A + B + C + D. */
+const rulesABCD = (board, tier) =>
+  rulesAB(board, tier) && ruleC(board, tier) && ruleD(board, tier);
 
 const complete = (board, tier) => G.cellIds(tier).every((id) => isFilled(board[id]));
 
 /** A complete board is a solution when the base rules hold. (`options.useC:false` reads A/B only.) */
 function isValidSolution(board, tier, options = {}) {
-  const base = options.useC === false ? rulesAB(board, tier) : rulesABC(board, tier);
-  return complete(board, tier) && base;
+  let ok = options.useC === false ? rulesAB(board, tier) : rulesABC(board, tier);
+  if (options.useD !== false) ok = ok && ruleD(board, tier);
+  return complete(board, tier) && ok;
 }
 
 /** `{ filled, total }` for a board. */
@@ -190,6 +214,59 @@ function tierRuleConstraint(tier) {
   return { spineCols: G.spineSlots(tier), partnerOffset: G.PETALS / 2 };
 }
 
+/* --------------------- answer keys under the full rule set --------------------- */
+
+const PEER_CACHE = {};
+
+/** Every all-different group of a tier: slots (A), petals (B), diameters (C) and regions (D). */
+function ruleGroups(tier) {
+  const groups = [];
+  for (const g of G.slotGroups(tier)) groups.push(g);
+  for (let p = 0; p < G.PETALS; p += 1) groups.push(G.petalCellIds(tier, p));
+  for (const g of G.diameterGroups(tier)) groups.push(g);
+  for (const g of G.regionGroups(tier)) groups.push(g);
+  return groups;
+}
+
+/** cell id -> the other cells it shares a group with (its peers under A/B/C/D), cached per tier. */
+function peersFor(tier) {
+  if (PEER_CACHE[tier]) return PEER_CACHE[tier];
+  const peers = {};
+  for (const id of G.cellIds(tier)) peers[id] = new Set();
+  for (const group of ruleGroups(tier)) {
+    for (const a of group) for (const b of group) if (a !== b) peers[a].add(b);
+  }
+  PEER_CACHE[tier] = peers;
+  return peers;
+}
+
+/**
+ * A uniformly-ish random COMPLETE board that satisfies A/B/C/D, by randomised backtracking over the
+ * tier's cells with every rule checked on the fly. This is the answer key: it already obeys Rule D,
+ * which a Latin square alone does not (D cuts across the slots and petals). Deterministic for `rng`.
+ */
+function randomSolution(tier, rng, budget = 400000) {
+  const ids = G.cellIds(tier);
+  const peers = peersFor(tier);
+  const board = emptyBoard(tier);
+  let steps = 0;
+  const fill = (idx) => {
+    if (idx === ids.length) return true;
+    const id = ids[idx];
+    const used = new Set();
+    for (const peer of peers[id]) if (isFilled(board[peer])) used.add(board[peer]);
+    for (const v of shuffle(VALUES.filter((val) => !used.has(val)), rng)) {
+      steps += 1;
+      if (steps > budget) return false;
+      board[id] = v;
+      if (fill(idx + 1)) return true;
+      board[id] = null;
+    }
+    return false;
+  };
+  return fill(0) ? board : null;
+}
+
 module.exports = {
   VALUES,
   emptyBoard,
@@ -199,10 +276,15 @@ module.exports = {
   ruleC,
   rulesAB,
   rulesABC,
+  ruleD,
+  rulesABCD,
   complete,
   isValidSolution,
   filledCount,
   isLatinSquare,
   randomLatinSquare,
   tierRuleConstraint,
+  ruleGroups,
+  peersFor,
+  randomSolution,
 };

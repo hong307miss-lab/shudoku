@@ -1,10 +1,10 @@
 {
-  "start": "2026-12-21",
+  "start": "2026-12-22",
   "days": 400,
   "freeplayPerTier": 60,
-  "elapsedSeconds": 2033.9,
-  "bankBytes": 1501759,
-  "poolBytes": 180972,
+  "elapsedSeconds": 105.2,
+  "bankBytes": 924193,
+  "poolBytes": 74146,
   "tiers": {
     "beginner": {
       "dailyEntries": 400,
