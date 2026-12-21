@@ -224,5 +224,6 @@ node server.js          # → http://0.0.0.0:3000
 **git 状态**
 
 - 分支：`feature/shape-echo`（Round 3 起始 `c909f5c`）。
-- **本轮交付提交：`<SHA-TBD>`**（见提交后补记）。
+- **本轮交付提交：`4f64e2c`** — `feat(shape-echo): ship the full game with rule C, 400-day daily, free play, crystal finish and universe entry`（48 files, +6511/−1560），包含全部代码、题库、测试与报告。
+- 本报告文件本身在紧随其后的 `docs(shape-echo)` 提交中加入。
 - 按要求**本地提交后停止：未 push、未部署**。
