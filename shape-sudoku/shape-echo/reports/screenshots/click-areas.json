@@ -1,0 +1,93 @@
+{
+  "generatedAt": "2026-12-21T08:17:49.724Z",
+  "viewports": {
+    "discord-1226x560": {
+      "count": 36,
+      "minCenter": 50.1,
+      "requiredCenter": 41.2,
+      "overlapPairs": 0,
+      "overlapSample": "",
+      "hexW": 41.2,
+      "hexH": 47.6,
+      "valFont": 30.3,
+      "svg": {
+        "w": 848,
+        "h": 505
+      }
+    },
+    "landscape-800x450": {
+      "count": 36,
+      "minCenter": 39.2,
+      "requiredCenter": 32.3,
+      "overlapPairs": 0,
+      "overlapSample": "",
+      "hexW": 32.3,
+      "hexH": 37.2,
+      "valFont": 23.7,
+      "svg": {
+        "w": 514,
+        "h": 395
+      }
+    },
+    "mobile-390x844": {
+      "count": 36,
+      "minCenter": 35.5,
+      "requiredCenter": 29.2,
+      "overlapPairs": 0,
+      "overlapSample": "",
+      "hexW": 29.2,
+      "hexH": 33.7,
+      "valFont": 21.5,
+      "svg": {
+        "w": 370,
+        "h": 358
+      }
+    },
+    "mobile-360x800": {
+      "count": 36,
+      "minCenter": 33.1,
+      "requiredCenter": 27.3,
+      "overlapPairs": 0,
+      "overlapSample": "",
+      "hexW": 27.3,
+      "hexH": 31.5,
+      "valFont": 20,
+      "svg": {
+        "w": 340,
+        "h": 334
+      }
+    }
+  },
+  "series": {
+    "labels": [
+      "discord-1226x560",
+      "landscape-800x450",
+      "mobile-390x844",
+      "mobile-360x800"
+    ],
+    "minCenterPx": [
+      50.1,
+      39.2,
+      35.5,
+      33.1
+    ],
+    "hexWidthPx": [
+      41.2,
+      32.3,
+      29.2,
+      27.3
+    ],
+    "valFontPx": [
+      30.3,
+      23.7,
+      21.5,
+      20
+    ],
+    "overlaps": [
+      0,
+      0,
+      0,
+      0
+    ]
+  }
+}

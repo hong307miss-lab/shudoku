@@ -38,6 +38,7 @@
   const modesEl = document.getElementById('modes');
   const keypadEl = document.getElementById('keypad');
   const chipsEl = document.getElementById('echo-chips');
+  const captionEl = document.getElementById('echo-caption');
   const statusEl = document.getElementById('status');
   const bannerEl = document.getElementById('banner');
   const notesBtn = document.getElementById('btn-notes');
@@ -93,8 +94,9 @@
     }
     const all = document.createElement('button');
     all.className = 'chip' + (activeEcho === 'ALL' ? ' active' : '');
-    all.textContent = '全部';
-    all.addEventListener('click', () => { activeEcho = activeEcho === 'ALL' ? null : 'ALL'; window.ShapeEchoHooks.onEchoFocus(activeEcho); draw(); });
+    all.textContent = '总览';
+    all.title = '淡线显示全部关系；点击单独标签可聚焦查看';
+    all.addEventListener('click', () => { activeEcho = activeEcho === 'ALL' ? null : 'ALL'; window.ShapeEchoHooks.onEchoFocus(activeEcho); syncEchoUI(); });
     chipsEl.appendChild(all);
 
     for (const rel of rels) {
@@ -105,10 +107,37 @@
       b.addEventListener('click', () => {
         activeEcho = activeEcho === rel.id ? null : rel.id;
         window.ShapeEchoHooks.onEchoFocus(activeEcho);
-        draw();
+        syncEchoUI();
       });
       chipsEl.appendChild(b);
     }
+  }
+
+  /** The one-line explanation of the currently focused Echo relation. */
+  function updateEchoCaption() {
+    if (!captionEl) return;
+    if (activeEcho === 'ALL') {
+      captionEl.hidden = false;
+      captionEl.innerHTML = '总览：所有 Echo 关系（细淡线）。点单个标签可聚焦其中一条，看清端点与方向。';
+      return;
+    }
+    const rel = activeEcho ? game.relations.find((r) => r.id === activeEcho) : null;
+    if (!rel) { captionEl.hidden = true; captionEl.textContent = ''; return; }
+    const sol = pack.puzzles[tier].solution;
+    const ar = (branch) => R.branchArrows(branch, sol);
+    const kind = rel.kind === 'same' ? 'Same · 同向' : 'Reverse · 反向';
+    const expl = rel.kind === 'same' ? '两条分枝升降方向一致' : '两条分枝一个上升、一个下降';
+    captionEl.hidden = false;
+    captionEl.innerHTML = `<b>${rel.id} · ${kind}</b> — ${expl}。<br>`
+      + `<span class="cap-a">分枝A ${rel.a.map((id) => sol[id]).join('→')} [${ar(rel.a)}]</span> ｜ `
+      + `<span class="cap-b">分枝B ${rel.b.map((id) => sol[id]).join('→')} [${ar(rel.b)}]</span>`;
+  }
+
+  /** Rebuild the chips, refresh the caption and repaint - used whenever the focus changes. */
+  function syncEchoUI() {
+    buildChips();
+    updateEchoCaption();
+    draw();
   }
 
   /* ------------------------------ transitions ------------------------------ */
@@ -138,10 +167,13 @@
       ? { ...base, givens: p.solution }
       : { ...base, givens: p.givens };
     game = State.createGame(model, spec);
-    activeEcho = mode === 'solution' && p.relations.length > 0 ? 'ALL' : null;
+    // Never draw every relation by default - the flake starts clean, and the player focuses one
+    // relation at a time from its chip (or asks for the faint overview).
+    activeEcho = null;
     celebrated = false;
     hideBanner();
     buildChips();
+    updateEchoCaption();
     updateKeypadEnabled();
     draw();
   }

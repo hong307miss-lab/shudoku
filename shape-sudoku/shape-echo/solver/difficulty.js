@@ -4,19 +4,25 @@
  * Shape Echo - the difficulty ladder, in one place.
  *
  * A profile names, for one tier:
- *   - `echo`      how many Echo relations the puzzle carries, which directions are allowed, and
- *                 whether they must share cells (the "shared node" reasoning Hard is built on) or
- *                 form a dependency chain (Hell's "continuous Echo chain");
- *   - `clues`     the clue-count band the puzzle must land in;
- *   - `label`     a short human name for the reports.
+ *   - `echo`   the Echo plan: how many relations the puzzle carries, which directions are allowed,
+ *              how many of each to SELECT before pruning, and which structural signals must survive
+ *              pruning (shared nodes, a chain, a cross-petal chain, a minimum of reverse relations);
+ *   - `clues`  the clue-count band the puzzle must land in;
+ *   - `layer`  the reasoning layer the puzzle must actually REQUIRE: `basic` is solvable with Rule
+ *              A/B plus single-relation Echo exclusion; `advanced` must stall the basic layer and be
+ *              finished by candidate refutation (see solver/logic-solver.js);
+ *   - `minProbes` (optional) how many refutations the advanced layer must need at least;
+ *   - `label`  a short human name for the reports.
  *
- * The ladder is a deliberate progression of REASONING, not of size alone:
- *   - beginner : A/B only - the player learns "same slot never repeats" and "one petal, all
+ * The ladder is a progression of REASONING, not of size alone:
+ *   - beginner : A/B only - learn "corresponding positions never repeat" and "one petal, all
  *                different". No Echo.
- *   - easy     : the same arm, plus one or two simple SAME-direction Echoes.
- *   - medium   : real branches appear, and several SAME-direction Echoes that share nodes.
- *   - hard     : SAME and REVERSE Echoes together, still sharing nodes.
- *   - hell     : two branch layers, and same/reverse Echoes chained across petals.
+ *   - easy     : one or two simple SAME-direction Echoes, still solvable with the basics.
+ *   - medium   : several SAME-direction Echoes that share nodes, so the guesses have to be
+ *                combined across relations.
+ *   - hard     : SAME and REVERSE Echoes together, sharing nodes - the basic layer stalls and the
+ *                player must refute candidates (cross-branch reasoning) to get through.
+ *   - hell     : many relations chained across petals, both directions, the deepest chains.
  */
 
 const TIER_ORDER = require('./geometry.js').TIER_ORDER;
@@ -27,30 +33,43 @@ const PROFILES = {
     label: 'Beginner',
     echo: { min: 0, max: 0, kinds: [] },
     clues: [9, 12],
+    layer: 'basic',
   },
   easy: {
     tier: 'easy',
     label: 'Easy',
-    echo: { min: 1, max: 2, kinds: ['same'] },
+    echo: { min: 1, max: 2, kinds: ['same'], select: 2 },
     clues: [6, 10],
+    layer: 'basic',
   },
   medium: {
     tier: 'medium',
     label: 'Medium',
-    echo: { min: 3, max: 4, kinds: ['same'], requireShared: true },
+    echo: { min: 2, max: 4, kinds: ['same'], select: 4, requireShared: true },
     clues: [6, 10],
+    layer: 'basic',
   },
   hard: {
     tier: 'hard',
     label: 'Hard',
-    echo: { min: 4, max: 5, kinds: ['same', 'reverse'], requireBothKinds: true, requireShared: true },
+    echo: {
+      min: 2, max: 5, kinds: ['same', 'reverse'], select: 5, selectReverse: 2,
+      requireBothKinds: true, minReverse: 1, requireShared: true,
+    },
     clues: [6, 9],
+    layer: 'advanced',
   },
   hell: {
     tier: 'hell',
     label: 'Hell',
-    echo: { min: 5, max: 6, kinds: ['same', 'reverse'], requireBothKinds: true, minReverse: 2, requireShared: true, requireChain: true },
+    echo: {
+      min: 3, max: 6, kinds: ['same', 'reverse'], select: 6, selectReverse: 3,
+      requireBothKinds: true, minReverse: 1, requireShared: true,
+      requireChain: true, requireCrossPetal: true,
+    },
     clues: [6, 9],
+    layer: 'advanced',
+    minProbes: 1,
   },
 };
 

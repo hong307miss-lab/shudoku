@@ -193,6 +193,18 @@ html, body {
 .chip .dir { opacity: 0.7; margin-left: 4px; }
 .chip .sample { opacity: 0.85; margin-left: 6px; font-variant-numeric: tabular-nums; }
 
+.echo-caption {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: rgba(207, 233, 255, 0.9);
+  background: rgba(255, 255, 255, 0.045);
+  border-radius: 8px;
+  padding: 7px 9px;
+}
+.echo-caption .cap-a { color: var(--gold); font-variant-numeric: tabular-nums; }
+.echo-caption .cap-b { color: var(--violet); font-variant-numeric: tabular-nums; }
+
 .rules {
   border: 1px solid var(--ice-soft);
   border-radius: 12px;
@@ -250,15 +262,27 @@ html, body {
 .pedestal.conflict { fill: rgba(255, 80, 80, 0.3); stroke: var(--bad); stroke-width: 0.05; }
 .pedestal.echo-a { stroke: var(--gold); stroke-width: 0.055; }
 .pedestal.echo-b { stroke: var(--violet); stroke-width: 0.055; }
+/* One relation focused: everything it does not touch fades so the two branches read clearly. */
+.pedestal.dim { opacity: 0.22; }
+/* Endpoint rings - the two ends of each branch. */
+.echo-end { fill: none; pointer-events: none; }
+.echo-end.end-a { stroke: var(--gold); stroke-width: 0.05; }
+.echo-end.end-b { stroke: var(--violet); stroke-width: 0.05; }
 
 .val { fill: #eaf6ff; font-size: 0.42px; font-weight: 700; font-family: inherit; }
 .pedestal.given + text.val { fill: #f2fbff; }
 .note { fill: rgba(200, 225, 255, 0.72); font-size: 0.15px; font-family: inherit; }
 
 .echo-lines { pointer-events: none; }
-.echo-line { fill: none; stroke-width: 0.05; stroke-linecap: round; stroke-dasharray: 0.12 0.09; opacity: 0.95; }
+.echo-line { fill: none; stroke-width: 0.055; stroke-linecap: round; stroke-dasharray: 0.12 0.09; opacity: 0.95; }
 .echo-line.echo-a { stroke: var(--gold); }
 .echo-line.echo-b { stroke: var(--violet); }
+/* Overview: every relation, thin and faint, no arrow heads or endpoints. */
+.echo-line.echo-ov { stroke: rgba(150, 200, 255, 0.4); stroke-width: 0.03; opacity: 0.55; }
+/* Per-branch rise/fall label, drawn just outside the branch's outer cell. */
+.echo-dir { font-family: inherit; font-size: 0.34px; font-weight: 700; pointer-events: none; }
+.echo-dir.dir-a { fill: var(--gold); }
+.echo-dir.dir-b { fill: var(--violet); }
 path.echoArrowA { fill: var(--gold); }
 path.echoArrowB { fill: var(--violet); }
 

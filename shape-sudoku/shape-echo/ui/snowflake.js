@@ -134,10 +134,54 @@
 
   /* --------------------------- live layer --------------------------- */
 
+  /** The rise/fall arrows of a branch, read off an answer/board map. */
+  function branchArrows(branch, values) {
+    let out = '';
+    for (let i = 1; i < branch.length; i += 1) {
+      const x = values[branch[i - 1]];
+      const y = values[branch[i]];
+      out += x == null || y == null ? '·' : y > x ? '↑' : y < x ? '↓' : '=';
+    }
+    return out;
+  }
+
+  /**
+   * Trim a branch polyline at both ends so the stroke stops at a cell's rim: the arrow head then
+   * lands on the pedestal edge instead of on the number, and never covers a digit.
+   */
+  function insetPath(points, margin) {
+    if (points.length < 2) return points;
+    const p = points.map((q) => ({ x: q.x, y: q.y }));
+    const first = p[0];
+    const second = p[1];
+    const last = p[p.length - 1];
+    const prev = p[p.length - 2];
+    const d1 = Math.hypot(second.x - first.x, second.y - first.y) || 1;
+    p[0] = { x: first.x + ((second.x - first.x) / d1) * margin, y: first.y + ((second.y - first.y) / d1) * margin };
+    const d2 = Math.hypot(last.x - prev.x, last.y - prev.y) || 1;
+    p[p.length - 1] = { x: last.x - ((last.x - prev.x) / d2) * margin, y: last.y - ((last.y - prev.y) / d2) * margin };
+    return p;
+  }
+
+  /** A short direction label just outside a branch's outer cell. */
+  function branchLabel(g, branch, layout, values, cls) {
+    const outer = layout.positions[branch[branch.length - 1]];
+    const len = Math.hypot(outer.x, outer.y) || 1;
+    const off = 0.44;
+    const tx = outer.x + (outer.x / len) * off;
+    const ty = outer.y + (outer.y / len) * off;
+    g.appendChild(el('text', { class: `echo-dir ${cls}`, x: tx.toFixed(4), y: (ty + 0.06).toFixed(4), 'text-anchor': 'middle' }, branchArrows(branch, values)));
+  }
+
   /**
    * Paint the current state.
-   * `view` = { game, activeEcho } where activeEcho is the id of the echo relation to spotlight, or
-   * 'ALL' to show every relation, or null.
+   * `view` = { game, activeEcho } where activeEcho is the id of the echo relation to spotlight,
+   * 'ALL' for a faint overview of every relation, or null for a clean flake.
+   *
+   * A focused relation highlights the two ENDPOINTS of each branch, draws the two branch arrows in
+   * their branch order, labels each branch's rise/fall, and fades every unrelated cell - so the
+   * player sees one relation at a time instead of a thicket of lines. Nothing is drawn permanently:
+   * with no focus the flake carries no Echo strokes at all.
    */
   function render(svg, pack, layout, view) {
     const { game, activeEcho } = view;
@@ -145,18 +189,26 @@
     const selected = game.state.selection;
     const conflicts = new Set(game.conflicts());
     const echoes = new Set(game.echoViolations());
+    const solution = game.state.solution;
 
     const slotHl = new Set(selected ? game.sameSlot(selected) : []);
     const petalHl = new Set(selected ? game.samePetal(selected) : []);
 
-    // which echoes are spotlighted, and the a/b membership
     const rels = game.relations;
-    const spot = new Set();
-    if (activeEcho && activeEcho !== 'ALL') spot.add(activeEcho);
-    else if (activeEcho === 'ALL') for (const r of rels) spot.add(r.id);
+    const focus = activeEcho && activeEcho !== 'ALL' ? rels.find((r) => r.id === activeEcho) || null : null;
+    const overview = activeEcho === 'ALL';
+
+    const focusCells = new Set();
     const echoA = new Set();
     const echoB = new Set();
-    for (const r of rels) if (spot.has(r.id)) { r.a.forEach((id) => echoA.add(id)); r.b.forEach((id) => echoB.add(id)); }
+    const endA = new Set();
+    const endB = new Set();
+    if (focus) {
+      focus.a.forEach((id) => { focusCells.add(id); echoA.add(id); });
+      focus.b.forEach((id) => { focusCells.add(id); echoB.add(id); });
+      endA.add(focus.a[0]); endA.add(focus.a[focus.a.length - 1]);
+      endB.add(focus.b[0]); endB.add(focus.b[focus.b.length - 1]);
+    }
 
     // cells
     const gCells = svg.querySelector('.cells');
@@ -170,9 +222,15 @@
       if (slotHl.has(id)) classes.push('slot-hl');
       else if (petalHl.has(id)) classes.push('petal-hl');
       if (conflicts.has(id) || echoes.has(id)) classes.push('conflict');
+      // When one relation is focused, fade everything it does not touch.
+      if (focus && !focusCells.has(id)) classes.push('dim');
       if (echoA.has(id)) classes.push('echo-a');
       if (echoB.has(id)) classes.push('echo-b');
       g.appendChild(el('polygon', { points: hexPoints(0, 0, HEX_R), class: classes.join(' ') }));
+
+      // Endpoint rings: mark the two ends of each branch (stable node ids, not screen coords).
+      if (endA.has(id)) g.appendChild(el('polygon', { class: 'echo-end end-a', points: hexPoints(0, 0, HEX_R * 1.32) }));
+      if (endB.has(id)) g.appendChild(el('polygon', { class: 'echo-end end-b', points: hexPoints(0, 0, HEX_R * 1.32) }));
 
       const v = game.state.values[id];
       const notes = game.state.notes[id];
@@ -191,17 +249,27 @@
       gCells.appendChild(g);
     }
 
-    // echo branch lines on top of the cells
+    // Echo strokes. Drawn under the cells so an arrow can never sit on a digit, and clipped to the
+    // cell rims so the arrow heads stay visible.
     const gEcho = svg.querySelector('.echo-lines');
     gEcho.innerHTML = '';
-    for (const r of rels) {
-      if (!spot.has(r.id)) continue;
-      const lineA = r.a.map((id) => layout.positions[id]);
-      const lineB = r.b.map((id) => layout.positions[id]);
-      gEcho.appendChild(el('path', { class: 'echo-line echo-a', d: pathOf(lineA), 'marker-end': 'url(#arrow-a)' }));
-      gEcho.appendChild(el('path', { class: 'echo-line echo-b', d: pathOf(lineB), 'marker-end': 'url(#arrow-b)' }));
+    const margin = HEX_R + 0.03;
+    if (focus) {
+      const a = insetPath(focus.a.map((id) => layout.positions[id]), margin);
+      const b = insetPath(focus.b.map((id) => layout.positions[id]), margin);
+      gEcho.appendChild(el('path', { class: 'echo-line echo-a', d: pathOf(a), 'marker-end': 'url(#arrow-a)' }));
+      gEcho.appendChild(el('path', { class: 'echo-line echo-b', d: pathOf(b), 'marker-end': 'url(#arrow-b)' }));
+      branchLabel(gEcho, focus.a, layout, solution, 'dir-a');
+      branchLabel(gEcho, focus.b, layout, solution, 'dir-b');
+    } else if (overview) {
+      for (const r of rels) {
+        const a = insetPath(r.a.map((id) => layout.positions[id]), margin);
+        const b = insetPath(r.b.map((id) => layout.positions[id]), margin);
+        gEcho.appendChild(el('path', { class: 'echo-line echo-ov', d: pathOf(a) }));
+        gEcho.appendChild(el('path', { class: 'echo-line echo-ov', d: pathOf(b) }));
+      }
     }
   }
 
-  global.ShapeEchoRender = { buildLayout, buildStatic, render, el, hexPoints, pathOf, HEX_R };
+  global.ShapeEchoRender = { buildLayout, buildStatic, render, el, hexPoints, pathOf, HEX_R, branchArrows };
 })(window);

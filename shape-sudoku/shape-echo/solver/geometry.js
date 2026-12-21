@@ -77,8 +77,8 @@ const TIER_LAYOUT = {
     nodes: [
       { slot: 0, kind: 'spine', layer: 1, radius: 1.00, angle: 0, attach: null, side: null },
       { slot: 1, kind: 'spine', layer: 2, radius: 1.75, angle: 0, attach: null, side: null },
-      { slot: 2, kind: 'branch', layer: 2, radius: 2.05, angle: -46, attach: 1, side: 'L' },
-      { slot: 3, kind: 'branch', layer: 2, radius: 2.05, angle: 46, attach: 1, side: 'R' },
+      { slot: 2, kind: 'branch', layer: 2, radius: 2.05, angle: -40, attach: 1, side: 'L' },
+      { slot: 3, kind: 'branch', layer: 2, radius: 2.05, angle: 40, attach: 1, side: 'R' },
     ],
   },
   hard: {
@@ -96,10 +96,10 @@ const TIER_LAYOUT = {
     nodes: [
       { slot: 0, kind: 'spine', layer: 1, radius: 1.00, angle: 0, attach: null, side: null },
       { slot: 1, kind: 'spine', layer: 2, radius: 1.75, angle: 0, attach: null, side: null },
-      { slot: 2, kind: 'branch', layer: 2, radius: 1.98, angle: -48, attach: 1, side: 'L' },
-      { slot: 3, kind: 'branch', layer: 2, radius: 1.98, angle: 48, attach: 1, side: 'R' },
-      { slot: 4, kind: 'branch', layer: 3, radius: 2.72, angle: -22, attach: 1, side: 'L' },
-      { slot: 5, kind: 'branch', layer: 3, radius: 2.72, angle: 22, attach: 1, side: 'R' },
+      { slot: 2, kind: 'branch', layer: 2, radius: 2.00, angle: -40, attach: 1, side: 'L' },
+      { slot: 3, kind: 'branch', layer: 2, radius: 2.00, angle: 40, attach: 1, side: 'R' },
+      { slot: 4, kind: 'branch', layer: 3, radius: 2.72, angle: -20, attach: 1, side: 'L' },
+      { slot: 5, kind: 'branch', layer: 3, radius: 2.72, angle: 20, attach: 1, side: 'R' },
     ],
   },
 };

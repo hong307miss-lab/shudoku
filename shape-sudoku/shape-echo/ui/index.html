@@ -39,6 +39,7 @@
       <div class="echo-panel">
         <div class="echo-head">Echo 关系 <span class="hint">点击查看相关分枝</span></div>
         <div class="chips" id="echo-chips"></div>
+        <div class="echo-caption" id="echo-caption" hidden></div>
       </div>
 
       <details class="rules" open>
@@ -49,7 +50,7 @@
           <li><b>Echo · 同向</b>：两条分枝的数字升降方向一致。<br><span class="ex">例：<code>2→5</code> 上升，<code>1→4</code> 也上升。</span></li>
           <li><b>Echo · 反向</b>：两条分枝的升降方向相反。<br><span class="ex">例：<code>2→5</code> 上升，<code>6→3</code> 反而下降。</span></li>
         </ul>
-        <p class="muted">点格子会高亮其它五瓣的对应位置；点 Echo 标签会画出该关系涉及的两条分枝（箭头表示方向）。</p>
+        <p class="muted">点格子会高亮其它五瓣的对应位置；点某个 Echo 标签会高亮该关系两条分枝的端点与方向，并淡化无关格子（点「总览」可看全部关系）。</p>
       </details>
     </aside>
   </main>
