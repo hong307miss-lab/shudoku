@@ -448,6 +448,28 @@ function applyLockedSeriesSurface() {
 }
 
 /**
+ * Rewrites the address bar to the aggregator's own entry point, releasing every URL-borne series
+ * lock the current page carries.
+ *
+ * Both lock sources on the URL are undone, because `openUniverseHome()` re-derives the lock from the
+ * URL it is still looking at: the explicit `?series=` parameter is dropped, and a short series path
+ * (`/classic`, `/shape`, `/3d`) loses its mount segment. Anything else — a sub-path, `?roomId=`, a
+ * hash — is preserved, so the caller lands on the same document with only the lock removed.
+ */
+function resetUniverseLockUrl() {
+  const url = new URL(window.location.href);
+  url.searchParams.delete("series");
+
+  const [firstSegment, ...rest] = url.pathname.split("/").filter(Boolean);
+
+  if (firstSegment && normalizeLockedSeriesId(firstSegment)) {
+    url.pathname = `/${rest.join("/")}`;
+  }
+
+  window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+}
+
+/**
  * Copies the identity carried by a completed `ready()` handshake. Callers set
  * `state.runtime.kind` themselves so the promotion stays visible right beside the awaited
  * handshake — the runtime must never claim Discord before `ready()` resolves.
@@ -1062,6 +1084,10 @@ const state = {
     A: null,
     B: null,
   },
+  // When the server has armed a Quick Match AI backfill, this holds the local deadline (milliseconds)
+  // the countdown renderer ticks against. It is derived from the server's remaining-ms reading so a
+  // client clock that drifted from the server's still shows the same "AI joins in Ns".
+  roomMatchAiFillAt: 0,
   runtime: {
     kind: "pending",
     channelId: "",
@@ -1153,6 +1179,9 @@ let gameModeStorageFallback = null;
 let vipThemeStorageFallback = null;
 let rankedPlayerNameStorageFallback = "";
 let roomHeartbeatId = null;
+// The one-second repaint that ticks a Quick Match room's "AI joins in Ns" countdown. Null whenever
+// no fill is pending.
+let roomMatchAiFillTimerId = null;
 
 function getDefaultDiscordAuthState() {
   return {
@@ -3786,6 +3815,52 @@ function getRoomSummaryTitle() {
   return state.roomCode ? `${baseLabel} · ${state.roomCode}` : baseLabel;
 }
 
+/**
+ * The milliseconds left before a Quick Match room hands its empty seat to the AI, or 0 when no fill
+ * is pending.
+ *
+ * The server sends the remaining duration with each snapshot and the client turns it into a local
+ * deadline, so the countdown is correct even when the browser clock is skewed from the server's.
+ */
+function getRoomMatchAiFillRemainingMs() {
+  if (!state.roomMatchAiFillAt) {
+    return 0;
+  }
+
+  return Math.max(0, state.roomMatchAiFillAt - Date.now());
+}
+
+function stopRoomMatchAiFillTicker() {
+  if (roomMatchAiFillTimerId) {
+    window.clearInterval(roomMatchAiFillTimerId);
+    roomMatchAiFillTimerId = null;
+  }
+}
+
+/**
+ * Keeps a one-second repaint running while a Quick Match room waits for its AI fill, so the
+ * "AI joins in Ns" line actually ticks. It stops itself the moment the countdown is over — a fresh
+ * snapshot with the bot seated clears `matchAiFillAt`, and this ticker with it.
+ */
+function syncRoomMatchAiFillTicker() {
+  if (getRoomMatchAiFillRemainingMs() <= 0) {
+    stopRoomMatchAiFillTicker();
+    return;
+  }
+
+  if (roomMatchAiFillTimerId) {
+    return;
+  }
+
+  roomMatchAiFillTimerId = window.setInterval(() => {
+    if (getRoomMatchAiFillRemainingMs() <= 0) {
+      stopRoomMatchAiFillTicker();
+    }
+
+    renderRoomHub();
+  }, 1000);
+}
+
 function getRoomSummaryCopy() {
   if (isRankedSoloMode()) {
     return "Play alone, submit your time to the same-puzzle leaderboard, and compare against the top 10 clears.";
@@ -3818,6 +3893,14 @@ function getRoomSummaryCopy() {
   if (state.roomType === "discord-activity") {
     const participants = getRoomParticipantSummary();
     return `${gameModeLabels[state.gameMode] || "Multiplayer"} room linked to this Discord Activity. Player B joins the same room when opening the same Activity instance.${participants ? ` ${participants}.` : ""}`;
+  }
+
+  // A Quick Match room that is still waiting for a second human advertises the countdown to the AI
+  // fill, so the player knows an opponent is on the way rather than that the room is stuck.
+  const aiFillRemainingMs = getRoomMatchAiFillRemainingMs();
+
+  if (aiFillRemainingMs > 0) {
+    return `Searching for opponent... (AI joins in ${Math.ceil(aiFillRemainingMs / 1000)}s)`;
   }
 
   if (state.roomInviteUrl) {
@@ -6891,6 +6974,10 @@ function applyRoomSnapshot(snapshot, options = {}) {
     state.roomType = snapshot.room.kind || "";
     state.roomSource = snapshot.room.source || "";
     state.roomInviteUrl = snapshot.room.inviteUrl || "";
+    // The server sends the AI-fill countdown as a remaining duration, which the client turns into a
+    // local deadline so the ticking text stays correct even with a skewed browser clock.
+    const aiFillRemainingMs = Number(snapshot.room.matchAiFillRemainingMs) || 0;
+    state.roomMatchAiFillAt = aiFillRemainingMs > 0 ? Date.now() + aiFillRemainingMs : 0;
     // The room owns the board geometry. Adopting it here keeps the local board on the same size as
     // everyone else's before the round starts, so a 4×4 or 6×6 room never renders a 9×9 grid while
     // the ready-check is still queued. The stored session for the old size is rebuilt on the next
@@ -6958,6 +7045,7 @@ function applyRoomSnapshot(snapshot, options = {}) {
   }
 
   renderRoomHub();
+  syncRoomMatchAiFillTicker();
 }
 
 function connectRoomEventStream() {
@@ -10312,6 +10400,10 @@ async function leaveCurrentRoom() {
 function clearMultiplayerRoomBinding() {
   disconnectRoomEventStream();
   stopRoomHeartbeat();
+  // A room that is gone has no AI-fill countdown either; leaving the ticker alive would repaint a
+  // lobby that is no longer showing.
+  stopRoomMatchAiFillTicker();
+  state.roomMatchAiFillAt = 0;
   resetCurrentRoundGate();
   clearRoomActionIntent();
   sharedRevision = 0;
@@ -10645,7 +10737,16 @@ function bindAppEvents() {
   // The Home chip and the lobby it opens. The lobby is a view over the live board, so it is bound
   // with the rest of the shell and never triggers a page load — the delegated handler walks the
   // series → variant → mode path in place.
+  //
+  // Home always returns to the aggregator's three-in-one series picker, even from a short-path
+  // launch (`/classic`, `/shape`, `/3d`) or a `?series=` parameter. Those launches set the series
+  // lock, which lives in sessionStorage and would otherwise re-pin the lobby one level deeper, so
+  // the click releases the lock on both the store and the URL before opening the lobby. Inside a
+  // Discord embed the chip is never painted, so this can never release an Activity's lock.
   openUniverseHomeButton?.addEventListener("click", () => {
+    removeSessionValue(LOCKED_SERIES_STORAGE_KEY);
+    resetUniverseLockUrl();
+    applyLockedSeriesSurface();
     openUniverseHome();
   });
   universeHome?.addEventListener("click", handleUniverseHomeClick);

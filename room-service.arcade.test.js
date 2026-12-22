@@ -10,6 +10,7 @@ const {
   attachRoomSocketHandlers,
   resetRoomServiceState,
   runArcadeBotTick,
+  runQuickMatchAiFill,
 } = require("./room-service");
 const { resolveAuthoritativeSelection } = require("./room-round-engine");
 
@@ -510,4 +511,87 @@ test("leaving the AI room tears it down instead of letting the bot keep it alive
   await emitAck(human, "room:leave", { clientId: "client-solo-4" });
 
   assert.equal(getRoom(roomId), undefined);
+});
+
+test("a Versus Quick Match room arms a 10s AI fill and hands the empty seat to Kali AI", async (t) => {
+  const harness = await createTestHarness(t);
+  const human = harness.makeClient();
+  await waitForConnect(human);
+
+  const joined = await emitAck(human, "room:auto_join", {
+    clientId: "web-quick-ai-01",
+    matchMode: "versus",
+    runtimeKind: "web",
+  });
+
+  const roomId = joined.room.roomId;
+  assert.equal(joined.room.kind, "quick-match");
+  assert.equal(joined.room.matchMode, "versus");
+  // The countdown is armed but no bot is seated yet: the room advertises a remaining duration.
+  assert.ok(joined.room.matchAiFillRemainingMs > 0, "the AI fill countdown must be armed");
+  assert.ok(joined.room.matchAiFillRemainingMs <= 10_000);
+  assert.equal(joined.room.botSeat, null);
+  assert.equal(joined.roster.length, 1);
+
+  // Fire the countdown: the resident AI takes the empty seat and the countdown clears.
+  const room = getRoom(roomId);
+  const seat = runQuickMatchAiFill(roomId);
+  pauseBotClock(room);
+
+  assert.equal(seat, "B");
+  assert.equal(room.botEnabled, true, "the AI becomes the resident opponent");
+  assert.equal(room.matchAiFillAt, 0);
+
+  const snapshot = await emitAck(human, "room:ping", { clientId: "web-quick-ai-01" });
+  const botEntry = snapshot.roster.find((entry) => entry.isBot);
+  assert.ok(botEntry, "the AI opponent is listed in the roster");
+  assert.equal(botEntry.displayName, "Kali AI");
+  assert.equal(botEntry.operator, "B");
+  assert.equal(snapshot.playerCount, 2);
+  assert.equal(snapshot.room.matchAiFillRemainingMs, 0, "a seated opponent clears the countdown");
+});
+
+test("a second human cancels the Quick Match AI fill before it fires", async (t) => {
+  const harness = await createTestHarness(t);
+  const clientA = harness.makeClient();
+  const clientB = harness.makeClient();
+  await Promise.all([waitForConnect(clientA), waitForConnect(clientB)]);
+
+  const first = await emitAck(clientA, "room:auto_join", {
+    clientId: "web-fill-a-0001",
+    matchMode: "versus",
+    runtimeKind: "web",
+  });
+  assert.ok(first.room.matchAiFillRemainingMs > 0, "the waiting room arms the countdown");
+
+  const second = await emitAck(clientB, "room:auto_join", {
+    clientId: "web-fill-b-0002",
+    matchMode: "versus",
+    runtimeKind: "web",
+  });
+
+  assert.equal(second.room.roomId, first.room.roomId, "the two humans share one quick-match room");
+  assert.equal(second.roster.length, 2);
+  assert.equal(second.room.matchAiFillRemainingMs, 0, "a present opponent disarms the AI fill");
+  // A late timer is a no-op rather than a surprise third seat.
+  assert.equal(runQuickMatchAiFill(first.room.roomId), null);
+  assert.equal(getRoom(first.room.roomId).botSeat, null);
+});
+
+test("a Co-op Quick Match room never arms the AI fill, which is a Versus promise", async (t) => {
+  const harness = await createTestHarness(t);
+  const human = harness.makeClient();
+  await waitForConnect(human);
+
+  const joined = await emitAck(human, "room:auto_join", {
+    clientId: "web-coop-fill-01",
+    matchMode: "coop",
+    runtimeKind: "web",
+  });
+
+  assert.equal(joined.room.kind, "quick-match");
+  assert.equal(joined.room.matchMode, "coop");
+  assert.equal(joined.room.matchAiFillRemainingMs, 0, "Co-op must not promise an AI opponent");
+  assert.equal(runQuickMatchAiFill(joined.room.roomId), null);
+  assert.equal(getRoom(joined.room.roomId).botSeat, null);
 });

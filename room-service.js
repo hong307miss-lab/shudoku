@@ -24,6 +24,10 @@ const BOT_DISPLAY_NAME = "Kali AI";
 // The AI opponent acts on the same authoritative engine a human socket does, just driven by this
 // clock. A touch under a second keeps it a lively rival without spamming the shared revision.
 const ARCADE_BOT_TICK_MS = 900;
+// How long a Versus quick-match room waits for a second human before the resident AI takes the empty
+// seat. Ten seconds is enough for two friends who tap Quick Match a few beats apart to be paired, and
+// short enough that a lone player is not left staring at an empty room.
+const QUICK_MATCH_AI_FILL_MS = 10_000;
 
 function getRoomServiceState() {
   if (!globalThis.__SUDOKU_ROOM_SERVICE_STATE__) {
@@ -228,6 +232,84 @@ function syncArcadeBotReady(room) {
   }
 }
 
+function stopQuickMatchAiFill(room) {
+  if (room && room.matchFillTimer) {
+    clearTimeout(room.matchFillTimer);
+    room.matchFillTimer = null;
+  }
+}
+
+// Disarms the pending AI fill and forgets its deadline, so the next snapshot no longer advertises a
+// countdown.
+function cancelQuickMatchAiFill(room) {
+  stopQuickMatchAiFill(room);
+
+  if (room) {
+    room.matchAiFillAt = 0;
+  }
+}
+
+// Seats the AI opponent the fill countdown promised. Only a quick-match Versus room with exactly one
+// human still waiting qualifies; anything else — a second human arrived, the room is gone — is a
+// no-op, so a late timer can never drop a bot into a full or finished room.
+function applyQuickMatchAiFill(room) {
+  if (!room || getRoomHumanCount(room) !== 1 || room.botSeat) {
+    return null;
+  }
+
+  // The AI is now the resident opponent, so no later auto-match may drop a human into this room.
+  room.botEnabled = true;
+  const seat = maybeAttachArcadeBot(room);
+  room.matchAiFillAt = 0;
+  emitRoomSnapshot(room);
+  return seat;
+}
+
+// Arms the one-shot fill countdown for a Versus quick-match room that is still down to one human.
+// Co-op and Discord Activity rooms are never filled: the promise is a Versus quick-match only.
+function scheduleQuickMatchAiFill(room) {
+  if (!room || room.kind !== "quick-match" || room.matchMode !== "versus") {
+    return;
+  }
+
+  if (room.botSeat || room.matchFillTimer || getRoomHumanCount(room) !== 1) {
+    return;
+  }
+
+  room.matchAiFillAt = Date.now() + QUICK_MATCH_AI_FILL_MS;
+  room.matchFillTimer = setTimeout(() => {
+    room.matchFillTimer = null;
+
+    if (getRoomServiceState().rooms.has(room.roomId)) {
+      applyQuickMatchAiFill(room);
+    }
+  }, QUICK_MATCH_AI_FILL_MS);
+
+  if (typeof room.matchFillTimer.unref === "function") {
+    room.matchFillTimer.unref();
+  }
+}
+
+// Reconciles the fill countdown with the room's current population after a join: a room that filled
+// up — or already has its AI — disarms, and a lone human leaves the countdown armed.
+function syncQuickMatchAiFill(room) {
+  if (!room || room.kind !== "quick-match" || room.matchMode !== "versus") {
+    return;
+  }
+
+  if (room.botSeat || getRoomHumanCount(room) >= ROOM_CAPACITY) {
+    cancelQuickMatchAiFill(room);
+    return;
+  }
+
+  scheduleQuickMatchAiFill(room);
+}
+
+// Exposed so integration tests can fire the countdown on demand instead of sleeping on the clock.
+function runQuickMatchAiFill(roomId) {
+  return applyQuickMatchAiFill(getRoomServiceState().rooms.get(roomId));
+}
+
 function nextBotRequestId(room, tag) {
   room.botRequestSeq += 1;
   return `bot-${tag}-${room.roomId}-${room.botRequestSeq}`;
@@ -393,6 +475,10 @@ function buildRoomSnapshot(room, viewerSeat = null) {
       boardSize: room.roundState?.boardSize || room.boardSize || boardSpec.DEFAULT_BOARD_SIZE,
       maxPlayers: room.maxPlayers,
       botSeat: room.botSeat || null,
+      // The countdown a client paints while it waits for the AI to take an empty Versus seat. It is
+      // sent as a *remaining* duration rather than a wall-clock deadline so a client whose clock is
+      // skewed from the server still counts down correctly.
+      matchAiFillRemainingMs: room.matchAiFillAt ? Math.max(0, room.matchAiFillAt - Date.now()) : 0,
       hasPassword: Boolean(room.passwordHash),
       createdAt: room.createdAt,
       updatedAt: room.updatedAt,
@@ -473,6 +559,9 @@ function createRoom(options) {
     botPlayerId: "",
     botTimer: null,
     botRequestSeq: 0,
+    // The pending "no human showed up" timer of a Versus quick-match room. Null unless one is armed.
+    matchFillTimer: null,
+    matchAiFillAt: 0,
     channelId: options.channelId || "",
     instanceId: options.instanceId || "",
     activityKey: options.activityKey || "",
@@ -681,6 +770,7 @@ function destroyRoom(roomId) {
   }
 
   stopArcadeBotTimer(room);
+  stopQuickMatchAiFill(room);
 
   if (io) {
     io.to(roomId).emit("room:destroyed", { roomId });
@@ -853,6 +943,7 @@ function joinRoom(socket, room, payload = {}) {
   socket.data.identityKey = identity.identityKey;
   const joinedPlayer = upsertPlayerInRoom(room, socket, payload, identity);
   maybeAttachArcadeBot(room);
+  syncQuickMatchAiFill(room);
   emitRoomSnapshot(room);
   return buildRoomSnapshot(room, joinedPlayer ? joinedPlayer.operator : null);
 }
@@ -965,7 +1056,10 @@ function startRoomRound(room, socket, selection) {
 function resetRoomServiceState() {
   const { rooms } = getRoomServiceState();
 
-  rooms.forEach((room) => stopArcadeBotTimer(room));
+  rooms.forEach((room) => {
+    stopArcadeBotTimer(room);
+    stopQuickMatchAiFill(room);
+  });
 
   globalThis.__SUDOKU_ROOM_SERVICE_STATE__ = {
     rooms: new Map(),
@@ -1474,4 +1568,7 @@ module.exports = {
   // Exposed so integration tests can drive one deterministic AI turn instead of sleeping on the
   // wall-clock interval.
   runArcadeBotTick,
+  // Exposed so integration tests can fire the Quick Match fill countdown on demand instead of
+  // sleeping the full ten seconds.
+  runQuickMatchAiFill,
 };

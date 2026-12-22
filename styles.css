@@ -4551,22 +4551,29 @@ body[data-runtime-kind="discord"] .universe-arena-hero h2 {
  *
  * A *locked* build serves exactly one Sudoku series. It is a dedicated Discord Activity (traditional
  * / shape / 3D Sudoku, each its own Application) or any launch that carries an explicit `?series=`.
- * Either way the doors to the other series are removed rather than merely reflowed: the Home chip
- * (which opens the aggregator's multi-series lobby) and every series card but the locked one.
+ * In that build the sibling series' cards are removed rather than merely reflowed, so the sub-app
+ * offers only the series it was opened for.
  *
- * `data-locked-series` is set on the open web too, so the lock is testable with `?series=` alone,
- * without the host. Its value is the registry's own `seriesId`, so the `:not()` below compares like
- * with like.
+ * The Home chip (which opens the aggregator's multi-series lobby) is shut *only* inside a Discord
+ * embed, keyed off `data-discord-embed`. A locked launch on the open web — `/classic`, `/shape`,
+ * `/3d` or `?series=` — still keeps its way back to the Universe hall: the short paths are public
+ * share links, and the plain web must never strand a player without a route home. Clicking Home
+ * releases the lock and returns the aggregator's full series picker (see `bindAppEvents`).
+ *
+ * `data-locked-series` is set on the open web too, so the sibling-card rule is testable with
+ * `?series=` alone, without the host. Its value is the registry's own `seriesId`, so the `:not()`
+ * below compares like with like.
  *
  * The top nav (`.page-switcher`) is deliberately *kept*: its Theme Rooms chip is a skin switch
  * inside this same sub-app — it changes the look of the board and never leaves Discord — so the
- * player must still be able to reach it. Only the Home chip beside it is removed.
+ * player must still be able to reach it. Only the Home chip beside it is removed, and only in the
+ * embed.
  *
  * `display: none !important` is deliberate: the rules that lay out `.universe-arena-nav` as a flex
  * row and the series grid as a tile grid both outrank a bare `display: none`, and a hidden control
  * that still paints is exactly what these rules must not allow.
  */
-body[data-locked-series] #open-universe-home-button,
+body[data-discord-embed="true"] #open-universe-home-button,
 body[data-locked-series="classic"] .universe-series-card:not([data-series-id="classic"]),
 body[data-locked-series="shape"] .universe-series-card:not([data-series-id="shape"]),
 body[data-locked-series="dimension"] .universe-series-card:not([data-series-id="dimension"]) {

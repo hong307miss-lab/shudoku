@@ -442,11 +442,11 @@ test("the step from a locked series' cards back up to the multi-series root is r
  * 4. The UI hiding rules
  * ----------------------------------------------------------------- */
 
-test("body[data-locked-series] hides the Home chip and every series but the locked one", () => {
-  const lockStart = stylesSource.indexOf("body[data-locked-series]");
-  const rule = stylesSource.slice(lockStart, stylesSource.indexOf("}", lockStart) + 1);
+test("the Home chip is hidden only inside the embed, while the lock hides the sibling series cards", () => {
+  const ruleStart = stylesSource.indexOf('body[data-discord-embed="true"] #open-universe-home-button');
+  const rule = stylesSource.slice(ruleStart, stylesSource.indexOf("}", ruleStart) + 1);
 
-  assert.ok(lockStart >= 0, "the series-lock rule must be declared");
+  assert.ok(ruleStart >= 0, "the isolation rule must be declared");
   assert.match(rule, /#open-universe-home-button/);
   assert.match(rule, /\.universe-series-card:not\(\[data-series-id="classic"\]\)/);
   assert.match(rule, /\[data-locked-series="shape"\]/);
@@ -457,12 +457,15 @@ test("body[data-locked-series] hides the Home chip and every series but the lock
 });
 
 test("the isolation rules key off the DOM markers, never off the resolved runtime kind", () => {
-  const lockRule = stylesSource.slice(stylesSource.indexOf("body[data-locked-series]"));
-  const embedRule = stylesSource.slice(stylesSource.indexOf("body[data-discord-embed=\"true\"]"));
+  // The Home chip is shut by the embed marker alone. A locked open-web visit — `/classic`,
+  // `/shape`, `/3d` or `?series=` — still keeps its way back to the Universe hall.
+  assert.match(stylesSource, /body\[data-discord-embed="true"\] #open-universe-home-button/);
+  assert.doesNotMatch(stylesSource, /body\[data-locked-series\] #open-universe-home-button/);
 
-  // The Home chip is shut by the series lock, which holds on the open web with `?series=` too.
-  assert.match(lockRule, /body\[data-locked-series\] #open-universe-home-button/);
   // The embed's own rooms nav is shut under the embed marker.
+  const embedRule = stylesSource.slice(
+    stylesSource.indexOf('body[data-discord-embed="true"] .universe-arena-nav'),
+  );
   assert.match(embedRule, /body\[data-discord-embed="true"\] \.universe-arena-nav/);
   assert.doesNotMatch(embedRule, /data-discord-embed[^{]*data-runtime-kind/);
 });
@@ -635,6 +638,63 @@ test("a short path inside Discord resolves to the series it names, not the Appli
   const env = createSeriesLockEnvironment({ pathname: "/shape", search: "?discord=1" });
 
   assert.equal(env.getLockedSeriesId(), "shape");
+});
+
+test("returning Home rewrites the URL to the aggregator's entry, releasing every URL-borne lock", () => {
+  const factory = new Function(
+    "window",
+    `const LOCKED_SERIES_ALIASES = Object.freeze(${lockedSeriesAliasesLiteral});
+     ${extractFunctionSource("normalizeLockedSeriesId")}
+     ${extractFunctionSource("resetUniverseLockUrl")}
+     return resetUniverseLockUrl;`,
+  );
+
+  const cases = [
+    { href: "https://sudoku.example/classic", expected: "/" },
+    { href: "https://sudoku.example/classic/", expected: "/" },
+    { href: "https://sudoku.example/3d", expected: "/" },
+    // A sub-path and the remaining query survive; only the lock's mount segment goes.
+    { href: "https://sudoku.example/shape/player-b.html?view=vip", expected: "/player-b.html?view=vip" },
+    // `?series=` is the other lock source: the parameter is dropped, the document is not.
+    { href: "https://sudoku.example/index.html?series=classic", expected: "/index.html" },
+    { href: "https://sudoku.example/3d?series=shape&roomId=7", expected: "/?roomId=7" },
+    // An already-open aggregator entry is left alone.
+    { href: "https://sudoku.example/", expected: "/" },
+    { href: "https://sudoku.example/index.html", expected: "/index.html" },
+  ];
+
+  cases.forEach(({ href, expected }) => {
+    let rewritten = null;
+    const window = {
+      location: { href },
+      history: {
+        replaceState: (_state, _title, next) => {
+          rewritten = next;
+        },
+      },
+    };
+
+    factory(window)();
+    assert.equal(rewritten, expected, `${href} must return to ${expected}`);
+  });
+});
+
+test("the Home chip releases the lock before the lobby re-derives it", () => {
+  const bindSource = extractFunctionSource("bindAppEvents");
+  const handlerStart = bindSource.indexOf("openUniverseHomeButton?.addEventListener");
+  const handler = bindSource.slice(handlerStart, bindSource.indexOf("});", handlerStart) + 3);
+
+  assert.ok(handlerStart >= 0, "the Home chip must be bound");
+  assert.match(handler, /removeSessionValue\(LOCKED_SERIES_STORAGE_KEY\);/);
+  assert.match(handler, /resetUniverseLockUrl\(\);/);
+  assert.match(handler, /applyLockedSeriesSurface\(\);/);
+  assert.match(handler, /openUniverseHome\(\);/);
+  // The store and the URL are cleared first: `openUniverseHome()` reads the lock back from both, so
+  // releasing it afterwards would re-pin the lobby one level deeper.
+  assert.ok(
+    handler.indexOf("removeSessionValue(LOCKED_SERIES_STORAGE_KEY)") < handler.indexOf("openUniverseHome()"),
+    "the lock must be released before the lobby opens",
+  );
 });
 
 /* ----------------------------------------------------------------- *
