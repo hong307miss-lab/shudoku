@@ -233,6 +233,41 @@ function nextBotRequestId(room, tag) {
   return `bot-${tag}-${room.roomId}-${room.botRequestSeq}`;
 }
 
+// Stamps the room's cross-round win history onto the round's frozen match summary. The engine owns
+// everything the round can know about itself, but "this win ended a three-game streak" can only be
+// answered by the room, so the answer is written once, right after the round completes, and travels
+// to the client with the very next snapshot.
+function recordRoomMatchOutcome(room) {
+  const summary = room.roundState?.matchSummary;
+
+  if (!summary) {
+    return;
+  }
+
+  // Already stamped: the summary is frozen at completion, so a second pass would double-count.
+  if (summary.winStreak > 0 || summary.streakBroken > 0) {
+    return;
+  }
+
+  const winner = summary.winner === "A" || summary.winner === "B" ? summary.winner : "";
+
+  // A tie, or the co-op board the two players solved together, leaves both streaks alone.
+  if (!winner) {
+    return;
+  }
+
+  const loser = winner === "A" ? "B" : "A";
+  const streaks = room.winStreaks || { A: 0, B: 0 };
+  const brokenStreak = Math.max(0, Number(streaks[loser] || 0));
+
+  summary.streakBroken = brokenStreak;
+  summary.winStreak = Number(streaks[winner] || 0) + 1;
+  room.winStreaks = {
+    A: winner === "A" ? summary.winStreak : 0,
+    B: winner === "B" ? summary.winStreak : 0,
+  };
+}
+
 function runArcadeBotTick(room) {
   if (!room || room.matchMode !== "versus" || !room.botSeat) {
     return;
@@ -287,6 +322,7 @@ function runArcadeBotTick(room) {
 
   if (changed) {
     room.roundState = roundState;
+    recordRoomMatchOutcome(room);
     room.revision += 1;
     emitRoomSnapshot(room);
   }
@@ -448,6 +484,10 @@ function createRoom(options) {
     revision: 0,
     sharedState: null,
     roundState: null,
+    // How many rounds in a row each seat has won in this room. It lives on the room rather than on
+    // the round because it has to survive a restart, and it is what the settlement popup's "ended a
+    // 3-win streak" line and the Boss Slayer badge are measured against.
+    winStreaks: { A: 0, B: 0 },
     seats: { A: null, B: null },
     readyBy: { A: null, B: null },
     startedSessionKey: null,
@@ -1156,6 +1196,7 @@ function attachRoomSocketHandlers(io) {
         });
 
         room.roundState = result.roundState;
+        recordRoomMatchOutcome(room);
         room.revision += 1;
         emitRoomSnapshot(room);
         callback({
@@ -1260,6 +1301,7 @@ function attachRoomSocketHandlers(io) {
         });
 
         room.roundState = result.roundState;
+        recordRoomMatchOutcome(room);
         room.revision += 1;
         emitRoomSnapshot(room);
         callback({

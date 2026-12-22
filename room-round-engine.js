@@ -186,6 +186,86 @@ function cloneArcadeState(arcade) {
   };
 }
 
+// Per-seat telemetry that the post-match highlight badges and the Discord battle report are built
+// from. Every field is incremented at the one authoritative place its event happens, and the whole
+// block is frozen into `matchSummary` the moment the round completes — before `resetArcadeState()`
+// throws away the seat state those numbers were read from.
+function createMatchStats() {
+  return {
+    // `arcade.combo` cannot stand in for this: it is zeroed whenever it pays out an energy point, so
+    // the longest run of first-try correct fills needs a counter of its own.
+    maxStreak: 0,
+    currentStreak: 0,
+    // Offensive casts and the subset that actually landed. A cast eaten by a shield or by an already
+    // live attack is a cast, never a hit.
+    attacksCast: 0,
+    attacksHit: 0,
+    // Correct fills made while this seat was the one blinded by an Ink Bomb / shaken by an
+    // Earthquake.
+    blindCellsFilled: 0,
+    quakeCellsFilled: 0,
+    // Incoming attacks this seat's own shield ate, and incoming attacks that landed on it.
+    shieldsTriggered: 0,
+    timesFrozen: 0,
+    timesInked: 0,
+    // Co-op bookkeeping: how much of the board each seat solved, and how often it guessed wrong.
+    correctFills: 0,
+    mistakes: 0,
+  };
+}
+
+function readMatchCount(value) {
+  return Number.isInteger(value) && value > 0 ? value : 0;
+}
+
+function cloneMatchStats(stats) {
+  const source = stats && typeof stats === "object" ? stats : {};
+
+  return {
+    maxStreak: readMatchCount(source.maxStreak),
+    currentStreak: readMatchCount(source.currentStreak),
+    attacksCast: readMatchCount(source.attacksCast),
+    attacksHit: readMatchCount(source.attacksHit),
+    blindCellsFilled: readMatchCount(source.blindCellsFilled),
+    quakeCellsFilled: readMatchCount(source.quakeCellsFilled),
+    shieldsTriggered: readMatchCount(source.shieldsTriggered),
+    timesFrozen: readMatchCount(source.timesFrozen),
+    timesInked: readMatchCount(source.timesInked),
+    correctFills: readMatchCount(source.correctFills),
+    mistakes: readMatchCount(source.mistakes),
+  };
+}
+
+function cloneMatchSummary(summary) {
+  if (!summary || typeof summary !== "object") {
+    return null;
+  }
+
+  return {
+    matchMode: summary.matchMode === "versus" ? "versus" : "coop",
+    boardSize: readMatchCount(summary.boardSize),
+    winner: summary.winner === "A" || summary.winner === "B" ? summary.winner : "",
+    completedAt: Number.isFinite(summary.completedAt) ? Number(summary.completedAt) : null,
+    stats: {
+      A: cloneMatchStats(summary.stats?.A),
+      B: cloneMatchStats(summary.stats?.B),
+    },
+    // Non-given squares this seat never claimed. In Versus that is exactly the number of cells the
+    // opponent took, which is what "lost with 1 cell left" is measured against.
+    cellsLeft: {
+      A: readMatchCount(summary.cellsLeft?.A),
+      B: readMatchCount(summary.cellsLeft?.B),
+    },
+    contributionPct: {
+      A: readMatchCount(summary.contributionPct?.A),
+      B: readMatchCount(summary.contributionPct?.B),
+    },
+    totalMistakes: readMatchCount(summary.totalMistakes),
+    streakBroken: readMatchCount(summary.streakBroken),
+    winStreak: readMatchCount(summary.winStreak),
+  };
+}
+
 function cloneRoundState(roundState) {
   return {
     ...roundState,
@@ -193,6 +273,11 @@ function cloneRoundState(roundState) {
     timings: { ...roundState.timings },
     arcadeRules: { ...roundState.arcadeRules },
     arcade: cloneArcadeState(roundState.arcade),
+    matchStats: {
+      A: cloneMatchStats(roundState.matchStats?.A),
+      B: cloneMatchStats(roundState.matchStats?.B),
+    },
+    matchSummary: cloneMatchSummary(roundState.matchSummary),
     scores: { ...roundState.scores },
     restartVotes: {
       A: roundState.restartVotes?.A === true,
@@ -620,6 +705,12 @@ function createAuthoritativeRoundState(options = {}) {
       A: createArcadePlayerState(),
       B: createArcadePlayerState(),
     },
+    matchStats: {
+      A: createMatchStats(),
+      B: createMatchStats(),
+    },
+    // Null while the round is live; the frozen, shareable result of the match once it completes.
+    matchSummary: null,
     scores: { A: 0, B: 0 },
     playerStates: {
       A: {
@@ -738,6 +829,9 @@ function toPublicRoundState(roundState, now = Date.now(), viewer = null) {
       ...cloneCell(cell),
       notes: toPublicNotes(cell, viewer),
     })),
+    // The settlement popup and the copyable Discord battle report both read this, so it travels with
+    // every snapshot. It stays null until the round completes.
+    matchSummary: cloneMatchSummary(roundState.matchSummary),
     recentEffects: roundState.recentEffects
       .filter((effect) => !Number.isFinite(effect.expiresAt) || effect.expiresAt > now)
       .map((effect) => ({ ...effect })),
@@ -930,6 +1024,54 @@ function applyArcadeCorrectClaim(nextRoundState, player, cellIndex) {
   }
 }
 
+// The negative effect this seat is currently suffering from, or "" when it is free. Read from the
+// same authoritative `attack` the renderer draws, so "filled a cell while blinded" counts exactly
+// the fills that happened under the ink.
+function getLiveSelfAttackKind(roundState, player, now) {
+  const attack = roundState.arcade?.[player]?.attack;
+
+  if (!attack) {
+    return "";
+  }
+
+  if (Number.isFinite(attack.expiresAt) && attack.expiresAt <= now) {
+    return "";
+  }
+
+  return typeof attack.kind === "string" ? attack.kind : "";
+}
+
+function recordMatchCorrectFill(nextRoundState, player, now) {
+  const stats = nextRoundState.matchStats?.[player];
+
+  if (!stats) {
+    return;
+  }
+
+  stats.correctFills += 1;
+  stats.currentStreak += 1;
+  stats.maxStreak = Math.max(stats.maxStreak, stats.currentStreak);
+
+  const selfAttack = getLiveSelfAttackKind(nextRoundState, player, now);
+
+  if (selfAttack === "ink_bomb") {
+    stats.blindCellsFilled += 1;
+  } else if (selfAttack === "earthquake") {
+    stats.quakeCellsFilled += 1;
+  }
+}
+
+function recordMatchMistake(nextRoundState, player) {
+  const stats = nextRoundState.matchStats?.[player];
+
+  if (!stats) {
+    return;
+  }
+
+  stats.mistakes += 1;
+  stats.currentStreak = 0;
+}
+
 function isPlayerArcadeLocked(roundState, player, cellIndex, now = Date.now()) {
   const attack = roundState?.arcade?.[player]?.attack;
 
@@ -1088,9 +1230,11 @@ function applyVersusCellSubmit(nextRoundState, cell, player, digit, now) {
   if (isCorrect) {
     nextRoundState.scores[player] += nextRoundState.scoringRules.correctClaimPoints;
     applyArcadeCorrectClaim(nextRoundState, player, cell.index);
+    recordMatchCorrectFill(nextRoundState, player, now);
   } else {
     nextRoundState.scores[player] += nextRoundState.scoringRules.wrongClaimPoints;
     nextRoundState.arcade[player].combo = 0;
+    recordMatchMistake(nextRoundState, player);
   }
 
   registerCellInteraction(nextRoundState, cell.index, {
@@ -1210,12 +1354,15 @@ function applyCoopCellSubmit(nextRoundState, cell, player, action, digit, now) {
       && previousSubmission.isCorrect
     ) ? null : player;
     cell.peerEdited = Boolean(previousOwner && previousOwner !== player && cell.value && cell.value !== digit);
+    recordMatchCorrectFill(nextRoundState, player, now);
   } else if (currentCorrect) {
     cell.value = solutionDigit;
+    recordMatchMistake(nextRoundState, player);
   } else {
     cell.value = digit;
     cell.owner = player;
     cell.peerEdited = wasPeerEdited;
+    recordMatchMistake(nextRoundState, player);
   }
 
   cell.claimCorrect = null;
@@ -1241,6 +1388,48 @@ function isCellSolved(nextRoundState, cell, index) {
   return cell.locked || cell.value === nextRoundState.solution[index];
 }
 
+function countCellsLeftForSeat(roundState, seat) {
+  return roundState.cells.reduce((total, cell) => (
+    cell.given || cell.owner === seat ? total : total + 1
+  ), 0);
+}
+
+// The round's shareable result. Built the instant the board completes and never recomputed, so the
+// numbers the settlement popup and the Discord battle report quote survive the `resetArcadeState()`
+// that immediately follows — that call is what frees the seat state these counts were read from.
+function buildMatchSummary(nextRoundState, now) {
+  const versus = nextRoundState.matchMode === "versus";
+  const scoreA = Number(nextRoundState.scores.A || 0);
+  const scoreB = Number(nextRoundState.scores.B || 0);
+  const winner = versus && scoreA !== scoreB ? (scoreA > scoreB ? "A" : "B") : "";
+  const statsA = cloneMatchStats(nextRoundState.matchStats?.A);
+  const statsB = cloneMatchStats(nextRoundState.matchStats?.B);
+  const totalFills = statsA.correctFills + statsB.correctFills;
+  const pctA = totalFills > 0 ? Math.round((statsA.correctFills / totalFills) * 100) : 50;
+
+  return {
+    matchMode: versus ? "versus" : "coop",
+    boardSize: Number(nextRoundState.boardSize) || 0,
+    winner,
+    completedAt: now,
+    stats: { A: statsA, B: statsB },
+    cellsLeft: {
+      A: countCellsLeftForSeat(nextRoundState, "A"),
+      B: countCellsLeftForSeat(nextRoundState, "B"),
+    },
+    // The two shares always add up to 100, so the Co-op report can never print 33% vs 66%.
+    contributionPct: {
+      A: totalFills > 0 ? pctA : 50,
+      B: totalFills > 0 ? 100 - pctA : 50,
+    },
+    totalMistakes: statsA.mistakes + statsB.mistakes,
+    // Both fields belong to the room's cross-round history, not to this round's own telemetry, so
+    // the room fills them in when it records the win. They stay 0 on a room that has no history.
+    streakBroken: 0,
+    winStreak: 0,
+  };
+}
+
 function maybeCompleteRound(nextRoundState, now) {
   if (nextRoundState.status !== "active") {
     return;
@@ -1255,6 +1444,7 @@ function maybeCompleteRound(nextRoundState, now) {
   nextRoundState.status = "completed";
   nextRoundState.completedAt = now;
   nextRoundState.completedEventId = nextRoundState.completedEventId || `complete-${nextRoundState.roundId}-${now}`;
+  nextRoundState.matchSummary = buildMatchSummary(nextRoundState, now);
   nextRoundState.restartVotes = { A: false, B: false };
   nextRoundState.undoStackByPlayer = { A: [], B: [] };
   nextRoundState.recentEffects = [];
@@ -1303,6 +1493,7 @@ function applyVersusContestLoss(nextRoundState, cell, player, now, interaction) 
   );
 
   interaction.resolvedLosers[player] = true;
+  recordMatchMistake(nextRoundState, player);
   nextRoundState.recentEffects.push(createRoundEffect("versus_contest", {
     cellIndex: cell.index,
     digit: interaction.digit,
@@ -1397,6 +1588,7 @@ function castAuthoritativeArcadeTool(roundState, options = {}) {
     }));
   } else {
     arcade.cooldownUntil = now + rules.globalCooldownMs;
+    nextRoundState.matchStats[player].attacksCast += 1;
     target = getOtherSeat(player);
     const targetArcade = nextRoundState.arcade[target];
 
@@ -1406,6 +1598,7 @@ function castAuthoritativeArcadeTool(roundState, options = {}) {
       targetArcade.shield = false;
       blocked = true;
       reason = "shield";
+      nextRoundState.matchStats[target].shieldsTriggered += 1;
       nextRoundState.recentEffects.push(createRoundEffect("arcade_shield_block", {
         players: [player, target],
         winner: target,
@@ -1448,6 +1641,14 @@ function castAuthoritativeArcadeTool(roundState, options = {}) {
         // overlay read from one authoritative list rather than each guessing its own.
         cells: tool === "freeze_lock" ? chooseArcadeFreezeCells(nextRoundState, target, rng) : [],
       };
+
+      nextRoundState.matchStats[player].attacksHit += 1;
+
+      if (tool === "ink_bomb") {
+        nextRoundState.matchStats[target].timesInked += 1;
+      } else if (tool === "freeze_lock") {
+        nextRoundState.matchStats[target].timesFrozen += 1;
+      }
 
       nextRoundState.recentEffects.push(createRoundEffect(`arcade_${tool}`, {
         players: [player, target],
@@ -1818,6 +2019,8 @@ function setAuthoritativeRestartVote(roundState, options = {}) {
   nextRoundState.restartEventId = `restart-${roundState.roundId}-${now}`;
   nextRoundState.undoStackByPlayer = { A: [], B: [] };
   nextRoundState.scores = { A: 0, B: 0 };
+  nextRoundState.matchStats = { A: createMatchStats(), B: createMatchStats() };
+  nextRoundState.matchSummary = null;
   nextRoundState.cells = freshCells;
   nextRoundState.recentEffects = [];
   nextRoundState.interactionLedger = { byCell: {} };

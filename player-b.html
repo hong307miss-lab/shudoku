@@ -452,7 +452,11 @@
         <h2 id="win-title">Congratulations!</h2>
         <p class="modal-copy" id="win-copy">You filled the whole board without any duplicate conflicts.</p>
         <p class="modal-time" id="win-time">Time: 00:00</p>
-        <button type="button" class="chip-button modal-close-button" id="close-win-modal">Nice</button>
+        <div class="win-highlights hidden" id="win-highlights" aria-live="polite"></div>
+        <div class="win-modal-actions">
+          <button type="button" class="chip-button secondary-chip-button hidden" id="copy-battle-report-button">📋 Copy Battle Report</button>
+          <button type="button" class="chip-button modal-close-button" id="close-win-modal">Nice</button>
+        </div>
       </div>
     </div>
 

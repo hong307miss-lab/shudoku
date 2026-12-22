@@ -1888,6 +1888,8 @@ const winModal = document.querySelector("#win-modal");
 const winTitle = document.querySelector("#win-title");
 const winCopy = document.querySelector("#win-copy");
 const winTime = document.querySelector("#win-time");
+const winHighlights = document.querySelector("#win-highlights");
+const copyBattleReportButton = document.querySelector("#copy-battle-report-button");
 const closeWinModalButton = document.querySelector("#close-win-modal");
 const pageLinkButtons = document.querySelectorAll(".page-link-button");
 // The Classic board shell. While a full-screen overlay (the Universe lobby, the butterfly, the
@@ -5103,6 +5105,8 @@ function resetActiveRoundState() {
     restartEventId: "",
     restartVotes: { A: false, B: false },
     scores: { A: 0, B: 0 },
+    // The room's frozen match result, or null while a round is still live.
+    matchSummary: null,
     arcadeRules: getDefaultArcadeRules(),
     arcade: {
       A: getDefaultArcadeSeat(),
@@ -5903,6 +5907,7 @@ function applyAuthoritativeRoundState(roundState) {
       A: Number(roundState.scores?.A || 0),
       B: Number(roundState.scores?.B || 0),
     },
+    matchSummary: normalizeMatchSummary(roundState.matchSummary),
     arcadeRules: roundState.arcadeRules && typeof roundState.arcadeRules === "object"
       ? { ...getDefaultArcadeRules(), ...roundState.arcadeRules }
       : getDefaultArcadeRules(),
@@ -7678,6 +7683,389 @@ function updateFeedback(message, tone = "") {
   }
 }
 
+// ------------------------------------------------------------------ *
+// Match highlights and the shareable Discord battle report
+// ------------------------------------------------------------------ *
+
+// The room publishes `matchSummary` as part of the round snapshot; it is null until the round
+// completes, and the settlement popup is the only place that reads it.
+function normalizeMatchSummary(summary) {
+  if (!summary || typeof summary !== "object") {
+    return null;
+  }
+
+  const readCount = (value) => (Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : 0);
+  const readStats = (seat) => ({
+    maxStreak: readCount(summary.stats?.[seat]?.maxStreak),
+    attacksCast: readCount(summary.stats?.[seat]?.attacksCast),
+    attacksHit: readCount(summary.stats?.[seat]?.attacksHit),
+    blindCellsFilled: readCount(summary.stats?.[seat]?.blindCellsFilled),
+    quakeCellsFilled: readCount(summary.stats?.[seat]?.quakeCellsFilled),
+    shieldsTriggered: readCount(summary.stats?.[seat]?.shieldsTriggered),
+    timesFrozen: readCount(summary.stats?.[seat]?.timesFrozen),
+    timesInked: readCount(summary.stats?.[seat]?.timesInked),
+    correctFills: readCount(summary.stats?.[seat]?.correctFills),
+    mistakes: readCount(summary.stats?.[seat]?.mistakes),
+  });
+
+  return {
+    matchMode: summary.matchMode === "coop" ? "coop" : "versus",
+    boardSize: readCount(summary.boardSize),
+    winner: summary.winner === "A" || summary.winner === "B" ? summary.winner : "",
+    completedAt: Number.isFinite(Number(summary.completedAt)) ? Number(summary.completedAt) : 0,
+    stats: { A: readStats("A"), B: readStats("B") },
+    cellsLeft: { A: readCount(summary.cellsLeft?.A), B: readCount(summary.cellsLeft?.B) },
+    contributionPct: {
+      A: readCount(summary.contributionPct?.A),
+      B: readCount(summary.contributionPct?.B),
+    },
+    totalMistakes: readCount(summary.totalMistakes),
+    streakBroken: readCount(summary.streakBroken),
+    winStreak: readCount(summary.winStreak),
+  };
+}
+
+function getActiveMatchSummary() {
+  return normalizeMatchSummary(state.activeRound?.matchSummary);
+}
+
+// The badge table, in priority order. Every rule is judged against the frozen `matchSummary` — never
+// against live board state — so the badges in the popup and the badge quoted in the copied report can
+// never disagree. At most two survive: the popup is meant to call out the match's best moment, not to
+// list everything that happened.
+function resolveMatchHighlights(summary) {
+  const result = normalizeMatchSummary(summary);
+
+  if (!result) {
+    return [];
+  }
+
+  const winner = result.winner;
+  const loser = winner === "A" ? "B" : winner === "B" ? "A" : "";
+  const winnerStats = result.stats[winner] || {};
+  const loserStats = result.stats[loser] || {};
+  const badges = [];
+  const add = (id, emoji, name) => {
+    badges.push({ id, emoji, name });
+  };
+
+  if (result.matchMode === "coop") {
+    // Telepathy Duo ✨ — flawless teamwork: nobody guessed wrong and neither seat sat it out.
+    if (
+      result.totalMistakes === 0
+      && result.contributionPct.A >= 40
+      && result.contributionPct.B >= 40
+    ) {
+      add("telepathy_duo", "✨", "Telepathy Duo");
+    }
+  } else if (winner) {
+    if (result.streakBroken >= 3) {
+      add("boss_slayer", "🐉", "Boss Slayer");
+    }
+
+    if (winnerStats.blindCellsFilled >= 2) {
+      add("blindfolded_master", "🕶️", "Blindfolded Master");
+    }
+
+    if (winnerStats.shieldsTriggered >= 1) {
+      add("mind_reader", "🛡️", "Mind Reader");
+    }
+
+    if (winnerStats.quakeCellsFilled >= 2) {
+      add("quake_survivor", "🌋", "Quake Survivor");
+    }
+
+    if (loserStats.timesFrozen >= 3) {
+      add("sub_zero_bully", "🧊", "Sub-Zero Bully");
+    }
+
+    if (winnerStats.attacksCast === 0) {
+      add("pacifist", "🕊️", "Pacifist");
+    }
+  }
+
+  // The two consolation badges only ever apply to a seat that lost.
+  if (result.matchMode !== "coop" && loser) {
+    if (loserStats.timesInked >= 3) {
+      add("ink_connoisseur", "🦑", "Ink Connoisseur");
+    }
+
+    if (result.cellsLeft[loser] === 1) {
+      add("heartbreak", "💔", "0.1s Heartbreak");
+    }
+  }
+
+  return badges.slice(0, 2);
+}
+
+function getBattleReportBanter(group) {
+  if (group === "loss") {
+    return [
+      "This isn't Sudoku, it's a horror game! Send backup!",
+      "My screen was 90% ink and earthquakes. Rematch!",
+      "Off by ONE cell... I demand a recount!",
+    ];
+  }
+
+  if (group === "coop") {
+    return [
+      "Braincells synced. Who can beat our time?",
+      "Smooth carry. Best duo in the server!",
+    ];
+  }
+
+  return [
+    "Ink bombs won't save you. GG!",
+    "Pure brain diff. Who's next?",
+    "Shields up, grid cleared. Easy.",
+    "Too fast, too clean. Step up!",
+  ];
+}
+
+function pickBattleReportBanter(group, rng = Math.random) {
+  const lines = getBattleReportBanter(group);
+  const roll = Number(rng());
+  const normalized = Number.isFinite(roll) ? Math.min(0.999999, Math.max(0, roll)) : 0;
+  return lines[Math.floor(normalized * lines.length)] || lines[0];
+}
+
+// A copy of the settlement popup, formatted for a Discord channel: the `>` quote blocks keep every
+// stat on its own line inside one card, and the emoji carry the personalities the badges name.
+function buildBattleReportText(input, rng = Math.random) {
+  const source = input && typeof input === "object" ? input : {};
+  const summary = normalizeMatchSummary(source.summary) || normalizeMatchSummary({});
+  const size = summary.boardSize > 0 ? summary.boardSize : 9;
+  const gridLabel = `${size}×${size}`;
+  const duration = typeof source.duration === "string" && source.duration ? source.duration : "00:00";
+  const names = source.names && typeof source.names === "object" ? source.names : {};
+  const seatName = (seat) => (
+    typeof names[seat] === "string" && names[seat].trim() ? names[seat].trim() : `Player ${seat}`
+  );
+  const badges = (Array.isArray(source.badges) ? source.badges : []).filter(Boolean);
+  const badgeLabel = badges.length ? `${badges[0].emoji} ${badges[0].name}` : "";
+  const winner = summary.winner;
+  const loser = winner === "A" ? "B" : winner === "B" ? "A" : "";
+
+  if (summary.matchMode === "coop") {
+    const lines = [
+      `🤝 **Co-op Victory!** | \`${gridLabel} Co-op\``,
+      `> 🧩 Duo: **${seatName("A")}** & **${seatName("B")}**`,
+      `> ⏱️ Time: \`${duration}\` | ❌ Mistakes: \`${summary.totalMistakes}\``,
+      `> 📊 Split: \`${summary.contributionPct.A}%\` vs \`${summary.contributionPct.B}%\``,
+    ];
+
+    if (badgeLabel) {
+      lines.push(`> 🏅 Team Badge: **[${badgeLabel}]**`);
+    }
+
+    lines.push(`💬 *"${pickBattleReportBanter("coop", rng)}"*`);
+    return lines.join("\n");
+  }
+
+  // No winner means the two seats finished level: the win card still stands, its first line just
+  // reports the dead heat instead of a crown.
+  if (!winner) {
+    const lines = [
+      `🤝 **Dead Heat!** | \`${gridLabel} Arcade\``,
+      `> ⚖️ **${seatName("A")}** and **${seatName("B")}** tied at \`${source.scoreA || 0} : ${source.scoreB || 0}\``,
+      `> ⏱️ Time: \`${duration}\``,
+    ];
+
+    if (badgeLabel) {
+      lines.push(`> 🏅 Highlight: **[${badgeLabel}]**`);
+    }
+
+    lines.push(`💬 *"${pickBattleReportBanter("win", rng)}"*`);
+    return lines.join("\n");
+  }
+
+  // Scene C is the loser's own card, so it is chosen by who the report is about rather than by the
+  // result alone — the same board reads very differently from the two seats.
+  if (source.viewerSeat === loser) {
+    const loserStats = summary.stats[loser] || {};
+    const lines = [
+      `🦑 **Survived a Chaotic Match!** | \`${gridLabel} Arcade\``,
+      `> 💀 **${seatName(loser)}** fell to 👑 **${seatName(winner)}** (\`${summary.cellsLeft[loser]}\` cells left)`,
+      `> 🧊 Frozen: \`${loserStats.timesFrozen || 0}x\` | 🦑 Inked: \`${loserStats.timesInked || 0}x\``,
+    ];
+
+    if (badgeLabel) {
+      lines.push(`> 🏅 Consolation Badge: **[${badgeLabel}]**`);
+    }
+
+    lines.push(`💬 *"${pickBattleReportBanter("loss", rng)}"*`);
+    return lines.join("\n");
+  }
+
+  const winnerStats = summary.stats[winner] || {};
+  const clutch = summary.cellsLeft[loser] === 1;
+
+  if (summary.streakBroken >= 3 || clutch) {
+    const lines = [
+      `🚨 **UPSET ALERT!** | \`${gridLabel} Arcade\``,
+      summary.streakBroken >= 3
+        ? `> 🗡️ **${seatName(winner)}** ended **${seatName(loser)}**'s **${summary.streakBroken}-Win Streak**!`
+        : `> 🗡️ **${seatName(winner)}** snatched the last cell from **${seatName(loser)}**!`,
+      "> 🔥 Clutch Rating: `⭐⭐⭐⭐⭐`",
+    ];
+
+    if (badgeLabel) {
+      lines.push(`> 🏅 Unlocked: **[${badgeLabel}]**`);
+    }
+
+    lines.push(`💬 *"${pickBattleReportBanter("win", rng)}"*`);
+    return lines.join("\n");
+  }
+
+  const streakText = summary.winStreak >= 2 ? ` (🔥 ${summary.winStreak} Win Streak)` : "";
+  const lines = [
+    `🏆 **Kali’s Sudoku Battle Report** | \`${gridLabel} Arcade\``,
+    `> 👑 **${seatName(winner)}**${streakText} defeated 💀 **${seatName(loser)}**`,
+    `> ⏱️ Time: \`${duration}\` | ⚡ Max Streak: \`${winnerStats.maxStreak || 0}\` | 🎯 Hits: \`${winnerStats.attacksHit || 0}\``,
+  ];
+
+  if (badgeLabel) {
+    lines.push(`> 🏅 Highlight: **[${badgeLabel}]**`);
+  }
+
+  lines.push(`💬 *"${pickBattleReportBanter("win", rng)}"* 👉 Ready for a rematch?`);
+  return lines.join("\n");
+}
+
+function getSeatBattleName(seat) {
+  const seatEntry = state.roomSeats?.[seat];
+  const displayName = typeof seatEntry?.displayName === "string" ? seatEntry.displayName.trim() : "";
+  return displayName || `Player ${seat}`;
+}
+
+function buildActiveBattleReportInput(session) {
+  const summary = getActiveMatchSummary();
+
+  if (!summary) {
+    return null;
+  }
+
+  const scores = state.activeRound.scores || { A: 0, B: 0 };
+  const localSeat = state.operator === "A" || state.operator === "B" ? state.operator : "A";
+  const badges = resolveMatchHighlights(summary);
+
+  return {
+    summary,
+    badges,
+    duration: formatElapsedTime(getElapsedSeconds(session)),
+    names: { A: getSeatBattleName("A"), B: getSeatBattleName("B") },
+    // The report is written from the seat that is reading it: the same decisive result is a victory
+    // card for the winner and a "survived a chaotic match" card for the loser.
+    viewerSeat: localSeat,
+    scoreA: Number(scores.A || 0),
+    scoreB: Number(scores.B || 0),
+  };
+}
+
+// Discord runs the Activity in an iframe whose permissions policy blocks
+// `navigator.clipboard` outright, and the rejection is a promise, not a thrown error — so the
+// fallback has to live in both the `catch` and the no-API branch. `execCommand("copy")` is deprecated
+// everywhere else, which is exactly why it is only ever the second choice.
+function copyTextWithHiddenTextarea(text) {
+  try {
+    const textarea = document.createElement("textarea");
+    textarea.value = text;
+    textarea.setAttribute("readonly", "");
+    textarea.style.position = "fixed";
+    textarea.style.top = "-1000px";
+    textarea.style.left = "-1000px";
+    textarea.style.opacity = "0";
+    document.body.appendChild(textarea);
+    textarea.select();
+    textarea.setSelectionRange(0, textarea.value.length);
+    const copied = document.execCommand("copy");
+    textarea.remove();
+    return copied === true;
+  } catch (error) {
+    return false;
+  }
+}
+
+function writeClipboardText(text) {
+  const clipboard = globalThis.navigator?.clipboard;
+
+  if (clipboard && typeof clipboard.writeText === "function") {
+    return Promise.resolve(clipboard.writeText(text))
+      .then(() => true)
+      .catch(() => copyTextWithHiddenTextarea(text));
+  }
+
+  return Promise.resolve(copyTextWithHiddenTextarea(text));
+}
+
+let battleReportFeedbackId = null;
+
+function showBattleReportCopyFeedback(message) {
+  if (!copyBattleReportButton) {
+    return;
+  }
+
+  window.clearTimeout(battleReportFeedbackId);
+  copyBattleReportButton.textContent = message;
+  battleReportFeedbackId = window.setTimeout(() => {
+    battleReportFeedbackId = null;
+    copyBattleReportButton.textContent = "📋 Copy Battle Report";
+  }, 2000);
+}
+
+async function handleCopyBattleReportClick() {
+  const input = buildActiveBattleReportInput(getCurrentSession());
+
+  if (!input) {
+    return;
+  }
+
+  const copied = await writeClipboardText(buildBattleReportText(input));
+  showBattleReportCopyFeedback(copied ? "✅ Copied to Clipboard!" : "⚠️ Copy failed");
+}
+
+// Badges are painted from the frozen summary, so re-opening the popup for the same completed round
+// always shows the same highlights — and a Solo / Ranked win, which has no summary at all, shows
+// neither the badge rail nor the copy button.
+function renderWinModalHighlights() {
+  const summary = getActiveMatchSummary();
+  const badges = summary ? resolveMatchHighlights(summary) : [];
+
+  if (winHighlights) {
+    winHighlights.replaceChildren();
+
+    badges.forEach((badge) => {
+      const chip = document.createElement("span");
+      chip.className = "win-badge";
+      chip.dataset.badgeId = badge.id;
+
+      const emoji = document.createElement("span");
+      emoji.className = "win-badge-emoji";
+      emoji.setAttribute("aria-hidden", "true");
+      emoji.textContent = badge.emoji;
+
+      const label = document.createElement("span");
+      label.className = "win-badge-name";
+      label.textContent = badge.name;
+
+      chip.append(emoji, label);
+      winHighlights.appendChild(chip);
+    });
+
+    winHighlights.classList.toggle("hidden", badges.length === 0);
+  }
+
+  if (copyBattleReportButton) {
+    copyBattleReportButton.classList.toggle("hidden", !summary);
+    copyBattleReportButton.textContent = "📋 Copy Battle Report";
+  }
+
+  if (battleReportFeedbackId) {
+    window.clearTimeout(battleReportFeedbackId);
+    battleReportFeedbackId = null;
+  }
+}
+
 function openWinModal() {
   const session = getCurrentSession();
   const formattedTime = formatElapsedTime(getElapsedSeconds(session));
@@ -7714,6 +8102,7 @@ function openWinModal() {
   }
 
   winTime.textContent = `Time: ${formattedTime}`;
+  renderWinModalHighlights();
   syncTimerDisplay();
   winModal.classList.remove("hidden");
   winModal.setAttribute("aria-hidden", "false");
@@ -9910,6 +10299,9 @@ function bindAppEvents() {
   });
   window.addEventListener("beforeunload", releaseRoomSeatOnUnload);
   closeWinModalButton.addEventListener("click", handleWinModalClose);
+  copyBattleReportButton?.addEventListener("click", () => {
+    void handleCopyBattleReportClick();
+  });
   winModal.addEventListener("click", handleWinModalClick);
   rankedProfileModal?.addEventListener("click", handleRankedProfileModalClick);
   openRoomHubButton?.addEventListener("click", handleOpenRoomHubClick);
