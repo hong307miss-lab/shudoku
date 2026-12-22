@@ -19,6 +19,12 @@ const ACTIVITY_PAGE_LOAD_STORAGE_KEY = "discord-sudoku-activity-page-loads-v1";
 // may keep the same browsing context alive across a close and reopen, which is exactly how a stale
 // Coop / Versus board used to greet a brand-new launch.
 const ACTIVITY_INSTANCE_STORAGE_KEY = "discord-sudoku-activity-instance-v1";
+// The isolation marker of a Discord embed. It is a plain flag rather than a re-derivation of the
+// host signals on purpose: the isolation rules have to hold for the whole browsing context, and an
+// internal refresh or an in-app view swap must never be able to drop the marker and re-expose the
+// public site chrome. sessionStorage is exactly the store that survives those two and dies with the
+// Activity, the same reasoning that puts the Activity session marker there.
+const DISCORD_EMBED_STORAGE_KEY = "discord_embed";
 // The three nav destinations. On the open web they are three real documents; inside a Discord
 // Activity they are three views of the one document that already holds a resolved SDK session. A
 // full-page jump is the single operation the real host cannot be trusted to survive, so the Activity
@@ -235,6 +241,86 @@ function getDiscordHostSignals() {
 function isLikelyDiscordFrame() {
   const signals = getDiscordHostSignals();
   return signals.byHostname || signals.byQueryParam || signals.byReferrer;
+}
+
+/**
+ * The isolation signal for a Discord embed, and the reusable entry point every sibling Sudoku
+ * Activity (the future Shape / Dimension builds) can call.
+ *
+ * This is deliberately wider than `isLikelyDiscordFrame()`. That one only decides whether fetching
+ * the SDK is worth attempting; the isolation below is a *safety* property that has to hold even
+ * when the handshake is slow, fails, or never starts, so it also honours the explicit
+ * `discord=1` / `embed=1` opt-in, a nested browsing context, and the persisted marker. Like the
+ * frame gate it never writes `state.runtime.kind`: the kind still comes from a resolved `ready()`
+ * alone, and the `kind` is only *read* here as one more signal that the embed already succeeded.
+ */
+function isDiscordEmbed() {
+  const search = window.location.search || "";
+
+  // The host-supplied frame parameters are the strongest URL signal: a real Activity iframe always
+  // carries them, and the vendored SDK refuses to boot without them.
+  if (search.includes("frame_id=") || search.includes("instance_id=")) {
+    return true;
+  }
+
+  const params = new URLSearchParams(search);
+
+  if (params.get("discord") === "1" || params.get("embed") === "1") {
+    return true;
+  }
+
+  if ((window.location.hostname || "").includes("discordsays.com")) {
+    return true;
+  }
+
+  // A nested browsing context is structural proof of an embed: a top-level page can never have a
+  // distinct `self` and `top`. Reading `top` across origins throws, which is that same fact.
+  try {
+    if (window.self !== window.top) {
+      return true;
+    }
+  } catch (error) {
+    return true;
+  }
+
+  // The marker, written the moment the embed was first detected, keeps an internal refresh or an
+  // in-app view swap — both of which can land on a URL without the frame parameters — isolated.
+  if (readSessionValue(DISCORD_EMBED_STORAGE_KEY) === "1") {
+    return true;
+  }
+
+  return state.runtime.kind === "discord";
+}
+
+/**
+ * The reusable alias future Discord verticals call. Kept as a named wrapper so the sibling builds
+ * depend on a stable entry point rather than on the internals of the detector above.
+ */
+function isDiscordMode() {
+  return isDiscordEmbed();
+}
+
+/**
+ * Pins the browsing context to the isolated Discord surface and stamps the marker.
+ *
+ * Called on every runtime outcome, so a Discord embed stays isolated whether the handshake resolved,
+ * failed or timed out. `body[data-discord-embed="true"]` is what the stylesheet hides the public
+ * site chrome behind; the sessionStorage marker is what survives an internal refresh or an in-app
+ * view swap so neither can re-expose that chrome. On the open web the detector above is false and
+ * this is a no-op.
+ */
+function applyDiscordEmbedIsolation() {
+  if (!isDiscordEmbed()) {
+    return false;
+  }
+
+  writeSessionValue(DISCORD_EMBED_STORAGE_KEY, "1");
+
+  if (document.body) {
+    document.body.dataset.discordEmbed = "true";
+  }
+
+  return true;
 }
 
 /**
@@ -473,6 +559,10 @@ function recordActivityPageLoad() {
 async function initRuntimeEnvironment() {
   const DiscordSDKConstructor = await resolveDiscordSdkConstructor();
   setDiscordAuthState(readStoredDiscordAuth());
+  // The isolation is decided before the handshake can settle, so the site chrome is hidden even
+  // while the SDK is still loading — and it stays hidden when the handshake later fails or times
+  // out, because the URL / iframe / marker signals do not depend on the SDK.
+  applyDiscordEmbedIsolation();
 
   if (!DiscordSDKConstructor) {
     state.runtime.kind = "web";
@@ -509,6 +599,9 @@ async function initRuntimeEnvironment() {
     state.runtime.kind = "discord";
     state.runtime.readyState = "resolved";
     applyDiscordRuntimeDetails();
+    // The handshake is the third isolation signal: an embed that only reveals itself through a
+    // resolved `ready()` is stamped here, once, for the rest of the browsing context.
+    applyDiscordEmbedIsolation();
     // A new Activity launch must start from the initial lobby, so a board finished in the previous
     // launch is dropped before the launch decision runs. An in-app page jump lands on the very same
     // Activity session and therefore keeps the marker, so nothing is dropped there.
@@ -2642,7 +2735,11 @@ function renderUniverseHome() {
   // so "Back" never leaves the player guessing which series they are walking out of: the series
   // root is the Universe, the catalogue of a series is that series.
   if (universeHomeBackButton) {
-    universeHomeBackButton.hidden = view === "series";
+    // In a Discord embed the lobby is pinned to the Classic sub-app, so the step that would walk up
+    // from the Classic mode cards to the multi-series root is removed rather than merely painted
+    // over: that root is the main site's lobby, and reaching it is exactly what isolation forbids.
+    const discordLockedToClassic = isDiscordMode() && view === "cards";
+    universeHomeBackButton.hidden = view === "series" || discordLockedToClassic;
     universeHomeBackButton.textContent = view === "room"
       ? "Back to modes"
       : view === "variant"
@@ -2715,6 +2812,23 @@ function openUniverseHome() {
   // the player choose a mode instead of stranding them on a board with no way forward.
   if (!universeHome || !getVariantRegistry()) {
     openModeSelectModal();
+    return;
+  }
+
+  // Inside a Discord embed this build *is* the Classic sub-app, and the multi-series root is the
+  // main site's lobby — the one surface the isolation rules keep shut. The lobby therefore opens one
+  // level deeper, directly on the Classic mode cards (Classic / Arcade Versus / Co-op), so the
+  // player never passes through the aggregator's series picker.
+  if (isDiscordMode()) {
+    universeNav.view = "cards";
+    universeNav.seriesId = "classic";
+    universeNav.variantId = null;
+    universeNav.boardSize = null;
+    renderUniverseHome();
+    universeHome.classList.remove("hidden");
+    universeHome.setAttribute("aria-hidden", "false");
+    document.body.classList.add("universe-home-open");
+    syncAppShellInert();
     return;
   }
 
@@ -10231,6 +10345,49 @@ function guardActivityNavClick(event) {
 }
 
 /**
+ * The isolation gate for navigation inside a Discord embed.
+ *
+ * Installed in the capture phase at boot, so it runs before any bubble-phase handler and can stop a
+ * click from leaving the embedded sub-app before anything else acts on it. Three things are shut:
+ *
+ *   1. the site's own page links (the Lobby / Theme Rooms chips, whose `data-page-view` marks them as
+ *      destinations of the public site rather than views of this document);
+ *   2. any `target="_blank"` jump, which leaves Discord for a new tab;
+ *   3. any anchor whose resolved origin is not this document's — the outbound link the store review
+ *      exists to catch.
+ *
+ * It only ever *suppresses* a jump, and it never grants a Discord identity: the runtime kind still
+ * comes from `ready()` alone and the layout from `data-runtime-kind`. On the open web
+ * `isDiscordMode()` is false and the gate does nothing, so every link keeps its ordinary behaviour.
+ */
+function guardDiscordEmbedNavigation(event) {
+  if (!isDiscordMode()) {
+    return;
+  }
+
+  const anchor = event.target instanceof Element ? event.target.closest("a[href]") : null;
+
+  if (!anchor) {
+    return;
+  }
+
+  const opensNewTab = anchor.target === "_blank" || anchor.rel.includes("external");
+  let leavesOrigin = false;
+
+  try {
+    leavesOrigin = new URL(anchor.href, window.location.href).origin !== window.location.origin;
+  } catch (error) {
+    // A href the browser cannot resolve to a URL is never a same-document view swap.
+    leavesOrigin = true;
+  }
+
+  if (opensNewTab || leavesOrigin || anchor.classList.contains("page-link-button")) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+}
+
+/**
  * Replays an intent the guard held while the runtime was unresolved. Called after the launch
  * decision has run, so the swap lands on exactly the state a click made after the handshake would
  * have produced, and the round, notes, theme and multiplayer socket are left as they were.
@@ -10705,6 +10862,21 @@ window.addEventListener("keydown", (event) => {
 // Installed synchronously, before `initRuntimeEnvironment()` starts the SDK race, so no nav-chip
 // click can ever fall through to a full-page load while the view handlers are still unbound.
 document.addEventListener("click", guardActivityNavClick, true);
+
+// The isolation gate is installed in the capture phase for the same reason: it has to be live from
+// the first paint, before the runtime — and therefore `data-runtime-kind` — is decided. It reads
+// `isDiscordMode()` at click time, so it is inert on the open web.
+document.addEventListener("click", guardDiscordEmbedNavigation, true);
+
+// The reusable surface the sibling Sudoku Activities (the future Shape / Dimension builds) call:
+// one frozen namespace so those builds can import the isolation decision and the marker writer
+// without copying the detector's internals.
+window.SUDOKU_DISCORD_ISOLATION = Object.freeze({
+  isDiscordMode,
+  isDiscordEmbed,
+  applyDiscordEmbedIsolation,
+  DISCORD_EMBED_STORAGE_KEY,
+});
 
 recordActivityPageLoad();
 

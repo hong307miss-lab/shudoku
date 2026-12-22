@@ -4545,3 +4545,24 @@ body[data-runtime-kind="discord"] .universe-arena-hero h2 {
     transform: none;
   }
 }
+
+/*
+ * Discord embed isolation.
+ *
+ * Inside the Activity this build is the Classic sub-app of the multi-game site, so the chrome that
+ * leads back to the site itself is removed outright rather than merely reflowed: the top nav
+ * (`.page-switcher` — the Lobby / Theme Rooms chips and the Home chip), the Home chip on its own, and
+ * the lobby's own Classic-rooms nav (`.universe-arena-nav`, which links to the site's pages). The
+ * key is `data-discord-embed`, not `data-runtime-kind`: isolation has to hold even when the SDK
+ * handshake has not resolved and the runtime is still falling back to the web layout.
+ *
+ * `display: none !important` is deliberate: the rules that give the top nav its Discord grid slot
+ * (`body[data-runtime-kind="discord"] .topbar .page-switcher`) and the ones that lay out
+ * `.universe-arena-nav` as a flex row both outrank a bare `display: none`, and a hidden control that
+ * still paints is exactly what the isolation rules must not allow.
+ */
+body[data-discord-embed="true"] .page-switcher,
+body[data-discord-embed="true"] #open-universe-home-button,
+body[data-discord-embed="true"] .universe-arena-nav {
+  display: none !important;
+}
