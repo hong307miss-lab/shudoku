@@ -135,15 +135,26 @@ function createFakeAnchor(options = {}) {
     href = "./index.html",
     target = "_self",
     rel = "",
-    pageLink = false,
+    series = null,
+    inArenaNav = false,
   } = options;
 
   return {
     href,
     target,
     rel,
-    getAttribute: (name) => (name === "href" ? href : null),
-    classList: { contains: (name) => name === "page-link-button" && pageLink },
+    getAttribute: (name) => {
+      if (name === "href") {
+        return href;
+      }
+
+      if (name === "data-series-id") {
+        return series;
+      }
+
+      return null;
+    },
+    closest: (selector) => (selector === ".universe-arena-nav" && inArenaNav ? { anchor: true } : null),
   };
 }
 
@@ -152,7 +163,8 @@ function createGate(isDiscordMode, window) {
     "window",
     "Element",
     "isDiscordMode",
-    `${extractFunctionSource("guardDiscordEmbedNavigation")}
+    `${extractFunctionSource("isDiscordBlockedDestination")}
+     ${extractFunctionSource("guardDiscordEmbedNavigation")}
      return guardDiscordEmbedNavigation;`,
   );
 
@@ -249,21 +261,43 @@ test("the web shows the site nav and its links behave normally", () => {
   const env = createIsolationEnvironment({ hostname: "sudoku.example" });
   const { gate } = createGate(env.isDiscordMode, env.window);
 
-  const homeChip = createFakeAnchor({ href: "./index.html", pageLink: true });
-  const event = clickThrough(gate, homeChip);
+  const themeRooms = createFakeAnchor({ href: "./player-b.html?view=vip&rooms=vvip" });
+  const event = clickThrough(gate, themeRooms);
 
-  assert.equal(event.defaultPrevented, false, "a web page must keep its ordinary page links");
+  assert.equal(event.defaultPrevented, false, "a web page must keep its ordinary links");
   assert.equal(event.propagationStopped, false);
 });
 
-test("a Discord embed neutralises the site page links, new-tab jumps and off-origin links", () => {
+test("a Discord embed keeps the Theme Rooms / VVIP chip working", () => {
   const env = createIsolationEnvironment({ search: "?discord=1" });
   const { gate } = createGate(env.isDiscordMode, env.window);
 
-  // The Lobby / Theme Rooms chips and the Home chip are the doors back to the public site.
-  const pageLink = clickThrough(gate, createFakeAnchor({ href: "./index.html", pageLink: true }));
-  assert.equal(pageLink.defaultPrevented, true, "a site page link must be blocked in the embed");
-  assert.equal(pageLink.propagationStopped, true);
+  // The skin switch repaints the Classic board and never leaves the sub-app, so it must survive.
+  const themeRooms = clickThrough(gate, createFakeAnchor({ href: "./player-b.html?view=vip&rooms=vvip" }));
+  assert.equal(themeRooms.defaultPrevented, false, "the Theme Rooms chip must keep working");
+  assert.equal(themeRooms.propagationStopped, false);
+
+  // The Classic lobby chip is this sub-app's own lobby, so it stays too.
+  const lobby = clickThrough(gate, createFakeAnchor({ href: "./index.html" }));
+  assert.equal(lobby.defaultPrevented, false, "the Classic lobby chip must keep working");
+});
+
+test("a Discord embed shuts the main-hall entries, sibling series, new tabs and off-origin links", () => {
+  const env = createIsolationEnvironment({ search: "?discord=1" });
+  const { gate } = createGate(env.isDiscordMode, env.window);
+
+  // The aggregator's own Classic-rooms nav is a second copy of the site's page links.
+  const arenaNav = clickThrough(gate, createFakeAnchor({ href: "./index.html", inArenaNav: true }));
+  assert.equal(arenaNav.defaultPrevented, true, "the aggregator's rooms nav must be shut");
+  assert.equal(arenaNav.propagationStopped, true);
+
+  // A card that opens a sibling series is another game of the main site.
+  const siblingSeries = clickThrough(gate, createFakeAnchor({ href: "./index.html", series: "shape" }));
+  assert.equal(siblingSeries.defaultPrevented, true, "a sibling series card must be shut");
+
+  // The Classic card itself is this very sub-app and stays.
+  const classicSeries = clickThrough(gate, createFakeAnchor({ href: "./index.html", series: "classic" }));
+  assert.equal(classicSeries.defaultPrevented, false, "the Classic card is the sub-app itself");
 
   // An outbound link that opens a new tab is the store-review case.
   const newTab = clickThrough(gate, createFakeAnchor({ href: "https://example.com", target: "_blank" }));
@@ -280,6 +314,24 @@ test("a Discord embed leaves an ordinary in-document control alone", () => {
 
   const internal = clickThrough(gate, createFakeAnchor({ href: "#universe-home" }));
   assert.equal(internal.defaultPrevented, false, "an in-document anchor must keep working");
+});
+
+test("the Theme Rooms / VVIP document keeps the marker, so its main-hall entries stay shut", () => {
+  // The launch document carries the host parameters and stamps the marker…
+  const launch = createIsolationEnvironment({ search: "?frame_id=abc&instance_id=def" });
+  launch.applyDiscordEmbedIsolation();
+
+  // …and the Theme Rooms document, reached without them, still reads the marker as isolated.
+  const themeRooms = createIsolationEnvironment({ stored: launch.storage, hostname: "sudoku.example" });
+  assert.equal(themeRooms.isDiscordEmbed(), true);
+
+  const { gate } = createGate(themeRooms.isDiscordMode, themeRooms.window);
+  const arenaNav = clickThrough(gate, createFakeAnchor({ href: "./index.html", inArenaNav: true }));
+  assert.equal(arenaNav.defaultPrevented, true, "the theme page must not offer the main hall");
+
+  // …while the way back to the Classic board keeps working.
+  const backToBoard = clickThrough(gate, createFakeAnchor({ href: "./index.html" }));
+  assert.equal(backToBoard.defaultPrevented, false);
 });
 
 /* ----------------------------------------------------------------- *
@@ -309,21 +361,24 @@ test("the step from the Classic cards back up to the multi-series root is remove
  * 4. The UI hiding rule
  * ----------------------------------------------------------------- */
 
-test("body[data-discord-embed=true] hides the site nav, the Home chip and the Classic rooms nav", () => {
+test("body[data-discord-embed=true] hides the main-hall entries but keeps the Theme Rooms chip", () => {
   const rule = /body\[data-discord-embed="true"\]([^{]*)\{([^}]*)\}/.exec(
     stylesSource.slice(stylesSource.indexOf("body[data-discord-embed=\"true\"]")),
   );
 
   assert.ok(rule, "the isolation rule must be declared");
-  assert.match(rule[1], /\.page-switcher/);
   assert.match(rule[1], /#open-universe-home-button/);
   assert.match(rule[1], /\.universe-arena-nav/);
+  assert.match(rule[1], /\.universe-series-card:not\(\[data-series-id="classic"\]\)/);
+  // The skin-switch nav itself is kept: hiding it would take the Theme Rooms chip away with it.
+  assert.doesNotMatch(rule[1], /\.page-switcher/);
   assert.match(rule[2], /display:\s*none\s*!important;/);
 });
 
 test("the isolation rule keys off the embed marker, never off the resolved runtime kind", () => {
   const isolationBlock = stylesSource.slice(stylesSource.indexOf("body[data-discord-embed=\"true\"]"));
 
-  assert.match(isolationBlock, /body\[data-discord-embed="true"\] \.page-switcher,/);
+  assert.match(isolationBlock, /body\[data-discord-embed="true"\] #open-universe-home-button,/);
+  assert.match(isolationBlock, /body\[data-discord-embed="true"\] \.universe-arena-nav,/);
   assert.doesNotMatch(isolationBlock, /data-discord-embed[^{]*data-runtime-kind/);
 });

@@ -10345,20 +10345,50 @@ function guardActivityNavClick(event) {
 }
 
 /**
+ * The anchors an isolated embed must never follow.
+ *
+ * Four doors are shut, and only those four:
+ *
+ *   1. a `target="_blank"` jump, which leaves Discord for a new tab;
+ *   2. any anchor whose resolved origin is not this document's — the outbound link the store review
+ *      exists to catch;
+ *   3. the aggregator's own Classic-rooms nav (`.universe-arena-nav`), a second copy of the site's
+ *      page links that lives inside the Universe page;
+ *   4. a card that opens a sibling series (Shape / Dimension) — the other games of the main site.
+ *
+ * The Theme Rooms chip is deliberately *not* in this set. It is a skin switch inside this same
+ * sub-app: it repaints the Classic board and never leaves Discord, so it keeps working.
+ */
+function isDiscordBlockedDestination(anchor) {
+  if (anchor.target === "_blank" || anchor.rel.includes("external")) {
+    return true;
+  }
+
+  try {
+    if (new URL(anchor.href, window.location.href).origin !== window.location.origin) {
+      return true;
+    }
+  } catch (error) {
+    // A href the browser cannot resolve to a URL is never a same-document view swap.
+    return true;
+  }
+
+  if (anchor.closest(".universe-arena-nav")) {
+    return true;
+  }
+
+  const seriesId = anchor.getAttribute("data-series-id");
+  return Boolean(seriesId) && seriesId !== "classic";
+}
+
+/**
  * The isolation gate for navigation inside a Discord embed.
  *
  * Installed in the capture phase at boot, so it runs before any bubble-phase handler and can stop a
- * click from leaving the embedded sub-app before anything else acts on it. Three things are shut:
- *
- *   1. the site's own page links (the Lobby / Theme Rooms chips, whose `data-page-view` marks them as
- *      destinations of the public site rather than views of this document);
- *   2. any `target="_blank"` jump, which leaves Discord for a new tab;
- *   3. any anchor whose resolved origin is not this document's — the outbound link the store review
- *      exists to catch.
- *
- * It only ever *suppresses* a jump, and it never grants a Discord identity: the runtime kind still
- * comes from `ready()` alone and the layout from `data-runtime-kind`. On the open web
- * `isDiscordMode()` is false and the gate does nothing, so every link keeps its ordinary behaviour.
+ * click from leaving the embedded sub-app before anything else acts on it. It only ever *suppresses*
+ * a jump, and it never grants a Discord identity: the runtime kind still comes from `ready()` alone
+ * and the layout from `data-runtime-kind`. On the open web `isDiscordMode()` is false and the gate
+ * does nothing, so every link keeps its ordinary behaviour.
  */
 function guardDiscordEmbedNavigation(event) {
   if (!isDiscordMode()) {
@@ -10367,24 +10397,12 @@ function guardDiscordEmbedNavigation(event) {
 
   const anchor = event.target instanceof Element ? event.target.closest("a[href]") : null;
 
-  if (!anchor) {
+  if (!anchor || !isDiscordBlockedDestination(anchor)) {
     return;
   }
 
-  const opensNewTab = anchor.target === "_blank" || anchor.rel.includes("external");
-  let leavesOrigin = false;
-
-  try {
-    leavesOrigin = new URL(anchor.href, window.location.href).origin !== window.location.origin;
-  } catch (error) {
-    // A href the browser cannot resolve to a URL is never a same-document view swap.
-    leavesOrigin = true;
-  }
-
-  if (opensNewTab || leavesOrigin || anchor.classList.contains("page-link-button")) {
-    event.preventDefault();
-    event.stopPropagation();
-  }
+  event.preventDefault();
+  event.stopPropagation();
 }
 
 /**
