@@ -4547,27 +4547,38 @@ body[data-runtime-kind="discord"] .universe-arena-hero h2 {
 }
 
 /*
- * Discord embed isolation.
+ * The series lock and the Discord embed isolation.
  *
- * Inside the Activity this build is the Classic sub-app of the multi-game site, so the doors back to
- * the site itself are removed rather than merely reflowed: the Home chip (which opens the
- * aggregator's series lobby), the lobby's own Classic-rooms nav (`.universe-arena-nav`), and the
- * cards that open a sibling series (Shape / Dimension).
+ * A *locked* build serves exactly one Sudoku series. It is a dedicated Discord Activity (traditional
+ * / shape / 3D Sudoku, each its own Application) or any launch that carries an explicit `?series=`.
+ * Either way the doors to the other series are removed rather than merely reflowed: the Home chip
+ * (which opens the aggregator's multi-series lobby) and every series card but the locked one.
+ *
+ * `data-locked-series` is set on the open web too, so the lock is testable with `?series=` alone,
+ * without the host. Its value is the registry's own `seriesId`, so the `:not()` below compares like
+ * with like.
  *
  * The top nav (`.page-switcher`) is deliberately *kept*: its Theme Rooms chip is a skin switch
- * inside this same sub-app — it changes the look of the Classic board and never leaves Discord — so
- * the player must still be able to reach it. Only the Home chip beside it is removed, which the
- * `#open-universe-home-button` rule below does on its own.
- *
- * The key is `data-discord-embed`, not `data-runtime-kind`: isolation has to hold even when the SDK
- * handshake has not resolved and the runtime is still falling back to the web layout.
+ * inside this same sub-app — it changes the look of the board and never leaves Discord — so the
+ * player must still be able to reach it. Only the Home chip beside it is removed.
  *
  * `display: none !important` is deliberate: the rules that lay out `.universe-arena-nav` as a flex
  * row and the series grid as a tile grid both outrank a bare `display: none`, and a hidden control
- * that still paints is exactly what the isolation rules must not allow.
+ * that still paints is exactly what these rules must not allow.
  */
-body[data-discord-embed="true"] #open-universe-home-button,
-body[data-discord-embed="true"] .universe-arena-nav,
-body[data-discord-embed="true"] .universe-series-card:not([data-series-id="classic"]) {
+body[data-locked-series] #open-universe-home-button,
+body[data-locked-series="classic"] .universe-series-card:not([data-series-id="classic"]),
+body[data-locked-series="shape"] .universe-series-card:not([data-series-id="shape"]),
+body[data-locked-series="dimension"] .universe-series-card:not([data-series-id="dimension"]) {
+  display: none !important;
+}
+
+/*
+ * The aggregator's own Classic-rooms nav (`.universe-arena-nav`) is a second copy of the site's page
+ * links inside the Universe page, so it stays shut inside the embed. The key is `data-discord-embed`,
+ * not `data-runtime-kind`: isolation has to hold even when the SDK handshake has not resolved and the
+ * runtime is still falling back to the web layout.
+ */
+body[data-discord-embed="true"] .universe-arena-nav {
   display: none !important;
 }

@@ -25,6 +25,26 @@ const ACTIVITY_INSTANCE_STORAGE_KEY = "discord-sudoku-activity-instance-v1";
 // public site chrome. sessionStorage is exactly the store that survives those two and dies with the
 // Activity, the same reasoning that puts the Activity session marker there.
 const DISCORD_EMBED_STORAGE_KEY = "discord_embed";
+// The one Sudoku series a *locked* build is pinned to. A locked build is either a dedicated Discord
+// Activity (traditional / shape / 3D Sudoku, each its own Application) or any launch that carries an
+// explicit `?series=`. Like the embed marker it lives in sessionStorage, so an in-app navigation that
+// drops the query string cannot release the lock, and it dies with the Activity.
+const LOCKED_SERIES_STORAGE_KEY = "locked_series";
+// Which series each Discord Application serves, keyed by the Application (Client) ID the build was
+// launched as. That id is the one signal that survives a URL carrying no parameters at all, which is
+// exactly the case the lock exists for. The first release ships the Classic Activity; the Shape and
+// 3D apps are added here as their own Application IDs exist, and nothing else in the routing changes.
+const DISCORD_APP_SERIES_MAP = Object.freeze({
+  "1541798952150499349": "classic",
+});
+// The spellings the `?series=` parameter accepts, normalized to the registry's own `seriesId`. `3d`
+// is the public name of the third series; `dimension` is its registry id.
+const LOCKED_SERIES_ALIASES = Object.freeze({
+  classic: "classic",
+  shape: "shape",
+  "3d": "dimension",
+  dimension: "dimension",
+});
 // The three nav destinations. On the open web they are three real documents; inside a Discord
 // Activity they are three views of the one document that already holds a resolved SDK session. A
 // full-page jump is the single operation the real host cannot be trusted to survive, so the Activity
@@ -324,6 +344,83 @@ function applyDiscordEmbedIsolation() {
 }
 
 /**
+ * Normalizes one series spelling to the registry's own `seriesId`, or null when it names no series.
+ *
+ * The URL is the one input here that comes from outside the build, so it is matched against the known
+ * aliases rather than trusted: an unknown value is ignored and the lock falls through to the next
+ * priority, instead of pinning the app to a series that does not exist.
+ */
+function normalizeLockedSeriesId(value) {
+  if (typeof value !== "string") {
+    return null;
+  }
+
+  return LOCKED_SERIES_ALIASES[value.trim().toLowerCase()] || null;
+}
+
+/**
+ * The one series this browsing context is locked to, or null on the open multi-series site.
+ *
+ * Three priorities, highest first:
+ *   1. the explicit `?series=` parameter (and the lock it previously wrote), which is also persisted
+ *      so it survives the in-app navigation that can drop the query string — this is the only one
+ *      that applies on the open web;
+ *   2. the Discord Application this build was launched as, through `DISCORD_APP_SERIES_MAP`;
+ *   3. any other Discord embed, which defaults to Classic.
+ *
+ * A plain web visit that carries none of these is not locked, which is what keeps the ordinary
+ * multi-series lobby available to the public site.
+ */
+function getLockedSeriesId() {
+  // 1a. An explicit choice on the URL — recorded so it outlives a navigation that loses the query.
+  const fromUrl = normalizeLockedSeriesId(
+    new URLSearchParams(window.location.search || "").get("series"),
+  );
+
+  if (fromUrl) {
+    writeSessionValue(LOCKED_SERIES_STORAGE_KEY, fromUrl);
+    return fromUrl;
+  }
+
+  // 1b. A lock this browsing context already carries.
+  const stored = normalizeLockedSeriesId(readSessionValue(LOCKED_SERIES_STORAGE_KEY));
+
+  if (stored) {
+    return stored;
+  }
+
+  // The last two priorities only exist inside Discord: there is no Activity to be locked to on the
+  // open web, and the public site has to keep all three series on offer.
+  if (isDiscordEmbed()) {
+    // 2. The Discord Application this build was launched as…
+    // 3. …or, for any other embed, Classic.
+    return DISCORD_APP_SERIES_MAP[DISCORD_CLIENT_ID] || "classic";
+  }
+
+  return null;
+}
+
+/**
+ * Stamps the locked series on the document, the way `applyDiscordEmbedIsolation()` stamps the embed
+ * marker. `body[data-locked-series]` is what the stylesheet removes the doors to the other series
+ * behind, so it is set from the one decision `getLockedSeriesId()` makes and cleared when the build
+ * is not locked — which is how the ordinary web keeps all three series on offer.
+ */
+function applyLockedSeriesSurface() {
+  const lockedSeriesId = getLockedSeriesId();
+
+  if (document.body) {
+    if (lockedSeriesId) {
+      document.body.dataset.lockedSeries = lockedSeriesId;
+    } else {
+      delete document.body.dataset.lockedSeries;
+    }
+  }
+
+  return lockedSeriesId;
+}
+
+/**
  * Copies the identity carried by a completed `ready()` handshake. Callers set
  * `state.runtime.kind` themselves so the promotion stays visible right beside the awaited
  * handshake — the runtime must never claim Discord before `ready()` resolves.
@@ -563,6 +660,9 @@ async function initRuntimeEnvironment() {
   // while the SDK is still loading — and it stays hidden when the handshake later fails or times
   // out, because the URL / iframe / marker signals do not depend on the SDK.
   applyDiscordEmbedIsolation();
+  // The series lock is resolved from the same signals (URL parameter, Application id, embed), so it
+  // is stamped here too and therefore holds whether or not the handshake ever settles.
+  applyLockedSeriesSurface();
 
   if (!DiscordSDKConstructor) {
     state.runtime.kind = "web";
@@ -602,6 +702,7 @@ async function initRuntimeEnvironment() {
     // The handshake is the third isolation signal: an embed that only reveals itself through a
     // resolved `ready()` is stamped here, once, for the rest of the browsing context.
     applyDiscordEmbedIsolation();
+    applyLockedSeriesSurface();
     // A new Activity launch must start from the initial lobby, so a board finished in the previous
     // launch is dropped before the launch decision runs. An in-app page jump lands on the very same
     // Activity session and therefore keeps the marker, so nothing is dropped there.
@@ -2735,11 +2836,11 @@ function renderUniverseHome() {
   // so "Back" never leaves the player guessing which series they are walking out of: the series
   // root is the Universe, the catalogue of a series is that series.
   if (universeHomeBackButton) {
-    // In a Discord embed the lobby is pinned to the Classic sub-app, so the step that would walk up
-    // from the Classic mode cards to the multi-series root is removed rather than merely painted
-    // over: that root is the main site's lobby, and reaching it is exactly what isolation forbids.
-    const discordLockedToClassic = isDiscordMode() && view === "cards";
-    universeHomeBackButton.hidden = view === "series" || discordLockedToClassic;
+    // A locked build has no aggregator root above it — that root is the main site's multi-series
+    // lobby, the one surface the lock keeps shut — so the step that would walk up from the series'
+    // mode cards to it is removed rather than merely painted over.
+    const lockedBuildAtCards = Boolean(getLockedSeriesId()) && view === "cards";
+    universeHomeBackButton.hidden = view === "series" || lockedBuildAtCards;
     universeHomeBackButton.textContent = view === "room"
       ? "Back to modes"
       : view === "variant"
@@ -2815,13 +2916,16 @@ function openUniverseHome() {
     return;
   }
 
-  // Inside a Discord embed this build *is* the Classic sub-app, and the multi-series root is the
-  // main site's lobby — the one surface the isolation rules keep shut. The lobby therefore opens one
-  // level deeper, directly on the Classic mode cards (Classic / Arcade Versus / Co-op), so the
-  // player never passes through the aggregator's series picker.
-  if (isDiscordMode()) {
+  // A locked build serves exactly one series, so it never passes through the aggregator's series
+  // picker: the lobby opens one level deeper, directly on that series' own entry pane. Inside a
+  // Discord embed this is what keeps the player off the main site's lobby and on the sub-app's mode
+  // cards (Classic / Arcade Versus / Co-op); with an explicit `?series=` it is the same door taken on
+  // the open web, so the lock is testable without the host.
+  const lockedSeriesId = getLockedSeriesId();
+
+  if (lockedSeriesId) {
     universeNav.view = "cards";
-    universeNav.seriesId = "classic";
+    universeNav.seriesId = lockedSeriesId;
     universeNav.variantId = null;
     universeNav.boardSize = null;
     renderUniverseHome();
@@ -10354,7 +10458,7 @@ function guardActivityNavClick(event) {
  *      exists to catch;
  *   3. the aggregator's own Classic-rooms nav (`.universe-arena-nav`), a second copy of the site's
  *      page links that lives inside the Universe page;
- *   4. a card that opens a sibling series (Shape / Dimension) — the other games of the main site.
+ *   4. a card that opens a series other than the locked one — the other games of the main site.
  *
  * The Theme Rooms chip is deliberately *not* in this set. It is a skin switch inside this same
  * sub-app: it repaints the Classic board and never leaves Discord, so it keeps working.
@@ -10377,8 +10481,9 @@ function isDiscordBlockedDestination(anchor) {
     return true;
   }
 
+  // Only the locked series is this build's own game; every other series card is a door out of it.
   const seriesId = anchor.getAttribute("data-series-id");
-  return Boolean(seriesId) && seriesId !== "classic";
+  return Boolean(seriesId) && seriesId !== getLockedSeriesId();
 }
 
 /**
@@ -10886,14 +10991,22 @@ document.addEventListener("click", guardActivityNavClick, true);
 // `isDiscordMode()` at click time, so it is inert on the open web.
 document.addEventListener("click", guardDiscordEmbedNavigation, true);
 
+// Resolved once at boot as well, so the series the build is locked to — from the URL parameter, the
+// Application id or the embed itself — is stamped on the document before the first paint can offer
+// the doors to the other series.
+applyLockedSeriesSurface();
+
 // The reusable surface the sibling Sudoku Activities (the future Shape / Dimension builds) call:
-// one frozen namespace so those builds can import the isolation decision and the marker writer
-// without copying the detector's internals.
+// one frozen namespace so those builds can import the isolation decision, the series lock and the
+// marker writer without copying the detector's internals.
 window.SUDOKU_DISCORD_ISOLATION = Object.freeze({
   isDiscordMode,
   isDiscordEmbed,
+  getLockedSeriesId,
   applyDiscordEmbedIsolation,
+  applyLockedSeriesSurface,
   DISCORD_EMBED_STORAGE_KEY,
+  LOCKED_SERIES_STORAGE_KEY,
 });
 
 recordActivityPageLoad();

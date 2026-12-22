@@ -58,6 +58,13 @@ function extractFunctionSource(functionName, source = appSource) {
 
 const embedKey = /const DISCORD_EMBED_STORAGE_KEY = "([^"]+)"/.exec(appSource);
 
+// The series-lock constants, read straight out of app.js so the suite is bound to the real values
+// rather than to a copy that could quietly drift from them.
+const lockedSeriesKey = /const LOCKED_SERIES_STORAGE_KEY = "([^"]+)"/.exec(appSource)[1];
+const clientId = /const DISCORD_CLIENT_ID = "([^"]+)"/.exec(appSource)[1];
+const appSeriesMapLiteral = /const DISCORD_APP_SERIES_MAP = Object\.freeze\((\{[\s\S]*?\})\);/.exec(appSource)[1];
+const lockedSeriesAliasesLiteral = /const LOCKED_SERIES_ALIASES = Object\.freeze\((\{[\s\S]*?\})\);/.exec(appSource)[1];
+
 /* ----------------------------------------------------------------- *
  * A minimal sandbox for the detector. It supplies exactly the globals
  * `isDiscordEmbed()` / `applyDiscordEmbedIsolation()` read, so one
@@ -158,17 +165,18 @@ function createFakeAnchor(options = {}) {
   };
 }
 
-function createGate(isDiscordMode, window) {
+function createGate(isDiscordMode, getLockedSeriesId, window) {
   const factory = new Function(
     "window",
     "Element",
     "isDiscordMode",
+    "getLockedSeriesId",
     `${extractFunctionSource("isDiscordBlockedDestination")}
      ${extractFunctionSource("guardDiscordEmbedNavigation")}
      return guardDiscordEmbedNavigation;`,
   );
 
-  return { gate: factory(window, FakeElement, isDiscordMode), window };
+  return { gate: factory(window, FakeElement, isDiscordMode, getLockedSeriesId), window };
 }
 
 function clickThrough(gate, anchor) {
@@ -186,6 +194,72 @@ function clickThrough(gate, anchor) {
 
   gate(event);
   return event;
+}
+
+/* ----------------------------------------------------------------- *
+ * A sandbox for the series lock. It runs the real `getLockedSeriesId()`
+ * over a declarative browsing context (URL, host, storage, runtime kind,
+ * Application id), so all three priorities can be exercised in isolation.
+ * ----------------------------------------------------------------- */
+
+function createSeriesLockEnvironment(overrides = {}) {
+  const {
+    search = "",
+    hostname = "localhost",
+    nested = false,
+    kind = "web",
+    stored = {},
+    clientId: clientIdOverride = clientId,
+  } = overrides;
+
+  const storage = { ...stored };
+  const state = { runtime: { kind } };
+  const document = { body: { dataset: {} } };
+
+  const self = {};
+  const window = {
+    location: {
+      search,
+      hostname,
+      href: `https://${hostname}/index.html${search}`,
+      origin: `https://${hostname}`,
+    },
+    sessionStorage: {
+      getItem: (key) => (key in storage ? storage[key] : null),
+      setItem: (key, value) => {
+        storage[key] = String(value);
+      },
+      removeItem: (key) => {
+        delete storage[key];
+      },
+    },
+    self,
+    top: nested ? { frameElement: {} } : self,
+  };
+
+  const factory = new Function(
+    "window",
+    "document",
+    "state",
+    "sessionStorageFallback",
+    `const DISCORD_EMBED_STORAGE_KEY = ${JSON.stringify(embedKey[1])};
+     const LOCKED_SERIES_STORAGE_KEY = ${JSON.stringify(lockedSeriesKey)};
+     const DISCORD_CLIENT_ID = ${JSON.stringify(clientIdOverride)};
+     const DISCORD_APP_SERIES_MAP = Object.freeze(${appSeriesMapLiteral});
+     const LOCKED_SERIES_ALIASES = Object.freeze(${lockedSeriesAliasesLiteral});
+     ${extractFunctionSource("readSessionValue")}
+     ${extractFunctionSource("writeSessionValue")}
+     ${extractFunctionSource("removeSessionValue")}
+     ${extractFunctionSource("isDiscordEmbed")}
+     ${extractFunctionSource("normalizeLockedSeriesId")}
+     ${extractFunctionSource("getLockedSeriesId")}
+     ${extractFunctionSource("applyLockedSeriesSurface")}
+     return { normalizeLockedSeriesId, getLockedSeriesId, applyLockedSeriesSurface };`,
+  );
+
+  const api = factory(window, document, state, {});
+
+  return { ...api, window, document, state, storage };
 }
 
 /* ----------------------------------------------------------------- *
@@ -259,7 +333,7 @@ test("the detector never writes the runtime kind, which still comes from ready()
 
 test("the web shows the site nav and its links behave normally", () => {
   const env = createIsolationEnvironment({ hostname: "sudoku.example" });
-  const { gate } = createGate(env.isDiscordMode, env.window);
+  const { gate } = createGate(env.isDiscordMode, () => "classic", env.window);
 
   const themeRooms = createFakeAnchor({ href: "./player-b.html?view=vip&rooms=vvip" });
   const event = clickThrough(gate, themeRooms);
@@ -270,7 +344,7 @@ test("the web shows the site nav and its links behave normally", () => {
 
 test("a Discord embed keeps the Theme Rooms / VVIP chip working", () => {
   const env = createIsolationEnvironment({ search: "?discord=1" });
-  const { gate } = createGate(env.isDiscordMode, env.window);
+  const { gate } = createGate(env.isDiscordMode, () => "classic", env.window);
 
   // The skin switch repaints the Classic board and never leaves the sub-app, so it must survive.
   const themeRooms = clickThrough(gate, createFakeAnchor({ href: "./player-b.html?view=vip&rooms=vvip" }));
@@ -284,7 +358,7 @@ test("a Discord embed keeps the Theme Rooms / VVIP chip working", () => {
 
 test("a Discord embed shuts the main-hall entries, sibling series, new tabs and off-origin links", () => {
   const env = createIsolationEnvironment({ search: "?discord=1" });
-  const { gate } = createGate(env.isDiscordMode, env.window);
+  const { gate } = createGate(env.isDiscordMode, () => "classic", env.window);
 
   // The aggregator's own Classic-rooms nav is a second copy of the site's page links.
   const arenaNav = clickThrough(gate, createFakeAnchor({ href: "./index.html", inArenaNav: true }));
@@ -310,7 +384,7 @@ test("a Discord embed shuts the main-hall entries, sibling series, new tabs and 
 
 test("a Discord embed leaves an ordinary in-document control alone", () => {
   const env = createIsolationEnvironment({ search: "?embed=1" });
-  const { gate } = createGate(env.isDiscordMode, env.window);
+  const { gate } = createGate(env.isDiscordMode, () => "classic", env.window);
 
   const internal = clickThrough(gate, createFakeAnchor({ href: "#universe-home" }));
   assert.equal(internal.defaultPrevented, false, "an in-document anchor must keep working");
@@ -325,7 +399,7 @@ test("the Theme Rooms / VVIP document keeps the marker, so its main-hall entries
   const themeRooms = createIsolationEnvironment({ stored: launch.storage, hostname: "sudoku.example" });
   assert.equal(themeRooms.isDiscordEmbed(), true);
 
-  const { gate } = createGate(themeRooms.isDiscordMode, themeRooms.window);
+  const { gate } = createGate(themeRooms.isDiscordMode, () => "classic", themeRooms.window);
   const arenaNav = clickThrough(gate, createFakeAnchor({ href: "./index.html", inArenaNav: true }));
   assert.equal(arenaNav.defaultPrevented, true, "the theme page must not offer the main hall");
 
@@ -335,50 +409,154 @@ test("the Theme Rooms / VVIP document keeps the marker, so its main-hall entries
 });
 
 /* ----------------------------------------------------------------- *
- * 3. Direct entry to the Classic sub-app, inside the isolated surface
+ * 3. Direct entry to the locked sub-app, inside the isolated surface
  * ----------------------------------------------------------------- */
 
-test("the Discord launch opens the Classic mode cards without the aggregator's series picker", () => {
+test("a locked launch opens the locked series' mode cards without the aggregator's series picker", () => {
   const openSource = extractFunctionSource("openUniverseHome");
 
-  assert.match(openSource, /if \(isDiscordMode\(\)\) \{/);
+  assert.match(openSource, /const lockedSeriesId = getLockedSeriesId\(\);/);
+  assert.match(openSource, /if \(lockedSeriesId\) \{/);
   assert.match(openSource, /universeNav\.view = "cards";/);
-  assert.match(openSource, /universeNav\.seriesId = "classic";/);
+  assert.match(openSource, /universeNav\.seriesId = lockedSeriesId;/);
   // The web path is untouched: it still opens on the series root.
   assert.match(openSource, /universeNav\.view = "series";/);
   // And the launch decision still routes through the one lobby entry.
   assert.match(extractFunctionSource("startApp"), /openUniverseHome\(\);/);
 });
 
-test("the step from the Classic cards back up to the multi-series root is removed in the embed", () => {
+test("the step from a locked series' cards back up to the multi-series root is removed", () => {
   const renderSource = extractFunctionSource("renderUniverseHome");
 
-  assert.match(renderSource, /isDiscordMode\(\) && view === "cards"/);
-  assert.match(renderSource, /universeHomeBackButton\.hidden = view === "series" \|\| discordLockedToClassic;/);
+  assert.match(renderSource, /Boolean\(getLockedSeriesId\(\)\) && view === "cards"/);
+  assert.match(renderSource, /universeHomeBackButton\.hidden = view === "series" \|\| lockedBuildAtCards;/);
 });
 
 /* ----------------------------------------------------------------- *
- * 4. The UI hiding rule
+ * 4. The UI hiding rules
  * ----------------------------------------------------------------- */
 
-test("body[data-discord-embed=true] hides the main-hall entries but keeps the Theme Rooms chip", () => {
-  const rule = /body\[data-discord-embed="true"\]([^{]*)\{([^}]*)\}/.exec(
-    stylesSource.slice(stylesSource.indexOf("body[data-discord-embed=\"true\"]")),
-  );
+test("body[data-locked-series] hides the Home chip and every series but the locked one", () => {
+  const lockStart = stylesSource.indexOf("body[data-locked-series]");
+  const rule = stylesSource.slice(lockStart, stylesSource.indexOf("}", lockStart) + 1);
 
-  assert.ok(rule, "the isolation rule must be declared");
-  assert.match(rule[1], /#open-universe-home-button/);
-  assert.match(rule[1], /\.universe-arena-nav/);
-  assert.match(rule[1], /\.universe-series-card:not\(\[data-series-id="classic"\]\)/);
+  assert.ok(lockStart >= 0, "the series-lock rule must be declared");
+  assert.match(rule, /#open-universe-home-button/);
+  assert.match(rule, /\.universe-series-card:not\(\[data-series-id="classic"\]\)/);
+  assert.match(rule, /\[data-locked-series="shape"\]/);
+  assert.match(rule, /\[data-locked-series="dimension"\]/);
   // The skin-switch nav itself is kept: hiding it would take the Theme Rooms chip away with it.
-  assert.doesNotMatch(rule[1], /\.page-switcher/);
-  assert.match(rule[2], /display:\s*none\s*!important;/);
+  assert.doesNotMatch(rule, /\.page-switcher/);
+  assert.match(rule, /display:\s*none\s*!important;/);
 });
 
-test("the isolation rule keys off the embed marker, never off the resolved runtime kind", () => {
-  const isolationBlock = stylesSource.slice(stylesSource.indexOf("body[data-discord-embed=\"true\"]"));
+test("the isolation rules key off the DOM markers, never off the resolved runtime kind", () => {
+  const lockRule = stylesSource.slice(stylesSource.indexOf("body[data-locked-series]"));
+  const embedRule = stylesSource.slice(stylesSource.indexOf("body[data-discord-embed=\"true\"]"));
 
-  assert.match(isolationBlock, /body\[data-discord-embed="true"\] #open-universe-home-button,/);
-  assert.match(isolationBlock, /body\[data-discord-embed="true"\] \.universe-arena-nav,/);
-  assert.doesNotMatch(isolationBlock, /data-discord-embed[^{]*data-runtime-kind/);
+  // The Home chip is shut by the series lock, which holds on the open web with `?series=` too.
+  assert.match(lockRule, /body\[data-locked-series\] #open-universe-home-button/);
+  // The embed's own rooms nav is shut under the embed marker.
+  assert.match(embedRule, /body\[data-discord-embed="true"\] \.universe-arena-nav/);
+  assert.doesNotMatch(embedRule, /data-discord-embed[^{]*data-runtime-kind/);
+});
+
+/* ----------------------------------------------------------------- *
+ * 5. The series lock — URL parameter, Application id, embed default
+ * ----------------------------------------------------------------- */
+
+test("the ?series= parameter locks the named series and records it", () => {
+  const cases = [
+    { value: "classic", expected: "classic" },
+    { value: "shape", expected: "shape" },
+    { value: "3d", expected: "dimension" },
+    { value: "dimension", expected: "dimension" },
+    { value: "CLASSIC", expected: "classic" },
+  ];
+
+  cases.forEach(({ value, expected }) => {
+    const env = createSeriesLockEnvironment({ search: `?series=${value}` });
+
+    assert.equal(env.getLockedSeriesId(), expected, `?series=${value} must lock ${expected}`);
+    assert.equal(env.storage[lockedSeriesKey], expected, "the lock must be recorded for later documents");
+  });
+});
+
+test("the lock survives an in-app navigation that drops the query string", () => {
+  const launch = createSeriesLockEnvironment({ search: "?series=shape" });
+  assert.equal(launch.getLockedSeriesId(), "shape");
+
+  // The next document of the same browsing context no longer carries `?series=`.
+  const next = createSeriesLockEnvironment({ stored: launch.storage, hostname: "sudoku.example" });
+  assert.equal(next.getLockedSeriesId(), "shape");
+});
+
+test("an unknown ?series= value is ignored rather than pinning the app to nothing", () => {
+  const env = createSeriesLockEnvironment({ search: "?series=triangle", hostname: "sudoku.example" });
+
+  assert.equal(env.getLockedSeriesId(), null);
+  assert.equal(env.storage[lockedSeriesKey], undefined);
+});
+
+test("the registered Discord Application locks its series even without a URL parameter", () => {
+  const env = createSeriesLockEnvironment({ search: "?discord=1" });
+
+  assert.equal(env.getLockedSeriesId(), "classic");
+});
+
+test("the URL parameter outranks the Application map, which outranks the embed default", () => {
+  const byUrl = createSeriesLockEnvironment({ search: "?discord=1&series=shape" });
+  assert.equal(byUrl.getLockedSeriesId(), "shape", "an explicit parameter must win");
+
+  const byStore = createSeriesLockEnvironment({
+    search: "?discord=1",
+    stored: { [lockedSeriesKey]: "dimension" },
+  });
+  assert.equal(byStore.getLockedSeriesId(), "dimension", "a recorded lock must outrank the map");
+
+  const byDefault = createSeriesLockEnvironment({ search: "?embed=1" });
+  assert.equal(byDefault.getLockedSeriesId(), "classic", "any other embed defaults to Classic");
+});
+
+test("an unknown Application id falls through to the embed default, not the map", () => {
+  const env = createSeriesLockEnvironment({ search: "?discord=1", clientId: "0000000000000000000" });
+
+  assert.equal(env.getLockedSeriesId(), "classic");
+});
+
+test("an ordinary web visit is left unlocked, so every series stays on offer", () => {
+  const env = createSeriesLockEnvironment({ hostname: "sudoku.example" });
+
+  assert.equal(env.getLockedSeriesId(), null);
+});
+
+test("applyLockedSeriesSurface stamps the lock on the body and clears it on the open web", () => {
+  const locked = createSeriesLockEnvironment({ search: "?series=classic" });
+  assert.equal(locked.applyLockedSeriesSurface(), "classic");
+  assert.equal(locked.document.body.dataset.lockedSeries, "classic");
+
+  const web = createSeriesLockEnvironment({ hostname: "sudoku.example" });
+  assert.equal(web.applyLockedSeriesSurface(), null);
+  assert.equal(web.document.body.dataset.lockedSeries, undefined);
+});
+
+test("the embed navigation gate lets the locked series through and shuts the others", () => {
+  const env = createIsolationEnvironment({ search: "?discord=1" });
+  // The build is locked to Shape, so the Shape card is its own game and Classic is the sibling.
+  const { gate } = createGate(env.isDiscordMode, () => "shape", env.window);
+
+  const lockedSeries = clickThrough(gate, createFakeAnchor({ href: "./index.html", series: "shape" }));
+  assert.equal(lockedSeries.defaultPrevented, false, "the locked series must stay reachable");
+
+  const sibling = clickThrough(gate, createFakeAnchor({ href: "./index.html", series: "classic" }));
+  assert.equal(sibling.defaultPrevented, true, "every other series is a door out of the sub-app");
+  assert.equal(sibling.propagationStopped, true);
+});
+
+test("the reusable isolation surface exposes the series lock", () => {
+  const exportBlock = appSource.slice(appSource.indexOf("window.SUDOKU_DISCORD_ISOLATION"));
+
+  assert.match(exportBlock, /getLockedSeriesId,/);
+  assert.match(exportBlock, /applyLockedSeriesSurface,/);
+  assert.match(exportBlock, /LOCKED_SERIES_STORAGE_KEY,/);
 });
