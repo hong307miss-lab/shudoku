@@ -483,8 +483,10 @@ body[data-controls-open="true"] .control-drawer-toggle {
 
 .board {
   display: grid;
-  grid-template-columns: repeat(9, minmax(0, 1fr));
-  grid-template-rows: repeat(9, minmax(0, 1fr));
+  /* `--board-size` is written by `renderBoard()` (4, 6 or 9) so one rule covers every Classic board
+   * and a future size only has to reach the DOM, not this file. */
+  grid-template-columns: repeat(var(--board-size, 9), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--board-size, 9), minmax(0, 1fr));
   width: min(100%, calc(100dvh - 240px), 940px);
   aspect-ratio: 1;
   container-type: inline-size;
@@ -1587,17 +1589,16 @@ body[data-runtime-kind="discord"] .board-stage {
   background-image: var(--board-surface-alt, var(--cell-surface));
 }
 
-.cell:nth-child(3n) {
+/* Box separators. `renderBoard()` marks the cells that sit on a sub-grid boundary with
+ * `data-box-right` / `data-box-bottom`, so one rule pair draws the 2x2, 2x3 and 3x3 boxes of the
+ * 4x4, 6x6 and 9x9 boards. The last row and column never carry the flag — the board's own 3px
+ * frame already closes those edges, which is what the old `:nth-child(9n)` reset used to do. */
+.cell[data-box-right="true"] {
   border-right-width: 3px;
   border-right-color: var(--board-subgrid, var(--line));
 }
 
-.cell:nth-child(9n) {
-  border-right-width: 0;
-}
-
-.cell[data-row="2"],
-.cell[data-row="5"] {
+.cell[data-box-bottom="true"] {
   border-bottom-width: 3px;
   border-bottom-color: var(--board-subgrid, var(--line));
 }
@@ -1961,6 +1962,18 @@ body[data-runtime-kind="discord"] .board-stage {
   line-height: 1;
 }
 
+/* The candidate sub-grid shrinks with the alphabet: 9 digits need 3x3, the 6x6 board needs 3x2 and
+ * the 4x4 board 2x2. `createCellContent()` writes the matching `notes-grid-<digits>` class. */
+.notes-grid-4 {
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+}
+
+.notes-grid-6 {
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+}
+
 .note {
   font-size: inherit;
   line-height: 1;
@@ -2149,6 +2162,13 @@ body[data-vip-theme="hacker"] .note-slot {
   border-color: color-mix(in srgb, var(--button-border) 32%, transparent);
   cursor: not-allowed;
   transform: none;
+}
+
+/* Digits the active board does not use (5-9 on a 4x4, 7-9 on a 6x6) leave the grid entirely, so the
+ * keypad collapses to the board's alphabet instead of padding the short Discord strip with dead
+ * keys. `renderKeypad()` sets the class from the session's digit count. */
+.keypad-digit-hidden {
+  display: none;
 }
 
 .erase-button,
@@ -4228,6 +4248,71 @@ body.universe-home-open {
   .universe-variant-grid[data-grid="modes"] {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* The Classic page's board-size row. It spans the whole mode grid, so the sizes read as the heading
+   over the four mode tiles rather than as a fifth tile, and the same four modes sit below whichever
+   size is chosen. */
+.universe-size-section {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.universe-size-title {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--arena-muted);
+}
+
+.universe-size-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(8px, 1vw, 12px);
+}
+
+.universe-size-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  text-align: left;
+  color: var(--arena-ink);
+  font: inherit;
+  cursor: pointer;
+  border-radius: 12px;
+  border: 1px solid var(--arena-border);
+  background: linear-gradient(180deg, rgba(34, 52, 76, 0.72), rgba(23, 37, 59, 0.72));
+  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.universe-size-chip:hover {
+  transform: translateY(-1px);
+  border-color: var(--arena-classic);
+}
+
+.universe-size-chip:focus-visible {
+  outline: 2px solid var(--arena-classic);
+  outline-offset: 2px;
+}
+
+.universe-size-chip[data-selected="true"] {
+  border-color: var(--arena-classic);
+  box-shadow: 0 0 0 1px var(--arena-classic);
+  background: linear-gradient(180deg, rgba(48, 76, 112, 0.9), rgba(30, 50, 78, 0.9));
+}
+
+.universe-size-label {
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.universe-size-tagline {
+  font-size: 11.5px;
+  color: var(--arena-muted);
 }
 
 /* The Shape and Dimension catalogues list many equal entries, so they take a fixed rhythm instead of

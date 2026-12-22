@@ -2,6 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const crypto = require("node:crypto");
+const boardSpec = require("./board-spec.js");
 
 const ROUND_PROTOCOL_VERSION = 3;
 const ROUND_ENGINE_VERSION = "p2-phase-d";
@@ -40,6 +41,17 @@ const ARCADE_RULES = Object.freeze({
 const ARCADE_TOOLS = Object.freeze(["ink_bomb", "earthquake", "freeze_lock", "shield"]);
 const ARCADE_ATTACK_TOOLS = Object.freeze(["ink_bomb", "earthquake", "freeze_lock"]);
 
+// `ARCADE_RULES` is the 9×9 baseline and every value in it holds for the 6×6 board too. A 4×4 board
+// simply has too few empty squares for a three-fill combo to pay out inside a short match, so the one
+// size-dependent rule — how many first-correct fills buy a power-up — is read from the shared board
+// spec here rather than frozen into the constant.
+function resolveArcadeRules(boardSize) {
+  return {
+    ...ARCADE_RULES,
+    comboPerEnergy: boardSpec.getArcadeComboPerEnergy(boardSize),
+  };
+}
+
 const MAX_REQUEST_LEDGER_SIZE = 256;
 const MAX_UNDO_STACK_SIZE = 64;
 
@@ -58,6 +70,20 @@ const PUZZLE_BANK_FILES = Object.freeze({
   hard: {
     filePath: path.join(__dirname, "puzzle-bank", "hard.js"),
     globalName: "SUDOKU_PUZZLE_BANK_HARD",
+  },
+});
+
+// The 4×4 and 6×6 banks ship one file per board size rather than one per difficulty: each file is an
+// object keyed by the same `{ easy, medium, hard }` the 9×9 banks are flattened into, so a caller can
+// pick a puzzle by board size and difficulty with a single lookup.
+const BOARD_SIZE_BANK_FILES = Object.freeze({
+  4: {
+    filePath: path.join(__dirname, "puzzle-bank", "board4.js"),
+    globalName: "SUDOKU_PUZZLE_BANK_4",
+  },
+  6: {
+    filePath: path.join(__dirname, "puzzle-bank", "board6.js"),
+    globalName: "SUDOKU_PUZZLE_BANK_6",
   },
 });
 
@@ -239,12 +265,15 @@ function cloneNotes(notes) {
   return nextNotes;
 }
 
-function readPuzzleBank(difficulty) {
-  if (puzzleBankCache.has(difficulty)) {
-    return puzzleBankCache.get(difficulty);
+function readPuzzleBank(difficulty, boardSize = 9) {
+  const size = boardSpec.resolveBoardSize(boardSize);
+  const cacheKey = `${size}:${difficulty}`;
+
+  if (puzzleBankCache.has(cacheKey)) {
+    return puzzleBankCache.get(cacheKey);
   }
 
-  const descriptor = PUZZLE_BANK_FILES[difficulty];
+  const descriptor = size === 9 ? PUZZLE_BANK_FILES[difficulty] : BOARD_SIZE_BANK_FILES[size];
 
   if (!descriptor) {
     throw new Error(`Unsupported puzzle difficulty: ${difficulty}`);
@@ -253,11 +282,13 @@ function readPuzzleBank(difficulty) {
   const code = fs.readFileSync(descriptor.filePath, "utf8");
   const sandbox = { window: {} };
   vm.runInNewContext(code, sandbox, { filename: descriptor.filePath });
-  const puzzles = Array.isArray(sandbox.window[descriptor.globalName])
-    ? sandbox.window[descriptor.globalName].map((entry) => ({ ...entry }))
-    : [];
+  const raw = sandbox.window[descriptor.globalName];
+  // A 9×9 bank file is the bare array of puzzles; a size bank file is the `{ easy, medium, hard }`
+  // object those arrays are grouped into, so the level is selected here instead of at the call site.
+  const source = size === 9 ? raw : raw ? raw[difficulty] : null;
+  const puzzles = Array.isArray(source) ? source.map((entry) => ({ ...entry })) : [];
 
-  puzzleBankCache.set(difficulty, puzzles);
+  puzzleBankCache.set(cacheKey, puzzles);
   return puzzles;
 }
 
@@ -312,8 +343,9 @@ function greatestCommonDivisor(a, b) {
   return left || 1;
 }
 
-function getDailyPuzzleConfigs(difficulty, requestedCount = getStandardDailyPuzzleCount()) {
-  const puzzles = readPuzzleBank(difficulty);
+function getDailyPuzzleConfigs(difficulty, boardSize = 9, requestedCount = getStandardDailyPuzzleCount()) {
+  const size = boardSpec.resolveBoardSize(boardSize);
+  const puzzles = readPuzzleBank(difficulty, size);
 
   if (puzzles.length <= requestedCount) {
     return puzzles;
@@ -321,8 +353,10 @@ function getDailyPuzzleConfigs(difficulty, requestedCount = getStandardDailyPuzz
 
   const todayKey = getDailyPuzzleDateKey();
   const selected = [];
-  const start = hashString(`${todayKey}:${difficulty}:start`) % puzzles.length;
-  let step = (hashString(`${todayKey}:${difficulty}:step`) % (puzzles.length - 1)) + 1;
+  // The size is part of the seed so the 4×4, 6×6 and 9×9 dailies rotate independently instead of
+  // always landing on the same offset within their own, differently-sized banks.
+  const start = hashString(`${todayKey}:${size}:${difficulty}:start`) % puzzles.length;
+  let step = (hashString(`${todayKey}:${size}:${difficulty}:step`) % (puzzles.length - 1)) + 1;
 
   while (greatestCommonDivisor(step, puzzles.length) !== 1) {
     step = (step % (puzzles.length - 1)) + 1;
@@ -337,16 +371,25 @@ function getDailyPuzzleConfigs(difficulty, requestedCount = getStandardDailyPuzz
 
 function solvePuzzleString(puzzleString) {
   const cells = String(puzzleString || "").split("");
-  const rows = Array.from({ length: 9 }, () => new Set());
-  const cols = Array.from({ length: 9 }, () => new Set());
-  const boxes = Array.from({ length: 9 }, () => new Set());
+  const spec = boardSpec.boardSpecForLength(cells.length);
+
+  if (!spec) {
+    return "";
+  }
+
+  const { size, digits, boxRows, boxCols } = spec;
+  const boxesPerBand = size / boxCols;
+  const boxOf = (row, col) => Math.floor(row / boxRows) * boxesPerBand + Math.floor(col / boxCols);
+  const rows = Array.from({ length: size }, () => new Set());
+  const cols = Array.from({ length: size }, () => new Set());
+  const boxes = Array.from({ length: size }, () => new Set());
   const empties = [];
 
-  for (let index = 0; index < 81; index += 1) {
+  for (let index = 0; index < cells.length; index += 1) {
     const digit = cells[index];
-    const row = Math.floor(index / 9);
-    const col = index % 9;
-    const box = Math.floor(row / 3) * 3 + Math.floor(col / 3);
+    const row = Math.floor(index / size);
+    const col = index % size;
+    const box = boxOf(row, col);
 
     if (digit === "0") {
       empties.push(index);
@@ -368,12 +411,12 @@ function solvePuzzleString(puzzleString) {
 
     for (let cursor = emptyIndex; cursor < empties.length; cursor += 1) {
       const cellIndex = empties[cursor];
-      const row = Math.floor(cellIndex / 9);
-      const col = cellIndex % 9;
-      const box = Math.floor(row / 3) * 3 + Math.floor(col / 3);
+      const row = Math.floor(cellIndex / size);
+      const col = cellIndex % size;
+      const box = boxOf(row, col);
       const options = [];
 
-      for (let digit = 1; digit <= 9; digit += 1) {
+      for (let digit = 1; digit <= digits; digit += 1) {
         const value = String(digit);
 
         if (!rows[row].has(value) && !cols[col].has(value) && !boxes[box].has(value)) {
@@ -393,9 +436,9 @@ function solvePuzzleString(puzzleString) {
 
     [empties[emptyIndex], empties[bestIndex]] = [empties[bestIndex], empties[emptyIndex]];
     const cellIndex = empties[emptyIndex];
-    const row = Math.floor(cellIndex / 9);
-    const col = cellIndex % 9;
-    const box = Math.floor(row / 3) * 3 + Math.floor(col / 3);
+    const row = Math.floor(cellIndex / size);
+    const col = cellIndex % size;
+    const box = boxOf(row, col);
 
     for (const value of bestOptions) {
       cells[cellIndex] = value;
@@ -423,7 +466,7 @@ function getPuzzleConfigForSelection(selection = {}) {
   const difficulty = String(selection.difficulty || "").trim().toLowerCase();
   const puzzleId = String(selection.puzzleId || "").trim();
   const puzzleIndex = Number(selection.puzzleIndex);
-  const puzzles = readPuzzleBank(difficulty);
+  const puzzles = readPuzzleBank(difficulty, selection.boardSize);
 
   if (puzzleId) {
     const byId = puzzles.find((entry) => entry.id === puzzleId);
@@ -440,15 +483,28 @@ function getPuzzleConfigForSelection(selection = {}) {
   return null;
 }
 
+// Whether a bank exists for this difficulty at this board size. The 9×9 banks are keyed by difficulty
+// alone; the small boards ship one file per size holding the same three levels.
+function hasPuzzleBank(difficulty, boardSize) {
+  const size = boardSpec.resolveBoardSize(boardSize);
+
+  if (size === 9) {
+    return Boolean(PUZZLE_BANK_FILES[difficulty]);
+  }
+
+  return Boolean(BOARD_SIZE_BANK_FILES[size]) && ["easy", "medium", "hard"].includes(difficulty);
+}
+
 function resolveAuthoritativeSelection(selection = {}) {
   const difficulty = String(selection.difficulty || "").trim().toLowerCase();
   const puzzleIndex = Number(selection.puzzleIndex);
+  const boardSize = boardSpec.resolveBoardSize(selection.boardSize);
 
-  if (!PUZZLE_BANK_FILES[difficulty] || !Number.isInteger(puzzleIndex) || puzzleIndex < 0) {
+  if (!hasPuzzleBank(difficulty, boardSize) || !Number.isInteger(puzzleIndex) || puzzleIndex < 0) {
     return null;
   }
 
-  const puzzles = getDailyPuzzleConfigs(difficulty);
+  const puzzles = getDailyPuzzleConfigs(difficulty, boardSize);
 
   if (puzzleIndex >= puzzles.length) {
     return null;
@@ -458,8 +514,11 @@ function resolveAuthoritativeSelection(selection = {}) {
 
   return {
     difficulty,
+    boardSize,
     puzzleId: config.id,
     puzzleIndex,
+    // The puzzle id already carries the board size (e.g. `b4-easy-001`), so the session key stays the
+    // same `difficulty:puzzleId` string every existing caller and test already compares.
     sessionKey: `${difficulty}:${config.id}`,
   };
 }
@@ -518,14 +577,18 @@ function createAuthoritativeRoundState(options = {}) {
   const puzzleIndex = selection.puzzleIndex;
   const createdAt = Number.isFinite(options.createdAt) ? Number(options.createdAt) : Date.now();
   const puzzleString = String(config.puzzle || "");
+  const boardSize = boardSpec.resolveBoardSize(selection.boardSize);
+  const spec = boardSpec.getBoardSpec(boardSize);
 
-  if (!/^[0-9]{81}$/.test(puzzleString)) {
-    throw new Error("Authoritative round state requires a valid 81-cell puzzle string.");
+  if (!new RegExp(`^[0-9]{${spec.cellCount}}$`).test(puzzleString)) {
+    throw new Error(
+      `Authoritative round state requires a valid ${spec.cellCount}-cell puzzle string.`,
+    );
   }
 
   const solution = getPuzzleSolution(difficulty, config.id, puzzleString);
 
-  if (!/^[1-9]{81}$/.test(solution)) {
+  if (!new RegExp(`^[1-${spec.digits}]{${spec.cellCount}}$`).test(solution)) {
     throw new Error("Authoritative round state requires a solvable puzzle.");
   }
 
@@ -537,6 +600,7 @@ function createAuthoritativeRoundState(options = {}) {
     matchMode: String(options.matchMode || "coop").trim().toLowerCase() === "versus" ? "versus" : "coop",
     sessionKey: String(selection.sessionKey || `${difficulty}:${config.id}`).trim(),
     difficulty,
+    boardSize,
     puzzleId: config.id,
     puzzleIndex,
     puzzle: puzzleString,
@@ -551,7 +615,7 @@ function createAuthoritativeRoundState(options = {}) {
     undoStackByPlayer: { A: [], B: [] },
     scoringRules: { ...VERSUS_SCORING_RULES },
     timings: { ...ROUND_TIMINGS },
-    arcadeRules: { ...ARCADE_RULES },
+    arcadeRules: resolveArcadeRules(boardSize),
     arcade: {
       A: createArcadePlayerState(),
       B: createArcadePlayerState(),
@@ -635,6 +699,11 @@ function toPublicRoundState(roundState, now = Date.now(), viewer = null) {
     matchMode: roundState.matchMode,
     sessionKey: roundState.sessionKey,
     difficulty: roundState.difficulty,
+    // Derived, not copied, so a hand-built round state from a test or an older snapshot still reports
+    // the right geometry for whatever puzzle it carries (the length of the puzzle is its square).
+    boardSize: boardSpec.resolveBoardSize(
+      roundState.boardSize || Math.round(Math.sqrt(String(roundState.puzzle || "").length)),
+    ),
     puzzleId: roundState.puzzleId,
     puzzleIndex: roundState.puzzleIndex,
     revision: roundState.revision,
@@ -700,21 +769,23 @@ function updateAuthoritativeRoundState(roundState, options = {}) {
   return nextRoundState;
 }
 
-function getRelatedIndexes(index) {
-  const row = Math.floor(index / 9);
-  const col = index % 9;
-  const boxRow = Math.floor(row / 3) * 3;
-  const boxCol = Math.floor(col / 3) * 3;
+function getRelatedIndexes(index, boardSize = 9) {
+  const spec = boardSpec.getBoardSpec(boardSize) || boardSpec.getBoardSpec(9);
+  const size = spec.size;
+  const row = Math.floor(index / size);
+  const col = index % size;
+  const bandStart = Math.floor(row / spec.boxRows) * spec.boxRows;
+  const stackStart = Math.floor(col / spec.boxCols) * spec.boxCols;
   const related = new Set();
 
-  for (let i = 0; i < 9; i += 1) {
-    related.add(row * 9 + i);
-    related.add(i * 9 + col);
+  for (let i = 0; i < size; i += 1) {
+    related.add(row * size + i);
+    related.add(i * size + col);
   }
 
-  for (let r = boxRow; r < boxRow + 3; r += 1) {
-    for (let c = boxCol; c < boxCol + 3; c += 1) {
-      related.add(r * 9 + c);
+  for (let r = bandStart; r < bandStart + spec.boxRows; r += 1) {
+    for (let c = stackStart; c < stackStart + spec.boxCols; c += 1) {
+      related.add(r * size + c);
     }
   }
 
@@ -727,7 +798,8 @@ function clearPeerNotesForDigit(cells, index, digit) {
     return;
   }
 
-  getRelatedIndexes(index).forEach((relatedIndex) => {
+  const spec = boardSpec.boardSpecForLength(cells.length);
+  getRelatedIndexes(index, spec ? spec.size : 9).forEach((relatedIndex) => {
     const relatedCell = cells[relatedIndex];
 
     if (!relatedCell || relatedCell.given || relatedCell.value) {
@@ -756,13 +828,14 @@ function sanitizeAction(action, matchMode) {
   return "set";
 }
 
-function sanitizeSubmissionDigit(digit, action) {
+function sanitizeSubmissionDigit(digit, action, boardSize = 9) {
   if (action === "clear") {
     return "";
   }
 
+  const spec = boardSpec.getBoardSpec(boardSize) || boardSpec.getBoardSpec(9);
   const normalized = String(digit || "").trim();
-  return /^[1-9]$/.test(normalized) ? normalized : "";
+  return new RegExp(`^[1-${spec.digits}]$`).test(normalized) ? normalized : "";
 }
 
 function sanitizeRequestId(value) {
@@ -1524,7 +1597,8 @@ function submitAuthoritativeCell(roundState, options = {}) {
   }
 
   const action = sanitizeAction(options.action, roundState.matchMode);
-  const digit = sanitizeSubmissionDigit(options.digit, action);
+  const boardSize = roundState.boardSize || Math.round(Math.sqrt(roundState.cells.length));
+  const digit = sanitizeSubmissionDigit(options.digit, action, boardSize);
 
   if (action !== "clear" && !digit) {
     throw new Error("Digit is invalid.");

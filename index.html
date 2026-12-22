@@ -137,7 +137,7 @@
                grid's layout flow is untouched and the click targets land back exactly where they
                started once the animation returns to zero. -->
           <div class="board-stage" id="board-stage">
-            <div class="board" id="sudoku-board" aria-label="9x9 Sudoku board"></div>
+            <div class="board" id="sudoku-board" aria-label="Sudoku board"></div>
             <!-- Overlay layers only. They are pointer-transparent and never carry a digit, so an Ink
                  Bomb hides what is underneath without leaking a hint or touching the real values. -->
             <div class="board-fx" id="board-fx" aria-hidden="true">
@@ -164,10 +164,10 @@
               </span>
             </div>
             <div class="arcade-toolbar" id="arcade-toolbar">
-              <button type="button" class="arcade-tool-button" data-arcade-tool="ink_bomb" title="Ink Bomb (1)"><span class="arcade-tool-key">1</span><span class="arcade-tool-name">Ink Bomb</span></button>
-              <button type="button" class="arcade-tool-button" data-arcade-tool="earthquake" title="Earthquake (2)"><span class="arcade-tool-key">2</span><span class="arcade-tool-name">Quake</span></button>
-              <button type="button" class="arcade-tool-button" data-arcade-tool="freeze_lock" title="Freeze Lock (3)"><span class="arcade-tool-key">3</span><span class="arcade-tool-name">Freeze</span></button>
-              <button type="button" class="arcade-tool-button" data-arcade-tool="shield" title="Shield (4)"><span class="arcade-tool-key">4</span><span class="arcade-tool-name">Shield</span></button>
+              <button type="button" class="arcade-tool-button" data-arcade-tool="ink_bomb" title="Ink Bomb (1 or Q)"><span class="arcade-tool-key">1/Q</span><span class="arcade-tool-name">Ink Bomb</span></button>
+              <button type="button" class="arcade-tool-button" data-arcade-tool="earthquake" title="Earthquake (2 or W)"><span class="arcade-tool-key">2/W</span><span class="arcade-tool-name">Quake</span></button>
+              <button type="button" class="arcade-tool-button" data-arcade-tool="freeze_lock" title="Freeze Lock (3 or E)"><span class="arcade-tool-key">3/E</span><span class="arcade-tool-name">Freeze</span></button>
+              <button type="button" class="arcade-tool-button" data-arcade-tool="shield" title="Shield (4 or R)"><span class="arcade-tool-key">4/R</span><span class="arcade-tool-name">Shield</span></button>
             </div>
             <div class="arcade-banner" id="arcade-banner" role="status" aria-live="polite"></div>
           </div>
@@ -495,9 +495,12 @@
       <script src="./vendor/discord-runtime-loader.js?v=20261112-ranked-readability"></script>
       <script src="./config.js?v=20261008-local-preview"></script>
       <script src="./vendor/socket.io.min.js?v=20260830-remote-room-server"></script>
+      <script src="./board-spec.js?v=20261222-classic-arcade"></script>
       <script src="./puzzle-bank/easy.js?v=20261008-easier-easy-bank"></script>
       <script src="./puzzle-bank/medium.js?v=20261006-puzzle-bank"></script>
       <script src="./puzzle-bank/hard.js?v=20261006-puzzle-bank"></script>
+      <script src="./puzzle-bank/board4.js?v=20261222-classic-arcade"></script>
+      <script src="./puzzle-bank/board6.js?v=20261222-classic-arcade"></script>
       <script src="./game-content.js?v=20261006-puzzle-bank"></script>
       <script src="./vvip/vvip-theme.js?v=20261112-ranked-readability"></script>
       <script src="./variant-registry.js?v=20261203-universe-lobby"></script>

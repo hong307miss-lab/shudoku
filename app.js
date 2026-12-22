@@ -64,6 +64,16 @@ let freezeCountdownTickId = null;
 // Classic Arcade (Versus powerups). Hotkey order is the array order: 1 Ink Bomb, 2 Earthquake,
 // 3 Freeze Lock, 4 Shield.
 const ARCADE_TOOLS = Object.freeze(["ink_bomb", "earthquake", "freeze_lock", "shield"]);
+// The letter row for the same four tools, in the same order. Unlike the 1-4 digits — which have to
+// yield the number row to cell entry and so only fire while no cell is selected — Q/W/E/R are
+// unambiguous power-ups, so they work even with a cell selected. That is what makes a mid-fill
+// counter-attack possible.
+const ARCADE_TOOL_HOTKEYS = Object.freeze({
+  q: "ink_bomb",
+  w: "earthquake",
+  e: "freeze_lock",
+  r: "shield",
+});
 const ARCADE_TOOL_LABELS = Object.freeze({
   ink_bomb: "Ink Bomb",
   earthquake: "Earthquake",
@@ -601,6 +611,53 @@ const difficultyLabels = {
   hard: "Hard",
 };
 
+/* ---------------------------------------------------------------------------
+ * Board geometry (4×4 / 6×6 / 9×9)
+ * ---------------------------------------------------------------------------
+ * `board-spec.js` is the one source of truth for how big a board is, how many digits it holds and
+ * where its boxes fall. Every render, validation and Arcade path below reads the size from here so a
+ * small board paints and plays exactly like the original 9×9 one.
+ */
+const BOARD_SPEC = window.SUDOKU_BOARD_SPEC || null;
+
+function getBoardSpecForSize(size) {
+  return BOARD_SPEC ? BOARD_SPEC.getBoardSpec(size) : null;
+}
+
+function resolveClientBoardSize(size) {
+  return BOARD_SPEC ? BOARD_SPEC.resolveBoardSize(size) : 9;
+}
+
+function boardSpecForPuzzleLength(length) {
+  return BOARD_SPEC ? BOARD_SPEC.boardSpecForLength(length) : null;
+}
+
+// The geometry of the board on screen. A puzzle's length is its size squared, so the spec is read
+// straight back off the session's cells; `boardSize` is the fallback for an empty or absent session.
+function getSessionBoardSpec(session = getCurrentSession()) {
+  return (session && boardSpecForPuzzleLength(session.cells.length))
+    || getBoardSpecForSize(session && session.boardSize)
+    || getBoardSpecForSize(9);
+}
+
+function getSessionDigitCount(session = getCurrentSession()) {
+  return getSessionBoardSpec(session)?.digits || 9;
+}
+
+// The 4×4 and 6×6 banks ship grouped by size; the 9×9 bank stays the flat `PUZZLES` object.
+const BOARD_SIZE_BANKS = CONTENT_CONFIG.boardSizeBanks || {};
+
+function getPuzzleBank(difficulty, boardSize = state.boardSize) {
+  const size = resolveClientBoardSize(boardSize);
+
+  if (size === 9) {
+    return PUZZLES[difficulty] || [];
+  }
+
+  const bank = BOARD_SIZE_BANKS[size];
+  return bank && Array.isArray(bank[difficulty]) ? bank[difficulty] : [];
+}
+
 const entryModeLabels = {
   value: "Digit",
   note: "Notes",
@@ -747,6 +804,10 @@ const state = {
   // page they opened must never be yanked back.
   navigationVersion: 0,
   difficulty: "easy",
+  // The Classic board size the lobby is configured for. It is chosen on the Universe entry and
+  // rides every session, ready selection and room payload so a 4×4 or 6×6 round is fully
+  // self-describing on the wire.
+  boardSize: 9,
   operator: null,
   entryMode: "value",
   selectedIndex: null,
@@ -1337,6 +1398,10 @@ function createRoomActionIntent(action, params = {}) {
     roomName: typeof params.roomName === "string" ? params.roomName.trim().slice(0, 32) : "",
     password: typeof params.password === "string" ? params.password.trim().slice(0, 32) : "",
     roomCode: typeof params.roomCode === "string" ? params.roomCode.trim().slice(0, 64) : "",
+    // The board size the request was made on. It is part of what the player asked for — a 6×6 room is
+    // a different room from a 9×9 one — so a replay of this record after a reload rebuilds the same
+    // board instead of silently falling back to the default nine-by-nine.
+    boardSize: resolveClientBoardSize(params.boardSize || state.boardSize),
     createdAt: Date.now(),
   };
 
@@ -1372,6 +1437,7 @@ function readRoomActionIntent() {
       roomName: typeof parsed?.roomName === "string" ? parsed.roomName : "",
       password: typeof parsed?.password === "string" ? parsed.password : "",
       roomCode: typeof parsed?.roomCode === "string" ? parsed.roomCode : "",
+      boardSize: resolveClientBoardSize(parsed?.boardSize),
       createdAt,
     };
   } catch (error) {
@@ -1876,6 +1942,11 @@ const universeNav = {
   view: "series",
   seriesId: null,
   variantId: null,
+  // The Classic board size the player has picked in the lobby, or null when they have not picked one
+  // — in which case the live board's own size stands. It is a *pending* choice on purpose: the lobby
+  // overlays a running game, so nothing here may move `state.boardSize` until the player actually
+  // enters a mode, where the one mode entry adopts it.
+  boardSize: null,
 };
 
 function getVariantRegistry() {
@@ -2305,6 +2376,72 @@ function createShapeCatalogSection(title, gridClassName, cards) {
   return section;
 }
 
+/**
+ * The board the Classic mode cards will enter: the size the player picked in the lobby, or — when
+ * they have not picked one — the size of the board already on screen. It is a read for display;
+ * `applyGameModeSelection()` is what actually moves `state.boardSize`.
+ */
+function getUniverseBoardSize() {
+  return resolveClientBoardSize(universeNav.boardSize || state.boardSize);
+}
+
+/**
+ * The Classic page's board-size selector: one compact chip per size the registry ships, with the
+ * chosen one marked. It is the step *above* the four mode tiles — the same modes run on every size,
+ * so a size is never modelled as a mode — and picking a chip only records the choice in the lobby's
+ * own navigation state.
+ */
+function createUniverseBoardSizeSection(registry) {
+  const sizes = Array.isArray(registry.classicBoardSizes) ? registry.classicBoardSizes : [];
+  const currentSize = getUniverseBoardSize();
+
+  const section = document.createElement("section");
+  section.className = "universe-size-section";
+
+  const heading = document.createElement("h4");
+  heading.className = "universe-size-title";
+  heading.id = "universe-board-size-label";
+  heading.textContent = "Board size";
+  section.appendChild(heading);
+
+  const group = document.createElement("div");
+  group.className = "universe-size-grid";
+  group.setAttribute("role", "group");
+  group.setAttribute("aria-labelledby", heading.id);
+
+  sizes.forEach((entry) => {
+    const size = resolveClientBoardSize(entry.boardSize);
+    const isSelected = size === currentSize;
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "universe-size-chip";
+    chip.dataset.universeAction = "choose-size";
+    chip.dataset.boardSize = String(size);
+    chip.setAttribute("aria-pressed", isSelected ? "true" : "false");
+
+    if (isSelected) {
+      chip.dataset.selected = "true";
+    }
+
+    const label = document.createElement("strong");
+    label.className = "universe-size-label";
+    label.textContent = entry.displayName;
+    chip.appendChild(label);
+
+    if (entry.tagline) {
+      const tagline = document.createElement("span");
+      tagline.className = "universe-size-tagline";
+      tagline.textContent = entry.tagline;
+      chip.appendChild(tagline);
+    }
+
+    group.appendChild(chip);
+  });
+
+  section.appendChild(group);
+  return section;
+}
+
 function renderUniverseCardsGrid(registry, series) {
   if (!universeVariantGrid) {
     return;
@@ -2316,6 +2453,10 @@ function renderUniverseCardsGrid(registry, series) {
     // The Classic series opens its four live modes as a fixed 2x2 block — the four modes must read as
     // one block rather than the ragged 3+1 an auto-fit track produced at some widths.
     universeVariantGrid.dataset.grid = "modes";
+
+    // Above the modes sits the one board parameter the four of them share: the size. The same four
+    // modes run on every size, so the size is a choice *below* the mode, never a fifth mode tile.
+    universeVariantGrid.appendChild(createUniverseBoardSizeSection(registry));
 
     // Classic ships exactly one implemented variant and all four of its modes are live, so the
     // series card opens those modes directly rather than adding a catalogue step in front of a game
@@ -2578,6 +2719,9 @@ function openUniverseHome() {
   universeNav.view = "series";
   universeNav.seriesId = null;
   universeNav.variantId = null;
+  // A fresh visit to the lobby starts with no pending size, so the selector opens on the board that
+  // is actually on screen rather than a size left over from an earlier visit.
+  universeNav.boardSize = null;
   renderUniverseHome();
   universeHome.classList.remove("hidden");
   universeHome.setAttribute("aria-hidden", "false");
@@ -2716,13 +2860,24 @@ function handleUniverseHomeClick(event) {
     return;
   }
 
+  if (action === "choose-size") {
+    // The Classic page's size selector. It only records the choice in the lobby's navigation state —
+    // the same place the series and variant live — so a chip can be tapped over a running 9×9 board
+    // without disturbing it. The one mode entry below is what adopts the size.
+    universeNav.boardSize = resolveClientBoardSize(trigger.dataset.boardSize);
+    renderUniverseHome();
+    return;
+  }
+
   if (action === "choose-mode") {
     const mode = trigger.dataset.universeMode;
 
     if (mode) {
       // The single implemented path: hand the exact runtime id to the one mode-selection entry, the
       // same one the old picker fed. Nothing shape- or dimension-specific is reachable from here.
-      applyGameModeSelection(mode);
+      // The lobby's pending size rides along, so the chosen board is built at the size the player
+      // picked rather than whatever the surface happened to be on.
+      applyGameModeSelection(mode, universeNav.boardSize);
     }
   }
 }
@@ -3820,13 +3975,14 @@ async function joinDiscordAutoRoom() {
 
   // Durable before the first `await`: the authorization round-trip below is the one step that can
   // reload this document, and a request that only lived in memory did not survive it.
-  createRoomActionIntent("auto-join", { mode: getRoomMatchMode() });
+  createRoomActionIntent("auto-join", { mode: getRoomMatchMode(), boardSize: state.boardSize });
 
   updateSyncStatus("Connecting...");
   renderRoomHub();
   const snapshot = await roomSocketRequest("room:auto_join", {
     matchMode: getRoomMatchMode(),
     runtimeKind: "discord",
+    boardSize: resolveClientBoardSize(state.boardSize),
   });
 
   await finalizeRoomJoin(snapshot, {
@@ -3844,12 +4000,13 @@ async function createManualRoom(options = {}) {
   renderRoomHub();
   const password = String(options.password || "").trim();
   const roomName = sanitizeRoomNameInput(options.roomName || "");
-  createRoomActionIntent("create", { mode: getRoomMatchMode(), roomName, password });
+  createRoomActionIntent("create", { mode: getRoomMatchMode(), roomName, password, boardSize: state.boardSize });
   const snapshot = await roomSocketRequest("room:create", {
     clientId: roomClientId,
     joinedAt: roomJoinedAt,
     page: getCurrentPageLabel(),
     matchMode: getRoomMatchMode(),
+    boardSize: resolveClientBoardSize(state.boardSize),
     roomName,
     autoRoomName: options.autoRoomName === true,
     password,
@@ -3892,6 +4049,7 @@ async function quickMatchRoom() {
     matchMode: getRoomMatchMode(),
     runtimeKind: "web",
     channelId: "",
+    boardSize: resolveClientBoardSize(state.boardSize),
   });
 
   await finalizeRoomJoin(snapshot, {
@@ -4056,6 +4214,9 @@ async function resumePendingRoomActionIfAny() {
     return false;
   }
 
+  // The board size the request was made on travels with the record, so the authorized retry rebuilds
+  // the same board. Without it a reload mid-authorization dropped a 6×6 request back to the default.
+  state.boardSize = resolveClientBoardSize(intent.boardSize);
   activateGameMode(intent.mode === "versus" ? "versus" : "coop");
 
   await runRoomAction(async () => {
@@ -4089,7 +4250,7 @@ function resetInMemoryRoundForModeSwitch() {
   ensureSession("hard");
 }
 
-function applyGameModeSelection(mode) {
+function applyGameModeSelection(mode, boardSize) {
   if (mode !== "single" && mode !== "ranked" && mode !== "coop" && mode !== "versus") {
     return;
   }
@@ -4101,22 +4262,30 @@ function applyGameModeSelection(mode) {
   const previousMode = state.gameMode;
   const modeChanged = previousMode !== mode;
   const wasMultiplayer = previousMode === "coop" || previousMode === "versus";
+  // The board the new round is built on. A size is a parameter *below* the mode — the same four modes
+  // run on every size — so it is adopted here, at the one entry, rather than at each of the four mode
+  // cards. A caller that names no size (the legacy picker) keeps the board it is already on.
+  const previousSize = resolveClientBoardSize(state.boardSize);
+  const nextSize = resolveClientBoardSize(boardSize || state.boardSize);
+  const sizeChanged = nextSize !== previousSize;
   // Picking a mode supersedes whatever room request was in flight for the previous one, so a late
   // authorization result can never create the room the player just navigated away from. The new
   // request records its own intent below.
   clearRoomActionIntent();
   state.gameMode = mode;
+  state.boardSize = nextSize;
   if (isVersusMode()) {
     state.entryMode = "value";
   }
   writeStoredGameMode(mode);
 
-  if (modeChanged) {
+  if (modeChanged || sizeChanged) {
     // `state.sessions` is one in-memory object shared by every mode, and the room binding (`roomId`,
     // its seats, the local operator, the authoritative round) survives a mode switch on its own.
     // Both belong to the mode that produced them: without this a Co-op room surfaced under Versus,
-    // and a Solo board carried the previous mode's room into the next round.
-    if (wasMultiplayer) {
+    // and a Solo board carried the previous mode's room into the next round. A board that changed
+    // size is a different board for the same reason, so it resets on exactly the same terms.
+    if (wasMultiplayer && (modeChanged || sizeChanged)) {
       clearMultiplayerRoomBinding();
     }
 
@@ -4342,8 +4511,13 @@ function greatestCommonDivisor(a, b) {
   return left || 1;
 }
 
-function getDailyPuzzleConfigs(difficulty, requestedCount = STANDARD_DAILY_PUZZLE_COUNT) {
-  const puzzles = PUZZLES[difficulty] || [];
+function getDailyPuzzleConfigs(
+  difficulty,
+  boardSize = state.boardSize,
+  requestedCount = STANDARD_DAILY_PUZZLE_COUNT,
+) {
+  const size = resolveClientBoardSize(boardSize);
+  const puzzles = getPuzzleBank(difficulty, size);
 
   if (puzzles.length <= requestedCount) {
     return puzzles;
@@ -4351,8 +4525,10 @@ function getDailyPuzzleConfigs(difficulty, requestedCount = STANDARD_DAILY_PUZZL
 
   const todayKey = getDailyPuzzleDateKey();
   const selected = [];
-  const start = hashString(`${todayKey}:${difficulty}:start`) % puzzles.length;
-  let step = (hashString(`${todayKey}:${difficulty}:step`) % (puzzles.length - 1)) + 1;
+  // The size is part of the seed so the 4×4, 6×6 and 9×9 dailies rotate independently, exactly as
+  // the authoritative engine computes them.
+  const start = hashString(`${todayKey}:${size}:${difficulty}:start`) % puzzles.length;
+  let step = (hashString(`${todayKey}:${size}:${difficulty}:step`) % (puzzles.length - 1)) + 1;
 
   while (greatestCommonDivisor(step, puzzles.length) !== 1) {
     step = (step % (puzzles.length - 1)) + 1;
@@ -4365,29 +4541,38 @@ function getDailyPuzzleConfigs(difficulty, requestedCount = STANDARD_DAILY_PUZZL
   return selected;
 }
 
-function getAvailablePuzzleCount(difficulty) {
-  return getDailyPuzzleConfigs(difficulty).length;
+function getAvailablePuzzleCount(difficulty, boardSize = state.boardSize) {
+  return getDailyPuzzleConfigs(difficulty, boardSize).length;
 }
 
-function getPuzzleConfig(difficulty) {
-  const puzzles = getDailyPuzzleConfigs(difficulty);
+function getPuzzleConfig(difficulty, boardSize = state.boardSize) {
+  const puzzles = getDailyPuzzleConfigs(difficulty, boardSize);
   const index = state.puzzleIndexes[difficulty] ?? 0;
   const safeIndex = index >= 0 && index < puzzles.length ? index : 0;
   return puzzles[safeIndex];
 }
 
 function solvePuzzleString(puzzleString) {
-  const cells = puzzleString.split("");
-  const rows = Array.from({ length: 9 }, () => new Set());
-  const cols = Array.from({ length: 9 }, () => new Set());
-  const boxes = Array.from({ length: 9 }, () => new Set());
+  const cells = String(puzzleString || "").split("");
+  const spec = boardSpecForPuzzleLength(cells.length);
+
+  if (!spec) {
+    return "";
+  }
+
+  const { size, digits, boxRows, boxCols } = spec;
+  const boxesPerBand = size / boxCols;
+  const boxOf = (row, col) => Math.floor(row / boxRows) * boxesPerBand + Math.floor(col / boxCols);
+  const rows = Array.from({ length: size }, () => new Set());
+  const cols = Array.from({ length: size }, () => new Set());
+  const boxes = Array.from({ length: size }, () => new Set());
   const empties = [];
 
-  for (let index = 0; index < 81; index += 1) {
+  for (let index = 0; index < cells.length; index += 1) {
     const digit = cells[index];
-    const row = Math.floor(index / 9);
-    const col = index % 9;
-    const box = Math.floor(row / 3) * 3 + Math.floor(col / 3);
+    const row = Math.floor(index / size);
+    const col = index % size;
+    const box = boxOf(row, col);
 
     if (digit === "0") {
       empties.push(index);
@@ -4409,12 +4594,12 @@ function solvePuzzleString(puzzleString) {
 
     for (let cursor = emptyIndex; cursor < empties.length; cursor += 1) {
       const cellIndex = empties[cursor];
-      const row = Math.floor(cellIndex / 9);
-      const col = cellIndex % 9;
-      const box = Math.floor(row / 3) * 3 + Math.floor(col / 3);
+      const row = Math.floor(cellIndex / size);
+      const col = cellIndex % size;
+      const box = boxOf(row, col);
       const options = [];
 
-      for (let digit = 1; digit <= 9; digit += 1) {
+      for (let digit = 1; digit <= digits; digit += 1) {
         const value = String(digit);
 
         if (!rows[row].has(value) && !cols[col].has(value) && !boxes[box].has(value)) {
@@ -4434,9 +4619,9 @@ function solvePuzzleString(puzzleString) {
 
     [empties[emptyIndex], empties[bestIndex]] = [empties[bestIndex], empties[emptyIndex]];
     const cellIndex = empties[emptyIndex];
-    const row = Math.floor(cellIndex / 9);
-    const col = cellIndex % 9;
-    const box = Math.floor(row / 3) * 3 + Math.floor(col / 3);
+    const row = Math.floor(cellIndex / size);
+    const col = cellIndex % size;
+    const box = boxOf(row, col);
 
     for (const value of bestOptions) {
       cells[cellIndex] = value;
@@ -4460,14 +4645,14 @@ function solvePuzzleString(puzzleString) {
   return backtrack() ? cells.join("") : "";
 }
 
-function getPuzzleSolution(difficulty, puzzleId) {
+function getPuzzleSolution(difficulty, puzzleId, boardSize = state.boardSize) {
   const cacheKey = `${difficulty}:${puzzleId}`;
 
   if (puzzleSolutionCache.has(cacheKey)) {
     return puzzleSolutionCache.get(cacheKey);
   }
 
-  const config = getDailyPuzzleConfigs(difficulty).find((item) => item.id === puzzleId);
+  const config = getDailyPuzzleConfigs(difficulty, boardSize).find((item) => item.id === puzzleId);
   const solution = config ? solvePuzzleString(config.puzzle) : "";
   puzzleSolutionCache.set(cacheKey, solution);
   return solution;
@@ -4477,12 +4662,12 @@ function getSessionKey(difficulty, puzzleId) {
   return `${difficulty}:${puzzleId}`;
 }
 
-function normalizePuzzleIndexes(puzzleIndexes) {
+function normalizePuzzleIndexes(puzzleIndexes, boardSize = state.boardSize) {
   const nextIndexes = {};
 
-  Object.keys(PUZZLES).forEach((difficulty) => {
+  Object.keys(difficultyLabels).forEach((difficulty) => {
     const value = puzzleIndexes?.[difficulty];
-    const max = getAvailablePuzzleCount(difficulty);
+    const max = getAvailablePuzzleCount(difficulty, boardSize);
     nextIndexes[difficulty] =
       Number.isInteger(value) && value >= 0 && value < max ? value : 0;
   });
@@ -4490,7 +4675,7 @@ function normalizePuzzleIndexes(puzzleIndexes) {
   return nextIndexes;
 }
 
-function normalizeReadySelection(selection) {
+function normalizeReadySelection(selection, boardSize = state.boardSize) {
   if (!selection || typeof selection !== "object") {
     return null;
   }
@@ -4499,7 +4684,9 @@ function normalizeReadySelection(selection) {
     return null;
   }
 
-  const config = getDailyPuzzleConfigs(selection.difficulty)[selection.puzzleIndex];
+  // The queued selection carries its own board size, so a snapshot that arrived while the local board
+  // was still on another size normalises against the puzzle that was actually queued.
+  const config = getDailyPuzzleConfigs(selection.difficulty, selection.boardSize || boardSize)[selection.puzzleIndex];
 
   if (!config || config.id !== selection.puzzleId) {
     return null;
@@ -4688,11 +4875,13 @@ function createSessionRunId() {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-function createSession(difficulty) {
-  const config = getPuzzleConfig(difficulty);
+function createSession(difficulty, boardSize = state.boardSize) {
+  const size = resolveClientBoardSize(boardSize);
+  const config = getPuzzleConfig(difficulty, size);
 
   return {
     difficulty,
+    boardSize: size,
     puzzleId: config.id,
     runId: createSessionRunId(),
     hasWon: false,
@@ -5082,10 +5271,14 @@ function getFreezeCountdownLabel(milliseconds) {
  * ------------------------------------------------------------------ */
 
 // Fallbacks only. The live numbers always come from the authoritative round state, which ships its
-// own `arcadeRules`, so a rebalanced server never needs a matching client release.
-function getDefaultArcadeRules() {
+// own `arcadeRules`, so a rebalanced server never needs a matching client release. The one rule that
+// varies by board size — the combo that buys energy — reads from the shared board spec (4×4 pays
+// every 2 fills, 6×6 and 9×9 every 3).
+function getDefaultArcadeRules(boardSize = 9) {
+  const spec = BOARD_SPEC ? BOARD_SPEC.getBoardSpec(boardSize) : null;
+
   return {
-    comboPerEnergy: 3,
+    comboPerEnergy: spec ? spec.arcadeComboPerEnergy : 3,
     maxEnergy: 2,
     globalCooldownMs: 3000,
     inkBombDurationMs: 2500,
@@ -5183,9 +5376,12 @@ function createArcadeRng(seed) {
 
 // Two or three connected blobs, seeded from the server so both clients paint the same ink. The walk
 // only ever steps to a neighbouring square, which is what gives each blob an irregular outline
-// instead of a rectangle.
-function chooseArcadeInkCells(rng) {
-  const totalCells = 81;
+// instead of a rectangle. Coverage stays in the 30-40% band the rules call for, scaled to whatever
+// board is showing so a 4×4 blots a similar share of its (far fewer) cells as a 9×9 does.
+function chooseArcadeInkCells(rng, boardSize = getSessionBoardSpec().size) {
+  const spec = getBoardSpecForSize(boardSize) || getBoardSpecForSize(9);
+  const size = spec.size;
+  const totalCells = spec.cellCount;
   const target = Math.round(totalCells * (0.3 + rng() * 0.1));
   const clusterCount = 2 + (rng() < 0.5 ? 0 : 1);
   const perCluster = Math.ceil(target / clusterCount);
@@ -5199,14 +5395,14 @@ function chooseArcadeInkCells(rng) {
       covered.add(cursor);
       steps += 1;
 
-      const row = Math.floor(cursor / 9);
-      const col = cursor % 9;
+      const row = Math.floor(cursor / size);
+      const col = cursor % size;
       const moves = [];
 
       if (col > 0) moves.push(cursor - 1);
-      if (col < 8) moves.push(cursor + 1);
-      if (row > 0) moves.push(cursor - 9);
-      if (row < 8) moves.push(cursor + 9);
+      if (col < size - 1) moves.push(cursor + 1);
+      if (row > 0) moves.push(cursor - size);
+      if (row < size - 1) moves.push(cursor + size);
 
       const fresh = moves.filter((next) => !covered.has(next));
       cursor = fresh.length && rng() < 0.85
@@ -5405,17 +5601,18 @@ function renderArcadeInkBlobs(attack) {
     return;
   }
 
+  const size = getSessionBoardSpec().size;
   const rng = createArcadeRng(attack.seed);
-  const cellSize = 100 / 9;
+  const cellSize = 100 / size;
 
-  chooseArcadeInkCells(rng).forEach((index) => {
+  chooseArcadeInkCells(rng, size).forEach((index) => {
     const blob = document.createElement("span");
     const expand = 1 + rng() * 0.18;
     const width = cellSize * expand;
     const height = cellSize * (1 + rng() * 0.18);
     blob.className = "board-ink-blob";
-    blob.style.left = `${(index % 9) * cellSize + (cellSize - width) / 2}%`;
-    blob.style.top = `${Math.floor(index / 9) * cellSize + (cellSize - height) / 2}%`;
+    blob.style.left = `${(index % size) * cellSize + (cellSize - width) / 2}%`;
+    blob.style.top = `${Math.floor(index / size) * cellSize + (cellSize - height) / 2}%`;
     blob.style.width = `${width}%`;
     blob.style.height = `${height}%`;
     blob.style.borderRadius = `${24 + rng() * 34}% ${22 + rng() * 36}% ${26 + rng() * 32}% ${20 + rng() * 38}%`;
@@ -5429,7 +5626,8 @@ function renderArcadeFreezeTiles(attack) {
     return;
   }
 
-  const cellSize = 100 / 9;
+  const size = getSessionBoardSpec().size;
+  const cellSize = 100 / size;
 
   attack.cells.forEach((index) => {
     if (!Number.isInteger(index)) {
@@ -5438,8 +5636,8 @@ function renderArcadeFreezeTiles(attack) {
 
     const tile = document.createElement("span");
     tile.className = "freeze-tile";
-    tile.style.left = `${(index % 9) * cellSize}%`;
-    tile.style.top = `${Math.floor(index / 9) * cellSize}%`;
+    tile.style.left = `${(index % size) * cellSize}%`;
+    tile.style.top = `${Math.floor(index / size) * cellSize}%`;
     tile.style.width = `${cellSize}%`;
     tile.style.height = `${cellSize}%`;
     boardFxFreeze.appendChild(tile);
@@ -5617,7 +5815,11 @@ function buildSessionFromRoundState(roundState) {
   }
 
   const difficulty = roundState.difficulty || state.difficulty;
-  const puzzleId = roundState.puzzleId || getPuzzleConfig(difficulty)?.id;
+  // The round carries its own board size; when it is absent the size is read back off the puzzle.
+  const boardSize = resolveClientBoardSize(
+    roundState.boardSize || boardSpecForPuzzleLength(String(roundState.puzzle || "").length)?.size,
+  );
+  const puzzleId = roundState.puzzleId || getPuzzleConfig(difficulty, boardSize)?.id;
   const puzzleIndex = Number.isInteger(roundState.puzzleIndex)
     ? roundState.puzzleIndex
     : (state.puzzleIndexes[difficulty] ?? 0);
@@ -5626,7 +5828,7 @@ function buildSessionFromRoundState(roundState) {
   const isSameRound = state.activeRound.id && state.activeRound.id === roundState.roundId;
 
   state.puzzleIndexes[difficulty] = puzzleIndex;
-  const nextSession = createSession(difficulty);
+  const nextSession = createSession(difficulty, boardSize);
   nextSession.puzzleId = puzzleId;
   nextSession.cells = Array.isArray(roundState.cells)
     ? roundState.cells.map((cell) => normalizeCell({
@@ -5674,6 +5876,7 @@ function applyAuthoritativeRoundState(roundState) {
   }
 
   state.difficulty = roundState.difficulty || state.difficulty;
+  state.boardSize = built.session.boardSize || state.boardSize;
   if (roundState.status === "active" && roundState.sessionKey) {
     state.gameStart.startedSessionKey = roundState.sessionKey;
   }
@@ -5682,6 +5885,7 @@ function applyAuthoritativeRoundState(roundState) {
     id: roundState.roundId || "",
     sessionKey: built.sessionKey,
     status: typeof roundState.status === "string" ? roundState.status : "",
+    boardSize: built.session.boardSize || state.boardSize,
     revision: Number.isFinite(roundState.revision) ? Number(roundState.revision) : 0,
     protocolVersion: Number.isFinite(roundState.protocolVersion)
       ? Number(roundState.protocolVersion)
@@ -6437,6 +6641,11 @@ function applyRoomSnapshot(snapshot, options = {}) {
     state.roomType = snapshot.room.kind || "";
     state.roomSource = snapshot.room.source || "";
     state.roomInviteUrl = snapshot.room.inviteUrl || "";
+    // The room owns the board geometry. Adopting it here keeps the local board on the same size as
+    // everyone else's before the round starts, so a 4×4 or 6×6 room never renders a 9×9 grid while
+    // the ready-check is still queued. The stored session for the old size is rebuilt on the next
+    // `ensureSession()` because its cell count no longer matches.
+    state.boardSize = resolveClientBoardSize(snapshot.room.boardSize);
     if (snapshot.room.matchMode === "coop" || snapshot.room.matchMode === "versus") {
       state.gameMode = snapshot.room.matchMode;
       writeStoredGameMode(state.gameMode);
@@ -6654,13 +6863,16 @@ function ensureSession(difficulty) {
 
   const session = state.sessions[sessionKey];
 
-  if (!Array.isArray(session.cells) || session.cells.length !== 81) {
+  // A session's puzzle id fixes its board size, so the freshly-built fallback's cell count is the
+  // authority a stored session is checked against — not a hard-coded 81 any more.
+  if (!Array.isArray(session.cells) || session.cells.length !== fallback.cells.length) {
     state.sessions[sessionKey] = fallback;
     return state.sessions[sessionKey];
   }
 
   session.cells = session.cells.map(normalizeCell);
   session.puzzleId = session.puzzleId || fallback.puzzleId;
+  session.boardSize = resolveClientBoardSize(session.boardSize || fallback.boardSize);
   session.runId = typeof session.runId === "string" && session.runId ? session.runId : fallback.runId;
   session.difficulty = difficulty;
   session.hasWon = Boolean(session.hasWon);
@@ -6682,15 +6894,33 @@ function ensureSession(difficulty) {
 
 function getCurrentSelection() {
   const difficulty = state.difficulty;
+  const boardSize = resolveClientBoardSize(state.boardSize);
   const puzzleIndex = state.puzzleIndexes[difficulty] ?? 0;
-  const config = getPuzzleConfig(difficulty);
+  const config = getPuzzleConfig(difficulty, boardSize);
 
   return {
     difficulty,
+    boardSize,
     puzzleIndex,
     puzzleId: config.id,
     sessionKey: getSessionKey(difficulty, config.id),
   };
+}
+
+// A puzzle id is prefixed with its board size (e.g. `b4-easy-001`), so the size — and thus which bank
+// to search — is recovered by walking the supported sizes until one owns the id.
+function findSelectionForPuzzleId(difficulty, puzzleId) {
+  const sizes = BOARD_SPEC?.SUPPORTED_SIZES || [9];
+
+  for (const candidate of sizes) {
+    const index = getDailyPuzzleConfigs(difficulty, candidate).findIndex((item) => item?.id === puzzleId);
+
+    if (index >= 0) {
+      return { boardSize: resolveClientBoardSize(candidate), puzzleIndex: index };
+    }
+  }
+
+  return null;
 }
 
 function getSelectionFromSessionKey(sessionKey) {
@@ -6708,16 +6938,17 @@ function getSelectionFromSessionKey(sessionKey) {
     return null;
   }
 
-  const puzzleIndex = getDailyPuzzleConfigs(difficulty).findIndex((item) => item?.id === puzzleId);
+  const located = findSelectionForPuzzleId(difficulty, puzzleId);
 
-  if (puzzleIndex < 0) {
+  if (!located) {
     return null;
   }
 
   return {
     difficulty,
+    boardSize: located.boardSize,
     puzzleId,
-    puzzleIndex,
+    puzzleIndex: located.puzzleIndex,
     sessionKey: getSessionKey(difficulty, puzzleId),
   };
 }
@@ -7292,21 +7523,23 @@ function syncHarmonyEffects() {
   });
 }
 
-function getRelatedIndexes(index) {
-  const row = Math.floor(index / 9);
-  const col = index % 9;
-  const boxRow = Math.floor(row / 3) * 3;
-  const boxCol = Math.floor(col / 3) * 3;
+function getRelatedIndexes(index, boardSize = state.boardSize) {
+  const spec = getBoardSpecForSize(boardSize) || getBoardSpecForSize(9);
+  const { size, boxRows, boxCols } = spec;
+  const row = Math.floor(index / size);
+  const col = index % size;
+  const boxRow = Math.floor(row / boxRows) * boxRows;
+  const boxCol = Math.floor(col / boxCols) * boxCols;
   const related = new Set();
 
-  for (let i = 0; i < 9; i += 1) {
-    related.add(row * 9 + i);
-    related.add(i * 9 + col);
+  for (let i = 0; i < size; i += 1) {
+    related.add(row * size + i);
+    related.add(i * size + col);
   }
 
-  for (let r = boxRow; r < boxRow + 3; r += 1) {
-    for (let c = boxCol; c < boxCol + 3; c += 1) {
-      related.add(r * 9 + c);
+  for (let r = boxRow; r < boxRow + boxRows; r += 1) {
+    for (let c = boxCol; c < boxCol + boxCols; c += 1) {
+      related.add(r * size + c);
     }
   }
 
@@ -7319,7 +7552,10 @@ function clearPeerNotesForDigit(cells, index, digit) {
     return;
   }
 
-  getRelatedIndexes(index).forEach((relatedIndex) => {
+  const spec = boardSpecForPuzzleLength(cells.length);
+  const boardSize = spec ? spec.size : state.boardSize;
+
+  getRelatedIndexes(index, boardSize).forEach((relatedIndex) => {
     const relatedCell = cells[relatedIndex];
 
     if (!relatedCell || relatedCell.given || relatedCell.value || !relatedCell.notes[digit]) {
@@ -7331,6 +7567,8 @@ function clearPeerNotesForDigit(cells, index, digit) {
 }
 
 function getConflictIndexes(cells) {
+  const spec = boardSpecForPuzzleLength(cells.length) || getBoardSpecForSize(9);
+  const { size, boxRows, boxCols } = spec;
   const conflictIndexes = new Set();
 
   for (let index = 0; index < cells.length; index += 1) {
@@ -7340,14 +7578,14 @@ function getConflictIndexes(cells) {
       continue;
     }
 
-    const row = Math.floor(index / 9);
-    const col = index % 9;
-    const boxRow = Math.floor(row / 3) * 3;
-    const boxCol = Math.floor(col / 3) * 3;
+    const row = Math.floor(index / size);
+    const col = index % size;
+    const boxRow = Math.floor(row / boxRows) * boxRows;
+    const boxCol = Math.floor(col / boxCols) * boxCols;
 
-    for (let i = 0; i < 9; i += 1) {
-      const rowIndex = row * 9 + i;
-      const colIndex = i * 9 + col;
+    for (let i = 0; i < size; i += 1) {
+      const rowIndex = row * size + i;
+      const colIndex = i * size + col;
 
       if (rowIndex !== index && cells[rowIndex].value === cell.value) {
         conflictIndexes.add(index);
@@ -7360,9 +7598,9 @@ function getConflictIndexes(cells) {
       }
     }
 
-    for (let r = boxRow; r < boxRow + 3; r += 1) {
-      for (let c = boxCol; c < boxCol + 3; c += 1) {
-        const boxIndex = r * 9 + c;
+    for (let r = boxRow; r < boxRow + boxRows; r += 1) {
+      for (let c = boxCol; c < boxCol + boxCols; c += 1) {
+        const boxIndex = r * size + c;
 
         if (boxIndex !== index && cells[boxIndex].value === cell.value) {
           conflictIndexes.add(index);
@@ -7392,9 +7630,11 @@ function getConflictSummary(cells) {
     };
   }
 
+  const spec = boardSpecForPuzzleLength(cells.length) || getBoardSpecForSize(9);
+
   return {
     conflictIndexes,
-    message: "Duplicate digits detected. Each row, column, and 3x3 box must contain unique numbers.",
+    message: `Duplicate digits detected. Each row, column, and ${spec.boxRows}x${spec.boxCols} box must contain unique numbers.`,
   };
 }
 
@@ -7417,7 +7657,12 @@ function getDigitCounts(cells) {
 
 function isDigitCompleted(digit, cells = getCurrentSession().cells) {
   const counts = getDigitCounts(cells);
-  return (counts[digit] || 0) >= 9;
+  // A digit is exhausted once the board already holds it `size` times, and for the Classic boards the
+  // size is the square root of the cell count (16→4, 36→6, 81→9). Anything that is not one of those
+  // shipped cell counts keeps the classic nine.
+  const cellCount = cells.length;
+  const size = cellCount === 16 ? 4 : cellCount === 36 ? 6 : 9;
+  return (counts[digit] || 0) >= size;
 }
 
 function isBoardFilled(cells) {
@@ -7829,23 +8074,29 @@ function renderControls() {
 
 function renderKeypad() {
   const session = getCurrentSession();
+  const digitLimit = getSessionDigitCount(session);
   const digitCounts = getDigitCounts(session.cells);
   const inputsLocked = !isSessionInteractive(session);
   let activeDigitChanged = false;
 
-  if (state.activeDigit && (digitCounts[state.activeDigit] || 0) >= 9) {
+  if (state.activeDigit && (digitCounts[state.activeDigit] || 0) >= digitLimit) {
     state.activeDigit = null;
     activeDigitChanged = true;
   }
 
   keypad.querySelectorAll("[data-value]").forEach((button) => {
+    const digit = Number(button.dataset.value);
+    // Digits the board does not use (5-9 on a 4×4, 7-9 on a 6×6) are hidden outright, so the keypad
+    // shrinks to the board instead of offering a number that can never be placed.
+    const outOfRange = digit > digitLimit;
     const count = digitCounts[button.dataset.value] || 0;
-    const completed = count >= 9;
+    const completed = count >= digitLimit;
 
-    button.classList.toggle("active", !completed && button.dataset.value === state.activeDigit);
+    button.classList.toggle("keypad-digit-hidden", outOfRange);
+    button.classList.toggle("active", !completed && !outOfRange && button.dataset.value === state.activeDigit);
     button.classList.toggle("completed", completed);
-    button.disabled = completed || inputsLocked;
-    button.setAttribute("aria-disabled", completed || inputsLocked ? "true" : "false");
+    button.disabled = completed || outOfRange || inputsLocked;
+    button.setAttribute("aria-disabled", completed || outOfRange || inputsLocked ? "true" : "false");
   });
 
   const eraseButton = keypad.querySelector("[data-action=\"erase\"]");
@@ -8086,7 +8337,7 @@ async function requestRoomRestart(vote) {
 }
 
 function createCellContent(cell, index, options = {}) {
-  const { activeDigitTone = null } = options;
+  const { activeDigitTone = null, digitCount = 9 } = options;
   const content = document.createElement("div");
   content.className = "cell-content";
   const heartEffect = isAuthoritativeMultiplayerRoundActive() ? getActiveRoundEffect(index, "coop_heart") : null;
@@ -8160,9 +8411,9 @@ function createCellContent(cell, index, options = {}) {
   }
 
   const notesGrid = document.createElement("div");
-  notesGrid.className = "notes-grid";
+  notesGrid.className = `notes-grid notes-grid-${digitCount}`;
 
-  for (let digit = 1; digit <= 9; digit += 1) {
+  for (let digit = 1; digit <= digitCount; digit += 1) {
     const key = String(digit);
     const owner = cell.notes[key];
     const note = document.createElement("span");
@@ -8188,24 +8439,37 @@ function createCellContent(cell, index, options = {}) {
 
 function renderBoard() {
   const session = getCurrentSession();
+  const spec = getSessionBoardSpec(session);
+  const { size, digits, boxRows, boxCols } = spec;
   const { conflictIndexes } = getConflictSummary(session.cells);
   const relatedIndexes =
-    state.selectedIndex === null ? new Set() : getRelatedIndexes(state.selectedIndex);
+    state.selectedIndex === null ? new Set() : getRelatedIndexes(state.selectedIndex, size);
   const matchedDigitIndexes = getMatchedDigitIndexes(session.cells);
   const activeDigitTone = getActiveDigitTone(session.cells);
 
+  // The grid geometry rides on data attributes so the stylesheet can size the columns/rows and draw
+  // the thick box rules for whichever board is showing, without a per-size stylesheet branch.
+  boardElement.dataset.boardSize = String(size);
+  boardElement.style.setProperty("--board-size", String(size));
+  boardElement.style.setProperty("--box-rows", String(size / boxRows));
+  boardElement.style.setProperty("--box-cols", String(size / boxCols));
+  boardElement.setAttribute("aria-label", `${size}x${size} Sudoku board`);
   boardElement.innerHTML = "";
 
   session.cells.forEach((cell, index) => {
     const button = document.createElement("button");
-    const row = Math.floor(index / 9);
-    const col = index % 9;
+    const row = Math.floor(index / size);
+    const col = index % size;
 
     button.type = "button";
     button.className = "cell";
     button.dataset.index = String(index);
     button.dataset.row = String(row);
     button.dataset.col = String(col);
+    // The thick box rules are drawn from these edges instead of `nth-child`, so they line up for any
+    // box shape (2×2, 2×3, 3×3) the board spec supports.
+    button.dataset.boxRight = (col + 1) % boxCols === 0 && col + 1 < size ? "true" : "false";
+    button.dataset.boxBottom = (row + 1) % boxRows === 0 && row + 1 < size ? "true" : "false";
     button.setAttribute("aria-label", `Cell ${row + 1},${col + 1}`);
 
     if (cell.given) {
@@ -8258,7 +8522,7 @@ function renderBoard() {
     const clashEffect = isAuthoritativeMultiplayerRoundActive() ? getActiveRoundEffect(index, "coop_clash") : null;
     const versusContestEffect = isAuthoritativeMultiplayerRoundActive() ? getActiveRoundEffect(index, "versus_contest") : null;
 
-      button.appendChild(createCellContent(cell, index, { activeDigitTone }));
+      button.appendChild(createCellContent(cell, index, { activeDigitTone, digitCount: digits }));
 
     if (state.explodingCells[getCellKey(index, session)]) {
       const explosion = document.createElement("span");
@@ -9080,6 +9344,21 @@ function handleKeyboardInput(event) {
   ) {
     event.preventDefault();
     void castArcadeTool(ARCADE_TOOLS[Number(event.key) - 1]);
+    return;
+  }
+
+  // The letter row casts the same four tools and, because Q/W/E/R never collide with cell entry, it
+  // works with a cell selected too. This is the shortcut the player reaches for mid-fill.
+  if (
+    isArcadeActive()
+    && !event.ctrlKey
+    && !event.metaKey
+    && !event.altKey
+    && !event.shiftKey
+    && Object.prototype.hasOwnProperty.call(ARCADE_TOOL_HOTKEYS, String(event.key).toLowerCase())
+  ) {
+    event.preventDefault();
+    void castArcadeTool(ARCADE_TOOL_HOTKEYS[String(event.key).toLowerCase()]);
     return;
   }
 

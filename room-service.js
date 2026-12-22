@@ -1,5 +1,6 @@
 const crypto = require("node:crypto");
 const { URL } = require("node:url");
+const boardSpec = require("./board-spec.js");
 const { verifyDiscordActivitySessionToken } = require("./discord-auth");
 const {
   ROUND_PROTOCOL_VERSION,
@@ -67,6 +68,11 @@ function sanitizeReadySelection(selection) {
     difficulty: sanitizeString(selection.difficulty || "", 16).toLowerCase(),
     puzzleId: sanitizeString(selection.puzzleId || "", 64),
     puzzleIndex,
+    // A queued puzzle id already names its board size (`b4-…`, `b6-…`), and the client's
+    // rematch-after-completion path only sends the id, so the id is the fallback whenever the
+    // explicit size is missing or unrecognised. Without it the rematch would silently resolve to the
+    // 9×9 bank and start the wrong board.
+    boardSize: sanitizeBoardSize(selection.boardSize || boardSpec.boardSizeFromPuzzleId(selection.puzzleId)),
   });
 
   if (!resolved) {
@@ -74,6 +80,12 @@ function sanitizeReadySelection(selection) {
   }
 
   return resolved;
+}
+
+// Any size the shared spec does not list falls back to 9×9, so an unknown or missing value can never
+// strand a room on a board no bank can serve.
+function sanitizeBoardSize(value) {
+  return boardSpec.resolveBoardSize(value);
 }
 
 function sanitizeMatchMode(value) {
@@ -342,6 +354,7 @@ function buildRoomSnapshot(room, viewerSeat = null) {
       source: room.source,
       visibility: room.visibility,
       matchMode: room.matchMode,
+      boardSize: room.roundState?.boardSize || room.boardSize || boardSpec.DEFAULT_BOARD_SIZE,
       maxPlayers: room.maxPlayers,
       botSeat: room.botSeat || null,
       hasPassword: Boolean(room.passwordHash),
@@ -414,6 +427,9 @@ function createRoom(options) {
     source: options.source || "web",
     visibility: options.visibility || "private",
     matchMode: sanitizeMatchMode(options.matchMode),
+    // The Classic board size the room plays on. It is chosen when the room is created and travels all
+    // the way to the authoritative round, so both seats always resolve the same bank.
+    boardSize: sanitizeBoardSize(options.boardSize),
     // A Versus room can be opened against the resident AI so a single player (and the Y8 review
     // pass) still gets a real opponent. The bot is a synthetic player, not a socket.
     botEnabled: options.bot === true,
@@ -495,6 +511,7 @@ function getOrCreateDiscordActivityRoom(req, options = {}) {
     source: "discord",
     visibility: "discord-activity",
     matchMode: options.matchMode || "coop",
+    boardSize: options.boardSize,
     bot: options.bot === true,
     channelId: sanitizeGenericRoomId(options.channelId),
     instanceId: sanitizeGenericRoomId(options.instanceId),
@@ -532,6 +549,7 @@ function createManualRoom(req, options) {
     source: options.source || "web",
     visibility: "private",
     matchMode: options.matchMode || "coop",
+    boardSize: options.boardSize,
     bot: options.bot === true,
     passwordHash: password ? hashPassword(password) : "",
     inviteUrl: getAbsoluteInviteUrl(req, roomId, password),
@@ -544,6 +562,7 @@ function createQuickMatchRoom(req, options = {}) {
     password: "",
     source: "web",
     matchMode: options.matchMode || "coop",
+    boardSize: options.boardSize,
     bot: options.bot === true,
     autoRoomName: true,
   });
@@ -553,10 +572,11 @@ function createQuickMatchRoom(req, options = {}) {
   return room;
 }
 
-function findWebAutoMatchRoom(matchMode = "coop") {
+function findWebAutoMatchRoom(matchMode = "coop", boardSize = boardSpec.DEFAULT_BOARD_SIZE) {
   const { rooms } = getRoomServiceState();
   let candidate = null;
   const normalizedMatchMode = sanitizeMatchMode(matchMode);
+  const normalizedBoardSize = sanitizeBoardSize(boardSize);
 
   rooms.forEach((room) => {
     if (candidate) {
@@ -568,6 +588,12 @@ function findWebAutoMatchRoom(matchMode = "coop") {
     }
 
     if (room.matchMode !== normalizedMatchMode) {
+      return;
+    }
+
+    // A public room only ever pairs players who asked for the same board, so an auto-match on 4×4
+    // never drops a player into a 9×9 room that happens to be open.
+    if (sanitizeBoardSize(room.boardSize) !== normalizedBoardSize) {
       return;
     }
 
@@ -942,6 +968,7 @@ function attachRoomSocketHandlers(io) {
           password: payload.password || "",
           source: payload.source === "discord" ? "discord" : "web",
           matchMode: payload.matchMode || "coop",
+          boardSize: payload.boardSize,
           bot: payload.bot === true,
         });
         const snapshot = joinRoom(socket, room, payload);
@@ -955,6 +982,7 @@ function attachRoomSocketHandlers(io) {
       try {
         const reqLike = { headers: getInviteRequestHeaders(payload) };
         const wantsBot = payload.bot === true;
+        const requestedBoardSize = sanitizeBoardSize(payload.boardSize);
         let room;
 
         if (payload.runtimeKind === "discord") {
@@ -964,6 +992,7 @@ function attachRoomSocketHandlers(io) {
             channelId: activity.channelId,
             instanceId: activity.instanceId,
             matchMode: payload.matchMode || "coop",
+            boardSize: requestedBoardSize,
             bot: wantsBot,
           });
         } else if (wantsBot) {
@@ -971,14 +1000,16 @@ function attachRoomSocketHandlers(io) {
           // is created fresh and kept to the one human who asked for it.
           room = createQuickMatchRoom(reqLike, {
             matchMode: payload.matchMode || "coop",
+            boardSize: requestedBoardSize,
             bot: true,
           });
         } else {
-          room = findWebAutoMatchRoom(payload.matchMode || "coop");
+          room = findWebAutoMatchRoom(payload.matchMode || "coop", requestedBoardSize);
 
           if (!room) {
             room = createQuickMatchRoom(reqLike, {
               matchMode: payload.matchMode || "coop",
+              boardSize: requestedBoardSize,
             });
           }
         }

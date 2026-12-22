@@ -23,6 +23,35 @@ function createSelection(overrides = {}) {
   };
 }
 
+// The same selection, resolved against one of the smaller boards. The puzzle id is size-prefixed
+// (`b4-` / `b6-`), which is what the ready-check and the round engine key off.
+function createSelectionForSize(boardSize, overrides = {}) {
+  return {
+    ...resolveAuthoritativeSelection({
+      difficulty: "easy",
+      puzzleIndex: 0,
+      boardSize,
+    }),
+    ...overrides,
+  };
+}
+
+function createBotRoomPayload(baseUrl, clientId, boardSize, overrides = {}) {
+  return {
+    clientId,
+    joinedAt: 1,
+    page: "index",
+    displayName: "Solo Human",
+    autoRoomName: true,
+    matchMode: "versus",
+    boardSize,
+    bot: true,
+    host: baseUrl.replace(/^https?:\/\//, ""),
+    forwardedProto: "http",
+    ...overrides,
+  };
+}
+
 function waitForConnect(socket) {
   return new Promise((resolve, reject) => {
     if (socket.connected) {
@@ -245,6 +274,64 @@ test("the AI fills squares, banks energy and turns a tool on the human, all serv
     assert.ok(attack.expiresAt > attack.startedAt);
     assert.ok(["ink_bomb", "earthquake", "freeze_lock"].includes(attack.kind));
   }
+});
+
+test("a Versus room carries the board size it was created on into the round and its Arcade rules", async (t) => {
+  const harness = await createTestHarness(t);
+  const human = harness.makeClient();
+  await waitForConnect(human);
+
+  const created = await emitAck(human, "room:create", createBotRoomPayload(harness.baseUrl, "client-size-6", 6));
+
+  assert.equal(created.room.boardSize, 6, "the room holds the size the player asked for");
+  pauseBotClock(getRoom(created.room.roomId));
+
+  const selection = createSelectionForSize(6);
+  // The puzzle id carries the size, and the session key stays the plain `difficulty:puzzleId` string
+  // every ready-check already compares.
+  assert.equal(selection.boardSize, 6);
+  assert.match(selection.puzzleId, /^b6-/);
+
+  const ready = await emitAck(human, "room:set_ready", {
+    clientId: "client-size-6",
+    joinedAt: 1,
+    page: "index",
+    selection,
+  });
+
+  assert.ok(ready.roundState, "the AI auto-readies against the same 6×6 selection");
+  assert.equal(ready.roundState.boardSize, 6);
+  assert.equal(ready.roundState.cells.length, 36, "a 6×6 round is a 36-cell board");
+  // 6×6 keeps the 9×9 cadence: a new energy every third consecutive first-try square.
+  assert.equal(ready.roundState.arcadeRules.comboPerEnergy, 3);
+});
+
+test("a 4×4 lightning room pays energy every second square so a short round still has a duel", async (t) => {
+  const harness = await createTestHarness(t);
+  const human = harness.makeClient();
+  await waitForConnect(human);
+
+  const created = await emitAck(human, "room:create", createBotRoomPayload(harness.baseUrl, "client-size-4", 4));
+
+  assert.equal(created.room.boardSize, 4);
+  pauseBotClock(getRoom(created.room.roomId));
+
+  const selection = createSelectionForSize(4);
+  assert.equal(selection.boardSize, 4);
+  assert.match(selection.puzzleId, /^b4-/);
+
+  const ready = await emitAck(human, "room:set_ready", {
+    clientId: "client-size-4",
+    joinedAt: 1,
+    page: "index",
+    selection,
+  });
+
+  assert.ok(ready.roundState);
+  assert.equal(ready.roundState.boardSize, 4);
+  assert.equal(ready.roundState.cells.length, 16, "a 4×4 round is a 16-cell board");
+  // The 16-cell board pays twice as fast, which is what lets a very short round reach a power-up.
+  assert.equal(ready.roundState.arcadeRules.comboPerEnergy, 2);
 });
 
 test("the human casts an earned tool through room:arcade_cast and the server owns the clock", async (t) => {
