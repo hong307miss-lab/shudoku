@@ -2,10 +2,12 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { spawn } = require("node:child_process");
 
 const ROOT = __dirname;
 const appSource = fs.readFileSync(path.join(ROOT, "app.js"), "utf8");
 const stylesSource = fs.readFileSync(path.join(ROOT, "styles.css"), "utf8");
+const serverSource = fs.readFileSync(path.join(ROOT, "server.js"), "utf8");
 
 // The same brace-matching extractor the other app.js suites use: it lifts one top-level function out
 // of the bundle so a pure helper can run in isolation without booting the whole document.
@@ -198,12 +200,14 @@ function clickThrough(gate, anchor) {
 
 /* ----------------------------------------------------------------- *
  * A sandbox for the series lock. It runs the real `getLockedSeriesId()`
- * over a declarative browsing context (URL, host, storage, runtime kind,
- * Application id), so all three priorities can be exercised in isolation.
+ * over a declarative browsing context (path, query, host, storage,
+ * runtime kind, Application id), so every priority can be exercised in
+ * isolation.
  * ----------------------------------------------------------------- */
 
 function createSeriesLockEnvironment(overrides = {}) {
   const {
+    pathname = "/index.html",
     search = "",
     hostname = "localhost",
     nested = false,
@@ -219,9 +223,10 @@ function createSeriesLockEnvironment(overrides = {}) {
   const self = {};
   const window = {
     location: {
+      pathname,
       search,
       hostname,
-      href: `https://${hostname}/index.html${search}`,
+      href: `https://${hostname}${pathname}${search}`,
       origin: `https://${hostname}`,
     },
     sessionStorage: {
@@ -252,9 +257,10 @@ function createSeriesLockEnvironment(overrides = {}) {
      ${extractFunctionSource("removeSessionValue")}
      ${extractFunctionSource("isDiscordEmbed")}
      ${extractFunctionSource("normalizeLockedSeriesId")}
+     ${extractFunctionSource("getLockedSeriesFromPath")}
      ${extractFunctionSource("getLockedSeriesId")}
      ${extractFunctionSource("applyLockedSeriesSurface")}
-     return { normalizeLockedSeriesId, getLockedSeriesId, applyLockedSeriesSurface };`,
+     return { normalizeLockedSeriesId, getLockedSeriesFromPath, getLockedSeriesId, applyLockedSeriesSurface };`,
   );
 
   const api = factory(window, document, state, {});
@@ -559,4 +565,180 @@ test("the reusable isolation surface exposes the series lock", () => {
   assert.match(exportBlock, /getLockedSeriesId,/);
   assert.match(exportBlock, /applyLockedSeriesSurface,/);
   assert.match(exportBlock, /LOCKED_SERIES_STORAGE_KEY,/);
+});
+
+/* ----------------------------------------------------------------- *
+ * 6. The short series paths — one shareable link per game
+ * ----------------------------------------------------------------- */
+
+test("a short series path locks its series and records it, with or without the trailing slash", () => {
+  const cases = [
+    { pathname: "/classic", expected: "classic" },
+    { pathname: "/classic/", expected: "classic" },
+    { pathname: "/shape", expected: "shape" },
+    { pathname: "/shape/", expected: "shape" },
+    { pathname: "/3d", expected: "dimension" },
+    { pathname: "/3d/", expected: "dimension" },
+    { pathname: "/dimension", expected: "dimension" },
+    { pathname: "/CLASSIC", expected: "classic" },
+  ];
+
+  cases.forEach(({ pathname, expected }) => {
+    const env = createSeriesLockEnvironment({ pathname, hostname: "sudoku.example" });
+
+    assert.equal(env.getLockedSeriesId(), expected, `${pathname} must lock ${expected}`);
+    assert.equal(
+      env.storage[lockedSeriesKey],
+      expected,
+      "the lock must be recorded so the next document keeps it",
+    );
+  });
+});
+
+test("any document served under a short path carries the same lock", () => {
+  const env = createSeriesLockEnvironment({ pathname: "/shape/player-b.html", hostname: "sudoku.example" });
+
+  assert.equal(env.getLockedSeriesId(), "shape");
+});
+
+test("the short path's lock survives the navigation back to the site root", () => {
+  const launch = createSeriesLockEnvironment({ pathname: "/3d", hostname: "sudoku.example" });
+  assert.equal(launch.getLockedSeriesId(), "dimension");
+
+  // The sibling documents live at the root, so the next document carries neither the path nor a query.
+  const next = createSeriesLockEnvironment({ stored: launch.storage, hostname: "sudoku.example" });
+  assert.equal(next.getLockedSeriesId(), "dimension");
+});
+
+test("the root path and the ordinary documents are never mistaken for a short path", () => {
+  ["/", "/index.html", "/lobby-b.html", "/player-b.html"].forEach((pathname) => {
+    const env = createSeriesLockEnvironment({ pathname, hostname: "sudoku.example" });
+
+    assert.equal(env.getLockedSeriesId(), null, `${pathname} must stay unlocked on the open web`);
+    assert.equal(env.storage[lockedSeriesKey], undefined, `${pathname} must not record a lock`);
+  });
+});
+
+test("?series= outranks the short path, which outranks an already recorded lock", () => {
+  const byQuery = createSeriesLockEnvironment({ pathname: "/shape", search: "?series=classic" });
+  assert.equal(byQuery.getLockedSeriesId(), "classic", "an explicit parameter must win");
+
+  const byPath = createSeriesLockEnvironment({
+    pathname: "/shape",
+    stored: { [lockedSeriesKey]: "classic" },
+    hostname: "sudoku.example",
+  });
+  assert.equal(byPath.getLockedSeriesId(), "shape", "a shared link must beat a stale lock");
+});
+
+test("a short path inside Discord resolves to the series it names, not the Application default", () => {
+  const env = createSeriesLockEnvironment({ pathname: "/shape", search: "?discord=1" });
+
+  assert.equal(env.getLockedSeriesId(), "shape");
+});
+
+/* ----------------------------------------------------------------- *
+ * 7. Serving the short paths — a mount, never a redirect
+ * ----------------------------------------------------------------- */
+
+const seriesPrefixLiteral = /const SERIES_PATH_PREFIXES = new Set\((\[[^\]]*\])\)/.exec(serverSource)[1];
+
+test("only a whole leading segment counts as a series mount", () => {
+  const strip = new Function(
+    "SERIES_PATH_PREFIXES",
+    `${extractFunctionSource("stripSeriesPathPrefix", serverSource)}
+     return stripSeriesPathPrefix;`,
+  )(new Set(JSON.parse(seriesPrefixLiteral)));
+
+  assert.equal(strip("/classic"), "/");
+  assert.equal(strip("/classic/"), "/");
+  assert.equal(strip("/CLASSIC/app.js"), "/app.js");
+  assert.equal(strip("/3d/api/health"), "/api/health");
+  assert.equal(strip("/dimension/"), "/");
+
+  // A path that merely begins with an alias' letters is a real path and must survive untouched.
+  assert.equal(strip("/shape-sudoku/shape-shift-easy/ui/index.html"), "/shape-sudoku/shape-shift-easy/ui/index.html");
+  assert.equal(strip("/index.html"), "/index.html");
+  assert.equal(strip("/"), "/");
+});
+
+function startStaticServer(t) {
+  const port = 3900 + Math.floor(Math.random() * 600);
+  const child = spawn(process.execPath, ["server.js"], {
+    cwd: ROOT,
+    env: { ...process.env, PORT: String(port), HOST: "127.0.0.1" },
+    stdio: "ignore",
+  });
+
+  t.after(() => {
+    child.kill("SIGTERM");
+  });
+
+  return port;
+}
+
+async function waitForStaticServer(port) {
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    try {
+      const response = await fetch(`http://127.0.0.1:${port}/api/health`);
+
+      if (response.ok) {
+        return true;
+      }
+    } catch {
+      // still booting
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+
+  return false;
+}
+
+test("every short path serves the entry document itself, without a redirect", async (t) => {
+  const port = startStaticServer(t);
+  assert.ok(await waitForStaticServer(port), "the local server must come up");
+
+  const paths = ["/classic", "/classic/", "/shape", "/shape/", "/3d", "/3d/", "/dimension", "/dimension/"];
+
+  for (const path of paths) {
+    const response = await fetch(`http://127.0.0.1:${port}${path}`);
+    const body = await response.text();
+
+    assert.equal(response.status, 200, `${path} must answer 200`);
+    assert.equal(new URL(response.url).pathname, path, `${path} must not be redirected away`);
+    assert.match(response.headers.get("content-type") || "", /text\/html/, `${path} must be the document`);
+    assert.match(body, /Discord Sudoku Prototype/, `${path} must serve index.html`);
+  }
+});
+
+test("the assets of a short path are served from the root with their own content types", async (t) => {
+  const port = startStaticServer(t);
+  assert.ok(await waitForStaticServer(port), "the local server must come up");
+
+  const cases = [
+    { path: "/classic/styles.css", type: /text\/css/ },
+    { path: "/classic/app.js", type: /javascript/ },
+    { path: "/shape/vendor/discord-runtime-loader.js", type: /javascript/ },
+    { path: "/3d/assets/universe/universe-home.webp", type: /image\/webp/ },
+  ];
+
+  for (const { path, type } of cases) {
+    const response = await fetch(`http://127.0.0.1:${port}${path}`);
+
+    assert.equal(response.status, 200, `${path} must be served, not 404`);
+    assert.match(response.headers.get("content-type") || "", type, `${path} must keep its own MIME type`);
+  }
+});
+
+test("the API answers under a short path too, so the mounted document keeps working", async (t) => {
+  const port = startStaticServer(t);
+  assert.ok(await waitForStaticServer(port), "the local server must come up");
+
+  const response = await fetch(`http://127.0.0.1:${port}/classic/api/health`);
+  const payload = await response.json();
+
+  assert.equal(response.status, 200, "the mounted API path must reach the real handler");
+  assert.equal(typeof payload.leaderboard, "object");
+  assert.equal(typeof payload.discordAuth, "object");
 });

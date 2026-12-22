@@ -37,8 +37,9 @@ const LOCKED_SERIES_STORAGE_KEY = "locked_series";
 const DISCORD_APP_SERIES_MAP = Object.freeze({
   "1541798952150499349": "classic",
 });
-// The spellings the `?series=` parameter accepts, normalized to the registry's own `seriesId`. `3d`
-// is the public name of the third series; `dimension` is its registry id.
+// The spellings the `?series=` parameter and the short series paths accept, normalized to the
+// registry's own `seriesId`. `3d` is the public name of the third series; `dimension` is its
+// registry id.
 const LOCKED_SERIES_ALIASES = Object.freeze({
   classic: "classic",
   shape: "shape",
@@ -359,20 +360,38 @@ function normalizeLockedSeriesId(value) {
 }
 
 /**
+ * The series a *short path* names, or null when the path names none.
+ *
+ * `/classic`, `/shape` and `/3d` (plus `/dimension`) are the three series' own entry points — the
+ * links meant to be shared on their own, and the URLs a Discord Application can be mapped to. Only
+ * the first path segment is read, so both spellings of the entry document (`/classic` and
+ * `/classic/`) and any document below the mount resolve to the same series.
+ */
+function getLockedSeriesFromPath() {
+  const pathname = window.location.pathname || "";
+  const [firstSegment = ""] = pathname.split("/").filter(Boolean);
+
+  return normalizeLockedSeriesId(firstSegment);
+}
+
+/**
  * The one series this browsing context is locked to, or null on the open multi-series site.
  *
- * Three priorities, highest first:
- *   1. the explicit `?series=` parameter (and the lock it previously wrote), which is also persisted
- *      so it survives the in-app navigation that can drop the query string — this is the only one
- *      that applies on the open web;
- *   2. the Discord Application this build was launched as, through `DISCORD_APP_SERIES_MAP`;
- *   3. any other Discord embed, which defaults to Classic.
+ * Priorities, highest first:
+ *   1. the explicit `?series=` parameter;
+ *   2. the series' own short path — `/classic`, `/shape`, `/3d` or `/dimension`;
+ *   3. the lock this browsing context already carries;
+ *   4. the Discord Application this build was launched as, through `DISCORD_APP_SERIES_MAP`;
+ *   5. any other Discord embed, which defaults to Classic.
  *
- * A plain web visit that carries none of these is not locked, which is what keeps the ordinary
- * multi-series lobby available to the public site.
+ * The first three are URL-borne choices, and each is persisted the moment it is read, so the lock
+ * outlives the in-app navigation that drops both the query string and the path — the sibling
+ * documents live at the site root, not under the mount. The last two only exist inside Discord:
+ * there is no Activity to be locked to on the open web, and the public site has to keep all three
+ * series on offer, so a plain web visit that carries none of these is not locked.
  */
 function getLockedSeriesId() {
-  // 1a. An explicit choice on the URL — recorded so it outlives a navigation that loses the query.
+  // 1. An explicit choice on the URL — recorded so it outlives a navigation that loses the query.
   const fromUrl = normalizeLockedSeriesId(
     new URLSearchParams(window.location.search || "").get("series"),
   );
@@ -382,7 +401,15 @@ function getLockedSeriesId() {
     return fromUrl;
   }
 
-  // 1b. A lock this browsing context already carries.
+  // 2. The series' own short path.
+  const fromPath = getLockedSeriesFromPath();
+
+  if (fromPath) {
+    writeSessionValue(LOCKED_SERIES_STORAGE_KEY, fromPath);
+    return fromPath;
+  }
+
+  // 3. A lock this browsing context already carries.
   const stored = normalizeLockedSeriesId(readSessionValue(LOCKED_SERIES_STORAGE_KEY));
 
   if (stored) {
@@ -392,8 +419,8 @@ function getLockedSeriesId() {
   // The last two priorities only exist inside Discord: there is no Activity to be locked to on the
   // open web, and the public site has to keep all three series on offer.
   if (isDiscordEmbed()) {
-    // 2. The Discord Application this build was launched as…
-    // 3. …or, for any other embed, Classic.
+    // 4. The Discord Application this build was launched as…
+    // 5. …or, for any other embed, Classic.
     return DISCORD_APP_SERIES_MAP[DISCORD_CLIENT_ID] || "classic";
   }
 
