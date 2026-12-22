@@ -61,6 +61,26 @@ let sharedRevision = 0;
 let roomCellRequestSeq = 0;
 let roundEffectSweepId = null;
 let freezeCountdownTickId = null;
+// Classic Arcade (Versus powerups). Hotkey order is the array order: 1 Ink Bomb, 2 Earthquake,
+// 3 Freeze Lock, 4 Shield.
+const ARCADE_TOOLS = Object.freeze(["ink_bomb", "earthquake", "freeze_lock", "shield"]);
+const ARCADE_TOOL_LABELS = Object.freeze({
+  ink_bomb: "Ink Bomb",
+  earthquake: "Earthquake",
+  freeze_lock: "Freeze Lock",
+  shield: "Shield",
+});
+const ARCADE_BANNER_TTL_MS = 3200;
+let arcadeRequestSeq = 0;
+let arcadeCastPending = false;
+// The board FX currently on screen, keyed by the live hit. It is rebuilt only when that key changes,
+// so a periodic re-render can never restart an ink splat or a shake mid-flight.
+let arcadeFxSignature = "";
+// Effect ids already turned into a sound, so one broadcast is heard once. It is pruned against the
+// live effect list on every pass, which keeps it bounded by the effects actually on screen.
+const arcadeHeardEffectIds = new Set();
+let arcadeBannerToken = 0;
+let arcadeAudioContext = null;
 let sessionStorageFallback = {};
 let discordSdk = null;
 // The `ready()` promise is kept so a handshake that outlives the timeout can still promote the
@@ -803,6 +823,13 @@ const state = {
     restartEventId: "",
     restartVotes: { A: false, B: false },
     scores: { A: 0, B: 0 },
+    // Classic Arcade readouts. Every number here is a copy of the authoritative round state, so the
+    // rail can only ever show the energy, combo and cooldown the server already granted.
+    arcadeRules: getDefaultArcadeRules(),
+    arcade: {
+      A: getDefaultArcadeSeat(),
+      B: getDefaultArcadeSeat(),
+    },
     playerStates: {
       A: { freezeUntil: 0, freezeRemainingMs: 0 },
       B: { freezeUntil: 0, freezeRemainingMs: 0 },
@@ -1691,6 +1718,19 @@ const openVvipRoomsButton = document.querySelector("#open-vvip-rooms-button");
 const closeVvipRoomsButton = document.querySelector("#close-vvip-rooms-button");
 const vipSkinRoot = document.querySelector("#vip-skin-root");
 const keypad = document.querySelector("#keypad");
+// Classic Arcade surface: the stage the hits move, the two pointer-transparent overlay layers, and
+// the Versus-only power-up rail.
+const boardStage = document.querySelector("#board-stage");
+const boardFxInk = document.querySelector("#board-fx-ink");
+const boardFxFreeze = document.querySelector("#board-fx-freeze");
+const arcadePanel = document.querySelector("#arcade-panel");
+const arcadeCombo = document.querySelector("#arcade-combo");
+const arcadeEnergy = document.querySelector("#arcade-energy");
+const arcadeStatus = document.querySelector("#arcade-status");
+const arcadeToolbar = document.querySelector("#arcade-toolbar");
+const arcadeBanner = document.querySelector("#arcade-banner");
+const roomHubVsBotRow = document.querySelector("#room-hub-vs-bot-row");
+const roomHubVsBotButton = document.querySelector("#room-hub-vs-bot-button");
 const boardLegend = document.querySelector(".legend");
 const newPuzzleButton = document.querySelector("#new-puzzle-button");
 const startGameButton = document.querySelector("#start-game-button");
@@ -3734,6 +3774,9 @@ function renderRoomHub() {
   roomJoinByLinkButton?.toggleAttribute("disabled", !isRoomMultiplayerMode());
   roomCreateButton?.toggleAttribute("disabled", !isRoomMultiplayerMode());
   roomCreateLinkButton?.toggleAttribute("disabled", !isRoomMultiplayerMode());
+  // The AI-opponent route is a Versus feature: the Arcade power-ups only exist in a Versus round, so
+  // the row stays hidden in Co-op and Solo.
+  roomHubVsBotRow?.toggleAttribute("hidden", !isVersusMode());
 }
 
 async function copyInviteLink() {
@@ -3811,6 +3854,7 @@ async function createManualRoom(options = {}) {
     autoRoomName: options.autoRoomName === true,
     password,
     source: options.source || "web",
+    bot: options.bot === true,
   });
 
   await finalizeRoomJoin(snapshot, {
@@ -4855,6 +4899,10 @@ function resetActiveRoundState() {
     freezeCountdownTickId = null;
   }
 
+  // A round that ends must take every Arcade mark with it: the ink blobs, the frost tiles, the
+  // shake and the flash all live on the stage, outside the board this function redraws.
+  clearArcadeBoardFx();
+
   state.activeRound = {
     id: "",
     sessionKey: "",
@@ -4866,8 +4914,46 @@ function resetActiveRoundState() {
     restartEventId: "",
     restartVotes: { A: false, B: false },
     scores: { A: 0, B: 0 },
+    arcadeRules: getDefaultArcadeRules(),
+    arcade: {
+      A: getDefaultArcadeSeat(),
+      B: getDefaultArcadeSeat(),
+    },
     playerStates: getDefaultActiveRoundPlayerStates(),
   };
+}
+
+function clearArcadeBoardFx() {
+  arcadeFxSignature = "";
+  arcadeHeardEffectIds.clear();
+
+  if (boardStage) {
+    boardStage.classList.remove("arcade-ink", "arcade-quake", "arcade-shielded", "arcade-hit");
+  }
+
+  boardFxInk?.replaceChildren();
+  boardFxFreeze?.replaceChildren();
+}
+
+function normalizeArcadeSeat(value) {
+  const seat = getDefaultArcadeSeat();
+
+  if (!value || typeof value !== "object") {
+    return seat;
+  }
+
+  seat.combo = Math.max(0, Number(value.combo) || 0);
+  seat.energy = Math.max(0, Number(value.energy) || 0);
+  seat.shield = value.shield === true;
+  seat.cooldownUntil = Number(value.cooldownUntil) || 0;
+  seat.cooldownRemainingMs = Math.max(0, Number(value.cooldownRemainingMs) || 0);
+  seat.attack = value.attack && typeof value.attack === "object"
+    ? {
+      ...value.attack,
+      cells: Array.isArray(value.attack.cells) ? [...value.attack.cells] : [],
+    }
+    : null;
+  return seat;
 }
 
 function createRoomRequestId() {
@@ -4933,10 +5019,17 @@ function scheduleRoundEffectSweep() {
     roundEffectSweepId = null;
   }
 
-  pruneActiveRoundEffects();
+  const now = Date.now();
+
+  pruneActiveRoundEffects(now);
   scheduleFreezeCountdownTick();
 
-  if (!state.activeRound.effects.length && !isSelfFrozen()) {
+  // The Arcade rail shows live seconds for a cooldown and for an incoming hit, so a sweep has to
+  // keep running while either is counting even when no shared effect is on screen.
+  const arcadeCounting = isArcadeActive()
+    && (getSelfArcadeCooldownRemainingMs(now) > 0 || Boolean(getSelfArcadeAttack(now)));
+
+  if (!state.activeRound.effects.length && !isSelfFrozen(now) && !arcadeCounting) {
     return;
   }
 
@@ -4944,8 +5037,8 @@ function scheduleRoundEffectSweep() {
     .map((effect) => Number(effect.expiresAt))
     .filter((expiresAt) => Number.isFinite(expiresAt));
 
-  if (isSelfFrozen()) {
-    expiries.push(Date.now() + 100);
+  if (isSelfFrozen(now) || arcadeCounting) {
+    expiries.push(now + 100);
   }
 
   const nextExpiry = Math.min(...expiries);
@@ -4982,6 +5075,540 @@ function getActiveRoundEffect(index, kind = "") {
 
 function getFreezeCountdownLabel(milliseconds) {
   return `${(Math.max(0, milliseconds) / 1000).toFixed(1)}s`;
+}
+
+/* ------------------------------------------------------------------ *
+ * Classic Arcade (Versus powerups)
+ * ------------------------------------------------------------------ */
+
+// Fallbacks only. The live numbers always come from the authoritative round state, which ships its
+// own `arcadeRules`, so a rebalanced server never needs a matching client release.
+function getDefaultArcadeRules() {
+  return {
+    comboPerEnergy: 3,
+    maxEnergy: 2,
+    globalCooldownMs: 3000,
+    inkBombDurationMs: 2500,
+    earthquakeDurationMs: 2000,
+    freezeLockDurationMs: 3000,
+    freezeLockMaxCells: 2,
+    shieldBlockEffectMs: 900,
+    castFlashEffectMs: 700,
+  };
+}
+
+function getDefaultArcadeSeat() {
+  return {
+    combo: 0,
+    energy: 0,
+    shield: false,
+    cooldownUntil: 0,
+    cooldownRemainingMs: 0,
+    attack: null,
+  };
+}
+
+function getArcadeRules() {
+  const rules = state.activeRound.arcadeRules;
+  return rules && typeof rules === "object" ? rules : getDefaultArcadeRules();
+}
+
+function isArcadeActive() {
+  return isVersusMode() && hasAuthoritativeMultiplayerRound() && state.activeRound.status === "active";
+}
+
+function getSelfArcadeSeat() {
+  if (state.operator !== "A" && state.operator !== "B") {
+    return getDefaultArcadeSeat();
+  }
+
+  return state.activeRound.arcade?.[state.operator] || getDefaultArcadeSeat();
+}
+
+// The live hit on *this* board. The server stamps `expiresAt`, so the overlay and the input gate
+// read one clock and can never disagree about whether a cell is still frozen. The round status is
+// part of the check too: the engine keeps the seat's `attack` after a round completes, so without
+// this the ink and the frost would outlive the match they belong to.
+function getSelfArcadeAttack(now = Date.now()) {
+  if (!isArcadeActive()) {
+    return null;
+  }
+
+  const attack = getSelfArcadeSeat().attack;
+
+  if (!attack || !Number.isFinite(Number(attack.expiresAt)) || Number(attack.expiresAt) <= now) {
+    return null;
+  }
+
+  return attack;
+}
+
+function getArcadeFrozenIndexes(now = Date.now()) {
+  const attack = getSelfArcadeAttack(now);
+
+  if (!attack || attack.kind !== "freeze_lock" || !Array.isArray(attack.cells)) {
+    return new Set();
+  }
+
+  return new Set(attack.cells.filter((index) => Number.isInteger(index)));
+}
+
+function isCellArcadeLocked(index, now = Date.now()) {
+  return getArcadeFrozenIndexes(now).has(index);
+}
+
+function getSelfArcadeCooldownRemainingMs(now = Date.now()) {
+  return Math.max(0, Number(getSelfArcadeSeat().cooldownUntil || 0) - now);
+}
+
+function createArcadeRng(seed) {
+  let value = Number(seed);
+
+  if (!Number.isFinite(value)) {
+    value = 0;
+    const text = String(seed ?? "");
+
+    for (let index = 0; index < text.length; index += 1) {
+      value = (value * 31 + text.charCodeAt(index)) % 2147483647;
+    }
+  }
+
+  let cursor = (Math.floor(value) % 2147483647) || 1;
+
+  return () => {
+    cursor = (cursor * 48271) % 2147483647;
+    return cursor / 2147483647;
+  };
+}
+
+// Two or three connected blobs, seeded from the server so both clients paint the same ink. The walk
+// only ever steps to a neighbouring square, which is what gives each blob an irregular outline
+// instead of a rectangle.
+function chooseArcadeInkCells(rng) {
+  const totalCells = 81;
+  const target = Math.round(totalCells * (0.3 + rng() * 0.1));
+  const clusterCount = 2 + (rng() < 0.5 ? 0 : 1);
+  const perCluster = Math.ceil(target / clusterCount);
+  const covered = new Set();
+
+  for (let cluster = 0; cluster < clusterCount && covered.size < target; cluster += 1) {
+    let cursor = Math.floor(rng() * totalCells);
+    let steps = 0;
+
+    while (steps < perCluster && covered.size < target) {
+      covered.add(cursor);
+      steps += 1;
+
+      const row = Math.floor(cursor / 9);
+      const col = cursor % 9;
+      const moves = [];
+
+      if (col > 0) moves.push(cursor - 1);
+      if (col < 8) moves.push(cursor + 1);
+      if (row > 0) moves.push(cursor - 9);
+      if (row < 8) moves.push(cursor + 9);
+
+      const fresh = moves.filter((next) => !covered.has(next));
+      cursor = fresh.length && rng() < 0.85
+        ? fresh[Math.floor(rng() * fresh.length)]
+        : Math.floor(rng() * totalCells);
+    }
+  }
+
+  return [...covered];
+}
+
+function setArcadeBanner(text, tone = "") {
+  if (!arcadeBanner) {
+    return;
+  }
+
+  arcadeBanner.textContent = text || "";
+  arcadeBanner.classList.toggle("is-alert", tone === "alert");
+  arcadeBanner.classList.toggle("is-good", tone === "good");
+  arcadeBannerToken += 1;
+  const token = arcadeBannerToken;
+
+  if (text) {
+    window.setTimeout(() => {
+      if (token === arcadeBannerToken) {
+        setArcadeBanner("", "");
+      }
+    }, ARCADE_BANNER_TTL_MS);
+  }
+}
+
+function getArcadeAudioContext() {
+  if (arcadeAudioContext) {
+    return arcadeAudioContext;
+  }
+
+  const Ctor = window.AudioContext || window.webkitAudioContext;
+
+  if (!Ctor) {
+    return null;
+  }
+
+  try {
+    arcadeAudioContext = new Ctor();
+  } catch (error) {
+    arcadeAudioContext = null;
+  }
+
+  return arcadeAudioContext;
+}
+
+async function unlockArcadeAudio() {
+  const context = getArcadeAudioContext();
+
+  if (context && context.state === "suspended") {
+    try {
+      await context.resume();
+    } catch (error) {
+      // A refused resume only means silence; the hit itself still lands.
+    }
+  }
+}
+
+// A tiny procedural synth: the Arcade spec asks for a distinct sound per hit, and an oscillator
+// pair is enough to tell a splat from a freeze from shattering glass without shipping audio files.
+function playArcadeSound(kind) {
+  const context = getArcadeAudioContext();
+
+  if (!context || context.state !== "running") {
+    return;
+  }
+
+  const start = context.currentTime;
+
+  const tone = (type, fromHz, toHz, duration, gain = 0.18, delay = 0) => {
+    const osc = context.createOscillator();
+    const amp = context.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(fromHz, start + delay);
+    osc.frequency.linearRampToValueAtTime(toHz, start + delay + duration);
+    amp.gain.setValueAtTime(0.0001, start + delay);
+    amp.gain.exponentialRampToValueAtTime(gain, start + delay + Math.min(0.02, duration / 3));
+    amp.gain.exponentialRampToValueAtTime(0.0001, start + delay + duration);
+    osc.connect(amp).connect(context.destination);
+    osc.start(start + delay);
+    osc.stop(start + delay + duration + 0.02);
+  };
+
+  const noise = (duration, cutoffHz, gain = 0.22) => {
+    const frames = Math.max(1, Math.floor(context.sampleRate * duration));
+    const buffer = context.createBuffer(1, frames, context.sampleRate);
+    const data = buffer.getChannelData(0);
+
+    for (let index = 0; index < frames; index += 1) {
+      data[index] = (Math.random() * 2 - 1) * (1 - index / frames);
+    }
+
+    const source = context.createBufferSource();
+    const filter = context.createBiquadFilter();
+    const amp = context.createGain();
+    source.buffer = buffer;
+    filter.type = "lowpass";
+    filter.frequency.value = cutoffHz;
+    amp.gain.value = gain;
+    source.connect(filter).connect(amp).connect(context.destination);
+    source.start(start);
+    source.stop(start + duration);
+  };
+
+  switch (kind) {
+    case "ink_bomb":
+      noise(0.32, 900, 0.24);
+      tone("sine", 320, 90, 0.26, 0.12);
+      break;
+    case "earthquake":
+      tone("square", 70, 44, 0.5, 0.16);
+      tone("sine", 52, 34, 0.5, 0.14, 0.04);
+      break;
+    case "freeze_lock":
+      tone("triangle", 900, 1500, 0.24, 0.14);
+      tone("sine", 1400, 2100, 0.3, 0.1, 0.05);
+      break;
+    case "shield_cast":
+      tone("sine", 380, 900, 0.22, 0.16);
+      break;
+    case "shield_block":
+      noise(0.2, 5200, 0.18);
+      tone("triangle", 1500, 2600, 0.26, 0.16);
+      tone("triangle", 1180, 2100, 0.26, 0.12, 0.02);
+      break;
+    case "immune":
+      tone("square", 190, 150, 0.2, 0.14);
+      break;
+    case "error":
+      tone("sawtooth", 220, 130, 0.22, 0.12);
+      break;
+    case "cast":
+    default:
+      tone("sine", 660, 320, 0.18, 0.14);
+      break;
+  }
+}
+
+// One sound per effect broadcast. The seen-set is pruned against the live list every pass, so it is
+// bounded by the effects actually on screen and a rebroadcast of the same id never double-plays.
+function syncArcadeSounds(now = Date.now()) {
+  const effects = getActiveRoundEffects(now);
+  const liveIds = new Set();
+
+  effects.forEach((effect) => {
+    const id = effect?.effectId;
+
+    if (!id) {
+      return;
+    }
+
+    liveIds.add(id);
+
+    if (!String(effect.kind || "").startsWith("arcade_") || arcadeHeardEffectIds.has(id)) {
+      return;
+    }
+
+    arcadeHeardEffectIds.add(id);
+
+    if (effect.kind === "arcade_shield_block") {
+      playArcadeSound("shield_block");
+      return;
+    }
+
+    if (effect.winner !== state.operator) {
+      return;
+    }
+
+    if (effect.kind === "arcade_shield_cast") {
+      playArcadeSound("shield_cast");
+    } else if (effect.kind === "arcade_immune") {
+      playArcadeSound("immune");
+    } else if (
+      effect.kind === "arcade_ink_bomb"
+      || effect.kind === "arcade_earthquake"
+      || effect.kind === "arcade_freeze_lock"
+    ) {
+      playArcadeSound("cast");
+    }
+  });
+
+  arcadeHeardEffectIds.forEach((id) => {
+    if (!liveIds.has(id)) {
+      arcadeHeardEffectIds.delete(id);
+    }
+  });
+}
+
+function renderArcadeInkBlobs(attack) {
+  if (!boardFxInk) {
+    return;
+  }
+
+  const rng = createArcadeRng(attack.seed);
+  const cellSize = 100 / 9;
+
+  chooseArcadeInkCells(rng).forEach((index) => {
+    const blob = document.createElement("span");
+    const expand = 1 + rng() * 0.18;
+    const width = cellSize * expand;
+    const height = cellSize * (1 + rng() * 0.18);
+    blob.className = "board-ink-blob";
+    blob.style.left = `${(index % 9) * cellSize + (cellSize - width) / 2}%`;
+    blob.style.top = `${Math.floor(index / 9) * cellSize + (cellSize - height) / 2}%`;
+    blob.style.width = `${width}%`;
+    blob.style.height = `${height}%`;
+    blob.style.borderRadius = `${24 + rng() * 34}% ${22 + rng() * 36}% ${26 + rng() * 32}% ${20 + rng() * 38}%`;
+    blob.style.animationDelay = `${Math.floor(rng() * 90)}ms`;
+    boardFxInk.appendChild(blob);
+  });
+}
+
+function renderArcadeFreezeTiles(attack) {
+  if (!boardFxFreeze || !Array.isArray(attack.cells)) {
+    return;
+  }
+
+  const cellSize = 100 / 9;
+
+  attack.cells.forEach((index) => {
+    if (!Number.isInteger(index)) {
+      return;
+    }
+
+    const tile = document.createElement("span");
+    tile.className = "freeze-tile";
+    tile.style.left = `${(index % 9) * cellSize}%`;
+    tile.style.top = `${Math.floor(index / 9) * cellSize}%`;
+    tile.style.width = `${cellSize}%`;
+    tile.style.height = `${cellSize}%`;
+    boardFxFreeze.appendChild(tile);
+  });
+}
+
+function renderArcadeBoardFx(now = Date.now()) {
+  if (!boardStage) {
+    return;
+  }
+
+  const attack = getSelfArcadeAttack(now);
+  const signature = attack ? `${attack.effectId}|${attack.kind}` : "";
+
+  if (signature !== arcadeFxSignature) {
+    arcadeFxSignature = signature;
+    boardStage.classList.remove("arcade-ink", "arcade-quake");
+    boardFxInk?.replaceChildren();
+    boardFxFreeze?.replaceChildren();
+
+    if (attack) {
+      if (attack.kind === "ink_bomb") {
+        boardStage.classList.add("arcade-ink");
+        renderArcadeInkBlobs(attack);
+      } else if (attack.kind === "earthquake") {
+        boardStage.classList.add("arcade-quake");
+      } else if (attack.kind === "freeze_lock") {
+        renderArcadeFreezeTiles(attack);
+      }
+
+      // The defender hears the hit land; the caster already heard the launch.
+      playArcadeSound(attack.kind);
+      setArcadeBanner(`${ARCADE_TOOL_LABELS[attack.kind] || "Power-up"} hit you!`, "alert");
+    }
+  }
+
+  boardStage.classList.toggle("arcade-shielded", isArcadeActive() && Boolean(getSelfArcadeSeat().shield));
+
+  // Both boards flash for one beat when a Shield eats an attack, so attacker and defender read the
+  // same trade. The class rides the effect's own lifetime, so it clears itself.
+  const shieldBlocked = isArcadeActive()
+    && getActiveRoundEffects(now).some((effect) => effect?.kind === "arcade_shield_block");
+  boardStage.classList.toggle("arcade-hit", Boolean(shieldBlocked));
+}
+
+function renderArcadePanel(now = Date.now()) {
+  const active = isArcadeActive();
+
+  arcadePanel?.classList.toggle("hidden", !active);
+  // The Discord layout shrinks the board when the rail is up, so the flag lives on the body the same
+  // way the other shell states do. A class-based check beats `:has()` here — the Activity runs in a
+  // host browser this client cannot pin to a version.
+  document.body.dataset.arcadeActive = active ? "true" : "false";
+  renderArcadeBoardFx(now);
+  syncArcadeSounds(now);
+
+  if (!active) {
+    return;
+  }
+
+  const rules = getArcadeRules();
+  const seat = getSelfArcadeSeat();
+  const combo = Math.max(0, Number(seat.combo) || 0);
+  const energy = Math.max(0, Number(seat.energy) || 0);
+  const cooldownMs = getSelfArcadeCooldownRemainingMs(now);
+  const attack = getSelfArcadeAttack(now);
+  const shieldUp = Boolean(seat.shield);
+
+  if (arcadeCombo) {
+    arcadeCombo.textContent = `${combo}/${Number(rules.comboPerEnergy) || 3}`;
+  }
+
+  if (arcadeEnergy) {
+    arcadeEnergy.textContent = `${energy}/${Number(rules.maxEnergy) || 2}`;
+  }
+
+  let statusText = "Ready";
+  let statusAlert = false;
+
+  if (attack) {
+    statusText = `${ARCADE_TOOL_LABELS[attack.kind] || "Hit"} ${getFreezeCountdownLabel(Number(attack.expiresAt) - now)}`;
+    statusAlert = true;
+  } else if (shieldUp) {
+    statusText = "Shield up";
+  } else if (cooldownMs > 0) {
+    statusText = `Cooldown ${getFreezeCountdownLabel(cooldownMs)}`;
+    statusAlert = true;
+  }
+
+  if (arcadeStatus) {
+    arcadeStatus.textContent = statusText;
+  }
+
+  arcadePanel?.classList.toggle("arcade-status-alert", statusAlert);
+
+  arcadeToolbar?.querySelectorAll("[data-arcade-tool]").forEach((button) => {
+    const tool = button.dataset.arcadeTool;
+    const isAttack = tool !== "shield";
+    const disabled = energy < 1
+      || (tool === "shield" && shieldUp)
+      || (isAttack && cooldownMs > 0);
+    button.disabled = disabled;
+    button.setAttribute("aria-disabled", disabled ? "true" : "false");
+    button.classList.toggle("is-cooling", isAttack && cooldownMs > 0);
+    button.classList.toggle("is-armed", tool === "shield" && shieldUp);
+  });
+}
+
+function nextArcadeRequestSeq() {
+  arcadeRequestSeq += 1;
+  return arcadeRequestSeq;
+}
+
+async function castArcadeTool(tool) {
+  if (!isArcadeActive() || arcadeCastPending || !ARCADE_TOOLS.includes(tool)) {
+    return;
+  }
+
+  arcadeCastPending = true;
+  void unlockArcadeAudio();
+
+  try {
+    const response = await roomSocketRequest("room:arcade_cast", {
+      roundId: state.activeRound.id,
+      requestId: createRoomRequestId(),
+      clientSeq: nextArcadeRequestSeq(),
+      tool,
+    }, { returnResponse: true });
+
+    handleArcadeCastResult(tool, response);
+  } catch (error) {
+    setArcadeBanner(error?.message || "Power-up failed.", "alert");
+    playArcadeSound("error");
+  } finally {
+    arcadeCastPending = false;
+    renderArcadePanel();
+  }
+}
+
+function handleArcadeCastResult(tool, response = {}) {
+  const label = ARCADE_TOOL_LABELS[tool] || "Power-up";
+
+  if (response.duplicate) {
+    return;
+  }
+
+  if (response.blocked && response.reason === "shield") {
+    setArcadeBanner(`${label} was blocked by a Shield.`, "alert");
+    return;
+  }
+
+  if (response.blocked && response.reason === "immune") {
+    setArcadeBanner("Target is already under a hit — they are immune.", "alert");
+    return;
+  }
+
+  setArcadeBanner(tool === "shield" ? "Shield activated." : `${label} launched!`, "good");
+}
+
+// One delegated listener for the rail of four buttons. `renderArcadePanel` already disables a button
+// the state will refuse, so the click only has to forward the tool id.
+function handleArcadeToolbarClick(event) {
+  const button = event.target.closest("[data-arcade-tool]");
+
+  if (!button || button.disabled) {
+    return;
+  }
+
+  void castArcadeTool(button.dataset.arcadeTool);
 }
 
 function buildSessionFromRoundState(roundState) {
@@ -5071,6 +5698,13 @@ function applyAuthoritativeRoundState(roundState) {
     scores: {
       A: Number(roundState.scores?.A || 0),
       B: Number(roundState.scores?.B || 0),
+    },
+    arcadeRules: roundState.arcadeRules && typeof roundState.arcadeRules === "object"
+      ? { ...getDefaultArcadeRules(), ...roundState.arcadeRules }
+      : getDefaultArcadeRules(),
+    arcade: {
+      A: normalizeArcadeSeat(roundState.arcade?.A),
+      B: normalizeArcadeSeat(roundState.arcade?.B),
     },
     playerStates: roundState.playerStates
       ? {
@@ -5716,7 +6350,7 @@ async function ensureRoomSocket() {
   return roomSocketReadyPromise;
 }
 
-async function roomSocketRequest(eventName, payload = {}) {
+async function roomSocketRequest(eventName, payload = {}, options = {}) {
   // Stage markers: the authorization page, the socket handshake and the server's answer all used to
   // collapse into one rejected promise, so the diagnostics panel could not say which one stopped.
   roomFlowStage = "room:payload";
@@ -5757,7 +6391,9 @@ async function roomSocketRequest(eventName, payload = {}) {
       }
 
       roomFlowStage = `room:${eventName}:confirmed`;
-      resolve(response.snapshot || response);
+      // Most callers only want the fresh snapshot. Arcade needs the whole answer — the `blocked` /
+      // `reason` readout is not part of the snapshot — so it asks for the raw response instead.
+      resolve(options.returnResponse ? response : (response.snapshot || response));
     });
   });
 }
@@ -7180,8 +7816,10 @@ function renderControls() {
         ? isVersusMode()
           ? "Match paused. Resume to keep claiming cells."
           : "Timer paused. Press Resume to continue playing."
+        : isVersusMode() && isArcadeActive() && getSelfArcadeAttack()
+        ? `${ARCADE_TOOL_LABELS[getSelfArcadeAttack().kind] || "Power-up"} hit you — recover in ${getFreezeCountdownLabel(Number(getSelfArcadeAttack().expiresAt) - Date.now())}.`
         : isVersusMode() && isSelfFrozen()
-        ? `Bomb hit. Your inputs unlock in ${getFreezeCountdownLabel(getSelfFreezeRemainingMs())}.`
+        ? `Your rival took that cell first. Your inputs unlock in ${getFreezeCountdownLabel(getSelfFreezeRemainingMs())}.`
         : isVersusMode()
         ? `Versus score A ${versusSummary?.scores.A ?? 0} : B ${versusSummary?.scores.B ?? 0}. ${versusSummary?.remainingCells ?? 0} cells remain.`
         : state.entryMode === "note"
@@ -7601,6 +8239,13 @@ function renderBoard() {
       button.setAttribute("aria-disabled", "true");
     }
 
+    // A Freeze-Locked square is frozen by the server, not by the pause state, so it is blocked on its
+    // own — the rest of the board stays playable while the frost holds.
+    if (isArcadeActive() && isCellArcadeLocked(index)) {
+      button.classList.add("arcade-frozen");
+      button.setAttribute("aria-disabled", "true");
+    }
+
     if (hasCellDuel(cell)) {
       button.classList.add("dual-value");
     }
@@ -7662,6 +8307,7 @@ function renderBoard() {
 
   updateGameStateAfterBoardChange();
   renderKeypad();
+  renderArcadePanel();
 }
 
 function setEntryMode(mode) {
@@ -7841,6 +8487,12 @@ function toggleCellNote(index, digit) {
 function clearCell(index) {
   syncSharedStateFromStorage();
 
+  // A Freeze-Lock square refuses erasure for the same reason it refuses entry: the server holds the
+  // frost, so a local clear would only bounce off the authoritative round.
+  if (isCellArcadeLocked(index)) {
+    return;
+  }
+
   if (isAuthoritativeMultiplayerRoundActive()) {
     void submitAuthoritativeCellChange(index, {
       action: "clear",
@@ -7897,7 +8549,7 @@ function applyDigitInput(digit) {
   const session = getCurrentSession();
   const cell = session.cells[state.selectedIndex];
 
-  if (!cell || cell.given || (isVersusMode() && cell.locked)) {
+  if (!cell || cell.given || (isVersusMode() && cell.locked) || isCellArcadeLocked(state.selectedIndex)) {
     return;
   }
 
@@ -7927,7 +8579,7 @@ function handleBoardClick(event) {
     const session = getCurrentSession();
     const cell = session.cells[index];
 
-    if (!cell || cell.given || cell.value) {
+    if (!cell || cell.given || cell.value || isCellArcadeLocked(index)) {
       return;
     }
 
@@ -8415,6 +9067,22 @@ function handleKeyboardInput(event) {
     return;
   }
 
+  // Classic Arcade hotkeys: 1 Ink Bomb, 2 Earthquake, 3 Freeze Lock, 4 Shield. The 1-9 row is still
+  // how cells are filled, so the power-ups only claim the key while no cell is selected — picking a
+  // cell (or Shift+digit for a note) keeps the full number row intact.
+  if (
+    isArcadeActive()
+    && state.selectedIndex === null
+    && !event.ctrlKey
+    && !event.metaKey
+    && !event.altKey
+    && /^[1-4]$/.test(event.key)
+  ) {
+    event.preventDefault();
+    void castArcadeTool(ARCADE_TOOLS[Number(event.key) - 1]);
+    return;
+  }
+
   if (/^[1-9]$/.test(event.key)) {
     applyDigitInput(event.key);
     return;
@@ -8650,6 +9318,29 @@ function handleRoomCreateLinkClick() {
     state.roomCreateLinkReady = true;
     setRoomHubView("create");
     renderRoomHub();
+  });
+}
+
+function handleRoomVsBotClick() {
+  void runRoomAction(async () => {
+    state.roomCreateLinkReady = false;
+    state.lastRoomError = "";
+    // The server seats a synthetic Kali AI in the second seat, so the Arcade duel runs end to end
+    // with one human. This is the solo-testing and storefront-review route.
+    await createManualRoom({
+      source: state.runtime.kind === "discord" ? "discord" : "web",
+      kind: "bot",
+      roomName: "",
+      autoRoomName: true,
+      password: "",
+      bot: true,
+    });
+
+    if (routeRoomEntryToLobby()) {
+      return;
+    }
+
+    closeRoomHubModal();
   });
 }
 
@@ -8916,6 +9607,7 @@ function bindAppEvents() {
   closeVvipRoomsButton?.addEventListener("click", handleCloseVvipRoomsClick);
   vvipRoomsView?.addEventListener("click", handleVvipRoomsViewClick);
   keypad.addEventListener("click", handleKeypadClick);
+  arcadeToolbar?.addEventListener("click", handleArcadeToolbarClick);
   window.addEventListener("keydown", handleKeyboardInput);
   window.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") {
@@ -8953,6 +9645,7 @@ function bindAppEvents() {
   roomJoinTabCodeButton?.addEventListener("click", () => setRoomHubJoinTab("code"));
   roomJoinTabLinkButton?.addEventListener("click", () => setRoomHubJoinTab("link"));
   roomJoinAutoButton?.addEventListener("click", handleRoomJoinAutoClick);
+  roomHubVsBotButton?.addEventListener("click", handleRoomVsBotClick);
   roomJoinByCodeButton?.addEventListener("click", handleRoomJoinByCodeClick);
   roomJoinByLinkButton?.addEventListener("click", handleRoomJoinByLinkClick);
   roomCreateButton?.addEventListener("click", handleRoomCreateClick);

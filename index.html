@@ -132,7 +132,45 @@
 
       <section class="board-section">
         <div class="panel board-panel">
-          <div class="board" id="sudoku-board" aria-label="9x9 Sudoku board"></div>
+          <!-- The board lives inside a stage so the Arcade hits have one container to move. The
+               Earthquake shake is a `transform: translate()` on this box, never on the cells, so the
+               grid's layout flow is untouched and the click targets land back exactly where they
+               started once the animation returns to zero. -->
+          <div class="board-stage" id="board-stage">
+            <div class="board" id="sudoku-board" aria-label="9x9 Sudoku board"></div>
+            <!-- Overlay layers only. They are pointer-transparent and never carry a digit, so an Ink
+                 Bomb hides what is underneath without leaking a hint or touching the real values. -->
+            <div class="board-fx" id="board-fx" aria-hidden="true">
+              <div class="board-fx-ink" id="board-fx-ink"></div>
+              <div class="board-fx-freeze" id="board-fx-freeze"></div>
+            </div>
+          </div>
+
+          <!-- Classic Arcade rail. Versus only; every number here is a readout of the authoritative
+               round state, so a patched client cannot invent energy or shorten a cooldown. -->
+          <div class="arcade-panel hidden" id="arcade-panel" aria-label="Classic Arcade powerups">
+            <div class="arcade-readout">
+              <span class="arcade-stat">
+                <span class="arcade-stat-label">Combo</span>
+                <strong id="arcade-combo">0/3</strong>
+              </span>
+              <span class="arcade-stat">
+                <span class="arcade-stat-label">Energy</span>
+                <strong id="arcade-energy">0/2</strong>
+              </span>
+              <span class="arcade-stat arcade-stat-status">
+                <span class="arcade-stat-label">Status</span>
+                <strong id="arcade-status">Ready</strong>
+              </span>
+            </div>
+            <div class="arcade-toolbar" id="arcade-toolbar">
+              <button type="button" class="arcade-tool-button" data-arcade-tool="ink_bomb" title="Ink Bomb (1)"><span class="arcade-tool-key">1</span><span class="arcade-tool-name">Ink Bomb</span></button>
+              <button type="button" class="arcade-tool-button" data-arcade-tool="earthquake" title="Earthquake (2)"><span class="arcade-tool-key">2</span><span class="arcade-tool-name">Quake</span></button>
+              <button type="button" class="arcade-tool-button" data-arcade-tool="freeze_lock" title="Freeze Lock (3)"><span class="arcade-tool-key">3</span><span class="arcade-tool-name">Freeze</span></button>
+              <button type="button" class="arcade-tool-button" data-arcade-tool="shield" title="Shield (4)"><span class="arcade-tool-key">4</span><span class="arcade-tool-name">Shield</span></button>
+            </div>
+            <div class="arcade-banner" id="arcade-banner" role="status" aria-live="polite"></div>
+          </div>
         </div>
 
         <div class="panel keypad-panel">
@@ -289,6 +327,16 @@
                 <p id="room-hub-auto-join-copy">Join the current Discord voice-channel room, or auto-assign one waiting room when you are on the web.</p>
               </div>
               <button type="button" class="chip-button" id="room-join-auto-button">Quick Match</button>
+            </div>
+
+            <!-- Versus-only solo testing route. The room is created with a synthetic Kali AI seat, so
+                 Arcade can be exercised end to end without a second human or a second browser. -->
+            <div class="room-hub-option" id="room-hub-vs-bot-row" hidden>
+              <div>
+                <strong>Play versus AI</strong>
+                <p>Start a Classic Arcade duel against Kali AI. Ideal for solo practice and for storefront review.</p>
+              </div>
+              <button type="button" class="chip-button" id="room-hub-vs-bot-button">Play vs AI</button>
             </div>
 
             <div class="room-hub-option room-hub-form room-hub-join-card">

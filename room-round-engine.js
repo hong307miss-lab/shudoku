@@ -21,6 +21,25 @@ const VERSUS_SCORING_RULES = Object.freeze({
   bombPenaltyPoints: 0,
 });
 
+// Classic Arcade (Versus powerups). Every timer below is authoritative on the server: the client
+// only renders what this state says, so a laggy or patched client can never shorten a hit or grant
+// itself extra energy.
+const ARCADE_RULES = Object.freeze({
+  comboPerEnergy: 3,
+  maxEnergy: 2,
+  globalCooldownMs: 3000,
+  inkBombDurationMs: 2500,
+  earthquakeDurationMs: 2000,
+  freezeLockDurationMs: 3000,
+  freezeLockMaxCells: 2,
+  shieldBlockEffectMs: 900,
+  castFlashEffectMs: 700,
+});
+
+// Hotkey order is the array order: 1 Ink Bomb, 2 Earthquake, 3 Freeze Lock, 4 Shield.
+const ARCADE_TOOLS = Object.freeze(["ink_bomb", "earthquake", "freeze_lock", "shield"]);
+const ARCADE_ATTACK_TOOLS = Object.freeze(["ink_bomb", "earthquake", "freeze_lock"]);
+
 const MAX_REQUEST_LEDGER_SIZE = 256;
 const MAX_UNDO_STACK_SIZE = 64;
 
@@ -95,11 +114,59 @@ function cloneUndoEntry(entry) {
   };
 }
 
+function createArcadePlayerState() {
+  return {
+    // combo counts first-correct fills toward the next energy point. It resets on a wrong entry and
+    // whenever it pays out, so it never grows past `comboPerEnergy`.
+    combo: 0,
+    energy: 0,
+    cooldownUntil: 0,
+    shield: false,
+    // scoredCells remembers every cell that already paid combo credit, so clearing and refilling the
+    // same cell cannot be farmed for a second point of energy.
+    scoredCells: [],
+    // The single negative effect this player is currently suffering, or null. Versus only ever lets
+    // one land per player, which is what makes a fresh hit show as "immune" instead of stacking.
+    attack: null,
+  };
+}
+
+function cloneArcadePlayerState(state) {
+  const source = state && typeof state === "object" ? state : {};
+
+  return {
+    combo: Number.isInteger(source.combo) && source.combo > 0 ? source.combo : 0,
+    energy: Number.isInteger(source.energy) && source.energy > 0 ? source.energy : 0,
+    cooldownUntil: Number.isFinite(source.cooldownUntil) ? Number(source.cooldownUntil) : 0,
+    shield: source.shield === true,
+    scoredCells: Array.isArray(source.scoredCells)
+      ? source.scoredCells.filter((index) => Number.isInteger(index) && index >= 0)
+      : [],
+    attack: source.attack && typeof source.attack === "object"
+      ? {
+        ...source.attack,
+        cells: Array.isArray(source.attack.cells) ? [...source.attack.cells] : [],
+      }
+      : null,
+  };
+}
+
+function cloneArcadeState(arcade) {
+  const source = arcade && typeof arcade === "object" ? arcade : {};
+
+  return {
+    A: cloneArcadePlayerState(source.A),
+    B: cloneArcadePlayerState(source.B),
+  };
+}
+
 function cloneRoundState(roundState) {
   return {
     ...roundState,
     scoringRules: { ...roundState.scoringRules },
     timings: { ...roundState.timings },
+    arcadeRules: { ...roundState.arcadeRules },
+    arcade: cloneArcadeState(roundState.arcade),
     scores: { ...roundState.scores },
     restartVotes: {
       A: roundState.restartVotes?.A === true,
@@ -484,6 +551,11 @@ function createAuthoritativeRoundState(options = {}) {
     undoStackByPlayer: { A: [], B: [] },
     scoringRules: { ...VERSUS_SCORING_RULES },
     timings: { ...ROUND_TIMINGS },
+    arcadeRules: { ...ARCADE_RULES },
+    arcade: {
+      A: createArcadePlayerState(),
+      B: createArcadePlayerState(),
+    },
     scores: { A: 0, B: 0 },
     playerStates: {
       A: {
@@ -525,6 +597,31 @@ function toPublicNotes(cell, viewer) {
   );
 }
 
+function toPublicArcadeSeat(arcade, now) {
+  const source = arcade && typeof arcade === "object" ? arcade : {};
+  const attack = source.attack && typeof source.attack === "object"
+    ? {
+      effectId: source.attack.effectId,
+      kind: source.attack.kind,
+      caster: source.attack.caster,
+      startedAt: source.attack.startedAt,
+      expiresAt: source.attack.expiresAt,
+      remainingMs: Math.max(0, Number(source.attack.expiresAt || 0) - now),
+      seed: Number(source.attack.seed || 0),
+      cells: Array.isArray(source.attack.cells) ? [...source.attack.cells] : [],
+    }
+    : null;
+
+  return {
+    combo: Number(source.combo || 0),
+    energy: Number(source.energy || 0),
+    shield: source.shield === true,
+    cooldownUntil: Number(source.cooldownUntil || 0),
+    cooldownRemainingMs: Math.max(0, Number(source.cooldownUntil || 0) - now),
+    attack,
+  };
+}
+
 function toPublicRoundState(roundState, now = Date.now(), viewer = null) {
   if (!roundState || typeof roundState !== "object") {
     return null;
@@ -552,6 +649,11 @@ function toPublicRoundState(roundState, now = Date.now(), viewer = null) {
     },
     scoringRules: { ...roundState.scoringRules },
     timings: { ...roundState.timings },
+    arcadeRules: { ...roundState.arcadeRules },
+    arcade: {
+      A: toPublicArcadeSeat(roundState.arcade?.A, now),
+      B: toPublicArcadeSeat(roundState.arcade?.B, now),
+    },
     scores: { ...roundState.scores },
     playerStates: {
       A: {
@@ -699,6 +801,109 @@ function pruneInteractionLedger(nextRoundState, now) {
   );
 }
 
+function pruneExpiredArcadeState(nextRoundState, now) {
+  ["A", "B"].forEach((seat) => {
+    const arcade = nextRoundState.arcade?.[seat];
+
+    if (!arcade) {
+      return;
+    }
+
+    if (arcade.attack && Number.isFinite(arcade.attack.expiresAt) && arcade.attack.expiresAt <= now) {
+      arcade.attack = null;
+    }
+
+    if (Number.isFinite(arcade.cooldownUntil) && arcade.cooldownUntil <= now) {
+      arcade.cooldownUntil = 0;
+    }
+  });
+}
+
+function resetArcadeState(nextRoundState) {
+  nextRoundState.arcade = {
+    A: createArcadePlayerState(),
+    B: createArcadePlayerState(),
+  };
+}
+
+function getOtherSeat(player) {
+  return player === "A" ? "B" : "A";
+}
+
+function sanitizeArcadeToolId(value) {
+  const normalized = String(value || "").trim().toLowerCase();
+  return ARCADE_TOOLS.includes(normalized) ? normalized : "";
+}
+
+// A combo point is only ever paid once per cell, which is what stops a player from clearing and
+// refilling the same square to farm energy.
+function applyArcadeCorrectClaim(nextRoundState, player, cellIndex) {
+  const arcade = nextRoundState.arcade?.[player];
+
+  if (!arcade) {
+    return;
+  }
+
+  if (arcade.scoredCells.includes(cellIndex)) {
+    return;
+  }
+
+  arcade.scoredCells.push(cellIndex);
+  arcade.combo += 1;
+
+  if (arcade.combo >= nextRoundState.arcadeRules.comboPerEnergy) {
+    arcade.combo = 0;
+    arcade.energy = Math.min(nextRoundState.arcadeRules.maxEnergy, arcade.energy + 1);
+  }
+}
+
+function isPlayerArcadeLocked(roundState, player, cellIndex, now = Date.now()) {
+  const attack = roundState?.arcade?.[player]?.attack;
+
+  if (!attack || attack.kind !== "freeze_lock") {
+    return false;
+  }
+
+  if (Number.isFinite(attack.expiresAt) && attack.expiresAt <= now) {
+    return false;
+  }
+
+  return Array.isArray(attack.cells) && attack.cells.includes(cellIndex);
+}
+
+function isAttackLive(arcade, now) {
+  return Boolean(arcade?.attack && (!Number.isFinite(arcade.attack.expiresAt) || arcade.attack.expiresAt > now));
+}
+
+// Freeze Lock only ever takes empty, not-yet-correct squares: a given clue is untouchable and a cell
+// the player already filled (right or wrong) would let the lock erase work the rules never mention.
+// The pool can be empty late in a match, so an empty result is a legal answer, never an error.
+function chooseArcadeFreezeCells(roundState, player, rng = Math.random) {
+  const candidates = [];
+
+  roundState.cells.forEach((cell, index) => {
+    if (cell.given || cell.value) {
+      return;
+    }
+
+    if (isCellSolved(roundState, cell, index)) {
+      return;
+    }
+
+    candidates.push(index);
+  });
+
+  const limit = Math.min(roundState.arcadeRules.freezeLockMaxCells, candidates.length);
+  const chosen = [];
+
+  for (let index = 0; index < limit; index += 1) {
+    const pick = Math.floor(rng() * candidates.length);
+    chosen.push(candidates.splice(pick, 1)[0]);
+  }
+
+  return chosen;
+}
+
 function createRoundEffect(kind, options = {}) {
   const startedAt = Number.isFinite(options.startedAt) ? Number(options.startedAt) : Date.now();
   const durationMs = Number.isFinite(options.durationMs) ? Number(options.durationMs) : 0;
@@ -706,11 +911,12 @@ function createRoundEffect(kind, options = {}) {
   return {
     effectId: createEffectId(),
     kind,
-    cellIndex: Number(options.cellIndex),
+    cellIndex: Number.isFinite(Number(options.cellIndex)) ? Number(options.cellIndex) : null,
     digit: typeof options.digit === "string" ? options.digit : "",
     players: Array.isArray(options.players) ? [...options.players] : [],
     winner: options.winner === "A" || options.winner === "B" ? options.winner : null,
     loser: options.loser === "A" || options.loser === "B" ? options.loser : null,
+    tool: typeof options.tool === "string" ? options.tool : "",
     startedAt,
     expiresAt: startedAt + durationMs,
   };
@@ -808,8 +1014,10 @@ function applyVersusCellSubmit(nextRoundState, cell, player, digit, now) {
 
   if (isCorrect) {
     nextRoundState.scores[player] += nextRoundState.scoringRules.correctClaimPoints;
+    applyArcadeCorrectClaim(nextRoundState, player, cell.index);
   } else {
     nextRoundState.scores[player] += nextRoundState.scoringRules.wrongClaimPoints;
+    nextRoundState.arcade[player].combo = 0;
   }
 
   registerCellInteraction(nextRoundState, cell.index, {
@@ -978,6 +1186,7 @@ function maybeCompleteRound(nextRoundState, now) {
   nextRoundState.undoStackByPlayer = { A: [], B: [] };
   nextRoundState.recentEffects = [];
   nextRoundState.interactionLedger.byCell = {};
+  resetArcadeState(nextRoundState);
   nextRoundState.playerStates.A.freezeUntil = 0;
   nextRoundState.playerStates.B.freezeUntil = 0;
 }
@@ -1030,6 +1239,243 @@ function applyVersusContestLoss(nextRoundState, cell, player, now, interaction) 
     startedAt: now,
     durationMs: nextRoundState.timings.versusEffectDurationMs,
   }));
+}
+
+function castAuthoritativeArcadeTool(roundState, options = {}) {
+  if (!roundState || typeof roundState !== "object") {
+    throw new Error("Round state is required.");
+  }
+
+  const player = options.player === "A" || options.player === "B" ? options.player : "";
+  const requestId = sanitizeRequestId(options.requestId);
+  const tool = sanitizeArcadeToolId(options.tool);
+  const now = Number.isFinite(options.receivedAt) ? Number(options.receivedAt) : Date.now();
+
+  if (!player) {
+    throw new Error("Player seat is required.");
+  }
+
+  if (roundState.status !== "active") {
+    throw new Error("Round is not active.");
+  }
+
+  if (roundState.matchMode !== "versus") {
+    throw new Error("Arcade tools are only available in Versus mode.");
+  }
+
+  if (options.roundId !== roundState.roundId) {
+    throw new Error("Round has changed. Refresh to continue.");
+  }
+
+  if (!requestId) {
+    throw new Error("Request id is required.");
+  }
+
+  if (isDuplicateRequest(roundState, requestId)) {
+    return {
+      roundState,
+      duplicate: true,
+      accepted: false,
+    };
+  }
+
+  if (!tool) {
+    throw new Error("Unknown tool.");
+  }
+
+  const nextRoundState = cloneRoundState(roundState);
+  pruneExpiredArcadeState(nextRoundState, now);
+  pruneExpiredEffects(nextRoundState, now);
+  pruneInteractionLedger(nextRoundState, now);
+
+  const arcade = nextRoundState.arcade[player];
+  const rules = nextRoundState.arcadeRules;
+  const isAttack = ARCADE_ATTACK_TOOLS.includes(tool);
+
+  // A shield is a one-layer state, so "already up" is an invalid-state readout and is reported ahead
+  // of the resource checks — it stays true whether or not the caster still has energy.
+  if (tool === "shield" && arcade.shield) {
+    throw new Error("Shield is already active.");
+  }
+
+  if (arcade.energy < 1) {
+    throw new Error("Not enough energy.");
+  }
+
+  if (isAttack && Number(arcade.cooldownUntil || 0) > now) {
+    throw new Error("Skill is cooling down.");
+  }
+
+  registerRequest(nextRoundState, requestId, player, Number(options.clientSeq));
+  arcade.energy = Math.max(0, arcade.energy - 1);
+
+  let blocked = false;
+  let reason = "";
+  let target = null;
+
+  if (tool === "shield") {
+    arcade.shield = true;
+    nextRoundState.recentEffects.push(createRoundEffect("arcade_shield_cast", {
+      players: [player],
+      winner: player,
+      tool,
+      startedAt: now,
+      durationMs: rules.castFlashEffectMs,
+    }));
+  } else {
+    arcade.cooldownUntil = now + rules.globalCooldownMs;
+    target = getOtherSeat(player);
+    const targetArcade = nextRoundState.arcade[target];
+
+    if (targetArcade.shield) {
+      // The shield eats the whole hit and is spent doing it — the caster still pays energy and
+      // cooldown, so the trade is real for both sides.
+      targetArcade.shield = false;
+      blocked = true;
+      reason = "shield";
+      nextRoundState.recentEffects.push(createRoundEffect("arcade_shield_block", {
+        players: [player, target],
+        winner: target,
+        loser: player,
+        tool,
+        startedAt: now,
+        durationMs: rules.shieldBlockEffectMs,
+      }));
+    } else if (isAttackLive(targetArcade, now)) {
+      // One hit at a time. A second tool never extends the clock; it lands as an "immune" readout.
+      blocked = true;
+      reason = "immune";
+      nextRoundState.recentEffects.push(createRoundEffect("arcade_immune", {
+        players: [player, target],
+        winner: player,
+        loser: target,
+        tool,
+        startedAt: now,
+        durationMs: rules.castFlashEffectMs,
+      }));
+    } else {
+      const durationMs = tool === "ink_bomb"
+        ? rules.inkBombDurationMs
+        : tool === "earthquake"
+          ? rules.earthquakeDurationMs
+          : rules.freezeLockDurationMs;
+      const rng = typeof options.rng === "function" ? options.rng : Math.random;
+      const seed = Number.isFinite(Number(options.seed))
+        ? Math.floor(Number(options.seed))
+        : crypto.randomInt(0, 2147483647);
+
+      targetArcade.attack = {
+        effectId: `atk-${crypto.randomBytes(6).toString("hex")}`,
+        kind: tool,
+        caster: player,
+        startedAt: now,
+        expiresAt: now + durationMs,
+        seed,
+        // Freeze Lock carries the concrete squares it took, so both the input gate and the frost
+        // overlay read from one authoritative list rather than each guessing its own.
+        cells: tool === "freeze_lock" ? chooseArcadeFreezeCells(nextRoundState, target, rng) : [],
+      };
+
+      nextRoundState.recentEffects.push(createRoundEffect(`arcade_${tool}`, {
+        players: [player, target],
+        winner: player,
+        loser: target,
+        tool,
+        startedAt: now,
+        durationMs: rules.castFlashEffectMs,
+      }));
+    }
+  }
+
+  nextRoundState.updatedAt = now;
+  nextRoundState.revision += 1;
+
+  return {
+    roundState: nextRoundState,
+    duplicate: false,
+    accepted: true,
+    blocked,
+    reason,
+    tool,
+    target,
+  };
+}
+
+// A bot is only ever a seat driven by the same authoritative functions a socket uses, so an AI
+// opponent obeys the identical energy, cooldown and freeze-lock rules a human does.
+function chooseBotSudokuMove(roundState, seat, options = {}) {
+  if (!roundState || roundState.status !== "active") {
+    return null;
+  }
+
+  if (seat !== "A" && seat !== "B") {
+    return null;
+  }
+
+  const now = Number.isFinite(options.now) ? Number(options.now) : Date.now();
+
+  if (isPlayerFrozen(roundState, seat, now)) {
+    return null;
+  }
+
+  const rng = typeof options.rng === "function" ? options.rng : Math.random;
+  const candidates = [];
+
+  roundState.cells.forEach((cell, index) => {
+    // Only untouched squares: a filled-but-wrong tile already belongs to a seat, so attempting it
+    // would just bounce off "Cell is already claimed." and burn the bot's tick.
+    if (cell.given || cell.value || isCellSolved(roundState, cell, index)) {
+      return;
+    }
+
+    if (isPlayerArcadeLocked(roundState, seat, index, now)) {
+      return;
+    }
+
+    candidates.push({ cellIndex: index, digit: roundState.solution[index] });
+  });
+
+  if (!candidates.length) {
+    return null;
+  }
+
+  return candidates[Math.floor(rng() * candidates.length)];
+}
+
+function chooseBotArcadeTool(roundState, seat, options = {}) {
+  if (!roundState || roundState.matchMode !== "versus" || roundState.status !== "active") {
+    return null;
+  }
+
+  const arcade = roundState.arcade?.[seat];
+
+  if (!arcade || arcade.energy < 1) {
+    return null;
+  }
+
+  const now = Number.isFinite(options.now) ? Number(options.now) : Date.now();
+  const rng = typeof options.rng === "function" ? options.rng : Math.random;
+  const target = getOtherSeat(seat);
+  const gcdReady = Number(arcade.cooldownUntil || 0) <= now;
+  const legal = [];
+
+  if (!arcade.shield && (isAttackLive(arcade, now) || rng() < 0.35)) {
+    legal.push("shield");
+  }
+
+  if (gcdReady && !isAttackLive(roundState.arcade?.[target], now)) {
+    legal.push("ink_bomb", "earthquake");
+
+    if (chooseArcadeFreezeCells(roundState, target, () => 0).length > 0) {
+      legal.push("freeze_lock");
+    }
+  }
+
+  if (!legal.length) {
+    return null;
+  }
+
+  return legal[Math.floor(rng() * legal.length)];
 }
 
 function submitAuthoritativeCell(roundState, options = {}) {
@@ -1086,12 +1532,17 @@ function submitAuthoritativeCell(roundState, options = {}) {
 
   const nextRoundState = cloneRoundState(roundState);
   pruneExpiredEffects(nextRoundState, now);
+  pruneExpiredArcadeState(nextRoundState, now);
   pruneInteractionLedger(nextRoundState, now);
   const cell = nextRoundState.cells[cellIndex];
   cell.index = cellIndex;
 
   if (!cell || cell.given) {
     throw new Error("Cell cannot be edited.");
+  }
+
+  if (nextRoundState.matchMode === "versus" && isPlayerArcadeLocked(nextRoundState, player, cellIndex, now)) {
+    throw new Error("Cell is frozen.");
   }
 
   registerRequest(nextRoundState, requestId, player, clientSeq);
@@ -1213,6 +1664,7 @@ function undoAuthoritativeCell(roundState, options = {}) {
 
   const nextRoundState = cloneRoundState(roundState);
   pruneExpiredEffects(nextRoundState, now);
+  pruneExpiredArcadeState(nextRoundState, now);
   pruneInteractionLedger(nextRoundState, now);
   registerRequest(nextRoundState, requestId, player, Number(options.clientSeq));
 
@@ -1295,6 +1747,7 @@ function setAuthoritativeRestartVote(roundState, options = {}) {
   nextRoundState.cells = freshCells;
   nextRoundState.recentEffects = [];
   nextRoundState.interactionLedger = { byCell: {} };
+  resetArcadeState(nextRoundState);
   nextRoundState.playerStates.A.freezeUntil = 0;
   nextRoundState.playerStates.B.freezeUntil = 0;
   nextRoundState.createdAt = createdAt;
@@ -1308,13 +1761,20 @@ function setAuthoritativeRestartVote(roundState, options = {}) {
 }
 
 module.exports = {
+  ARCADE_ATTACK_TOOLS,
+  ARCADE_RULES,
+  ARCADE_TOOLS,
   ROUND_ENGINE_VERSION,
   ROUND_PROTOCOL_VERSION,
   ROUND_TIMINGS,
   VERSUS_SCORING_RULES,
   RoundRevisionMismatchError,
+  castAuthoritativeArcadeTool,
+  chooseBotArcadeTool,
+  chooseBotSudokuMove,
   createAuthoritativeRoundState,
   getPuzzleConfigForSelection,
+  isPlayerArcadeLocked,
   isPlayerFrozen,
   resolveAuthoritativeSelection,
   setAuthoritativeRestartVote,

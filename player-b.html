@@ -134,7 +134,39 @@
 
       <section class="board-section">
         <div class="panel board-panel">
-          <div class="board" id="sudoku-board" aria-label="9x9 Sudoku board"></div>
+          <!-- See index.html: the board sits in a stage so the Arcade hits move one container, and
+               the layers above it are pointer-transparent overlays that never carry a digit. -->
+          <div class="board-stage" id="board-stage">
+            <div class="board" id="sudoku-board" aria-label="9x9 Sudoku board"></div>
+            <div class="board-fx" id="board-fx" aria-hidden="true">
+              <div class="board-fx-ink" id="board-fx-ink"></div>
+              <div class="board-fx-freeze" id="board-fx-freeze"></div>
+            </div>
+          </div>
+
+          <div class="arcade-panel hidden" id="arcade-panel" aria-label="Classic Arcade powerups">
+            <div class="arcade-readout">
+              <span class="arcade-stat">
+                <span class="arcade-stat-label">Combo</span>
+                <strong id="arcade-combo">0/3</strong>
+              </span>
+              <span class="arcade-stat">
+                <span class="arcade-stat-label">Energy</span>
+                <strong id="arcade-energy">0/2</strong>
+              </span>
+              <span class="arcade-stat arcade-stat-status">
+                <span class="arcade-stat-label">Status</span>
+                <strong id="arcade-status">Ready</strong>
+              </span>
+            </div>
+            <div class="arcade-toolbar" id="arcade-toolbar">
+              <button type="button" class="arcade-tool-button" data-arcade-tool="ink_bomb" title="Ink Bomb (1)"><span class="arcade-tool-key">1</span><span class="arcade-tool-name">Ink Bomb</span></button>
+              <button type="button" class="arcade-tool-button" data-arcade-tool="earthquake" title="Earthquake (2)"><span class="arcade-tool-key">2</span><span class="arcade-tool-name">Quake</span></button>
+              <button type="button" class="arcade-tool-button" data-arcade-tool="freeze_lock" title="Freeze Lock (3)"><span class="arcade-tool-key">3</span><span class="arcade-tool-name">Freeze</span></button>
+              <button type="button" class="arcade-tool-button" data-arcade-tool="shield" title="Shield (4)"><span class="arcade-tool-key">4</span><span class="arcade-tool-name">Shield</span></button>
+            </div>
+            <div class="arcade-banner" id="arcade-banner" role="status" aria-live="polite"></div>
+          </div>
         </div>
 
         <div class="panel keypad-panel">
@@ -289,6 +321,15 @@
                 <p id="room-hub-auto-join-copy">Join the current Discord voice-channel room, or auto-assign one waiting room when you are on the web.</p>
               </div>
               <button type="button" class="chip-button" id="room-join-auto-button">Quick Match</button>
+            </div>
+
+            <!-- See index.html: the Versus-only solo route that seats a synthetic Kali AI opponent. -->
+            <div class="room-hub-option" id="room-hub-vs-bot-row" hidden>
+              <div>
+                <strong>Play versus AI</strong>
+                <p>Start a Classic Arcade duel against Kali AI. Ideal for solo practice and for storefront review.</p>
+              </div>
+              <button type="button" class="chip-button" id="room-hub-vs-bot-button">Play vs AI</button>
             </div>
 
             <div class="room-hub-option room-hub-form room-hub-join-card">
