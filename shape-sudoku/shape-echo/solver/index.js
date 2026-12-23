@@ -39,6 +39,7 @@ const S = require('./solver.js');
 const LS = require('./logic-solver.js');
 const Gen = require('./generator.js');
 const M = require('./metrics.js');
+const Diff = require('./difficulty.js');
 const { makeRng, hashSeed } = require('./rng.js');
 
 const TIERS = G.TIER_ORDER;
@@ -90,6 +91,17 @@ function generatePuzzle(tier, seed = 1, options = {}) {
 function generateSet(tier, count, baseSeed = 1, options = {}) {
   assertTier(tier);
   return Gen.generateSet(tier, count, baseSeed, options);
+}
+
+/* ------------------------------ 2b. difficulty sub-levels ------------------------------ */
+
+/**
+ * Generate one puzzle for a DIFFICULTY id (`medium-2`, `hard-1`, or a bare tier name). Medium, Hard
+ * and Hell each open into three sub-levels; Level 3 is the lean base, Level 2 / Level 1 reveal extra
+ * known cells out of the SAME answer key (never a random deletion). See solver/difficulty.js.
+ */
+function generateDifficulty(id, seed = 1, options = {}) {
+  return Gen.generateDifficulty(id, seed, options);
 }
 
 /* ------------------------------ 3. counting ------------------------------ */
@@ -229,4 +241,10 @@ module.exports = {
   generateSet,
   normaliseBoard,
   pregenerate,
+  // difficulty ladder
+  generateDifficulty,
+  difficultyInfo: Diff.difficultyInfo,
+  difficultyLabel: Diff.difficultyLabel,
+  parseDifficulty: Diff.parseDifficulty,
+  DIFFICULTY_ORDER: Diff.DIFFICULTY_ORDER,
 };

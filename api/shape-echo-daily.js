@@ -12,11 +12,17 @@
 // identity, so a future generator change can never silently re-issue a shipped day. The unique
 // answer is recovered here, on demand, with the same exact search the offline builder used — the
 // browser never runs that search.
+//
+// SUB-LEVELS. A day stores ONE base clue set (the lean Level-3 board) plus, for Medium / Hard / Hell,
+// the extra KNOWN cells that each easier rung reveals out of the SAME answer key. The endpoint
+// reconstructs the requested rung as `base + revealed` and hands back that one board; the sub-level
+// is never a second, independently-published puzzle.
 const fs = require("node:fs");
 const path = require("node:path");
 const G = require("../shape-sudoku/shape-echo/solver/geometry.js");
 const S = require("../shape-sudoku/shape-echo/solver/solver.js");
 const Daily = require("../shape-sudoku/shape-echo/solver/daily.js");
+const Diff = require("../shape-sudoku/shape-echo/solver/difficulty.js");
 
 const DATA_DIR = path.join(__dirname, "..", "shape-sudoku", "shape-echo", "data");
 const BANK_FILE = path.join(DATA_DIR, "daily-bank.json");
@@ -67,22 +73,73 @@ function answerFor(tier, entry) {
   return solution;
 }
 
+/**
+ * The requested rung of an entry. Level 3 (and every single-rung tier) is the base itself; Level 2 /
+ * Level 1 are the base plus the rung's `revealed` known cells. Returns null for a rung the day does
+ * not carry. `solution` is used only to give the revealed cells their values.
+ */
+function levelView(tier, entry, requestedLevel, solution) {
+  const sublevels = Diff.hasSublevels(tier);
+  if (!sublevels) {
+    return { level: null, difficultyId: tier, ruleVersion: entry.ruleVersion, givens: entry.givens, givenCount: entry.givenCount };
+  }
+  const level = requestedLevel == null ? 3 : Number(requestedLevel);
+  if (!(level >= 1 && level <= 3)) return null;
+  const rung = entry.levels && entry.levels[String(level)];
+  if (level === 3) {
+    // Level 3 IS the base board, so it is servable even from an older bank that predates sub-levels.
+    return {
+      level: 3,
+      difficultyId: (rung && rung.difficultyId) || tier,
+      ruleVersion: (rung && rung.ruleVersion) || entry.ruleVersion,
+      givens: entry.givens,
+      givenCount: (rung && rung.givenCount) || entry.givenCount,
+    };
+  }
+  if (!rung) return null;
+  const givens = { ...entry.givens };
+  for (const id of rung.revealed || []) givens[id] = solution[id];
+  return { level, difficultyId: rung.difficultyId, ruleVersion: rung.ruleVersion, givens, givenCount: rung.givenCount };
+}
+
 /** The one puzzle the client needs: clues, the six crystal regions and the recovered answer. */
-function publicEntry(tier, entry) {
+function publicEntry(tier, entry, view, solution) {
   return {
     id: entry.id,
     tier,
+    difficultyId: view.difficultyId,
+    level: view.level,
     dateKey: entry.dateKey || null,
-    ruleVersion: entry.ruleVersion || Daily.ruleVersionFor(tier),
-    givens: entry.givens,
+    ruleVersion: view.ruleVersion || entry.ruleVersion || Daily.ruleVersionFor(tier),
+    givens: view.givens,
     regions: G.regionSpecs(tier),
     regionOfCell: G.regionOfCell(tier),
-    givenCount: entry.givenCount,
-    solution: answerFor(tier, entry),
+    givenCount: view.givenCount,
+    sublevels: Diff.SUBLEVELS[tier] || 1,
+    solution,
   };
 }
 
 /* ------------------------------ payloads ------------------------------ */
+
+/** The difficulty ladder, as data: which tiers split, into how many rungs, and their labels. */
+function ladder() {
+  const info = {};
+  for (const id of Diff.DIFFICULTY_ORDER) {
+    const d = Diff.difficultyInfo(id);
+    info[id] = {
+      id: d.id,
+      tier: d.tier,
+      level: d.level,
+      label: d.label,
+      shortLabel: d.shortLabel,
+      layer: d.layer,
+      targetClues: d.targetClues,
+      ruleVersion: Daily.ruleVersionFor(id),
+    };
+  }
+  return info;
+}
 
 /** Geometry + rule metadata only — no puzzle, no answer. */
 function meta() {
@@ -115,6 +172,10 @@ function meta() {
     geometry,
     ruleVersions: Daily.RULE_VERSIONS,
     ruleVersionRoot: data.bank.ruleVersionRoot,
+    sublevels: Diff.SUBLEVELS,
+    levelTargets: Diff.LEVEL_TARGETS,
+    difficulties: Diff.DIFFICULTY_ORDER,
+    difficultyInfo: ladder(),
     timeZone: Daily.TIME_ZONE,
     startDate: data.bank.startDate,
     days: data.bank.days,
@@ -122,8 +183,8 @@ function meta() {
   };
 }
 
-/** The served day. A day in the future is refused: no future puzzle ever leaves the server. */
-function daily(tier, dateKey) {
+/** The served day / rung. A day in the future is refused: no future puzzle ever leaves the server. */
+function daily(tier, dateKey, level) {
   const data = load();
 
   if (!G.tierExists(tier)) {
@@ -146,11 +207,17 @@ function daily(tier, dateKey) {
     return { status: 404, body: { ok: false, error: `No challenge for ${day}.` } };
   }
 
-  return { status: 200, body: { ok: true, ...publicEntry(tier, entry) } };
+  const solution = answerFor(tier, entry);
+  const view = levelView(tier, entry, level, solution);
+  if (!view) {
+    return { status: 400, body: { ok: false, error: `Unknown level for ${tier}: ${level}` } };
+  }
+
+  return { status: 200, body: { ok: true, ...publicEntry(tier, entry, view, solution) } };
 }
 
 /** One Free Play candidate by pool index. `count` lets the client pick a bounded random index. */
-function freeplay(tier, index) {
+function freeplay(tier, index, level) {
   const data = load();
 
   if (!G.tierExists(tier)) {
@@ -164,7 +231,14 @@ function freeplay(tier, index) {
     return { status: 404, body: { ok: false, error: "Free Play index out of range." } };
   }
 
-  return { status: 200, body: { ok: true, count: entries.length, ...publicEntry(tier, entries[i]) } };
+  const entry = entries[i];
+  const solution = answerFor(tier, entry);
+  const view = levelView(tier, entry, level, solution);
+  if (!view) {
+    return { status: 400, body: { ok: false, error: `Unknown level for ${tier}: ${level}` } };
+  }
+
+  return { status: 200, body: { ok: true, count: entries.length, ...publicEntry(tier, entry, view, solution) } };
 }
 
 module.exports = { meta, daily, freeplay, todayKey, DATA_DIR };

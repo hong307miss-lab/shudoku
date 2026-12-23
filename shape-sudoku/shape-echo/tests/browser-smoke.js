@@ -15,6 +15,9 @@
  *
  * What it proves:
  *   * five tiers render 12 / 18 / 24 / 30 / 36 cells;
+ *   * Medium / Hard / Hell open into three named rungs (Level 1 gentlest -> Level 3 the lean base),
+ *     the Daily locks the chosen rung for the day and locks out the other two, and Free Play files
+ *     each rung under its own save key (rungs never share progress);
  *   * selecting a node lights its same-layer, same-petal and same-DIAMETER partners and brightens
  *     exactly the one diameter axis the node sits on (Rule C made visible);
  *   * the 1-6 keypad, Notes, Erase, Undo and the three-layer Hint all work;
@@ -99,11 +102,11 @@ function startServer() {
     // absent, so answer the shape it expects and let the lobby carry on to the Shape catalogue.
     if (p === '/api/daily-date') return sendJson(res, 200, { ok: true, timeZone: 'Asia/Tokyo', dateKey: api.meta().today });
     if (p === '/api/shape-echo/daily') {
-      const r = api.daily(u.searchParams.get('tier'), u.searchParams.get('date'));
+      const r = api.daily(u.searchParams.get('tier'), u.searchParams.get('date'), u.searchParams.get('level'));
       return sendJson(res, r.status, r.body);
     }
     if (p === '/api/shape-echo/freeplay') {
-      const r = api.freeplay(u.searchParams.get('tier'), Number(u.searchParams.get('index')));
+      const r = api.freeplay(u.searchParams.get('tier'), Number(u.searchParams.get('index')), u.searchParams.get('level'));
       return sendJson(res, r.status, r.body);
     }
     // The frozen banks are server-side data: never downloadable, exactly like production.
@@ -317,8 +320,13 @@ const fillMany = (plan) => `(() => {
   return n;
 })()`;
 
-async function switchTier(client, tier) {
+async function switchTier(client, tier, level = 3) {
   await evaluate(client, clickSel(`.se-tab[data-tier="${tier}"]`));
+  // A Daily on a sub-levelled tier opens on a rung gate; pick the requested rung. The day's lock, if
+  // already set, wins and the board loads without a gate. Every rung of a tier draws the same board
+  // size, so the wait below is on the cell count, not the rung.
+  const gate = await evaluate(client, `(() => { const b = document.querySelector('.se-levelbar'); return !!b && !b.hidden; })()`);
+  if (gate) await evaluate(client, clickSel(`.se-level[data-level="${level}"]`));
   await waitFor(client, `document.querySelectorAll('.se-cell').length === ${CELL_COUNTS[tier]}`);
 }
 
@@ -407,6 +415,38 @@ async function main() {
     const n = await evaluate(client, 'document.querySelectorAll(".se-cell").length');
     check(`${t} renders ${CELL_COUNTS[t]} cells`, n === CELL_COUNTS[t], `got ${n}`);
   }
+
+  /* -------- 1b. difficulty sub-levels: the picker and the Daily lock -------- *
+   * Medium, Hard and Hell each open into three rungs (Level 1 gentlest -> Level 3 the lean base);
+   * Beginner and Easy stay a single rung. On a Daily the chosen rung is LOCKED for the day — the
+   * other two go inert — so an easier rung's answer can never be read for the harder one's.
+   * -------------------------------------------------------------------------- */
+  await switchTier(client, 'beginner');
+  check('Beginner has no sub-level bar',
+    await evaluate(client, `(() => { const b = document.querySelector('.se-levelbar'); return !b || b.hidden; })()`));
+  await switchTier(client, 'easy');
+  check('Easy has no sub-level bar',
+    await evaluate(client, `(() => { const b = document.querySelector('.se-levelbar'); return !b || b.hidden; })()`));
+
+  await switchTier(client, 'medium');
+  const expectLevels = await evaluate(client, `[1, 2, 3].map((n) => window.ShapeEchoI18n.t('level.n', { n }))`);
+  const levels = await evaluate(client, `(() => ({
+    bar: (() => { const b = document.querySelector('.se-levelbar'); return !!b && !b.hidden; })(),
+    labels: [...document.querySelectorAll('.se-level')].map((b) => b.textContent),
+    active: (() => { const a = document.querySelector('.se-level.is-active'); return a ? a.dataset.level : null; })(),
+    disabled: [...document.querySelectorAll('.se-level')].filter((b) => b.disabled).map((b) => b.dataset.level).sort(),
+  }))()`);
+  check('Medium shows a sub-level bar with three rungs',
+    levels.bar && levels.labels.length === 3, JSON.stringify(levels));
+  check('the rungs read Level 1 / Level 2 / Level 3 in order',
+    levels.labels.join('|') === expectLevels.join('|'), levels.labels.join('|'));
+  check('the Daily locks the chosen rung (Level 3) and disables the other two',
+    levels.active === '3' && levels.disabled.join(',') === '1,2', JSON.stringify(levels));
+  // A locked-out rung cannot steal the day: the guard refuses the switch and the active rung stays.
+  await evaluate(client, clickSel('.se-level[data-level="1"]'));
+  await sleep(80);
+  const stillLocked = await evaluate(client, `(() => { const a = document.querySelector('.se-level.is-active'); return a ? a.dataset.level : null; })()`);
+  check('a locked-out rung cannot be selected on the Daily', stillLocked === '3', String(stillLocked));
 
   /* -------- 2. selection lights same-layer / same-petal / same-DIAMETER -------- */
   await switchTier(client, 'hard');
@@ -599,6 +639,22 @@ async function main() {
   check('Daily and Free Play saves live in separate namespaces', freeSave >= 1 && sharedKeys === 0, `free=${freeSave} daily=${dailySave} shared=${sharedKeys}`);
   const freeSolved = await evaluate(client, `(() => { const v = JSON.parse(localStorage.getItem(${JSON.stringify(`${storePrefix}:stats:free:beginner`)}) || 'null'); return v ? v.solved : 0; })()`);
   check('Free Play never enters the Daily record', freeSolved === 0, String(freeSolved));
+
+  // Free Play opens a sub-levelled tier's rungs independently, each filed under its OWN save key, so
+  // a Level-2 move can never leak into the Level-3 board's progress.
+  await switchTier(client, 'medium');
+  await evaluate(client, clickSel('.se-level[data-level="2"]'));
+  await waitFor(client, `(() => { const a = document.querySelector('.se-level.is-active'); return !!a && a.dataset.level === '2'; })()`, 8000);
+  const medBlank = await evaluate(client, `(() => {
+    const given = new Set([...document.querySelectorAll('.se-pedestal.is-given')].map((p) => p.closest('.se-cell').dataset.cell));
+    return [...document.querySelectorAll('.se-cell')].map((c) => c.dataset.cell).find((x) => !given.has(x)) || null;
+  })()`);
+  if (medBlank) { await evaluate(client, fillCell(medBlank, 4)); await sleep(150); }
+  const rung2 = await evaluate(client, `Object.keys(localStorage).filter((k) => k.indexOf(':save:free:medium-2:') >= 0).length`);
+  const rung3 = await evaluate(client, `Object.keys(localStorage).filter((k) => k.indexOf(':save:free:medium-3:') >= 0).length`);
+  check('Free Play files each rung under its own save key', rung2 >= 1 && rung3 === 0, `L2=${rung2} L3=${rung3}`);
+
+  await switchTier(client, 'beginner');
   await evaluate(client, clickSel('.se-mode[data-mode="daily"]'));
   await waitFor(client, `document.querySelector('.se-modelabel').textContent === 'Daily'`, 8000);
   await waitFor(client, 'document.querySelectorAll(".se-cell").length === 12', 8000);
@@ -828,6 +884,9 @@ async function main() {
 
   await evaluate(client, clickSel('[data-universe-difficulty="hell"]'));
   await waitFor(client, 'document.querySelector("#shape-echo-view") && !document.querySelector("#shape-echo-view").classList.contains("hidden")', 15000);
+  // Hell is a sub-levelled tier: if the day has no rung picked yet, the gate shows first.
+  const uniGate = await evaluate(client, `(() => { const b = document.querySelector('#shape-echo-view .se-levelbar'); return !!b && !b.hidden; })()`);
+  if (uniGate) await evaluate(client, clickSel('#shape-echo-view .se-level[data-level="3"]'));
   await waitFor(client, 'document.querySelectorAll("#shape-echo-view .se-cell").length === 36', 15000);
   const echoInUniverse = await evaluate(client, `(() => ({
     views: document.querySelectorAll('#shape-echo-view').length,

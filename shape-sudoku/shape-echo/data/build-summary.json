@@ -2,39 +2,44 @@
   "start": "2026-12-22",
   "days": 400,
   "freeplayPerTier": 60,
-  "elapsedSeconds": 105.2,
-  "bankBytes": 924193,
-  "poolBytes": 74146,
+  "elapsedSeconds": 1753.5,
+  "bankBytes": 2431358,
+  "poolBytes": 298140,
   "tiers": {
     "beginner": {
       "dailyEntries": 400,
       "dailyVerified": true,
       "dailyProblems": 0,
-      "freeplayEntries": 60
+      "freeplayEntries": 60,
+      "sublevels": 1
     },
     "easy": {
       "dailyEntries": 400,
       "dailyVerified": true,
       "dailyProblems": 0,
-      "freeplayEntries": 60
+      "freeplayEntries": 60,
+      "sublevels": 1
     },
     "medium": {
       "dailyEntries": 400,
       "dailyVerified": true,
       "dailyProblems": 0,
-      "freeplayEntries": 60
+      "freeplayEntries": 60,
+      "sublevels": 3
     },
     "hard": {
       "dailyEntries": 400,
       "dailyVerified": true,
       "dailyProblems": 0,
-      "freeplayEntries": 60
+      "freeplayEntries": 60,
+      "sublevels": 3
     },
     "hell": {
       "dailyEntries": 400,
       "dailyVerified": true,
       "dailyProblems": 0,
-      "freeplayEntries": 60
+      "freeplayEntries": 60,
+      "sublevels": 3
     }
   },
   "ok": true

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Shape Echo — sub-level sample board</title>
+<link rel="stylesheet" href="../ui/style.css" />
+<style>
+  html, body { height: 100%; margin: 0; background: #070b14; }
+  #shape-echo-root { height: 100%; }
+  .levels-caption {
+    position: absolute; z-index: 5; top: 10px; left: 14px;
+    font: 600 13px/1.4 "Inter", system-ui, sans-serif; color: #d4ecff; letter-spacing: 0.3px;
+  }
+  .levels-caption b { color: #6fe0ff; }
+  .levels-caption small { display: block; font-weight: 500; opacity: 0.72; }
+</style>
+<!--
+  Evidence harness (NOT shipped code): renders one frozen sub-level sample board with the REAL
+  production renderer (game-state.js + snowflake.js + style.css), so the acceptance screenshots show
+  the actual initial board rather than a mock. `?d=<difficultyId>` selects which sample to draw from
+  `levels-sample.json`, which the validation runner writes next to this file.
+-->
+</head>
+<body>
+<div id="shape-echo-root" class="shape-echo-root">
+  <div class="se-app">
+    <div class="levels-caption" id="levels-caption">loading…</div>
+    <main class="se-stage">
+      <section class="se-board"><svg class="se-flake"></svg></section>
+    </main>
+  </div>
+</div>
+
+<script src="../ui/game-state.js"></script>
+<script src="../ui/snowflake.js"></script>
+<script>
+(function () {
+  'use strict';
+  const id = new URLSearchParams(location.search).get('d');
+  const cap = document.getElementById('levels-caption');
+  const root = document.getElementById('shape-echo-root');
+
+  Promise.all([
+    fetch('/api/shape-echo/meta', { cache: 'no-store' }).then((r) => r.json()),
+    fetch('/levels-sample.json', { cache: 'no-store' }).then((r) => r.json()),
+  ]).then(([meta, sample]) => {
+    const p = sample.find((x) => x.difficultyId === id);
+    if (!p) { cap.textContent = 'unknown sample: ' + id; return; }
+    const tier = p.tier;
+    const svg = root.querySelector('.se-flake');
+    const model = window.ShapeEchoState.createModel(tier, meta.geometry[tier]);
+    const layout = window.ShapeEchoRender.buildLayout(meta, tier);
+    window.ShapeEchoRender.buildStatic(svg, meta, layout);
+    const game = window.ShapeEchoState.createGame(model, { givens: p.givens, solution: p.solution });
+    window.ShapeEchoRender.render(svg, layout, { game, activeRegion: null, hint: null });
+    cap.innerHTML = '<b>' + p.label + '</b>' + '<small>' + p.givenCount + ' givens · ' + tier
+      + ' board · ' + (p.layer === 'advanced' ? 'advanced layer' : 'basic layer') + '</small>';
+    window.__levelsReady = true;
+  }).catch((err) => { cap.textContent = 'error: ' + err.message; });
+})();
+</script>
+</body>
+</html>

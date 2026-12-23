@@ -18,7 +18,10 @@
  *   4. bank       - daily-bank.json: 400 days/tier, all gates, canonical-stable, deterministic;
  *   5. dedup      - no two days of a tier are dihedral-equivalent;
  *   6. freeplay   - the pool excludes every reserved daily canonical and holds no repeat;
- *   7. separation - the recorded Hard/Hell difficulty separation meets the bar.
+ *   7. separation - the recorded Hard/Hell difficulty separation meets the bar;
+ *   8. levels     - Medium/Hard/Hell open into three honest sub-levels: one shared answer key, a clue
+ *                   count that only rises towards the gentler rung, nested clue sets, and every rung
+ *                   unique, D-necessary and logic-solvable on the tier's layer.
  *
  * Usage: node tests/round3-node.js
  */
@@ -31,6 +34,7 @@ const L = require('../solver/latin.js');
 const S = require('../solver/solver.js');
 const C = require('../solver/canonical.js');
 const Daily = require('../solver/daily.js');
+const Diff = require('../solver/difficulty.js');
 const Gen = require('../solver/generator.js');
 
 const TIERS = G.TIER_ORDER;
@@ -321,6 +325,159 @@ if (!sep) {
   check('overall complexity ratio Hell/Hard >= 1.20', sep.complexity >= 1.2, String(sep.complexity));
   check('advanced-step ratio Hell/Hard >= 1.20', sep.advancedSteps >= 1.2, String(sep.advancedSteps));
   check('probe-count ratio Hell/Hard >= 1.20', sep.probes >= 1.2, String(sep.probes));
+}
+
+/* ============================== 8. difficulty sub-level ladder ============================== */
+
+section('8. difficulty sub-level ladder');
+
+// 8a. The static ladder: which tiers split, into how many rungs, and how the ids parse & label.
+check('Medium/Hard/Hell open into 3 sub-levels each',
+  Diff.SUBLEVELS.medium === 3 && Diff.SUBLEVELS.hard === 3 && Diff.SUBLEVELS.hell === 3,
+  JSON.stringify(Diff.SUBLEVELS));
+check('Beginner/Easy stay a single rung',
+  Diff.SUBLEVELS.beginner === 1 && Diff.SUBLEVELS.easy === 1, JSON.stringify(Diff.SUBLEVELS));
+for (const tier of ['medium', 'hard', 'hell']) {
+  const t = Diff.LEVEL_TARGETS[tier];
+  const lo = Diff.PROFILES[tier].clues[0];
+  check(`${tier}: Level 3 is the lean base (no target)`, t[3] === null, JSON.stringify(t));
+  check(`${tier}: the targets rise towards the gentlest rung and clear the lean base`,
+    t[2] > lo && t[1] > t[2], `targets ${JSON.stringify(t)} vs lean base ${lo}`);
+  check(`${tier}: opens into exactly 3 pickable ids`, Diff.difficultyIdsForTier(tier).length === 3);
+  check(`${tier}: difficultyInfo carries the target and the layer`,
+    Diff.difficultyInfo(`${tier}-1`).targetClues === t[1]
+    && Diff.difficultyInfo(`${tier}-3`).targetClues === null
+    && Diff.difficultyInfo(`${tier}-2`).layer === Diff.profileFor(tier).layer);
+}
+check('a bare tier name is its hardest rung (Level 3)',
+  Diff.parseDifficulty('medium').level === 3 && Diff.parseDifficulty('medium').id === 'medium-3');
+check('a bare single-rung tier stays level-less', Diff.parseDifficulty('beginner').level === null);
+check('difficultyLabel names the sub-level',
+  Diff.difficultyLabel('medium', 2) === 'Medium · Level 2'
+  && Diff.difficultyLabel('hard', 1) === 'Hard · Level 1'
+  && Diff.difficultyLabel('easy', null) === 'Easy');
+check('DIFFICULTY_ORDER lists every rung, gentlest first inside a tier',
+  JSON.stringify(Diff.DIFFICULTY_ORDER) === JSON.stringify([
+    'beginner', 'easy',
+    'medium-1', 'medium-2', 'medium-3',
+    'hard-1', 'hard-2', 'hard-3',
+    'hell-1', 'hell-2', 'hell-3',
+  ]), JSON.stringify(Diff.DIFFICULTY_ORDER));
+
+// 8b. Fresh generator checks: the three rungs of a tier share ONE answer key, the clue count only
+// grows towards the gentler rung, the clue sets nest, and every rung passes the full gate.
+const clueIds = (givens) => Object.keys(givens).filter((id) => givens[id] != null);
+for (const tier of ['medium', 'hard', 'hell']) {
+  const layer = Diff.profileFor(tier).layer;
+  let draws = 0;
+  for (let seed = 4100; draws < 2 && seed < 4100 + 40; seed += 1) {
+    const drawn = Gen.generateTierLevels(tier, seed * 131);
+    if (!drawn) continue;
+    draws += 1;
+    const label = `${tier}#${seed}`;
+    const l3 = drawn.difficulties[3];
+    const l2 = drawn.difficulties[2];
+    const l1 = drawn.difficulties[1];
+    if (!check(`${label}: all three rungs drawn`, !!(l1 && l2 && l3))) continue;
+    check(`${label}: clue count rises towards the gentler rung (3 < 2 < 1)`,
+      l3.givenCount < l2.givenCount && l2.givenCount < l1.givenCount,
+      `${l3.givenCount}/${l2.givenCount}/${l1.givenCount}`);
+    check(`${label}: recorded work falls as the rung gets easier`,
+      l1.logic.stepCount <= l2.logic.stepCount && l2.logic.stepCount <= l3.logic.stepCount,
+      `${l3.logic.stepCount}/${l2.logic.stepCount}/${l1.logic.stepCount}`);
+    const k3 = new Set(clueIds(l3.givens));
+    const k2 = new Set(clueIds(l2.givens));
+    const k1 = new Set(clueIds(l1.givens));
+    check(`${label}: clue sets nest (L3 subset of L2 subset of L1)`,
+      [...k3].every((id) => k2.has(id) && l2.givens[id] === l3.givens[id])
+      && [...k2].every((id) => k1.has(id) && l1.givens[id] === l2.givens[id]));
+    for (const [name, lv, level] of [['3', l3, 3], ['2', l2, 2], ['1', l1, 1]]) {
+      check(`${label} L${name}: unique & D-necessary`, lv.unique === true && lv.dNecessary === true);
+      check(`${label} L${name}: logic-solvable and uses rule D`,
+        !!lv.logic && lv.logic.solved === true && lv.logic.usedRuleD === true);
+      // The generator names the rung it drew; the rule version is stamped by the Daily layer, because
+      // the versions live in the release manifest (solver/daily.js) rather than with the drawing code.
+      // The bank-level rule versions are asserted in 8c.
+      check(`${label} L${name}: names its own difficulty id`,
+        lv.difficultyId === Diff.difficultyId(tier, level), `${lv.difficultyId} vs ${Diff.difficultyId(tier, level)}`);
+      if (layer === 'advanced') {
+        check(`${label} L${name}: keeps the advanced layer`, lv.logic.layer === 'advanced', lv.logic.layer);
+      }
+    }
+  }
+  check(`${tier}: sampled >=2 fresh level sets`, draws >= 2, `got ${draws}`);
+}
+
+// 8c. Bank-level ladder: the frozen bank carries the sub-level metadata and EVERY published day's
+// ladder is honest, checked straight from the stored base clue set plus each rung's `revealed` ids.
+if (bank) {
+  check('bank carries the sub-level metadata',
+    JSON.stringify(bank.sublevels) === JSON.stringify(Diff.SUBLEVELS)
+    && JSON.stringify(bank.levelTargets) === JSON.stringify(Diff.LEVEL_TARGETS)
+    && JSON.stringify(bank.difficultyOrder) === JSON.stringify(Diff.DIFFICULTY_ORDER));
+  for (const tier of ['medium', 'hard', 'hell']) {
+    const t = bank.tiers[tier];
+    if (!check(`${tier}: present in bank (sub-levels)`, !!t)) continue;
+    const layer = Diff.profileFor(tier).layer;
+    let problems = 0;
+    let first = '';
+    const note = (msg) => { problems += 1; if (!first) first = msg; };
+    for (const entry of t.entries) {
+      const lv = entry.levels || {};
+      for (const k of ['1', '2', '3']) {
+        const r = lv[k];
+        if (!r) { note(`${entry.dateKey} missing L${k}`); continue; }
+        if (r.difficultyId !== Diff.difficultyId(tier, Number(k))) note(`${entry.dateKey} L${k} idle=${r.difficultyId}`);
+        if (r.ruleVersion !== Daily.ruleVersionFor(r.difficultyId)) note(`${entry.dateKey} L${k} ruleVersion`);
+        if (r.unique !== true || r.dNecessary !== true) note(`${entry.dateKey} L${k} gate`);
+        if (!r.logic || r.logic.solved !== true || r.logic.usedRuleD !== true) note(`${entry.dateKey} L${k} logic`);
+        if (layer === 'advanced' && (!r.logic || r.logic.layer !== 'advanced')) note(`${entry.dateKey} L${k} layer`);
+      }
+      if (!lv['1'] || !lv['2'] || !lv['3']) continue;
+      const base = entry.givens;
+      const baseCount = entry.givenCount;
+      if (!(lv['1'].givenCount > lv['2'].givenCount && lv['2'].givenCount > lv['3'].givenCount)) {
+        note(`${entry.dateKey} clue gradient ${lv['3'].givenCount}/${lv['2'].givenCount}/${lv['1'].givenCount}`);
+      }
+      if (!(lv['1'].logic.stepCount <= lv['2'].logic.stepCount && lv['2'].logic.stepCount <= lv['3'].logic.stepCount)) {
+        note(`${entry.dateKey} work gradient`);
+      }
+      // A rung's `revealed` lists every cell it adds to the LEAN BASE - that is exactly how the API
+      // rebuilds it (`givens = base + revealed`). So Level 2's ids must all appear in Level 1's, and
+      // neither may touch a cell the base already gives.
+      const rev2 = new Set(lv['2'].revealed || []);
+      const rev1 = new Set(lv['1'].revealed || []);
+      for (const id of rev2) if (base[id] != null) note(`${entry.dateKey} L2 reveals a base clue ${id}`);
+      for (const id of rev1) if (base[id] != null) note(`${entry.dateKey} L1 reveals a base clue ${id}`);
+      for (const id of rev2) if (!rev1.has(id)) note(`${entry.dateKey} L1 drops an L2 reveal ${id}`);
+      if (lv['2'].givenCount !== baseCount + rev2.size) note(`${entry.dateKey} L2 count mismatch`);
+      if (lv['1'].givenCount !== baseCount + rev1.size) note(`${entry.dateKey} L1 count mismatch`);
+    }
+    check(`${tier}: every published day's sub-level ladder is honest`, problems === 0, first);
+  }
+
+  // 8d. Reconstruction: the base re-derives byte-for-byte and each rung rebuilds as `base + revealed`.
+  for (const tier of ['medium', 'hard', 'hell']) {
+    const t = bank.tiers[tier];
+    if (!t || !t.entries[0]) continue;
+    const entry = t.entries[0];
+    const record = Daily.resolveDaily(entry.dateKey, tier, new Set());
+    check(`${tier} ${entry.dateKey}: the lean base re-derives byte-for-byte`,
+      !!record && JSON.stringify(record.givens) === JSON.stringify(entry.givens));
+    if (!record) continue;
+    for (const k of ['1', '2', '3']) {
+      const bankRev = new Set((entry.levels[k] && entry.levels[k].revealed) || []);
+      const recRev = new Set((record.levels[k] && record.levels[k].revealed) || []);
+      check(`${tier} ${entry.dateKey}: L${k} revealed set re-derives`,
+        bankRev.size === recRev.size && [...bankRev].every((id) => recRev.has(id)),
+        `${[...bankRev].join(',')} vs ${[...recRev].join(',')}`);
+      const rebuilt = { ...entry.givens };
+      for (const id of bankRev) rebuilt[id] = record.solution[id];
+      const count = clueIds(rebuilt).length;
+      check(`${tier} ${entry.dateKey}: L${k} rebuilds to its recorded clue count`,
+        count === entry.levels[k].givenCount, `${count} vs ${entry.levels[k].givenCount}`);
+    }
+  }
 }
 
 /* ------------------------------ summary ------------------------------ */

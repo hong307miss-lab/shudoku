@@ -52,14 +52,18 @@
 
   const API = {
     meta: () => getJson(`${API_BASE}/meta`),
-    daily: (tier, date) => getJson(`${API_BASE}/daily?tier=${encodeURIComponent(tier)}${date ? `&date=${encodeURIComponent(date)}` : ''}`),
-    freeplay: (tier, index) => getJson(`${API_BASE}/freeplay?tier=${encodeURIComponent(tier)}&index=${index}`),
+    daily: (tier, date, level) => getJson(`${API_BASE}/daily?tier=${encodeURIComponent(tier)}${date ? `&date=${encodeURIComponent(date)}` : ''}${level ? `&level=${level}` : ''}`),
+    freeplay: (tier, index, level) => getJson(`${API_BASE}/freeplay?tier=${encodeURIComponent(tier)}&index=${index}${level ? `&level=${level}` : ''}`),
   };
 
   /* ------------------------------ persistence ------------------------------ *
    * Every key carries the rule-version ROOT the server reported, so a change to the rule set moves
    * new records to a fresh namespace and can never reinterpret an old save, best or streak. Daily
    * and Free Play write to different sub-keys, so a Free Play score can never enter a Daily record.
+   * Everything a sub-levelled tier records is keyed by the DIFFICULTY id (medium-1 / medium-2 /
+   * medium-3), never the bare tier: a rung with a different given count is a different game, so its
+   * save, best and Daily lock must not mix with another rung's. That is also why an easier Daily
+   * rung can never be swapped for a harder one after the day is chosen.
    * ------------------------------------------------------------------------------- */
 
   function makeStore(root) {
@@ -78,14 +82,16 @@
     return {
       settings: () => read('settings', {}),
       putSettings: (patch) => write('settings', { ...read('settings', {}), ...patch }),
-      saveKey: (mode, tier, id) => `save:${mode}:${tier}:${id}`,
-      loadSave: (mode, tier, id) => read(`save:${mode}:${tier}:${id}`, null),
-      putSave: (mode, tier, id, payload) => write(`save:${mode}:${tier}:${id}`, payload),
-      clearSave: (mode, tier, id) => remove(`save:${mode}:${tier}:${id}`),
-      stats: (mode, tier) => read(`stats:${mode}:${tier}`, { solved: 0, best: null, bestMoves: null }),
-      putStats: (mode, tier, value) => write(`stats:${mode}:${tier}`, value),
-      recent: (tier) => read(`recent:${tier}`, []),
-      pushRecent: (tier, id) => write(`recent:${tier}`, [id, ...read(`recent:${tier}`, []).filter((x) => x !== id)].slice(0, 8)),
+      saveKey: (mode, difficulty, id) => `save:${mode}:${difficulty}:${id}`,
+      loadSave: (mode, difficulty, id) => read(`save:${mode}:${difficulty}:${id}`, null),
+      putSave: (mode, difficulty, id, payload) => write(`save:${mode}:${difficulty}:${id}`, payload),
+      clearSave: (mode, difficulty, id) => remove(`save:${mode}:${difficulty}:${id}`),
+      stats: (mode, difficulty) => read(`stats:${mode}:${difficulty}`, { solved: 0, best: null, bestMoves: null }),
+      putStats: (mode, difficulty, value) => write(`stats:${mode}:${difficulty}`, value),
+      recent: (difficulty) => read(`recent:${difficulty}`, []),
+      pushRecent: (difficulty, id) => write(`recent:${difficulty}`, [id, ...read(`recent:${difficulty}`, []).filter((x) => x !== id)].slice(0, 8)),
+      dailyLock: (tier, dateKey) => read(`dailylock:${tier}:${dateKey}`, null),
+      putDailyLock: (tier, dateKey, level) => write(`dailylock:${tier}:${dateKey}`, level),
       raw: { read, write, remove },
     };
   }
@@ -110,6 +116,7 @@
       meta: null,
       store: null,
       tier: TIERS.includes(opts.initialTier) ? opts.initialTier : 'beginner',
+      level: null,
       mode: 'daily',
       activeRegion: null,
       model: null,
@@ -151,6 +158,11 @@
       '    <button type="button" class="se-iconbtn se-back" data-el="back"></button>',
       '  </div>',
       '</header>',
+      '<div class="se-levelbar" data-el="levelbar" hidden>',
+      '  <span class="se-levelbar-label" data-el="levelbarLabel"></span>',
+      '  <nav class="se-levels" data-el="levels" data-aria="level.aria"></nav>',
+      '  <span class="se-levelbar-note" data-el="levelbarNote"></span>',
+      '</div>',
       '<main class="se-stage">',
       '  <section class="se-board">',
       '    <svg class="se-flake" data-el="flake" role="img"></svg>',
@@ -209,6 +221,31 @@
     const isProgressed = () => Boolean(ui.game) && !ui.celebrated
       && (ui.game.filledCount() > ui.game.givenCount() || ui.game.state.history.length > 0);
 
+    /* -------- difficulty (tier + sub-level) -------- */
+
+    // How many rungs a tier opens into, straight from the server metadata. Beginner and Easy are a
+    // single rung (value 1); Medium / Hard / Hell are three.
+    const sublevelsOf = (tier) => ((ui.meta && ui.meta.sublevels && ui.meta.sublevels[tier]) || 1);
+    const hasSublevels = (tier) => sublevelsOf(tier) > 1;
+
+    // The difficulty id the server keys a rung by: `medium-2` on a sub-levelled tier, else the tier.
+    const difficultyOf = (tier, level) => (hasSublevels(tier) && level ? `${tier}-${level}` : tier);
+
+    // The key every save / best / Daily lock is filed under, taken from the SERVED puzzle (so the
+    // board the player actually solved decides its own record, not the picker's current state).
+    const puzzleKey = () => (ui.puzzle && (ui.puzzle.difficultyId || ui.puzzle.tier)) || ui.tier;
+
+    // The full name of a rung: `Medium` on a single-rung tier, `Medium · Level 2` on a sub-level.
+    const levelName = (tier, level) => (hasSublevels(tier) && level ? `${TIER_LABEL[tier]} · ${tr('level.n', { n: level })}` : TIER_LABEL[tier]);
+
+    // The rung to open a tier on: the last one the player picked, or the lean base (Level 3), which
+    // is exactly what the bare tier used to be.
+    function defaultLevel(tier) {
+      if (!hasSublevels(tier)) return null;
+      const saved = Number(ui.store ? ui.store.settings().level : NaN);
+      return saved >= 1 && saved <= sublevelsOf(tier) ? saved : 3;
+    }
+
     /* -------- language -------- */
 
     // Every visible string is painted from ONE catalogue, so switching language repaints the whole
@@ -218,6 +255,9 @@
       if (!i18n) return;
       ui.el.brandSub.textContent = tr('brand.sub');
       ui.el.tabs.setAttribute('aria-label', tr('tier.aria'));
+      ui.el.levels.setAttribute('aria-label', tr('level.aria'));
+      ui.el.levelbarLabel.textContent = tr('level.head');
+      ui.el.levelbarNote.textContent = tr('level.order');
       ui.el.modes.querySelector('[data-mode="daily"]').textContent = tr('mode.daily');
       ui.el.modes.querySelector('[data-mode="free"]').textContent = tr('mode.free');
       ui.el.lang.textContent = LANG_LABEL[i18n.locale()] || i18n.locale();
@@ -246,6 +286,7 @@
       ui.el.rulesNote.textContent = tr('rules.note');
       ui.el.modeLabel.textContent = ui.mode === 'daily' ? tr('mode.daily') : tr('mode.free');
       buildRegionButtons();
+      buildLevels();
     }
 
     /* -------- clock -------- */
@@ -268,10 +309,11 @@
     function persist() {
       if (!ui.store || !ui.game || !ui.puzzle) return;
       const id = ui.puzzle.id;
+      const key = puzzleKey();
       const payload = { ...ui.game.serialize(), elapsed: currentElapsed() };
       const empties = Object.keys(payload.values).length === 0 && Object.keys(payload.notes).length === 0;
-      if (empties && payload.elapsed === 0) ui.store.clearSave(ui.mode, ui.tier, id);
-      else ui.store.putSave(ui.mode, ui.tier, id, payload);
+      if (empties && payload.elapsed === 0) ui.store.clearSave(ui.mode, key, id);
+      else ui.store.putSave(ui.mode, key, id, payload);
     }
 
     /* -------- rendering -------- */
@@ -332,6 +374,36 @@
         b.textContent = `${TIER_LABEL[t]} · ${count}`;
         b.addEventListener('click', () => requestTier(t));
         ui.el.tabs.appendChild(b);
+      }
+    }
+
+    /**
+     * The sub-level strip. It only exists for Medium / Hard / Hell; on Beginner and Easy it is hidden
+     * entirely, so those tiers keep their single-rung screen. On a Daily the rung is LOCKED once the
+     * day is chosen — the other two buttons go inert — so a player can never read an easier rung's
+     * answer and then switch to the harder one on the same day.
+     */
+    function buildLevels() {
+      if (!ui.meta) return;
+      const show = hasSublevels(ui.tier);
+      ui.el.levelbar.hidden = !show;
+      ui.el.levels.innerHTML = '';
+      if (!show) return;
+
+      const lock = ui.mode === 'daily' ? ui.store.dailyLock(ui.tier, ui.meta.today) : null;
+      for (let lv = 1; lv <= sublevelsOf(ui.tier); lv += 1) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `se-level${ui.level === lv ? ' is-active' : ''}`;
+        b.dataset.level = String(lv);
+        b.textContent = tr('level.n', { n: lv });
+        b.title = tr(`level.${lv}.desc`);
+        if (lock && lock !== lv) {
+          b.disabled = true;
+          b.title = tr('level.locked', { n: lock });
+        }
+        b.addEventListener('click', () => requestLevel(lv));
+        ui.el.levels.appendChild(b);
       }
     }
 
@@ -399,6 +471,8 @@
       ui.mode = mode;
       ui.el.modes.querySelectorAll('.se-mode').forEach((b) => b.classList.toggle('is-active', b.dataset.mode === mode));
       ui.el.modeLabel.textContent = mode === 'daily' ? tr('mode.daily') : tr('mode.free');
+      // Leaving a Daily gate (no rung picked yet) for Free Play needs a rung to open on.
+      if (mode === 'free' && ui.level == null) ui.level = defaultLevel(ui.tier);
       loadCurrent();
     }
 
@@ -406,9 +480,35 @@
       if (t === ui.tier) return;
       if (isProgressed() && !global.confirm(tr('confirm.tier', { tier: TIER_LABEL[t] }))) return;
       ui.tier = t;
+      // The rung carries over from the last pick; on a Daily the day's lock (if any) wins in the load.
+      ui.level = defaultLevel(t);
       ui.el.tabs.querySelectorAll('.se-tab').forEach((b) => b.classList.toggle('is-active', b.dataset.tier === t));
       ui.store.putSettings({ tier: t });
       loadCurrent();
+    }
+
+    /**
+     * Pick a sub-level. On Free Play this just opens another rung and keeps each rung's own progress.
+     * On a Daily the choice is written as the day's lock and can never be changed again today: that
+     * is the anti-cheat — you cannot read a gentler rung's answer and then replay the harder one.
+     */
+    function requestLevel(lv) {
+      if (!hasSublevels(ui.tier) || lv === ui.level) return;
+      if (ui.mode === 'daily') {
+        const lock = ui.store.dailyLock(ui.tier, ui.meta.today);
+        if (lock) { setStatus(tr('level.locked', { n: lock })); return; }
+        ui.level = lv;
+        ui.store.putDailyLock(ui.tier, ui.meta.today, lv);
+        ui.store.putSettings({ level: lv });
+        buildLevels();
+        loadDailyPuzzle();
+        return;
+      }
+      if (isProgressed() && !global.confirm(tr('confirm.level', { n: lv }))) return;
+      ui.level = lv;
+      ui.store.putSettings({ level: lv });
+      buildLevels();
+      loadFreePuzzle();
     }
 
     /* -------- hints -------- */
@@ -445,10 +545,11 @@
 
       const seconds = Math.round(currentElapsed() / 1000);
       const moves = ui.game.state.history.length;
-      const stats = ui.store.stats(ui.mode, ui.tier);
+      const key = puzzleKey();
+      const stats = ui.store.stats(ui.mode, key);
       const next = { solved: stats.solved + 1, best: stats.best == null ? seconds : Math.min(stats.best, seconds), bestMoves: stats.bestMoves == null ? moves : Math.min(stats.bestMoves, moves) };
-      ui.store.putStats(ui.mode, ui.tier, next);
-      if (ui.puzzle) ui.store.clearSave(ui.mode, ui.tier, ui.puzzle.id);
+      ui.store.putStats(ui.mode, key, next);
+      if (ui.puzzle) ui.store.clearSave(ui.mode, key, ui.puzzle.id);
 
       const reduced = Anim.prefersReduced();
       ui.anim = Anim.run({
@@ -469,7 +570,7 @@
       box.hidden = false;
       box.innerHTML = [
         '<div class="se-result-card">',
-        `  <div class="se-result-title">${tr('result.done', { tier: TIER_LABEL[ui.tier] })}</div>`,
+        `  <div class="se-result-title">${tr('result.done', { tier: levelName(ui.tier, ui.level) })}</div>`,
         `  <div class="se-result-rows">`,
         `    <span>${tr('result.mode')}</span><b>${ui.mode === 'daily' ? tr('result.mode.daily') : tr('result.mode.free')}</b>`,
         `    <span>${tr('result.time')}</span><b>${fmtClock(seconds * 1000)}</b>`,
@@ -532,7 +633,7 @@
       R.buildStatic(ui.el.flake, ui.meta, ui.layout);
       ui.game = State.createGame(ui.model, puzzle);
 
-      const save = ui.store.loadSave(ui.mode, ui.tier, puzzle.id);
+      const save = ui.store.loadSave(ui.mode, puzzleKey(), puzzle.id);
       ui.elapsedMs = 0;
       if (save) { ui.game.hydrate(save); ui.elapsedMs = Math.max(0, save.elapsed || 0); }
       startClock();
@@ -543,7 +644,7 @@
     }
 
     function refreshBest() {
-      const stats = ui.store.stats(ui.mode, ui.tier);
+      const stats = ui.store.stats(ui.mode, puzzleKey());
       ui.el.best.textContent = stats.best == null ? '' : `${tr('result.best')} ${fmtClock(stats.best * 1000)}`;
     }
 
@@ -552,11 +653,30 @@
       if (ui.anim) { ui.anim.stop(); ui.anim = null; }
       ui.celebrated = false;
       stopClock();
+      buildLevels();
       if (ui.mode === 'daily') loadDailyPuzzle(); else loadFreePuzzle();
     }
 
+    /** A Daily rung the player has not chosen yet: hold the board back until the day's lock is set. */
+    function showDailyGate() {
+      ui.game = null;
+      ui.puzzle = null;
+      ui.el.flake.innerHTML = '';
+      ui.el.result.hidden = true;
+      ui.el.best.textContent = '';
+      hideHintBox();
+      hideBanner();
+      stopClock();
+      setStatus(tr('level.pickDaily', { tier: TIER_LABEL[ui.tier] }));
+    }
+
     function loadDailyPuzzle() {
-      API.daily(ui.tier).then(({ ok, body }) => {
+      if (hasSublevels(ui.tier)) {
+        const lock = ui.store.dailyLock(ui.tier, ui.meta.today);
+        if (lock) ui.level = lock;
+        else { ui.level = null; buildLevels(); showDailyGate(); return; }
+      }
+      API.daily(ui.tier, null, ui.level).then(({ ok, body }) => {
         if (ui.destroyed) return;
         if (!ok) {
           hideHintBox();
@@ -571,21 +691,23 @@
 
     function loadFreePuzzle() {
       const tier = ui.tier;
-      const ensureCount = ui.freeCount[tier]
-        ? Promise.resolve(ui.freeCount[tier])
-        : API.freeplay(tier, 0).then(({ ok, body }) => {
+      const level = ui.level;
+      const key = difficultyOf(tier, level);
+      const ensureCount = ui.freeCount[key]
+        ? Promise.resolve(ui.freeCount[key])
+        : API.freeplay(tier, 0, level).then(({ ok, body }) => {
           if (!ok) throw new Error(body && body.error ? body.error : 'free play unavailable');
-          ui.freeCount[tier] = body.count;
+          ui.freeCount[key] = body.count;
           return body.count;
         });
 
       ensureCount.then((count) => {
         if (ui.destroyed) return null;
-        const recent = ui.store.recent(tier);
+        const recent = ui.store.recent(key);
         const pick = () => Math.floor(Math.random() * count);
         const attempt = (n) => {
-          if (n <= 0) return API.freeplay(tier, pick());
-          return API.freeplay(tier, pick()).then((res) => (
+          if (n <= 0) return API.freeplay(tier, pick(), level);
+          return API.freeplay(tier, pick(), level).then((res) => (
             res.ok && !recent.includes(res.body.id) ? res : attempt(n - 1)
           ));
         };
@@ -593,7 +715,7 @@
       }).then((res) => {
         if (ui.destroyed || !res) return;
         if (!res.ok) { setStatus(res.body && res.body.error ? res.body.error : tr('load.freeFail'), 'se-bad'); return; }
-        ui.store.pushRecent(tier, res.body.id);
+        ui.store.pushRecent(key, res.body.id);
         newPuzzle(res.body);
       }).catch(() => { if (!ui.destroyed) setStatus(tr('load.netFree'), 'se-bad'); });
     }
@@ -686,6 +808,7 @@
       }
       ui.muted = Boolean(settings.muted);
       Anim.Sound.setMuted(ui.muted);
+      ui.level = defaultLevel(ui.tier);
       buildTabs();
       buildKeypad();
       applyLocale();

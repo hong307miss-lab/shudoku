@@ -27,6 +27,15 @@
     'zh-CN': {
       'brand.sub': '六瓣雪花',
       'tier.aria': '难度',
+      'level.aria': '难度等级',
+      'level.head': '难度等级',
+      'level.n': 'Level {n}',
+      'level.1.desc': '最简单（已知数字最多）',
+      'level.2.desc': '中等（已知数字适中）',
+      'level.3.desc': '最难（已知数字最少）',
+      'level.order': '由易到难：Level 1 → Level 3',
+      'level.pickDaily': '今日 {tier} 请先选一个等级，选定后当天锁定。',
+      'level.locked': '今天已锁定 Level {n}，明天可重新选择。',
       'mode.daily': 'Daily',
       'mode.free': 'Free Play',
       'sound': '声音',
@@ -88,6 +97,7 @@
 
       'confirm.mode': '当前棋盘还没完成，切换会放弃这局的进度。要继续吗？',
       'confirm.tier': '切换到 {tier} 会放弃当前进度。要继续吗？',
+      'confirm.level': '切换到 Level {n} 会放弃当前进度。要继续吗？',
 
       'load.daily': '正在载入题目…',
       'load.dailyFail': '今日题目不可用。',
@@ -121,6 +131,15 @@
     'ja': {
       'brand.sub': '六花のスノーフレーク',
       'tier.aria': '難易度',
+      'level.aria': '難易度レベル',
+      'level.head': '難易度レベル',
+      'level.n': 'Level {n}',
+      'level.1.desc': 'やさしい（数字が多い）',
+      'level.2.desc': 'ふつう（数字は中くらい）',
+      'level.3.desc': '最難（数字が少ない）',
+      'level.order': 'やさしい順：Level 1 → Level 3',
+      'level.pickDaily': '本日の {tier} は先にレベルを選んでください。選ぶと当日は固定されます。',
+      'level.locked': '本日は Level {n} で固定されています。明日また選べます。',
       'mode.daily': 'Daily',
       'mode.free': 'Free Play',
       'sound': 'サウンド',
@@ -182,6 +201,7 @@
 
       'confirm.mode': '盤面がまだ完成していません。切り替えるとこのプレイの進捗を破棄します。続けますか？',
       'confirm.tier': '{tier} に切り替えると現在の進捗を破棄します。続けますか？',
+      'confirm.level': 'Level {n} に切り替えると現在の進捗を破棄します。続けますか？',
 
       'load.daily': '問題を読み込み中…',
       'load.dailyFail': '本日の問題は利用できません。',
@@ -215,6 +235,15 @@
     'en': {
       'brand.sub': 'Six-arm snowflake',
       'tier.aria': 'Difficulty',
+      'level.aria': 'Difficulty level',
+      'level.head': 'Difficulty level',
+      'level.n': 'Level {n}',
+      'level.1.desc': 'Gentlest (most givens)',
+      'level.2.desc': 'Middle (a moderate number of givens)',
+      'level.3.desc': 'Hardest (fewest givens)',
+      'level.order': 'Easiest first: Level 1 → Level 3',
+      'level.pickDaily': "Pick a level for today's {tier} first; it locks for the day once chosen.",
+      'level.locked': 'Today is locked to Level {n}; you can choose again tomorrow.',
       'mode.daily': 'Daily',
       'mode.free': 'Free Play',
       'sound': 'Sound',
@@ -275,6 +304,7 @@
 
       'confirm.mode': 'The board is not finished; switching abandons this round. Continue?',
       'confirm.tier': 'Switching to {tier} abandons the current progress. Continue?',
+      'confirm.level': 'Switching to Level {n} abandons the current progress. Continue?',
 
       'load.daily': 'Loading the puzzle…',
       'load.dailyFail': "Today's puzzle is unavailable.",

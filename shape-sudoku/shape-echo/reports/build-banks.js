@@ -33,6 +33,7 @@ const path = require('node:path');
 
 const G = require('../solver/geometry.js');
 const Daily = require('../solver/daily.js');
+const Diff = require('../solver/difficulty.js');
 
 /* ------------------------------ args ------------------------------ */
 
@@ -73,6 +74,45 @@ function parseArgs(argv) {
 const cfg = parseArgs(process.argv);
 
 /** Keep only what the game and the endpoint need: no generator-only `meta`, no bulky trace. */
+function slimLogic(logic) {
+  return logic
+    ? {
+      solved: logic.solved,
+      layer: logic.layer,
+      stepCount: logic.stepCount,
+      regionStepCount: logic.regionStepCount,
+      probeCount: logic.probeCount,
+      advancedStepCount: logic.advancedStepCount,
+      usedRuleD: logic.usedRuleD,
+    }
+    : null;
+}
+
+/**
+ * One sub-level of a day. The rung's clue set is NOT stored: it is the base clue set plus `revealed`
+ * known cells out of the day's single answer key, so the client reconstructs it exactly.
+ */
+function slimLevel(level) {
+  return {
+    difficultyId: level.difficultyId,
+    level: level.level,
+    id: level.id,
+    ruleVersion: level.ruleVersion,
+    revealed: level.revealed,
+    givenCount: level.givenCount,
+    unique: level.unique,
+    dNecessary: level.dNecessary,
+    logic: slimLogic(level.logic),
+  };
+}
+
+function slimLevels(levels) {
+  if (!levels) return undefined;
+  const out = {};
+  for (const key of Object.keys(levels)) out[key] = slimLevel(levels[key]);
+  return out;
+}
+
 function slimEntry(entry) {
   return {
     id: entry.id,
@@ -86,17 +126,8 @@ function slimEntry(entry) {
     givenCount: entry.givenCount,
     unique: entry.unique,
     dNecessary: entry.dNecessary,
-    logic: entry.logic
-      ? {
-        solved: entry.logic.solved,
-        layer: entry.logic.layer,
-        stepCount: entry.logic.stepCount,
-        regionStepCount: entry.logic.regionStepCount,
-        probeCount: entry.logic.probeCount,
-        advancedStepCount: entry.logic.advancedStepCount,
-        usedRuleD: entry.logic.usedRuleD,
-      }
-      : null,
+    logic: slimLogic(entry.logic),
+    levels: slimLevels(entry.levels),
   };
 }
 
@@ -110,6 +141,7 @@ function slimPoolEntry(entry) {
     givenCount: entry.givenCount,
     unique: entry.unique,
     dNecessary: entry.dNecessary,
+    levels: slimLevels(entry.levels),
   };
 }
 
@@ -124,11 +156,15 @@ function main() {
     timeZone: Daily.TIME_ZONE,
     startDate: cfg.start,
     days: cfg.days,
+    sublevels: Diff.SUBLEVELS,
+    levelTargets: Diff.LEVEL_TARGETS,
+    difficultyOrder: Diff.DIFFICULTY_ORDER,
     tiers: {},
   };
   const pool = {
     generatedAt: bank.generatedAt,
     timeZone: Daily.TIME_ZONE,
+    sublevels: Diff.SUBLEVELS,
     tiers: {},
   };
 
@@ -189,6 +225,7 @@ function main() {
       dailyVerified: bank.tiers[tier].verified,
       dailyProblems: bank.tiers[tier].problems.length,
       freeplayEntries: pool.tiers[tier].count,
+      sublevels: Diff.SUBLEVELS[tier] || 1,
     };
     if (!bank.tiers[tier].verified || bank.tiers[tier].entryCount !== cfg.days) allOk = false;
   }

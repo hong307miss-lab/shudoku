@@ -168,11 +168,12 @@ const server = http.createServer((req, res) => {
     }
 
     if (req.method === "GET" && pathname === "/api/shape-echo/daily") {
-      // The read-only daily: one already-published puzzle for one tier and day. It never returns a
-      // future puzzle and never touches the multiplayer protocol.
+      // The read-only daily: one already-published puzzle for one tier, day and sub-level. It never
+      // returns a future puzzle and never touches the multiplayer protocol.
       const result = shapeEchoDaily.daily(
         url.searchParams.get("tier"),
         url.searchParams.get("date"),
+        url.searchParams.get("level"),
       );
       sendJson(res, result.status, result.body, corsHeaders);
       return;
@@ -182,6 +183,7 @@ const server = http.createServer((req, res) => {
       const result = shapeEchoDaily.freeplay(
         url.searchParams.get("tier"),
         Number(url.searchParams.get("index")),
+        url.searchParams.get("level"),
       );
       sendJson(res, result.status, result.body, corsHeaders);
       return;

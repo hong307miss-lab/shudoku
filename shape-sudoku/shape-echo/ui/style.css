@@ -109,6 +109,36 @@ body.shape-echo-open {
   font-weight: 700;
 }
 
+/* The sub-level strip: shown only for Medium / Hard / Hell, between the top bar and the board. */
+.shape-echo-root .se-levelbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  margin: 0 0 10px;
+  border: 1px solid var(--se-ice-soft);
+  border-radius: 10px;
+  background: rgba(111, 224, 255, 0.05);
+}
+.shape-echo-root .se-levelbar[hidden] { display: none; }
+.shape-echo-root .se-levelbar-label { color: rgba(212, 236, 255, 0.72); font-size: 12px; font-weight: 700; }
+.shape-echo-root .se-levels { display: flex; gap: 6px; flex-wrap: wrap; }
+.shape-echo-root .se-level {
+  border: 1px solid var(--se-ice-soft);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--se-ice);
+  padding: 5px 12px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.shape-echo-root .se-level:hover { background: rgba(111, 224, 255, 0.1); }
+.shape-echo-root .se-level.is-active { background: rgba(111, 224, 255, 0.18); border-color: var(--se-accent); font-weight: 700; }
+.shape-echo-root .se-level:disabled { opacity: 0.4; cursor: not-allowed; }
+.shape-echo-root .se-levelbar-note { color: rgba(212, 236, 255, 0.6); font-size: 11.5px; }
+
 .shape-echo-root .se-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .shape-echo-root .se-modes { display: flex; gap: 6px; }
 .shape-echo-root .se-mode {

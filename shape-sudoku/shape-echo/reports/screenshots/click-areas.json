@@ -1,64 +1,64 @@
 {
-  "generatedAt": "2026-12-21T22:32:09.407Z",
+  "generatedAt": "2026-12-23T21:10:46.261Z",
   "viewports": {
     "discord-1226x560": {
       "count": 36,
-      "minCenter": 54.7,
-      "requiredCenter": 41.2,
+      "minCenter": 48,
+      "requiredCenter": 36.1,
       "overlapPairs": 0,
       "overlapSample": "",
       "unreachable": 0,
       "unreachableSample": "",
-      "hexW": 41.2,
-      "valFont": 30.2,
+      "hexW": 36.1,
+      "valFont": 26.5,
       "svg": {
         "w": 844,
-        "h": 504
+        "h": 442
       }
     },
     "landscape-800x450": {
       "count": 36,
-      "minCenter": 38.4,
-      "requiredCenter": 28.9,
+      "minCenter": 31.7,
+      "requiredCenter": 23.8,
       "overlapPairs": 0,
       "overlapSample": "",
       "unreachable": 0,
       "unreachableSample": "",
-      "hexW": 28.9,
-      "valFont": 21.2,
+      "hexW": 23.8,
+      "valFont": 17.5,
       "svg": {
         "w": 506,
-        "h": 354
+        "h": 292
       }
     },
     "mobile-390x844": {
       "count": 36,
-      "minCenter": 38,
-      "requiredCenter": 28.6,
+      "minCenter": 33,
+      "requiredCenter": 24.8,
       "overlapPairs": 0,
       "overlapSample": "",
       "unreachable": 0,
       "unreachableSample": "",
-      "hexW": 28.6,
-      "valFont": 21,
+      "hexW": 24.8,
+      "valFont": 18.2,
       "svg": {
         "w": 370,
-        "h": 350
+        "h": 304
       }
     },
     "mobile-360x800": {
       "count": 36,
-      "minCenter": 34.9,
-      "requiredCenter": 26.3,
+      "minCenter": 29.9,
+      "requiredCenter": 22.5,
       "overlapPairs": 0,
       "overlapSample": "",
       "unreachable": 0,
       "unreachableSample": "",
-      "hexW": 26.3,
-      "valFont": 19.3,
+      "hexW": 22.5,
+      "valFont": 16.6,
       "svg": {
         "w": 340,
-        "h": 322
+        "h": 276
       }
     }
   },
@@ -70,22 +70,22 @@
       "mobile-360x800"
     ],
     "minCenterPx": [
-      54.7,
-      38.4,
-      38,
-      34.9
+      48,
+      31.7,
+      33,
+      29.9
     ],
     "hexWidthPx": [
-      41.2,
-      28.9,
-      28.6,
-      26.3
+      36.1,
+      23.8,
+      24.8,
+      22.5
     ],
     "valFontPx": [
-      30.2,
-      21.2,
-      21,
-      19.3
+      26.5,
+      17.5,
+      18.2,
+      16.6
     ],
     "overlaps": [
       0,
