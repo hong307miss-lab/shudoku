@@ -453,6 +453,11 @@ body.shape-echo-open {
 .shape-echo-root .se-rim.is-a { stroke: var(--se-accent); stroke-width: 0.05; filter: drop-shadow(0 0 0.05px rgba(111, 224, 255, 0.85)); }
 .shape-echo-root .se-rim.is-a.is-sel { stroke: #e6faff; stroke-width: 0.062; filter: drop-shadow(0 0 0.08px rgba(140, 225, 255, 0.95)); }
 .shape-echo-root .se-rim.is-d { stroke: var(--se-violet); stroke-width: 0.032; opacity: 0.88; stroke-dasharray: 0.06 0.05; }
+/* A selection that straddles TWO overlapping regions paints them apart instead of as one band: the
+   first region a lighter violet DASH, the second a darker violet DOTTED line, so the overlap can be
+   read off the board. Still quieter than the blue main rim by colour, weight and opacity. */
+.shape-echo-root .se-rim.is-d.is-d1 { stroke: #b9a9ff; opacity: 0.82; stroke-dasharray: 0.075 0.05; }
+.shape-echo-root .se-rim.is-d.is-d2 { stroke: #6c59c8; opacity: 0.92; stroke-width: 0.03; stroke-dasharray: 0.014 0.05; }
 
 /* A pedestal is a fillable node. `.is-branch` marks a side branch so it reads as part of the arm;
    the decorative crystals above carry none of these classes and are never clickable. */

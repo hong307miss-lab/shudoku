@@ -507,7 +507,10 @@
    *       PRIMARY   blue    A  same layer (slot)   — the clean 1-6 group; the clicked cell itself is
    *                                                   one step brighter again than its own partners;
    *       SECONDARY violet  D  six-region band     — every cell of every region the cell belongs to,
-   *                                                   thin and dotted, clearly quieter than the blue.
+   *                                                   thin and dotted, clearly quieter than the blue;
+   *                                                   a cell on two regions shows them apart, light
+   *                                                   violet dash for one and dark violet dots for
+   *                                                   the other, so the overlap is legible.
    *     Rules B / C and the branch twig are demoted to a few short pale ice lines near the cell (see
    *     drawHintLines). Unrelated cells fade gently; the blue rim is never covered by anything.
    *   - `hint` = { cell, families } from game.buildHint(): its slot family joins the blue layer and
@@ -523,7 +526,15 @@
     const conflicts = new Set(game.conflicts());
 
     const slotHl = new Set(selected ? game.sameSlot(selected) : []);
-    const regionHl = new Set(selected ? game.sameRegion(selected) : []);
+    // Rule D is the ONLY relation that overlaps, so a selected cell can sit on TWO regions at once.
+    // They are kept apart (not merged into one set) so the picture can tell them apart: the first
+    // region a light violet dash, the second dark violet dots (see the rim painting below). The two
+    // regions of one cell share nothing but the cell itself, so every highlighted partner lands in
+    // exactly one of the two.
+    const selRegions = selected ? game.regionsOf(selected) : [];
+    const regionMembers = selRegions.map((r) => game.regionCells(r).filter((x) => x !== selected));
+    const regionHl = new Set();
+    for (const members of regionMembers) for (const id of members) regionHl.add(id);
 
     const hintFamilies = hint ? hint.families : null;
     if (hintFamilies) {
@@ -556,7 +567,17 @@
       // outside the pedestal, the loud blue outside that. Both come straight from the solver's own
       // constraints (never from screen distance), and both are painted below the value text, so the
       // number always stays legible.
-      if (regionHl.has(id)) g.appendChild(el('polygon', { points: hexPoints(0, 0, HEX_R * 1.05), class: 'se-rim is-d' }));
+      if (regionHl.has(id)) {
+        // When the selection straddles TWO regions the partner's region is spelled out — a light
+        // violet dash for the first, dark violet dots for the second — so the overlap can be read,
+        // not just felt. A single region (or a hint) keeps the plain quiet violet dash.
+        let dCls = 'se-rim is-d';
+        if (regionMembers.length >= 2) {
+          if (regionMembers[0].includes(id)) dCls += ' is-d1';
+          else if (regionMembers[1].includes(id)) dCls += ' is-d2';
+        }
+        g.appendChild(el('polygon', { points: hexPoints(0, 0, HEX_R * 1.05), class: dCls }));
+      }
       if (slotHl.has(id) || id === selected) {
         const cls = id === selected ? 'se-rim is-a is-sel' : 'se-rim is-a';
         g.appendChild(el('polygon', { points: hexPoints(0, 0, HEX_R * 1.12), class: cls }));

@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Shape Echo — Hell V2 board prototype</title>
+<link rel="stylesheet" href="../ui/style.css" />
+<style>
+  html, body { margin: 0; background: #070b14; color: #d4ecff;
+    font-family: "Inter", "PingFang SC", system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
+  .hp { max-width: 1380px; margin: 0 auto; padding: 26px 22px 64px; }
+  .hp-head h1 { font-size: 21px; margin: 0 0 6px; letter-spacing: 0.2px; }
+  .hp-head h1 span { color: #6fe0ff; font-weight: 600; }
+  .hp-sub { color: rgba(212, 236, 255, 0.62); font-size: 12.5px; margin: 0 0 16px; }
+  .hp-stats { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .hp-stat { background: rgba(20, 36, 60, 0.72); border: 1px solid rgba(110, 160, 220, 0.28);
+    border-radius: 8px; padding: 6px 11px; font-size: 12px; color: rgba(212, 236, 255, 0.82); }
+  .hp-stat b { color: #8fe0ff; font-weight: 700; }
+  .hp-sec { margin: 28px 0 36px; }
+  .hp-sec h2 { font-size: 15px; margin: 0 0 12px; color: #bfe4ff; letter-spacing: 0.3px; }
+  .hp-sec h2 em { color: rgba(212, 236, 255, 0.5); font-style: normal; font-weight: 500; }
+  .hp-row { display: flex; gap: 18px; flex-wrap: wrap; align-items: stretch; }
+  .hp-panel { margin: 0; background: rgba(12, 22, 38, 0.6); border: 1px solid rgba(110, 160, 220, 0.22);
+    border-radius: 12px; padding: 12px; flex: 1 1 340px; display: flex; flex-direction: column; gap: 9px; }
+  .hp-panel.hp-wide { flex: 1 1 400px; }
+  .hp-panel figcaption { font-size: 12.5px; color: rgba(212, 236, 255, 0.82); line-height: 1.4; }
+  .hp-panel figcaption b { color: #8fe0ff; }
+  .hp-host { display: flex; justify-content: center; align-items: center; flex: 1 1 auto; }
+  .hp-note { font-size: 12.5px; color: rgba(212, 236, 255, 0.6); margin: 10px 0 0; line-height: 1.5; }
+
+  /* A board wrapper: the real root, shrunk to a fixed square inside a panel. */
+  .shape-echo-root.hp-board { height: auto; width: min(100%, 340px); aspect-ratio: 1 / 1; padding: 4px; }
+  .hp-wide .shape-echo-root.hp-board { width: min(100%, 400px); }
+
+  .hp-legend { flex: 1 1 320px; align-self: flex-start; display: flex; flex-direction: column; gap: 7px; font-size: 12.5px; }
+  .hp-legrow { display: flex; gap: 9px; align-items: flex-start; padding: 6px 8px; border-radius: 8px;
+    border: 1px solid transparent; cursor: pointer; }
+  .hp-legrow:hover { background: rgba(30, 52, 84, 0.5); }
+  .hp-legrow.is-on { background: rgba(40, 66, 108, 0.62); border-color: rgba(120, 176, 240, 0.5); }
+  .hp-swatch { width: 12px; height: 12px; border-radius: 3px; margin-top: 3px; flex: 0 0 auto; box-shadow: 0 0 8px currentColor; }
+  .hp-legrow .hp-cells { color: rgba(212, 236, 255, 0.78); font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 11.5px; }
+  .hp-legrow .hp-legname { color: #cfe9ff; font-weight: 600; margin-right: 4px; }
+  .hp-key { font-size: 12px; color: rgba(212, 236, 255, 0.62); line-height: 1.7; }
+  .hp-key i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 5px; }
+
+  .hp-playbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .hp-status { font-size: 12px; color: rgba(212, 236, 255, 0.7); font-family: ui-monospace, Menlo, monospace; }
+  .hp-badge.is-ok { color: #7dffbf; font-weight: 700; }
+  .hp-btn { background: rgba(30, 54, 88, 0.8); color: #cfe9ff; border: 1px solid rgba(120, 176, 240, 0.42);
+    border-radius: 7px; padding: 4px 11px; font-size: 12px; cursor: pointer; }
+  .hp-btn:hover { background: rgba(42, 74, 118, 0.9); }
+  .hp-play-panel.is-active .hp-host .se-board { outline: 1px solid rgba(120, 176, 240, 0.28); border-radius: 12px; }
+
+  /* The demo-only overlays: diameter axes coloured per index, and the region rings / slot labels. */
+  .shape-echo-root .se-diams .se-diam-axis.hp-d0 { stroke: #5ad1ff; opacity: 0.92; stroke-width: 0.028; }
+  .shape-echo-root .se-diams .se-diam-axis.hp-d1 { stroke: #ffd166; opacity: 0.92; stroke-width: 0.028; }
+  .shape-echo-root .se-diams .se-diam-axis.hp-d2 { stroke: #ff9b6b; opacity: 0.92; stroke-width: 0.028; }
+  .shape-echo-root .hp-dlabel { fill: rgba(226, 246, 255, 0.9); font-size: 0.16px; font-weight: 700; font-family: inherit; }
+  .shape-echo-root .hp-ring { fill: none; stroke-width: 0.03; opacity: 0.85; }
+  .shape-echo-root .hp-ring.is-both { stroke-width: 0.026; stroke-dasharray: 0.05 0.035; opacity: 0.95; }
+  .shape-echo-root .hp-ring.is-on { stroke-width: 0.055; opacity: 1; }
+  .shape-echo-root .hp-clabel { fill: rgba(226, 246, 255, 0.72); font-size: 0.075px; font-weight: 600;
+    font-family: ui-monospace, Menlo, monospace; text-anchor: middle; }
+
+  .hp-foot { margin-top: 26px; font-size: 11.5px; color: rgba(212, 236, 255, 0.42); line-height: 1.6; border-top: 1px solid rgba(110, 160, 220, 0.16); padding-top: 12px; }
+
+  /* `?focus=` mode: show one section only, sized for a screenshot. */
+  body.focus .hp-head, body.focus .hp-stats, body.focus .hp-foot { display: none; }
+  body.focus .hp { padding: 14px; }
+  body.focus .hp-play-row { justify-content: center; }
+</style>
+</head>
+<body>
+<div class="hp">
+  <header class="hp-head">
+    <h1>Shape Echo — Hell V2 <span>board prototype</span></h1>
+    <p class="hp-sub" id="hp-sub">loading…</p>
+  </header>
+  <div class="hp-stats" id="hp-stats"></div>
+
+  <section class="hp-sec" id="sec-compare">
+    <h2>1 · New vs old Hell board <em>— 36 cells, six-petal snowflake, kept</em></h2>
+    <div class="hp-row">
+      <figure class="hp-panel"><figcaption id="cap-new">New (V2)</figcaption><div class="hp-host" id="host-new"></div></figure>
+      <figure class="hp-panel"><figcaption id="cap-old">Old (V1)</figcaption><div class="hp-host" id="host-old"></div></figure>
+    </div>
+    <p class="hp-note" id="cmp-note"></p>
+  </section>
+
+  <section class="hp-sec" id="sec-diameters">
+    <h2>2 · The three full-length diameters <em>— each a whole 1–6</em></h2>
+    <div class="hp-row">
+      <figure class="hp-panel hp-wide"><figcaption>Three diameters through the centre, six spine cells each</figcaption><div class="hp-host" id="host-diam"></div></figure>
+      <div class="hp-legend" id="diam-legend"></div>
+    </div>
+  </section>
+
+  <section class="hp-sec" id="sec-regions">
+    <h2>3 · The six overlapping regions <em>— six cells, a full 1–6 each</em></h2>
+    <div class="hp-row">
+      <figure class="hp-panel hp-wide"><figcaption>Cells ringed by their region; a cell in two regions is drawn dashed</figcaption><div class="hp-host" id="host-region"></div></figure>
+      <div class="hp-legend" id="region-legend"></div>
+    </div>
+    <p class="hp-note" id="region-note"></p>
+  </section>
+
+  <section class="hp-sec" id="sec-play">
+    <h2>4 · Play the three rungs <em>— Hell · Level 3 / 2 / 1</em></h2>
+    <p class="hp-note">Click a cell, then type 1–6 (Backspace erases). A slot-3 cell is pre-selected: it sits on two regions at once, so the two violet rims show the light-dash and dark-dot split.</p>
+    <div class="hp-row hp-play-row" id="play-row"></div>
+  </section>
+
+  <footer class="hp-foot" id="hp-foot"></footer>
+</div>
+
+<script src="../ui/game-state.js"></script>
+<script src="../ui/snowflake.js"></script>
+<script>
+(function () {
+  'use strict';
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  const TIER = 'hell';
+  const HEX_R = window.ShapeEchoRender.HEX_R;
+  const REGION_HUES = ['#5ad1ff', '#7ea8ff', '#9b8cff', '#4fd6c8', '#b7c7ff', '#6f86d6'];
+  const focus = new URLSearchParams(location.search).get('focus');
+
+  const mk = (name, attrs = {}, text) => {
+    const n = document.createElementNS(SVGNS, name);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+    if (text != null) n.textContent = text;
+    return n;
+  };
+  const byId = (id) => document.getElementById(id);
+
+  /** Give each board its own mask id, so the cell-mask of one board never hides another's lines. */
+  function scopeMask(svg, suffix) {
+    const mask = svg.querySelector('mask[id]');
+    if (!mask) return;
+    const oldId = mask.getAttribute('id');
+    const newId = oldId + '__' + suffix;
+    mask.setAttribute('id', newId);
+    svg.querySelectorAll(`[mask="url(#${oldId})"]`).forEach((n) => n.setAttribute('mask', `url(#${newId})`));
+  }
+
+  /** Build one board (layout + static crystal + pedestals) from a geometry snapshot. */
+  function buildFlake(host, snapshot, suffix) {
+    const wrap = document.createElement('div');
+    wrap.className = 'shape-echo-root hp-board';
+    const board = document.createElement('div');
+    board.className = 'se-board';
+    const svg = mk('svg', { class: 'se-flake' });
+    board.appendChild(svg);
+    wrap.appendChild(board);
+    host.appendChild(wrap);
+    const meta = {
+      petals: DATA.petals, petalAngle: DATA.petalAngle, decorations: DATA.decorations,
+      geometry: { [TIER]: snapshot },
+    };
+    const layout = window.ShapeEchoRender.buildLayout(meta, TIER);
+    window.ShapeEchoRender.buildStatic(svg, meta, layout);
+    scopeMask(svg, suffix);
+    return { svg, layout, meta, model: window.ShapeEchoState.createModel(TIER, snapshot) };
+  }
+
+  /* ------------------------------ sections ------------------------------ */
+
+  function stats() {
+    const s = DATA.stats;
+    const tiles = [
+      ['ruleVersion', DATA.ruleVersion],
+      ['cells', `${s.totalCells} (${s.perPetal}/petal)`],
+      ['spine / side', `${s.spineCells} / ${s.branchCells}`],
+      ['diameters', `${s.diameters.length} × ${s.diameters[0]} cells`],
+      ['regions', `${s.regions.length} × ${s.regions[0]} cells`],
+      ['region overlap', `${s.regionComposition.shared} shared · ${s.regionComposition.uncovered} outside`],
+      ['min cell gap', `${s.separation.min}`],
+      ['rungs', DATA.samples.map((x) => x.givenCount).join(' / ') + ' clues'],
+    ];
+    byId('hp-stats').innerHTML = tiles
+      .map(([k, v]) => `<div class="hp-stat">${k}: <b>${v}</b></div>`).join('');
+  }
+
+  function compare() {
+    buildFlake(byId('host-new'), DATA.new, 'cmp-new');
+    buildFlake(byId('host-old'), DATA.old, 'cmp-old');
+    const n = DATA.stats;
+    const oldDiam = n.oldDiameters.join(' / ');
+    byId('cap-new').innerHTML = `<b>New (V2)</b> — 3 spine + 3 twigs per petal`;
+    byId('cap-old').innerHTML = `<b>Old (V1)</b> — 2 spine + 4 twigs per petal`;
+    byId('cmp-note').innerHTML = `Both boards keep the same 36 fillable cells in the six-petal snowflake. `
+      + `V2 walks each arm all the way out with three spine cells (18 spine / 18 side), so the three `
+      + `diameters are <b>${n.diameters[0]} cells</b> each — a whole 1–6 — where V1's short arms only gave ${oldDiam}. `
+      + `Smallest gap between any two cells: ${n.separation.min} (V1 ${DATA.stats.separation ? '' : ''}${n.oldDiameters ? '' : ''}0.76).`;
+  }
+
+  function diameters() {
+    const { svg, layout } = buildFlake(byId('host-diam'), DATA.new, 'diam');
+    // Colour the three axes and label each at its top tip.
+    layout.axes.forEach((axis, i) => {
+      const path = svg.querySelector(`.se-diam-axis[data-diam="${i}"]`);
+      if (path) path.classList.add('hp-d' + i);
+      const tip = axis.points[0];
+      if (tip) svg.appendChild(mk('text', { class: 'hp-dlabel', x: tip.x.toFixed(3), y: (tip.y - 0.2).toFixed(3), 'text-anchor': 'middle' }, 'D' + (i + 1)));
+    });
+    byId('diam-legend').innerHTML = '<div class="hp-key"><i style="background:#5ad1ff"></i>D1 · <i style="background:#ffd166"></i>D2 · <i style="background:#ff9b6b"></i>D3 — each axis runs tip-to-tip through the centre and carries exactly six spine cells, one per value 1–6.</div>'
+      + DATA.new.diameters.map((d, i) => `<div class="hp-legrow"><span class="hp-swatch" style="color:${REGION_HUES.length ? hue(i) : ''};background:${hue(i)}"></span>`
+        + `<span><span class="hp-legname">D${d.index + 1}</span><span class="hp-cells">${d.cells.join(' ')}</span></span></div>`).join('');
+  }
+
+  const hue = (i) => ['#5ad1ff', '#ffd166', '#ff9b6b'][i] || '#8fd4ff';
+
+  function regions() {
+    const { svg, layout, model } = buildFlake(byId('host-region'), DATA.new, 'region');
+    const rings = mk('g', { class: 'hp-rings' });
+    svg.insertBefore(rings, svg.querySelector('.se-cells'));
+
+    const regionOf = model.regionOf;
+    // A ring per cell, coloured by its single region; a dashed ring when it belongs to two.
+    const ringOf = {};
+    for (const id of model.cells) {
+      const rs = regionOf[id] || [];
+      const pos = layout.positions[id];
+      let cls = 'hp-ring';
+      let stroke = 'rgba(150,180,210,0.34)';
+      if (rs.length === 1) stroke = REGION_HUES[rs[0]];
+      else if (rs.length >= 2) { cls += ' is-both'; stroke = REGION_HUES[rs[0]]; }
+      const r = mk('polygon', { class: cls, points: window.ShapeEchoRender.hexPoints(pos.x, pos.y, HEX_R * 1.16), stroke });
+      ringOf[id] = r;
+      rings.appendChild(r);
+    }
+    // Tiny slot labels, so the mapping to P#S# is readable.
+    const labels = mk('g', { class: 'hp-clabels' });
+    svg.appendChild(labels);
+    for (const id of model.cells) {
+      const pos = layout.positions[id];
+      labels.appendChild(mk('text', { class: 'hp-clabel', x: pos.x.toFixed(3), y: (pos.y + 0.026).toFixed(3) }, id.replace('P', '').replace('S', '·')));
+    }
+
+    const legend = byId('region-legend');
+    const setActive = (index) => {
+      for (const id of model.cells) ringOf[id].classList.toggle('is-on', (regionOf[id] || []).includes(index));
+      [...legend.children].forEach((row, i) => row.classList.toggle('is-on', i === index));
+      const r = DATA.new.regions[index];
+      byId('region-note').innerHTML = `<b>R${index + 1}</b> = ${r.cells.join(' ')} — six distinct cells, a full 1–6.`;
+    };
+    legend.innerHTML = DATA.new.regions.map((r, i) => `<div class="hp-legrow"><span class="hp-swatch" style="color:${REGION_HUES[i]};background:${REGION_HUES[i]}"></span>`
+      + `<span><span class="hp-legname">R${r.index + 1}</span><span class="hp-cells">${r.cells.join(' ')}</span></span></div>`).join('');
+    [...legend.children].forEach((row, i) => row.addEventListener('click', () => setActive(i)));
+    setActive(0);
+
+    const n = DATA.stats.regionComposition;
+    byId('region-note').innerHTML += ` Every region is one petal's outer two spine cells and its three twigs, `
+      + `plus the next petal's inner twig — a tight 60° wedge, so no far jump anywhere. `
+      + `${n.shared} cells sit on two regions (drawn dashed); ${n.uncovered} lie outside every region.`;
+  }
+
+  /* ------------------------------ playable boards ------------------------------ */
+
+  const play = {};      // difficultyId -> { game, draw }
+  let activeId = null;
+
+  function drawPlay(id) {
+    const p = play[id];
+    if (!p) return;
+    window.ShapeEchoRender.render(p.svg, p.layout, { game: p.game, hint: null });
+    const solved = p.game.isComplete() && p.game.rulesSatisfied();
+    const filled = p.game.filledCount();
+    p.status.innerHTML = solved
+      ? '<span class="hp-badge is-ok">solved ✓</span>'
+      : `${filled}/${p.game.model.cells.length} filled`;
+  }
+
+  function playBoards() {
+    const row = byId('play-row');
+    for (const s of DATA.samples) {
+      const panel = document.createElement('figure');
+      panel.className = 'hp-panel hp-play-panel';
+      panel.dataset.sample = s.difficultyId;
+      panel.innerHTML = `<figcaption><b>${s.label}</b> — ${s.givenCount} givens · ${s.layer} layer · `
+        + `unique ${s.unique ? '✓' : '✗'} · D-necessary ${s.dNecessary ? '✓' : '✗'}</figcaption>`
+        + '<div class="hp-host"></div>'
+        + '<div class="hp-playbar"><span class="hp-status"></span><button class="hp-btn" type="button">reset</button></div>';
+      row.appendChild(panel);
+
+      const { svg, layout, model } = buildFlake(panel.querySelector('.hp-host'), DATA.new, 'play-' + s.difficultyId);
+      const game = window.ShapeEchoState.createGame(model, { givens: s.givens, solution: s.solution });
+      play[s.difficultyId] = { svg, layout, game, status: panel.querySelector('.hp-status') };
+
+      svg.addEventListener('click', (ev) => {
+        const cell = ev.target.closest && ev.target.closest('.se-cell');
+        if (!cell) return;
+        activeId = s.difficultyId;
+        [...row.children].forEach((c) => c.classList.toggle('is-active', c.dataset.sample === activeId));
+        game.select(cell.getAttribute('data-cell'));
+        drawPlay(s.difficultyId);
+      });
+      panel.querySelector('.hp-btn').addEventListener('click', () => { game.restart(); drawPlay(s.difficultyId); });
+
+      activeId = activeId || s.difficultyId;
+      game.select('P0S3');                 // a two-region cell, so both violet rims show
+      drawPlay(s.difficultyId);
+    }
+    [...row.children].forEach((c) => c.classList.toggle('is-active', c.dataset.sample === activeId));
+
+    document.addEventListener('keydown', (ev) => {
+      const id = activeId;
+      if (!id) return;
+      if (ev.key >= '1' && ev.key <= '6') play[id].game.setValue(Number(ev.key));
+      else if (ev.key === 'Backspace' || ev.key === 'Delete' || ev.key === '0') play[id].game.erase();
+      else return;
+      ev.preventDefault();
+      drawPlay(id);
+    });
+  }
+
+  function applyFocus() {
+    if (!focus) return;
+    document.body.classList.add('focus');
+    const keep = focus.startsWith('play-') ? 'sec-play' : 'sec-' + focus;
+    document.querySelectorAll('.hp-sec').forEach((s) => { if (s.id !== keep) s.style.display = 'none'; });
+    if (focus.startsWith('play-')) {
+      const want = focus.slice('play-'.length);
+      document.querySelectorAll('.hp-play-panel').forEach((p) => { if (p.dataset.sample !== want) p.style.display = 'none'; });
+    }
+  }
+
+  /* ------------------------------ boot ------------------------------ */
+
+  fetch('hell-v2-sample.json', { cache: 'no-store' })
+    .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then((data) => {
+      window.DATA = data;
+      byId('hp-sub').textContent = `ruleVersion ${data.ruleVersion} · seed ${data.seed} · rendered by the real game-state + snowflake renderer`;
+      byId('hp-foot').textContent = 'Evidence page (not shipped code). Every board is drawn by the production '
+        + 'renderer (ui/game-state.js + ui/snowflake.js + ui/style.css) from hell-v2-sample.json, '
+        + 'so what is shown is exactly what the game draws. The frozen banks are untouched.';
+      stats();
+      compare();
+      diameters();
+      regions();
+      playBoards();
+      applyFocus();
+      window.__hellProtoReady = true;
+    })
+    .catch((err) => { byId('hp-sub').textContent = 'error: ' + err.message; });
+})();
+</script>
+</body>
+</html>

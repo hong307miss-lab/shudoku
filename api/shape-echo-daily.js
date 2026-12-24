@@ -64,6 +64,16 @@ function load() {
 
 const todayKey = () => Daily.dateKeyInTimeZone(new Date(), Daily.TIME_ZONE);
 
+/**
+ * A frozen puzzle records the rule version it was built under. When a tier is re-laid under a NEW
+ * rule set (as Shape Echo Hell is), a puzzle frozen under the old version stops admitting a
+ * solution, so `answerFor` comes back empty. The lean base (Level 3) and every single-rung tier are
+ * served straight from their stored givens and never need the answer; the easier rungs reveal cells
+ * OUT of the answer key, so a stale puzzle genuinely cannot be served at those rungs. The callers
+ * below use the empty answer to answer with a clean, explicit status instead of dereferencing null.
+ */
+const staleReason = (tier, entry) => `The ${tier} bank predates the current rules (${entry.ruleVersion}); re-freeze pending.`;
+
 /** The unique answer of a frozen puzzle, solved once and cached for the process lifetime. */
 function answerFor(tier, entry) {
   const data = load();
@@ -244,6 +254,13 @@ function daily(tier, dateKey, level) {
   }
 
   const solution = answerFor(tier, sourceEntry);
+  // A stale frozen puzzle (built under an older rule set) has no answer under the current rules. The
+  // lean base serves its stored givens directly, but an easier rung reveals cells out of the answer
+  // key and so cannot be served at all - answer that cleanly rather than dereferencing a null answer.
+  if (solution == null && requestedLevel != null && requestedLevel !== 3) {
+    return { status: 409, body: { ok: false, error: staleReason(tier, sourceEntry) } };
+  }
+
   const view = levelView(tier, sourceEntry, requestedLevel, solution);
   if (!view) {
     return { status: 400, body: { ok: false, error: `Unknown level for ${tier}: ${level}` } };
@@ -274,6 +291,11 @@ function freeplay(tier, index, level) {
 
   const entry = entries[i];
   const solution = answerFor(tier, entry);
+  // Same stale-puzzle rule as the Daily endpoint: the lean base is servable, an easier rung that
+  // reveals out of a missing answer key is not.
+  if (solution == null && level != null && Number(level) !== 3) {
+    return { status: 409, body: { ok: false, error: staleReason(tier, entry) } };
+  }
   const view = levelView(tier, entry, level, solution);
   if (!view) {
     return { status: 400, body: { ok: false, error: `Unknown level for ${tier}: ${level}` } };

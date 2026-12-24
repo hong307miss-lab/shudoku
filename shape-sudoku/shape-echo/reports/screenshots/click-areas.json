@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-24T16:24:27.399Z",
+  "generatedAt": "2026-12-24T17:21:19.681Z",
   "viewports": {
     "discord-1226x560": {
       "count": 36,
-      "minCenter": 48,
+      "minCenter": 49,
       "requiredCenter": 36.1,
       "overlapPairs": 0,
       "overlapSample": "",
@@ -18,7 +18,7 @@
     },
     "landscape-800x450": {
       "count": 36,
-      "minCenter": 31.7,
+      "minCenter": 32.4,
       "requiredCenter": 23.8,
       "overlapPairs": 0,
       "overlapSample": "",
@@ -33,7 +33,7 @@
     },
     "mobile-390x844": {
       "count": 36,
-      "minCenter": 33,
+      "minCenter": 33.7,
       "requiredCenter": 24.9,
       "overlapPairs": 0,
       "overlapSample": "",
@@ -48,7 +48,7 @@
     },
     "mobile-360x800": {
       "count": 36,
-      "minCenter": 29.9,
+      "minCenter": 30.5,
       "requiredCenter": 22.5,
       "overlapPairs": 0,
       "overlapSample": "",
@@ -70,10 +70,10 @@
       "mobile-360x800"
     ],
     "minCenterPx": [
-      48,
-      31.7,
-      33,
-      29.9
+      49,
+      32.4,
+      33.7,
+      30.5
     ],
     "hexWidthPx": [
       36.1,

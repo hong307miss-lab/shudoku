@@ -28,12 +28,14 @@
  *   | easy     |           3 |          18 | spine(3)                              |
  *   | medium   |           4 |          24 | spine(2) + branch pair on the tip     |
  *   | hard     |           5 |          30 | spine(3) + branch pair on the tip     |
- *   | hell     |           6 |          36 | spine(2) + two branch pairs (2 layers)|
+ *   | hell     |           6 |          36 | spine(3) + three leaning twigs        |
  *
  * Beginner and Easy are teaching shapes: a plain arm the player learns A/B on. Medium is the first
- * shape with real branches; Hard grows the arm and keeps one branch pair; Hell keeps the short arm
- * but sows TWO branch layers (a wide pair and a long pair), which is the "multi-layer branches" the
- * Echo chains are built from.
+ * shape with real branches; Hard grows the arm and keeps one branch pair; Hell (V2) walks the arm
+ * all the way out with THREE spine cells and grows THREE twigs off it, one per spine node, all
+ * leaning the same way. That is the multi-layer arm the Echo chains and the six regions are built
+ * from, and - the point of the redesign - it makes the three full-length diameters SIX cells each
+ * (three on each side), i.e. every diameter is a complete 1..6.
  *
  * Every fillable node is drawn on a hexagonal pedestal, and the decorative crystals (the centre
  * flake and the sparkle ring) are a different, clearly non-editable shape. The auxiliary guide
@@ -94,12 +96,17 @@ const TIER_LAYOUT = {
   hell: {
     perPetal: 6,
     nodes: [
-      { slot: 0, kind: 'spine', layer: 1, radius: 1.00, angle: 0, attach: null, side: null },
-      { slot: 1, kind: 'spine', layer: 2, radius: 2.75, angle: 0, attach: null, side: null },
-      { slot: 2, kind: 'branch', layer: 2, radius: 1.70, angle: -13, attach: 1, side: 'L' },
-      { slot: 3, kind: 'branch', layer: 2, radius: 1.70, angle: 13, attach: 1, side: 'R' },
-      { slot: 4, kind: 'branch', layer: 3, radius: 2.50, angle: -19, attach: 1, side: 'L' },
-      { slot: 5, kind: 'branch', layer: 3, radius: 2.50, angle: 19, attach: 1, side: 'R' },
+      { slot: 0, kind: 'spine', layer: 1, radius: 0.98, angle: 0, attach: null, side: null },
+      { slot: 1, kind: 'spine', layer: 2, radius: 1.82, angle: 0, attach: null, side: null },
+      { slot: 2, kind: 'spine', layer: 3, radius: 2.66, angle: 0, attach: null, side: null },
+      // Three twigs, one per spine node, all leaning 30 degrees to the LEFT of the arm axis. The
+      // common lean is what keeps every cell of the 36 from crowding its neighbour (the drawn hexes
+      // are all clearly apart), and it puts each petal's twigs on the boundary it shares with the
+      // previous petal - exactly where the region's borrowed cell sits (see REGION_SPEC below), so a
+      // region reads as one tight 60-degree wedge instead of a scatter.
+      { slot: 3, kind: 'branch', layer: 1, radius: 1.45, angle: -30, attach: 0, side: 'L' },
+      { slot: 4, kind: 'branch', layer: 2, radius: 2.26, angle: -30, attach: 1, side: 'L' },
+      { slot: 5, kind: 'branch', layer: 3, radius: 3.05, angle: -30, attach: 2, side: 'L' },
     ],
   },
 };
@@ -115,11 +122,10 @@ const BRANCH_PATHS = {
   medium: { spine: [0, 1], left: [1, 2], right: [1, 3] },
   hard: { spine: [0, 1, 2], left: [1, 2, 3], right: [1, 2, 4] },
   hell: {
-    spine: [0, 1],
-    left: [1, 2],
-    right: [1, 3],
-    leftOuter: [1, 4],
-    rightOuter: [1, 5],
+    spine: [0, 1, 2],
+    left: [0, 3],
+    leftMid: [1, 4],
+    leftOuter: [2, 5],
   },
 };
 
@@ -154,8 +160,11 @@ const DECORATIONS = {
  *   medium   : the arm itself (its two spine cells and its two tip twigs) plus the two twigs the
  *              neighbouring arms lean in with -> six cells, overlapping its neighbours by two.
  *   hard     : the arm without its innermost root cell (S0) plus both neighbours' leaning twigs.
- *   hell     : the arm without its root cell plus the next petal's leaning twig; the two-branch-per
- *              side arms cannot carry two borrowed twigs without exceeding six.
+ *   hell     : the arm without its innermost root cell (its two outer spine cells S1, S2) together
+ *              with all three of the petal's own twigs (S3..S5) plus the next petal's innermost twig
+ *              (its S3) - six DISTINCT cells. With the twig lean above, that borrowed cell lands on
+ *              the boundary the two petals share, so the region is a single tight 60-degree wedge
+ *              straddling one arm, never a long-range jump.
  */
 const REGION_SPEC = {
   beginner: { mode: 'block', blocks: [[0, 1, 2], [3, 4, 5]] },
@@ -271,8 +280,10 @@ function ringGuides(tier) {
  * part of a diameter - a side branch is off the axis and is deliberately NOT swept into it.
  *
  * Rule C reads a diameter as its fillable spine cells: they must be pairwise distinct. Two spine
- * cells per petal (Beginner / Medium / Hell) make a four-cell diameter; three (Easy / Hard) make a
- * six-cell diameter, which because the value domain is exactly 1..6 must be a full 1..6.
+ * cells per petal (Beginner / Medium) make a four-cell diameter; three (Easy / Hard / HELL) make a
+ * six-cell diameter, which because the value domain is exactly 1..6 must be a full 1..6. Hell V2 is
+ * deliberately a three-spine shape for exactly that reason: every one of its three diameters is a
+ * complete 1..6.
  */
 const DIAMETER_PAIRS = [[0, 3], [1, 4], [2, 5]];
 

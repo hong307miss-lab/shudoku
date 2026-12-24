@@ -1,0 +1,911 @@
+{
+  "tier": "hell",
+  "ruleVersion": "shape-echo-hell-regions-v2",
+  "seed": 20261225,
+  "petals": 6,
+  "petalAngle": 60,
+  "decorations": {
+    "center": {
+      "id": "center",
+      "radius": 0.42
+    },
+    "sparkleRing": {
+      "id": "sparkleRing",
+      "radius": 3.05,
+      "count": 6
+    }
+  },
+  "stats": {
+    "perPetal": 6,
+    "totalCells": 36,
+    "spineSlots": [
+      0,
+      1,
+      2
+    ],
+    "spineCells": 18,
+    "branchCells": 18,
+    "separation": {
+      "min": 0.78,
+      "pair": [
+        "P4S0",
+        "P4S3"
+      ],
+      "extent": 3.05
+    },
+    "diameters": [
+      6,
+      6,
+      6
+    ],
+    "regions": [
+      6,
+      6,
+      6,
+      6,
+      6,
+      6
+    ],
+    "regionComposition": {
+      "shared": 6,
+      "uncovered": 6
+    },
+    "oldDiameters": [
+      4,
+      4,
+      4
+    ]
+  },
+  "new": {
+    "perPetal": 6,
+    "totalCells": 36,
+    "layout": [
+      {
+        "slot": 0,
+        "kind": "spine",
+        "layer": 1,
+        "radius": 0.98,
+        "angle": 0,
+        "attach": null,
+        "side": null
+      },
+      {
+        "slot": 1,
+        "kind": "spine",
+        "layer": 2,
+        "radius": 1.82,
+        "angle": 0,
+        "attach": null,
+        "side": null
+      },
+      {
+        "slot": 2,
+        "kind": "spine",
+        "layer": 3,
+        "radius": 2.66,
+        "angle": 0,
+        "attach": null,
+        "side": null
+      },
+      {
+        "slot": 3,
+        "kind": "branch",
+        "layer": 1,
+        "radius": 1.45,
+        "angle": -30,
+        "attach": 0,
+        "side": "L"
+      },
+      {
+        "slot": 4,
+        "kind": "branch",
+        "layer": 2,
+        "radius": 2.26,
+        "angle": -30,
+        "attach": 1,
+        "side": "L"
+      },
+      {
+        "slot": 5,
+        "kind": "branch",
+        "layer": 3,
+        "radius": 3.05,
+        "angle": -30,
+        "attach": 2,
+        "side": "L"
+      }
+    ],
+    "branchPaths": {
+      "spine": [
+        0,
+        1,
+        2
+      ],
+      "left": [
+        0,
+        3
+      ],
+      "leftMid": [
+        1,
+        4
+      ],
+      "leftOuter": [
+        2,
+        5
+      ]
+    },
+    "spineSlots": [
+      0,
+      1,
+      2
+    ],
+    "diameters": [
+      {
+        "index": 0,
+        "petals": [
+          0,
+          3
+        ],
+        "slots": [
+          0,
+          1,
+          2
+        ],
+        "cells": [
+          "P0S2",
+          "P0S1",
+          "P0S0",
+          "P3S0",
+          "P3S1",
+          "P3S2"
+        ]
+      },
+      {
+        "index": 1,
+        "petals": [
+          1,
+          4
+        ],
+        "slots": [
+          0,
+          1,
+          2
+        ],
+        "cells": [
+          "P1S2",
+          "P1S1",
+          "P1S0",
+          "P4S0",
+          "P4S1",
+          "P4S2"
+        ]
+      },
+      {
+        "index": 2,
+        "petals": [
+          2,
+          5
+        ],
+        "slots": [
+          0,
+          1,
+          2
+        ],
+        "cells": [
+          "P2S2",
+          "P2S1",
+          "P2S0",
+          "P5S0",
+          "P5S1",
+          "P5S2"
+        ]
+      }
+    ],
+    "regions": [
+      {
+        "index": 0,
+        "id": "R1",
+        "labelKey": "region.1",
+        "cells": [
+          "P0S1",
+          "P0S2",
+          "P0S3",
+          "P0S4",
+          "P0S5",
+          "P1S3"
+        ]
+      },
+      {
+        "index": 1,
+        "id": "R2",
+        "labelKey": "region.2",
+        "cells": [
+          "P1S1",
+          "P1S2",
+          "P1S3",
+          "P1S4",
+          "P1S5",
+          "P2S3"
+        ]
+      },
+      {
+        "index": 2,
+        "id": "R3",
+        "labelKey": "region.3",
+        "cells": [
+          "P2S1",
+          "P2S2",
+          "P2S3",
+          "P2S4",
+          "P2S5",
+          "P3S3"
+        ]
+      },
+      {
+        "index": 3,
+        "id": "R4",
+        "labelKey": "region.4",
+        "cells": [
+          "P3S1",
+          "P3S2",
+          "P3S3",
+          "P3S4",
+          "P3S5",
+          "P4S3"
+        ]
+      },
+      {
+        "index": 4,
+        "id": "R5",
+        "labelKey": "region.5",
+        "cells": [
+          "P4S1",
+          "P4S2",
+          "P4S3",
+          "P4S4",
+          "P4S5",
+          "P5S3"
+        ]
+      },
+      {
+        "index": 5,
+        "id": "R6",
+        "labelKey": "region.6",
+        "cells": [
+          "P5S1",
+          "P5S2",
+          "P5S3",
+          "P5S4",
+          "P5S5",
+          "P0S3"
+        ]
+      }
+    ],
+    "regionOfCell": {
+      "P0S0": [],
+      "P0S1": [
+        0
+      ],
+      "P0S2": [
+        0
+      ],
+      "P0S3": [
+        0,
+        5
+      ],
+      "P0S4": [
+        0
+      ],
+      "P0S5": [
+        0
+      ],
+      "P1S0": [],
+      "P1S1": [
+        1
+      ],
+      "P1S2": [
+        1
+      ],
+      "P1S3": [
+        0,
+        1
+      ],
+      "P1S4": [
+        1
+      ],
+      "P1S5": [
+        1
+      ],
+      "P2S0": [],
+      "P2S1": [
+        2
+      ],
+      "P2S2": [
+        2
+      ],
+      "P2S3": [
+        1,
+        2
+      ],
+      "P2S4": [
+        2
+      ],
+      "P2S5": [
+        2
+      ],
+      "P3S0": [],
+      "P3S1": [
+        3
+      ],
+      "P3S2": [
+        3
+      ],
+      "P3S3": [
+        2,
+        3
+      ],
+      "P3S4": [
+        3
+      ],
+      "P3S5": [
+        3
+      ],
+      "P4S0": [],
+      "P4S1": [
+        4
+      ],
+      "P4S2": [
+        4
+      ],
+      "P4S3": [
+        3,
+        4
+      ],
+      "P4S4": [
+        4
+      ],
+      "P4S5": [
+        4
+      ],
+      "P5S0": [],
+      "P5S1": [
+        5
+      ],
+      "P5S2": [
+        5
+      ],
+      "P5S3": [
+        4,
+        5
+      ],
+      "P5S4": [
+        5
+      ],
+      "P5S5": [
+        5
+      ]
+    }
+  },
+  "old": {
+    "perPetal": 6,
+    "totalCells": 36,
+    "layout": [
+      {
+        "slot": 0,
+        "kind": "spine",
+        "layer": 1,
+        "radius": 1,
+        "angle": 0,
+        "attach": null,
+        "side": null
+      },
+      {
+        "slot": 1,
+        "kind": "spine",
+        "layer": 2,
+        "radius": 2.75,
+        "angle": 0,
+        "attach": null,
+        "side": null
+      },
+      {
+        "slot": 2,
+        "kind": "branch",
+        "layer": 2,
+        "radius": 1.7,
+        "angle": -13,
+        "attach": 1,
+        "side": "L"
+      },
+      {
+        "slot": 3,
+        "kind": "branch",
+        "layer": 2,
+        "radius": 1.7,
+        "angle": 13,
+        "attach": 1,
+        "side": "R"
+      },
+      {
+        "slot": 4,
+        "kind": "branch",
+        "layer": 3,
+        "radius": 2.5,
+        "angle": -19,
+        "attach": 1,
+        "side": "L"
+      },
+      {
+        "slot": 5,
+        "kind": "branch",
+        "layer": 3,
+        "radius": 2.5,
+        "angle": 19,
+        "attach": 1,
+        "side": "R"
+      }
+    ],
+    "branchPaths": {
+      "spine": [
+        0,
+        1
+      ],
+      "left": [
+        1,
+        2
+      ],
+      "right": [
+        1,
+        3
+      ],
+      "leftOuter": [
+        1,
+        4
+      ],
+      "rightOuter": [
+        1,
+        5
+      ]
+    },
+    "spineSlots": [
+      0,
+      1
+    ],
+    "diameters": [
+      {
+        "index": 0,
+        "petals": [
+          0,
+          3
+        ],
+        "slots": [
+          0,
+          1
+        ],
+        "cells": [
+          "P0S1",
+          "P0S0",
+          "P3S0",
+          "P3S1"
+        ]
+      },
+      {
+        "index": 1,
+        "petals": [
+          1,
+          4
+        ],
+        "slots": [
+          0,
+          1
+        ],
+        "cells": [
+          "P1S1",
+          "P1S0",
+          "P4S0",
+          "P4S1"
+        ]
+      },
+      {
+        "index": 2,
+        "petals": [
+          2,
+          5
+        ],
+        "slots": [
+          0,
+          1
+        ],
+        "cells": [
+          "P2S1",
+          "P2S0",
+          "P5S0",
+          "P5S1"
+        ]
+      }
+    ],
+    "regions": [
+      {
+        "index": 0,
+        "id": "R1",
+        "labelKey": "region.1",
+        "cells": [
+          "P0S1",
+          "P0S2",
+          "P0S3",
+          "P0S4",
+          "P0S5",
+          "P1S3"
+        ]
+      },
+      {
+        "index": 1,
+        "id": "R2",
+        "labelKey": "region.2",
+        "cells": [
+          "P1S1",
+          "P1S2",
+          "P1S3",
+          "P1S4",
+          "P1S5",
+          "P2S3"
+        ]
+      },
+      {
+        "index": 2,
+        "id": "R3",
+        "labelKey": "region.3",
+        "cells": [
+          "P2S1",
+          "P2S2",
+          "P2S3",
+          "P2S4",
+          "P2S5",
+          "P3S3"
+        ]
+      },
+      {
+        "index": 3,
+        "id": "R4",
+        "labelKey": "region.4",
+        "cells": [
+          "P3S1",
+          "P3S2",
+          "P3S3",
+          "P3S4",
+          "P3S5",
+          "P4S3"
+        ]
+      },
+      {
+        "index": 4,
+        "id": "R5",
+        "labelKey": "region.5",
+        "cells": [
+          "P4S1",
+          "P4S2",
+          "P4S3",
+          "P4S4",
+          "P4S5",
+          "P5S3"
+        ]
+      },
+      {
+        "index": 5,
+        "id": "R6",
+        "labelKey": "region.6",
+        "cells": [
+          "P5S1",
+          "P5S2",
+          "P5S3",
+          "P5S4",
+          "P5S5",
+          "P0S3"
+        ]
+      }
+    ],
+    "regionOfCell": {
+      "P0S0": [],
+      "P0S1": [
+        0
+      ],
+      "P0S2": [
+        0
+      ],
+      "P0S3": [
+        0,
+        5
+      ],
+      "P0S4": [
+        0
+      ],
+      "P0S5": [
+        0
+      ],
+      "P1S0": [],
+      "P1S1": [
+        1
+      ],
+      "P1S2": [
+        1
+      ],
+      "P1S3": [
+        0,
+        1
+      ],
+      "P1S4": [
+        1
+      ],
+      "P1S5": [
+        1
+      ],
+      "P2S0": [],
+      "P2S1": [
+        2
+      ],
+      "P2S2": [
+        2
+      ],
+      "P2S3": [
+        1,
+        2
+      ],
+      "P2S4": [
+        2
+      ],
+      "P2S5": [
+        2
+      ],
+      "P3S0": [],
+      "P3S1": [
+        3
+      ],
+      "P3S2": [
+        3
+      ],
+      "P3S3": [
+        2,
+        3
+      ],
+      "P3S4": [
+        3
+      ],
+      "P3S5": [
+        3
+      ],
+      "P4S0": [],
+      "P4S1": [
+        4
+      ],
+      "P4S2": [
+        4
+      ],
+      "P4S3": [
+        3,
+        4
+      ],
+      "P4S4": [
+        4
+      ],
+      "P4S5": [
+        4
+      ],
+      "P5S0": [],
+      "P5S1": [
+        5
+      ],
+      "P5S2": [
+        5
+      ],
+      "P5S3": [
+        4,
+        5
+      ],
+      "P5S4": [
+        5
+      ],
+      "P5S5": [
+        5
+      ]
+    }
+  },
+  "samples": [
+    {
+      "difficultyId": "hell-3",
+      "level": 3,
+      "label": "Hell · Level 3",
+      "givenCount": 7,
+      "unique": true,
+      "dNecessary": true,
+      "advancedRequired": true,
+      "layer": "advanced",
+      "steps": 163,
+      "regionSteps": 14,
+      "probeCount": 17,
+      "givens": {
+        "P2S5": 6,
+        "P3S2": 3,
+        "P3S5": 4,
+        "P4S2": 1,
+        "P4S4": 4,
+        "P5S0": 3,
+        "P4S1": 2
+      },
+      "solution": {
+        "P0S0": 1,
+        "P0S1": 4,
+        "P0S2": 2,
+        "P0S3": 3,
+        "P0S4": 6,
+        "P0S5": 5,
+        "P1S0": 4,
+        "P1S1": 3,
+        "P1S2": 6,
+        "P1S3": 1,
+        "P1S4": 5,
+        "P1S5": 2,
+        "P2S0": 2,
+        "P2S1": 1,
+        "P2S2": 5,
+        "P2S3": 4,
+        "P2S4": 3,
+        "P2S5": 6,
+        "P3S0": 6,
+        "P3S1": 5,
+        "P3S2": 3,
+        "P3S3": 2,
+        "P3S4": 1,
+        "P3S5": 4,
+        "P4S0": 5,
+        "P4S1": 2,
+        "P4S2": 1,
+        "P4S3": 6,
+        "P4S4": 4,
+        "P4S5": 3,
+        "P5S0": 3,
+        "P5S1": 6,
+        "P5S2": 4,
+        "P5S3": 5,
+        "P5S4": 2,
+        "P5S5": 1
+      }
+    },
+    {
+      "difficultyId": "hell-2",
+      "level": 2,
+      "label": "Hell · Level 2",
+      "givenCount": 13,
+      "unique": true,
+      "dNecessary": true,
+      "advancedRequired": true,
+      "layer": "advanced",
+      "steps": 129,
+      "regionSteps": 13,
+      "probeCount": 17,
+      "givens": {
+        "P2S5": 6,
+        "P3S2": 3,
+        "P3S5": 4,
+        "P4S2": 1,
+        "P4S4": 4,
+        "P5S0": 3,
+        "P4S1": 2,
+        "P4S0": 5,
+        "P1S0": 4,
+        "P1S1": 3,
+        "P1S2": 6,
+        "P0S3": 3,
+        "P3S0": 6
+      },
+      "solution": {
+        "P0S0": 1,
+        "P0S1": 4,
+        "P0S2": 2,
+        "P0S3": 3,
+        "P0S4": 6,
+        "P0S5": 5,
+        "P1S0": 4,
+        "P1S1": 3,
+        "P1S2": 6,
+        "P1S3": 1,
+        "P1S4": 5,
+        "P1S5": 2,
+        "P2S0": 2,
+        "P2S1": 1,
+        "P2S2": 5,
+        "P2S3": 4,
+        "P2S4": 3,
+        "P2S5": 6,
+        "P3S0": 6,
+        "P3S1": 5,
+        "P3S2": 3,
+        "P3S3": 2,
+        "P3S4": 1,
+        "P3S5": 4,
+        "P4S0": 5,
+        "P4S1": 2,
+        "P4S2": 1,
+        "P4S3": 6,
+        "P4S4": 4,
+        "P4S5": 3,
+        "P5S0": 3,
+        "P5S1": 6,
+        "P5S2": 4,
+        "P5S3": 5,
+        "P5S4": 2,
+        "P5S5": 1
+      }
+    },
+    {
+      "difficultyId": "hell-1",
+      "level": 1,
+      "label": "Hell · Level 1",
+      "givenCount": 18,
+      "unique": true,
+      "dNecessary": true,
+      "advancedRequired": true,
+      "layer": "advanced",
+      "steps": 102,
+      "regionSteps": 4,
+      "probeCount": 17,
+      "givens": {
+        "P2S5": 6,
+        "P3S2": 3,
+        "P3S5": 4,
+        "P4S2": 1,
+        "P4S4": 4,
+        "P5S0": 3,
+        "P4S1": 2,
+        "P4S0": 5,
+        "P1S0": 4,
+        "P1S1": 3,
+        "P1S2": 6,
+        "P0S3": 3,
+        "P3S0": 6,
+        "P4S3": 6,
+        "P4S5": 3,
+        "P0S1": 4,
+        "P5S2": 4,
+        "P5S1": 6
+      },
+      "solution": {
+        "P0S0": 1,
+        "P0S1": 4,
+        "P0S2": 2,
+        "P0S3": 3,
+        "P0S4": 6,
+        "P0S5": 5,
+        "P1S0": 4,
+        "P1S1": 3,
+        "P1S2": 6,
+        "P1S3": 1,
+        "P1S4": 5,
+        "P1S5": 2,
+        "P2S0": 2,
+        "P2S1": 1,
+        "P2S2": 5,
+        "P2S3": 4,
+        "P2S4": 3,
+        "P2S5": 6,
+        "P3S0": 6,
+        "P3S1": 5,
+        "P3S2": 3,
+        "P3S3": 2,
+        "P3S4": 1,
+        "P3S5": 4,
+        "P4S0": 5,
+        "P4S1": 2,
+        "P4S2": 1,
+        "P4S3": 6,
+        "P4S4": 4,
+        "P4S5": 3,
+        "P5S0": 3,
+        "P5S1": 6,
+        "P5S2": 4,
+        "P5S3": 5,
+        "P5S4": 2,
+        "P5S5": 1
+      }
+    }
+  ]
+}

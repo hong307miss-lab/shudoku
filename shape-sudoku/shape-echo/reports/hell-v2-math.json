@@ -1,0 +1,553 @@
+{
+  "tier": "hell",
+  "ruleVersion": "shape-echo-hell-regions-v2",
+  "generatedAt": "2026-12-24T17:15:31.565Z",
+  "geometry": {
+    "petals": 6,
+    "cells": 36,
+    "perPetal": 6,
+    "spineCells": 18,
+    "branchCells": 18,
+    "spineSlots": [
+      0,
+      1,
+      2
+    ],
+    "separation": {
+      "min": 0.78,
+      "pair": [
+        "P4S0",
+        "P4S3"
+      ],
+      "extent": 3.05
+    },
+    "diameters": [
+      {
+        "index": 0,
+        "size": 6,
+        "distinct": 6,
+        "cells": [
+          "P0S2",
+          "P0S1",
+          "P0S0",
+          "P3S0",
+          "P3S1",
+          "P3S2"
+        ]
+      },
+      {
+        "index": 1,
+        "size": 6,
+        "distinct": 6,
+        "cells": [
+          "P1S2",
+          "P1S1",
+          "P1S0",
+          "P4S0",
+          "P4S1",
+          "P4S2"
+        ]
+      },
+      {
+        "index": 2,
+        "size": 6,
+        "distinct": 6,
+        "cells": [
+          "P2S2",
+          "P2S1",
+          "P2S0",
+          "P5S0",
+          "P5S1",
+          "P5S2"
+        ]
+      }
+    ],
+    "regions": [
+      {
+        "index": 0,
+        "size": 6,
+        "distinct": 6,
+        "cells": [
+          "P0S1",
+          "P0S2",
+          "P0S3",
+          "P0S4",
+          "P0S5",
+          "P1S3"
+        ]
+      },
+      {
+        "index": 1,
+        "size": 6,
+        "distinct": 6,
+        "cells": [
+          "P1S1",
+          "P1S2",
+          "P1S3",
+          "P1S4",
+          "P1S5",
+          "P2S3"
+        ]
+      },
+      {
+        "index": 2,
+        "size": 6,
+        "distinct": 6,
+        "cells": [
+          "P2S1",
+          "P2S2",
+          "P2S3",
+          "P2S4",
+          "P2S5",
+          "P3S3"
+        ]
+      },
+      {
+        "index": 3,
+        "size": 6,
+        "distinct": 6,
+        "cells": [
+          "P3S1",
+          "P3S2",
+          "P3S3",
+          "P3S4",
+          "P3S5",
+          "P4S3"
+        ]
+      },
+      {
+        "index": 4,
+        "size": 6,
+        "distinct": 6,
+        "cells": [
+          "P4S1",
+          "P4S2",
+          "P4S3",
+          "P4S4",
+          "P4S5",
+          "P5S3"
+        ]
+      },
+      {
+        "index": 5,
+        "size": 6,
+        "distinct": 6,
+        "cells": [
+          "P5S1",
+          "P5S2",
+          "P5S3",
+          "P5S4",
+          "P5S5",
+          "P0S3"
+        ]
+      }
+    ],
+    "regionOfCell": {
+      "P0S0": [],
+      "P0S1": [
+        0
+      ],
+      "P0S2": [
+        0
+      ],
+      "P0S3": [
+        0,
+        5
+      ],
+      "P0S4": [
+        0
+      ],
+      "P0S5": [
+        0
+      ],
+      "P1S0": [],
+      "P1S1": [
+        1
+      ],
+      "P1S2": [
+        1
+      ],
+      "P1S3": [
+        0,
+        1
+      ],
+      "P1S4": [
+        1
+      ],
+      "P1S5": [
+        1
+      ],
+      "P2S0": [],
+      "P2S1": [
+        2
+      ],
+      "P2S2": [
+        2
+      ],
+      "P2S3": [
+        1,
+        2
+      ],
+      "P2S4": [
+        2
+      ],
+      "P2S5": [
+        2
+      ],
+      "P3S0": [],
+      "P3S1": [
+        3
+      ],
+      "P3S2": [
+        3
+      ],
+      "P3S3": [
+        2,
+        3
+      ],
+      "P3S4": [
+        3
+      ],
+      "P3S5": [
+        3
+      ],
+      "P4S0": [],
+      "P4S1": [
+        4
+      ],
+      "P4S2": [
+        4
+      ],
+      "P4S3": [
+        3,
+        4
+      ],
+      "P4S4": [
+        4
+      ],
+      "P4S5": [
+        4
+      ],
+      "P5S0": [],
+      "P5S1": [
+        5
+      ],
+      "P5S2": [
+        5
+      ],
+      "P5S3": [
+        4,
+        5
+      ],
+      "P5S4": [
+        5
+      ],
+      "P5S5": [
+        5
+      ]
+    },
+    "regionComposition": {
+      "shared": 6,
+      "uncovered": 6
+    }
+  },
+  "terminal": {
+    "complete": true,
+    "ruleA": true,
+    "ruleB": true,
+    "ruleC": true,
+    "ruleD": true,
+    "allDiametersFull": true,
+    "allRegionsFull": true,
+    "diameters": [
+      {
+        "index": 0,
+        "cells": [
+          "P0S2",
+          "P0S1",
+          "P0S0",
+          "P3S0",
+          "P3S1",
+          "P3S2"
+        ],
+        "values": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "full": true
+      },
+      {
+        "index": 1,
+        "cells": [
+          "P1S2",
+          "P1S1",
+          "P1S0",
+          "P4S0",
+          "P4S1",
+          "P4S2"
+        ],
+        "values": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "full": true
+      },
+      {
+        "index": 2,
+        "cells": [
+          "P2S2",
+          "P2S1",
+          "P2S0",
+          "P5S0",
+          "P5S1",
+          "P5S2"
+        ],
+        "values": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "full": true
+      }
+    ],
+    "regions": [
+      {
+        "index": 0,
+        "cells": [
+          "P0S1",
+          "P0S2",
+          "P0S3",
+          "P0S4",
+          "P0S5",
+          "P1S3"
+        ],
+        "values": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "full": true
+      },
+      {
+        "index": 1,
+        "cells": [
+          "P1S1",
+          "P1S2",
+          "P1S3",
+          "P1S4",
+          "P1S5",
+          "P2S3"
+        ],
+        "values": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "full": true
+      },
+      {
+        "index": 2,
+        "cells": [
+          "P2S1",
+          "P2S2",
+          "P2S3",
+          "P2S4",
+          "P2S5",
+          "P3S3"
+        ],
+        "values": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "full": true
+      },
+      {
+        "index": 3,
+        "cells": [
+          "P3S1",
+          "P3S2",
+          "P3S3",
+          "P3S4",
+          "P3S5",
+          "P4S3"
+        ],
+        "values": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "full": true
+      },
+      {
+        "index": 4,
+        "cells": [
+          "P4S1",
+          "P4S2",
+          "P4S3",
+          "P4S4",
+          "P4S5",
+          "P5S3"
+        ],
+        "values": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "full": true
+      },
+      {
+        "index": 5,
+        "cells": [
+          "P5S1",
+          "P5S2",
+          "P5S3",
+          "P5S4",
+          "P5S5",
+          "P0S3"
+        ],
+        "values": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "full": true
+      }
+    ]
+  },
+  "samples": [
+    {
+      "difficultyId": "hell-3",
+      "level": 3,
+      "label": "Hell · Level 3",
+      "givenCount": 7,
+      "unique": true,
+      "dNecessary": true,
+      "solutionsWithD": 1,
+      "solutionsWithoutD": 2,
+      "logicSolved": true,
+      "advancedRequired": true,
+      "layer": "advanced",
+      "steps": 163,
+      "regionSteps": 14,
+      "probeCount": 17,
+      "advancedSteps": 46,
+      "usedRuleD": true
+    },
+    {
+      "difficultyId": "hell-2",
+      "level": 2,
+      "label": "Hell · Level 2",
+      "givenCount": 13,
+      "unique": true,
+      "dNecessary": true,
+      "solutionsWithD": 1,
+      "solutionsWithoutD": 2,
+      "logicSolved": true,
+      "advancedRequired": true,
+      "layer": "advanced",
+      "steps": 129,
+      "regionSteps": 13,
+      "probeCount": 17,
+      "advancedSteps": 18,
+      "usedRuleD": true
+    },
+    {
+      "difficultyId": "hell-1",
+      "level": 1,
+      "label": "Hell · Level 1",
+      "givenCount": 18,
+      "unique": true,
+      "dNecessary": true,
+      "solutionsWithD": 1,
+      "solutionsWithoutD": 2,
+      "logicSolved": true,
+      "advancedRequired": true,
+      "layer": "advanced",
+      "steps": 102,
+      "regionSteps": 4,
+      "probeCount": 17,
+      "advancedSteps": 18,
+      "usedRuleD": true
+    }
+  ],
+  "sampleSeed": 20261225,
+  "oldGeometry": {
+    "spineSlots": [
+      0,
+      1
+    ],
+    "diameters": [
+      {
+        "index": 0,
+        "size": 4,
+        "distinct": 4,
+        "cells": [
+          "P0S1",
+          "P0S0",
+          "P3S0",
+          "P3S1"
+        ]
+      },
+      {
+        "index": 1,
+        "size": 4,
+        "distinct": 4,
+        "cells": [
+          "P1S1",
+          "P1S0",
+          "P4S0",
+          "P4S1"
+        ]
+      },
+      {
+        "index": 2,
+        "size": 4,
+        "distinct": 4,
+        "cells": [
+          "P2S1",
+          "P2S0",
+          "P5S0",
+          "P5S1"
+        ]
+      }
+    ],
+    "separation": {
+      "min": 0.76,
+      "pair": [
+        "P5S0",
+        "P5S3"
+      ],
+      "extent": 2.75
+    }
+  }
+}

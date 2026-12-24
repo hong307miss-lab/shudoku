@@ -66,7 +66,10 @@ const RULE_VERSIONS = {
   easy: 'shape-echo-easy-regions-v1',
   medium: 'shape-echo-medium-regions-v1',
   hard: 'shape-echo-hard-regions-v1',
-  hell: 'shape-echo-hell-regions-v1',
+  // Hell V2: the arm was re-laid with THREE spine cells so all three diameters are a full 1..6, and
+  // the six regions were re-cut to match. That is a different rule set from the shipped v1 bank, so
+  // Hell carries its OWN, independent version and can never be confused with a v1 day.
+  hell: 'shape-echo-hell-regions-v2',
 };
 
 /**

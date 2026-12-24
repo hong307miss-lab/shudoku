@@ -502,12 +502,26 @@ async function main() {
    * ---------------------------------------------------------------------------------- */
   const probeDay = addDays(meta.startDate, 12) <= meta.today ? addDays(meta.startDate, 12) : meta.today;
   for (const tier of ['medium', 'hard', 'hell']) {
-    const r1 = api.daily(tier, probeDay, 1).body;
-    const r2 = api.daily(tier, probeDay, 2).body;
-    const r3 = api.daily(tier, probeDay, 3).body;
-    const answers = [r1, r2, r3].map((b) => JSON.stringify(b.solution));
+    const d1 = api.daily(tier, probeDay, 1);
+    const d2 = api.daily(tier, probeDay, 2);
+    const d3 = api.daily(tier, probeDay, 3);
+    // A tier re-laid under a new rule set (Hell V2) carries a frozen bank that predates the live
+    // rules: its lean base (Level 3) is served straight from the stored givens, but the two easier
+    // rungs reveal out of an answer key the current rules no longer admit. The endpoint must refuse
+    // those rungs CLEANLY (never fail the answer search); the rung ladder itself returns with the
+    // re-freeze. Assert that boundary instead of the ladder for such a tier.
+    if (d1.status === 409) {
+      check(`${tier}: the lean base still serves while the easier rungs refuse cleanly until the re-freeze`,
+        d3.status === 200 && d3.body.ok && d1.status === 409 && d2.status === 409,
+        `L1=${d1.status} L2=${d2.status} L3=${d3.status}`);
+      continue;
+    }
+    const r1 = d1.body;
+    const r2 = d2.body;
+    const r3 = d3.body;
+    const answers = [r1, r2, r3].map((b) => JSON.stringify(b.solution || null));
     check(`${tier}: the three Daily rungs of ${probeDay} hold three different answers`,
-      r1.ok && r2.ok && r3.ok && new Set(answers).size === 3, answers.map((a) => a.slice(0, 16)).join(' | '));
+      r1.ok && r2.ok && r3.ok && new Set(answers).size === 3, answers.map((a) => String(a).slice(0, 16)).join(' | '));
     check(`${tier}: Level 1 is the gentlest rung (more known cells than Level 3)`,
       r1.givenCount > r3.givenCount && r1.givenCount >= r2.givenCount && r2.givenCount >= r3.givenCount,
       `${r1.givenCount}/${r2.givenCount}/${r3.givenCount}`);
@@ -835,7 +849,8 @@ async function main() {
     branch: document.querySelectorAll('.se-pedestal.is-branch').length,
     spine: document.querySelectorAll('.se-cell .se-pedestal:not(.is-branch)').length,
   }))()`);
-  check('hell: 12 spine nodes are distinct from 24 branch nodes', hellParts.spine === 12 && hellParts.branch === 24, JSON.stringify(hellParts));
+  // Hell V2 walks each arm all the way out with three spine cells, so the 36 nodes split 18 / 18.
+  check('hell: 18 spine nodes are distinct from 18 branch nodes', hellParts.spine === 18 && hellParts.branch === 18, JSON.stringify(hellParts));
 
   /* -------- screenshots -------- */
   await switchTier(client, 'medium');
