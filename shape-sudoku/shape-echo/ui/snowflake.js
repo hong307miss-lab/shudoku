@@ -12,20 +12,18 @@
  * deliberately no closed hexagonal rim and no centre spokes, so the flake reads as a snowflake
  * rather than a wheel.
  *
- * Selecting a cell (filled OR still blank) lights every cell that shares one of the four real
- * constraints with it, straight from the SAME model the solver checks - never from a guess at
- * screen distance:
- *   A  same layer  (slot)      cyan-blue
- *   B  same petal              warm gold
- *   C  same diameter (spine)   ice green, and the real main arm the cell sits on brightens
- *   D  six-region band         violet, every cell of EVERY region the cell belongs to
- * The four relations are painted as independent SEGMENTS of the node's own hexagonal rim, so a cell
- * that carries two (or more) of them shows them side by side instead of one covering another; each
- * relation also gets its own stroke pattern, so the coding survives colour-blindness and small
- * screens. Unrelated cells fade, the selection keeps a bright gold-white rim with a glow, and the
- * three diameter axes are drawn faintly with only the selected cell's axis lifted. There is no
- * standing region picker and no relation arrows anywhere: Rule D is a constraint of the maths, and
- * the picture is a coloured rim, not a panel.
+ * Selecting a cell (filled OR still blank) lights its relations, and ONLY TWO of them are rims, so a
+ * click always reads as "main + secondary" instead of a pile of overlapping outlines:
+ *   PRIMARY   blue    A  same layer  (slot)   - the clean 1-6 group, the loudest mark on the board,
+ *                                               and the clicked cell itself one step brighter again;
+ *   SECONDARY violet  D  six-region  (band)   - every cell of EVERY region the cell belongs to, at a
+ *                                               clearly quieter weight (thin, dotted, no glow).
+ * Rule B (same petal) and Rule C (same diameter) are NOT rimmed any more: they show as a few SHORT,
+ * thin, pale ice lines right next to the cell - the two nearest petal-mates, a stub of the one
+ * diameter the cell sits on, and (on the cell-aligned tier) the single twig that carries the cell -
+ * so they hint without ever competing with the blue. The two rims sit on different radii, so neither
+ * can hide the other. Unrelated cells fade, but only gently: the flake stays readable. There is no
+ * standing region picker and no relation arrows anywhere, and no third default highlight layer.
  *
  * Every class is `se-` prefixed so the stylesheet can be scoped and can never leak into — or be hit
  * by — the Classic board and Shape Shift that share the document.
@@ -431,24 +429,89 @@
     svg.appendChild(gDeco);
 
     svg.appendChild(el('g', { class: 'se-crystals' }));
+    // The quiet ice hints (Rule B / Rule C / the branch twig). Drawn UNDER the pedestals, so a short
+    // line only ever shows in the gaps between cells and can never sit over a digit.
+    svg.appendChild(el('g', { class: 'se-hint-lines' }));
     svg.appendChild(el('g', { class: 'se-cells' }));
   }
 
   /* --------------------------- live layer --------------------------- */
 
+  /** How long a single quiet hint line may grow, in flake units (a local stub, never a whole arm). */
+  const HINT_STUB = 0.44;
+
+  /** Walk from `from` toward `to`, but never further than `max` — a stub, not the whole line. */
+  function stub(from, to, max) {
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const k = Math.min(1, max / len);
+    return { x: from.x + dx * k, y: from.y + dy * k };
+  }
+
+  /**
+   * The quiet ice hints around the selected cell. Rule B (same petal) and Rule C (same diameter) are
+   * no longer rims — a click would then light four overlapping outlines and the main relation would
+   * drown. Instead they are a FEW SHORT, THIN, PALE lines right next to the cell: the nearest
+   * petal-mate on each side, a stub of the one diameter the cell sits on, and (on the cell-aligned
+   * tier) the single twig that carries the cell. They are drawn under the pedestals so they read in
+   * the gaps between cells and can never cover a number, and they are thinner and fainter than the
+   * blue primary rim by construction, so they can never compete with it.
+   */
+  function drawHintLines(svg, layout, model, selected) {
+    const g = svg.querySelector('.se-hint-lines');
+    if (!g) return;
+    g.innerHTML = '';
+    if (!selected) return;
+    const from = layout.positions[selected];
+    if (!from) return;
+    const radius = (p) => Math.hypot(p.x, p.y);
+    const add = (a, b, cls) => {
+      if (!a || !b) return;
+      g.appendChild(el('line', {
+        class: `se-hint-line ${cls}`,
+        x1: a.x.toFixed(4), y1: a.y.toFixed(4), x2: b.x.toFixed(4), y2: b.y.toFixed(4),
+      }));
+    };
+    const nearest = (list, target) => list.slice().sort((a, b) => (
+      Math.abs(radius(layout.positions[a]) - target) - Math.abs(radius(layout.positions[b]) - target)
+    ))[0];
+
+    // Rule B — the nearest petal-mate on each side and no more: a few directly related targets.
+    const petal = model.petalGroups[model.petalOf[selected]].filter((id) => id !== selected);
+    const mine = radius(from);
+    const inward = nearest(petal.filter((id) => radius(layout.positions[id]) < mine), mine);
+    const outward = nearest(petal.filter((id) => radius(layout.positions[id]) >= mine), mine);
+    for (const id of [inward, outward]) if (id) add(from, stub(from, layout.positions[id], HINT_STUB), 'is-petal');
+
+    // Rule C — a stub of the cell's own diameter (the spine cells line up on it), never the whole axis.
+    const axis = layout.axes.find((a) => a.cells.includes(selected));
+    if (axis) {
+      const i = axis.cells.indexOf(selected);
+      for (const j of [i - 1, i + 1]) {
+        const p = j >= 0 ? axis.points[j] : null;
+        if (p) add(from, stub(from, p, HINT_STUB), 'is-diam');
+      }
+    }
+
+    // The cell-aligned tier's branch: only the one twig that carries this cell.
+    const bone = (layout.bones || []).find((b) => b.cell === selected);
+    if (bone) add(bone.seg[0], bone.seg[1], 'is-bone');
+  }
+
   /**
    * Paint the current state.
    * view = { game, hint }
-   *   - the selection drives the FOUR real relations, each painted as its own rim on the node's
-   *     hexagonal outline so a cell can carry several at once instead of one covering another:
-   *       A  same layer  (slot)     cyan-blue
-   *       B  same petal             warm gold
-   *       C  same diameter (spine)  ice green, and the one real axis the cell sits on brightens
-   *       D  six-region band        violet, every cell of EVERY region the cell belongs to
-   *     each relation gets its own stroke pattern as well as its own colour, so the coding survives
-   *     colour-blindness; unrelated cells fade (`is-dim`); the selection keeps a bright gold-white
-   *     rim; and the main arm (and, on Hell, the branch bone) the cell hangs off brightens.
-   *   - `hint` = { cell, families } from game.buildHint(), used to light the families of a hint.
+   *   - the selection drives TWO relation rims, and only two, so a click always reads "main +
+   *     secondary" instead of a confusing pile of outlines:
+   *       PRIMARY   blue    A  same layer (slot)   — the clean 1-6 group; the clicked cell itself is
+   *                                                   one step brighter again than its own partners;
+   *       SECONDARY violet  D  six-region band     — every cell of every region the cell belongs to,
+   *                                                   thin and dotted, clearly quieter than the blue.
+   *     Rules B / C and the branch twig are demoted to a few short pale ice lines near the cell (see
+   *     drawHintLines). Unrelated cells fade gently; the blue rim is never covered by anything.
+   *   - `hint` = { cell, families } from game.buildHint(): its slot family joins the blue layer and
+   *     its region families join the violet one.
    *
    * There are no relation arrows and no standing region panel anywhere: Rule D is a constraint of the
    * maths, so the picture is a coloured rim, never a pair of compared branches.
@@ -460,55 +523,20 @@
     const conflicts = new Set(game.conflicts());
 
     const slotHl = new Set(selected ? game.sameSlot(selected) : []);
-    const petalHl = new Set(selected ? game.samePetal(selected) : []);
-    const diamHl = new Set(selected ? game.sameDiam(selected) : []);
     const regionHl = new Set(selected ? game.sameRegion(selected) : []);
-    const litDiam = new Set();
-    if (selected && model.diamOf[selected]) {
-      const axis = layout.axes.find((a) => a.cells.includes(selected));
-      if (axis) litDiam.add(axis.index);
-    }
-
-    // Which main arm(s) and which twig the selection lights (only the cell-aligned tiers have any).
-    const litArms = new Set();
-    const litBones = new Set();
-    if (selected) {
-      const p = model.petalOf[selected];
-      litArms.add(p);
-      if (model.kindOf[selected] === 'spine') litArms.add((p + 3) % 6);
-      else litBones.add(selected);
-    }
 
     const hintFamilies = hint ? hint.families : null;
     if (hintFamilies) {
-      for (const id of hintFamilies.slot) slotHl.add(id);
-      for (const id of hintFamilies.petal) petalHl.add(id);
-      for (const id of hintFamilies.diam) diamHl.add(id);
+      for (const id of hintFamilies.slot || []) slotHl.add(id);
+      for (const group of hintFamilies.regions || []) for (const id of group) regionHl.add(id);
     }
 
-    // diameter axes
-    const gDiam = svg.querySelector('.se-diams');
-    [...gDiam.children].forEach((path, i) => {
-      path.classList.toggle('is-lit', litDiam.has(i));
-    });
-
-    // the cell-aligned skeleton: lift the arm the selection hangs off (and, for a spine cell, the
-    // opposite arm of the same diameter) plus the selected branch cell's own twig.
-    const gCrystal = svg.querySelector('.se-crystal');
-    if (gCrystal) {
-      gCrystal.querySelectorAll('path[data-petal]').forEach((path) => {
-        if (path.classList.contains('se-crystal-bone')) {
-          path.classList.toggle('is-bone-lit', litBones.has(path.dataset.cell));
-        } else {
-          path.classList.toggle('is-arm-lit', litArms.has(Number(path.dataset.petal)));
-        }
-      });
-    }
-
-    // A cell is "related" when it shares one of the four constraints with the selection (or a hint
-    // family); every other cell fades, so the related cluster stands out instead of the whole flake.
-    const related = new Set([...slotHl, ...petalHl, ...diamHl, ...regionHl]);
+    // A cell is "related" when it carries one of the two rims; every other cell fades — but only
+    // gently, so the flake's structure stays readable instead of the board going dark.
+    const related = new Set([...slotHl, ...regionHl]);
     if (selected) related.add(selected);
+
+    drawHintLines(svg, layout, model, selected);
 
     // cells
     const gCells = svg.querySelector('.se-cells');
@@ -524,14 +552,15 @@
       if (conflicts.has(id)) classes.push('is-conflict');
       g.appendChild(el('polygon', { points: hexPoints(0, 0, HEX_R), class: classes.join(' ') }));
 
-      // Relation rims: one extra hexagon outline per relation the cell carries, so several can show
-      // at once — each with its own colour AND its own dash pattern (A/B/C/D stay distinguishable
-      // even without colour). Same real constraints the solver checks; nothing guessed by distance.
-      const rim = (cls) => g.appendChild(el('polygon', { points: hexPoints(0, 0, HEX_R * 1.04), class: `se-rim ${cls}` }));
-      if (slotHl.has(id)) rim('is-a');
-      if (petalHl.has(id)) rim('is-b');
-      if (diamHl.has(id)) rim('is-c');
-      if (regionHl.has(id)) rim('is-d');
+      // The two rims, on DIFFERENT radii so neither can hide the other: the quiet violet sits just
+      // outside the pedestal, the loud blue outside that. Both come straight from the solver's own
+      // constraints (never from screen distance), and both are painted below the value text, so the
+      // number always stays legible.
+      if (regionHl.has(id)) g.appendChild(el('polygon', { points: hexPoints(0, 0, HEX_R * 1.05), class: 'se-rim is-d' }));
+      if (slotHl.has(id) || id === selected) {
+        const cls = id === selected ? 'se-rim is-a is-sel' : 'se-rim is-a';
+        g.appendChild(el('polygon', { points: hexPoints(0, 0, HEX_R * 1.12), class: cls }));
+      }
 
       const v = game.state.values[id];
       const notes = game.state.notes[id];

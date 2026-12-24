@@ -8,7 +8,8 @@
  * see theirs. Class names are `se-` prefixed for the same reason.
  *
  * The SVG renderer (snowflake.js) uses the same `se-` prefix, so the board's pedestals, guides,
- * diameter axes and the four Rule-A/B/C/D relation rims are painted here and nowhere else.
+ * diameter axes, the TWO relation rims (blue main / violet secondary) and the quiet ice hint lines
+ * are painted here and nowhere else.
  * ========================================================================== */
 
 /* The layer the Universe mounts the game into. Same contract as `.shape-shift-view`: fixed, above
@@ -37,7 +38,6 @@ body.shape-echo-open {
   --se-accent: #6fe0ff;
   --se-diam: #8fd4ff;
   --se-gold: #ffd166;
-  --se-icegreen: #8ff0c8;
   --se-violet: #9b8cff;
   --se-bad: #ff6b6b;
   --se-good: #7dffbf;
@@ -220,8 +220,8 @@ body.shape-echo-open {
   color: rgba(212, 236, 255, 0.82);
 }
 .shape-echo-root .se-legend-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-/* The legend chip mirrors the relation's rim: same colour AND same dash pattern, so the legend
-   tells the truth about what a player sees on the board even without colour. */
+/* The legend chip mirrors the mark it explains: the blue chip is the solid main rim, the violet chip
+   is the dotted secondary rim, and the pale bar is a quiet ice hint line. */
 .shape-echo-root .se-chip {
   width: 16px;
   height: 11px;
@@ -231,11 +231,10 @@ body.shape-echo-open {
   border-width: 2px;
   flex: 0 0 auto;
 }
-.shape-echo-root .se-chip-sel { border-color: #fff7d6; box-shadow: 0 0 6px rgba(255, 247, 214, 0.9); }
+.shape-echo-root .se-chip-sel { border-color: #eaf9ff; box-shadow: 0 0 6px rgba(170, 235, 255, 0.9); }
 .shape-echo-root .se-chip-a { border-color: var(--se-accent); border-style: solid; }
-.shape-echo-root .se-chip-b { border-color: var(--se-gold); border-style: dashed; }
-.shape-echo-root .se-chip-c { border-color: var(--se-icegreen); border-style: dotted; }
-.shape-echo-root .se-chip-d { border-color: var(--se-violet); border-style: double; }
+.shape-echo-root .se-chip-d { border-color: var(--se-violet); border-style: dotted; }
+.shape-echo-root .se-chip-weak { border: none; height: 3px; align-self: center; background: rgba(196, 232, 255, 0.8); border-radius: 2px; }
 
 .shape-echo-root .se-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .shape-echo-root .se-key {
@@ -398,40 +397,36 @@ body.shape-echo-open {
    to see at a glance — and every branch cell hangs off its arm on its own finer twig. Both are
    masked out of the cell hexes by the renderer, so no skeleton line ever runs under a number, and
    the whole layer sits UNDER the pedestals, so it can never outrank a fillable cell. A selection
-   lifts only the arm the cell belongs to (and, for a spine cell, the opposite arm of the same
-   Rule-C diameter) plus a branch cell's own twig; every other arm stays at its quiet default. */
+   never brightens a whole arm any more (that drowned the blue rim); only the short local stubs drawn
+   in `.se-hint-lines` mark the branch the cell belongs to. */
 .shape-echo-root .se-arm-line { fill: none; stroke: rgba(206, 238, 255, 0.5); stroke-width: 0.028; }
 .shape-echo-root .se-crystal-bone { fill: none; stroke: rgba(186, 224, 255, 0.3); stroke-width: 0.017; }
-.shape-echo-root .se-crystal-arm.is-arm-lit { fill: rgba(196, 234, 255, 0.4); }
-.shape-echo-root .se-arm-line.is-arm-lit {
-  stroke: rgba(230, 249, 255, 0.96);
-  stroke-width: 0.052;
-  filter: drop-shadow(0 0 0.1px rgba(140, 216, 255, 0.9));
-}
-.shape-echo-root .se-crystal-bone.is-bone-lit {
-  stroke: var(--se-accent);
-  stroke-width: 0.042;
-  filter: drop-shadow(0 0 0.08px rgba(111, 224, 255, 0.85));
-}
 
-/* The three Rule-C diameter axes: a whisper of a continuous guide while solving, so a player can
-   already trace which spine cells share one diameter, but faint enough that three of them never
-   read as a spoke wheel over the six real arms. Selecting a cell on an axis lifts ONLY that axis to
-   full strength — which is exactly when the diameter matters. */
+/* The three Rule-C diameter axes stay a whisper of a continuous guide while solving — faint enough
+   that three of them never read as a spoke wheel over the six real arms. A click no longer lights a
+   whole axis, either: only the short stub in `.se-hint-lines` near the cell. */
 .shape-echo-root .se-diams .se-diam-axis {
   fill: none;
   stroke: rgba(143, 212, 255, 0.5);
   stroke-width: 0.018;
   stroke-linecap: round;
   opacity: 0.16;
-  transition: opacity 0.18s, stroke-width 0.18s;
 }
-.shape-echo-root .se-diams .se-diam-axis.is-lit {
-  opacity: 1;
-  stroke: rgba(143, 212, 255, 0.82);
-  stroke-width: 0.045;
-  filter: drop-shadow(0 0 0.08px rgba(143, 212, 255, 0.8));
+
+/* The quiet ice hints: Rule B (same petal) and Rule C (same diameter) are no longer rims — they are
+   a few SHORT, thin, pale lines right next to the selected cell (its nearest petal-mates, a stub of
+   the one diameter it sits on, and the one branch twig that carries it). They are drawn under the
+   pedestals, so they only show in the gaps between cells and can never cover a digit, and they stay
+   far thinner and fainter than the blue primary rim, so they can never compete with it. */
+.shape-echo-root .se-hint-line {
+  fill: none;
+  stroke: rgba(196, 232, 255, 0.5);
+  stroke-width: 0.016;
+  stroke-linecap: round;
+  pointer-events: none;
 }
+.shape-echo-root .se-hint-line.is-diam { stroke: rgba(180, 216, 255, 0.45); stroke-dasharray: 0.06 0.05; }
+.shape-echo-root .se-hint-line.is-bone { stroke: rgba(206, 240, 255, 0.62); stroke-width: 0.022; }
 
 .shape-echo-root .se-decor { pointer-events: none; }
 .shape-echo-root .se-decorHex { fill: rgba(200, 235, 255, 0.09); stroke: rgba(200, 235, 255, 0.36); stroke-width: 0.018; }
@@ -441,23 +436,23 @@ body.shape-echo-open {
 .shape-echo-root .se-cell { cursor: pointer; }
 .shape-echo-root .se-cell text { pointer-events: none; }
 
-/* The four real relations a click can reveal, painted as SEPARATE rims on a node's own hexagon so a
-   cell that carries several shows them side by side instead of one hiding another. Each relation has
-   its own colour AND its own dash pattern (long dashes / medium dashes / short dashes / dots), so the
-   reading survives colour-blindness and a small screen. Rims are inert (pointer-events: none), thin
-   enough never to swallow a digit, and drawn ABOVE the pedestal but BELOW the value text so the
-   number always stays legible. All four come straight from the solver's own constraints. */
+/* ONLY two relation rims exist, so a click can never light a confusing pile of outlines:
+     PRIMARY   .is-a        Rule A (same layer) — the clean 1-6 group, cyan-blue, solid, the loudest
+                            mark on the board; `.is-a.is-sel` is one step brighter still, so the
+                            clicked cell leads its own group instead of blending into it;
+     SECONDARY .is-d        Rule D (region)     — violet, thin, dotted and glowless: clearly quieter.
+   They sit on different radii (violet just outside the pedestal, blue outside that), so neither can
+   ever hide the other, and both are inert and thin enough never to swallow a digit. All of this comes
+   straight from the solver's own constraints — nothing is guessed from screen distance. */
 .shape-echo-root .se-rim {
   fill: none;
-  stroke-width: 0.042;
   stroke-linejoin: round;
   stroke-linecap: round;
   pointer-events: none;
 }
-.shape-echo-root .se-rim.is-a { stroke: var(--se-accent); stroke-dasharray: 0.34 0.07; filter: drop-shadow(0 0 0.05px rgba(111, 224, 255, 0.9)); }
-.shape-echo-root .se-rim.is-b { stroke: var(--se-gold); stroke-dasharray: 0.16 0.06; filter: drop-shadow(0 0 0.05px rgba(255, 209, 102, 0.9)); }
-.shape-echo-root .se-rim.is-c { stroke: var(--se-icegreen); stroke-dasharray: 0.07 0.05; filter: drop-shadow(0 0 0.05px rgba(143, 240, 200, 0.9)); }
-.shape-echo-root .se-rim.is-d { stroke: var(--se-violet); stroke-dasharray: 0.02 0.055; filter: drop-shadow(0 0 0.05px rgba(155, 140, 255, 0.9)); }
+.shape-echo-root .se-rim.is-a { stroke: var(--se-accent); stroke-width: 0.05; filter: drop-shadow(0 0 0.05px rgba(111, 224, 255, 0.85)); }
+.shape-echo-root .se-rim.is-a.is-sel { stroke: #e6faff; stroke-width: 0.062; filter: drop-shadow(0 0 0.08px rgba(140, 225, 255, 0.95)); }
+.shape-echo-root .se-rim.is-d { stroke: var(--se-violet); stroke-width: 0.032; opacity: 0.88; stroke-dasharray: 0.06 0.05; }
 
 /* A pedestal is a fillable node. `.is-branch` marks a side branch so it reads as part of the arm;
    the decorative crystals above carry none of these classes and are never clickable. */
@@ -469,13 +464,15 @@ body.shape-echo-open {
 }
 .shape-echo-root .se-pedestal.is-branch { fill: rgba(150, 200, 255, 0.06); stroke-dasharray: none; }
 .shape-echo-root .se-pedestal.is-given { fill: rgba(64, 120, 180, 0.42); stroke: rgba(180, 225, 255, 0.78); }
-/* Unrelated-to-selection nodes fade, so the four coloured rims read as one lit cluster. */
-.shape-echo-root .se-pedestal.is-dim { opacity: 0.24; }
-/* The selection keeps the "where am I" cue brightest of all: a bright gold-white rim with a real glow. */
+/* Unrelated-to-selection nodes fade — but only gently, so the flake's structure (and every digit)
+   stays readable instead of the board going dark around the lit relations. */
+.shape-echo-root .se-pedestal.is-dim { opacity: 0.42; }
+/* The selection keeps the "where am I" cue: a bright ice-blue rim with a real glow — the same colour
+   family as the main relation, one step louder than the group it belongs to. */
 .shape-echo-root .se-pedestal.is-sel {
-  stroke: #fff7d6;
-  stroke-width: 0.06;
-  filter: drop-shadow(0 0 0.09px rgba(255, 247, 214, 0.95));
+  stroke: #eaf9ff;
+  stroke-width: 0.058;
+  filter: drop-shadow(0 0 0.08px rgba(170, 235, 255, 0.95));
 }
 .shape-echo-root .se-pedestal.is-sel.is-dim { opacity: 1; }
 .shape-echo-root .se-pedestal.is-conflict { fill: rgba(255, 80, 80, 0.32); stroke: var(--se-bad); stroke-width: 0.05; }

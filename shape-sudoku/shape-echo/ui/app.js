@@ -189,9 +189,8 @@
       '    <div class="se-legend" data-el="legend">',
       '      <span class="se-legend-item"><i class="se-chip se-chip-sel"></i><span data-el="legendSel"></span></span>',
       '      <span class="se-legend-item"><i class="se-chip se-chip-a"></i><span data-el="legendA"></span></span>',
-      '      <span class="se-legend-item"><i class="se-chip se-chip-b"></i><span data-el="legendB"></span></span>',
-      '      <span class="se-legend-item"><i class="se-chip se-chip-c"></i><span data-el="legendC"></span></span>',
       '      <span class="se-legend-item"><i class="se-chip se-chip-d"></i><span data-el="legendD"></span></span>',
+      '      <span class="se-legend-item"><i class="se-chip se-chip-weak"></i><span data-el="legendWeak"></span></span>',
       '    </div>',
       '    <div class="se-keypad" data-el="keypad" data-aria="keypad.aria"></div>',
       '    <div class="se-tools">',
@@ -291,9 +290,8 @@
       ui.el.legend.title = tr('legend.title');
       ui.el.legendSel.textContent = tr('legend.sel');
       ui.el.legendA.textContent = tr('legend.a');
-      ui.el.legendB.textContent = tr('legend.b');
-      ui.el.legendC.textContent = tr('legend.c');
       ui.el.legendD.textContent = tr('legend.d');
+      ui.el.legendWeak.textContent = tr('legend.weak');
       ui.el.rulesSummary.textContent = tr('rules.summary');
       ui.el.ruleA.innerHTML = tr('rules.a');
       ui.el.ruleB.innerHTML = tr('rules.b');

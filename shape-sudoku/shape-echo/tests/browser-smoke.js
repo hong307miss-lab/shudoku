@@ -20,10 +20,10 @@
  *     Play files each rung under its own save key (rungs never share progress);
  *   * the served Daily rungs of one day carry three DIFFERENT answers (Level 3 is the day's own
  *     base, Level 1/2 draw an earlier base), and Level 1 stays the gentlest;
- *   * clicking any node (filled or blank) lights the four REAL relations straight from the solver's
- *     constraints — A same layer (cyan), B same petal (gold), C same diameter (ice green, + one lit
- *     axis), D six-region band (violet) — as independent rims that can coexist, and unrelated cells
- *     fade;
+ *   * clicking any node (filled or blank) lights exactly TWO relations straight from the solver's
+ *     constraints — the BLUE primary rim (A same 1-6 layer group) and the VIOLET secondary rim (D
+ *     six-region band) — and never a third one: B (same petal) and C (same diameter) are demoted to
+ *     a few short pale ice lines near the cell, so unrelated cells fade but the board stays readable;
  *   * the 1-6 keypad, Notes, Erase, Undo and the three-layer Hint all work;
  *   * a correct finish plays the crystal sequence once, writes exactly one record and shows the
  *     result card; a wrong finish is reported as wrong and never celebrated;
@@ -521,11 +521,13 @@ async function main() {
   check('Beginner and Easy are single-rung days (no sub-levels)',
     begDay.sublevels === 1 && easyDay.sublevels === 1, `${begDay.sublevels}/${easyDay.sublevels}`);
 
-  /* -------- 2. one click lights the four real relations (A / B / C / D) -------- *
-   * Clicking a node (filled or blank) lights every cell that shares a constraint with it, straight
-   * from the same model the solver checks: A same layer, B same petal, C same diameter (plus the one
-   * real axis), D every region it belongs to. Each relation is its OWN rim, so they stack.
-   * --------------------------------------------------------------------------- */
+  /* -------- 2. one click lights TWO relations, and only two (A main / D secondary) -------- *
+   * Clicking a node lights exactly two rims, straight from the same model the solver checks: the BLUE
+   * primary A rim (every cell of the clicked cell's own 1-6 layer group, the clicked cell brighter
+   * again) and the VIOLET secondary D rim (every cell of every six-region the cell belongs to). There
+   * is NO third rim any more: B (same petal) and C (same diameter) are demoted to a few short pale ice
+   * lines, and no diameter axis is lit. Unrelated cells fade gently.
+   * ---------------------------------------------------------------------------------------- */
   await switchTier(client, 'hard');
   await evaluate(client, clickSel('.se-cell[data-cell="P0S0"]'));
   await sleep(140);
@@ -534,22 +536,30 @@ async function main() {
     return {
       a: ids('.se-rim.is-a'), b: ids('.se-rim.is-b'), c: ids('.se-rim.is-c'), d: ids('.se-rim.is-d'),
       litAxes: [...document.querySelectorAll('.se-diam-axis.is-lit')].map((p) => p.getAttribute('data-diam')),
+      hintLines: document.querySelectorAll('.se-hint-line').length,
+      selRim: document.querySelectorAll('.se-rim.is-a.is-sel').length,
       sel: document.querySelectorAll('.se-pedestal.is-sel').length,
       dim: document.querySelectorAll('.se-pedestal.is-dim').length,
     };
   })()`);
   const hardRef = relationsFrom(meta.geometry.hard, parseId('P0S0'));
-  check('hard: A rims mark every same-layer partner',
-    rel.a.join(',') === hardRef.slot.slice().sort().join(','), JSON.stringify(rel.a));
-  check('hard: B rims mark every same-petal partner',
-    rel.b.join(',') === hardRef.petal.slice().sort().join(','), JSON.stringify(rel.b));
-  check('hard: C rims mark every same-diameter partner',
-    rel.c.join(',') === hardRef.diam.slice().sort().join(','), JSON.stringify(rel.c));
-  check('hard: exactly one diameter axis is lit', rel.litAxes.length === 1, JSON.stringify(rel.litAxes));
+  const hardMain = new Set([...hardRef.slot, ...hardRef.region]);
+  hardMain.add('P0S0');
+  check('hard: the blue A rim marks every same-layer partner plus the cell itself',
+    rel.a.join(',') === [...hardRef.slot, 'P0S0'].sort().join(','), JSON.stringify(rel.a));
+  check('hard: the violet D rim marks every cell of every region the cell belongs to',
+    rel.d.join(',') === hardRef.region.slice().sort().join(','), JSON.stringify(rel.d));
+  check('hard: there is no third rim (the B / C rims are gone)',
+    rel.b.length === 0 && rel.c.length === 0, JSON.stringify({ b: rel.b, c: rel.c }));
+  check('hard: no diameter axis is lit any more (Rule C is a quiet hint now)',
+    rel.litAxes.length === 0, JSON.stringify(rel.litAxes));
+  check('hard: the demoted B / C relations survive as short pale ice lines',
+    rel.hintLines > 0, String(rel.hintLines));
+  check('hard: the clicked cell wears the brighter selection rim',
+    rel.selRim === 1 && rel.sel === 1, JSON.stringify({ selRim: rel.selRim, sel: rel.sel }));
   check('hard: the root cell lies in no region, so it shows no D rims', rel.d.length === 0, JSON.stringify(rel.d));
-  check('hard: the selection itself is marked', rel.sel === 1, String(rel.sel));
   check('hard: every unrelated cell fades',
-    rel.dim === CELL_COUNTS.hard - hardRef.related.size, `${rel.dim} vs ${CELL_COUNTS.hard - hardRef.related.size}`);
+    rel.dim === CELL_COUNTS.hard - hardMain.size, `${rel.dim} vs ${CELL_COUNTS.hard - hardMain.size}`);
 
   /* -------- 3. keypad, erase, notes, undo -------- */
   await switchTier(client, 'medium');
@@ -625,17 +635,20 @@ async function main() {
   check('the eight-button region picker is gone from the page',
     (await evaluate(client, 'document.querySelectorAll(".se-region-btn, .se-regions, .se-region-hull").length')) === 0);
 
-  // Click a cell that sits in TWO regions: the D rims must cover every cell of BOTH regions at once,
-  // and the A/B/C rims must still show, so the relations genuinely stack.
+  // Click a cell that sits in TWO regions: the violet D rims must cover every cell of BOTH regions at
+  // once, and the blue A rims must still show, so the two layers genuinely stack (and nothing else).
   const regionCellId = regionGeo.regions[0].cells.find((id) => (regionGeo.regionOfCell[id] || []).length > 1)
     || regionGeo.regions[0].cells[0];
   const regionRef = relationsFrom(regionGeo, parseId(regionCellId));
+  const regionMain = new Set([...regionRef.slot, ...regionRef.region]);
+  regionMain.add(regionCellId);
   await evaluate(client, clickSel(`.se-cell[data-cell="${regionCellId}"]`));
   await sleep(140);
   const regionRims = await evaluate(client, `(() => {
     const ids = (sel) => [...document.querySelectorAll(sel)].map((p) => p.closest('.se-cell').dataset.cell).sort();
     return {
       a: ids('.se-rim.is-a'), d: ids('.se-rim.is-d'),
+      b: document.querySelectorAll('.se-rim.is-b').length, c: document.querySelectorAll('.se-rim.is-c').length,
       sel: document.querySelectorAll('.se-pedestal.is-sel').length,
       dim: document.querySelectorAll('.se-pedestal.is-dim').length,
     };
@@ -645,12 +658,14 @@ async function main() {
     `cell=${regionCellId} regions=${JSON.stringify(regionGeo.regionOfCell[regionCellId])} got=${JSON.stringify(regionRims.d)}`);
   check('the two overlapping regions light more than either region alone',
     regionRef.region.length > 5, String(regionRef.region.length));
-  check('the A relation still shows at the same time (the rims stack, one never hides another)',
-    regionRims.a.length === regionRef.slot.length && regionRims.d.length > 0,
-    `A=${regionRims.a.length}/${regionRef.slot.length} D=${regionRims.d.length}`);
+  check('the blue A layer still shows at the same time (the two rims stack, one never hides another)',
+    regionRims.a.length === regionRef.slot.length + 1 && regionRims.d.length > 0,
+    `A=${regionRims.a.length}/${regionRef.slot.length + 1} D=${regionRims.d.length}`);
+  check('no third rim appears on the region click either',
+    regionRims.b === 0 && regionRims.c === 0, JSON.stringify({ b: regionRims.b, c: regionRims.c }));
   check('the clicked region cell is itself the selection', regionRims.sel === 1, String(regionRims.sel));
-  check('cells outside the relation fade', regionRims.dim === CELL_COUNTS[regionTier] - regionRef.related.size,
-    `${regionRims.dim} vs ${CELL_COUNTS[regionTier] - regionRef.related.size}`);
+  check('cells outside the two relations fade', regionRims.dim === CELL_COUNTS[regionTier] - regionMain.size,
+    `${regionRims.dim} vs ${CELL_COUNTS[regionTier] - regionMain.size}`);
 
   /* -------- 6. a correct finish: crystal sequence, one record, result card -------- */
   await switchTier(client, 'beginner');
@@ -868,30 +883,39 @@ async function main() {
   check('hell: a spine cell and a branch cell can be found to photograph',
     Boolean(pick.spine && pick.branch), JSON.stringify(pick));
 
-  // (b) a SPINE selection: its own arm and the opposite arm of the same Rule-C diameter both light,
-  // and exactly one diameter axis shows.
+  // (b) a SPINE selection: the BLUE primary rim lights plus the quiet ice hints (Rule B / C stubs) —
+  // and NEVER a third rim: no B/C rim and no lit diameter axis.
   await evaluate(client, clickSel(`.se-cell[data-cell="${pick.spine}"]`));
   await sleep(200);
   const spineState = await evaluate(client, `(() => ({
-    armLit: document.querySelectorAll('.se-arm-line.is-arm-lit').length,
-    diamLit: document.querySelectorAll('.se-diams .se-diam-axis.is-lit').length,
+    a: document.querySelectorAll('.se-rim.is-a').length,
+    b: document.querySelectorAll('.se-rim.is-b').length,
+    c: document.querySelectorAll('.se-rim.is-c').length,
+    diam: document.querySelectorAll('.se-hint-line.is-diam').length,
+    hints: document.querySelectorAll('.se-hint-line').length,
+    litAxes: document.querySelectorAll('.se-diam-axis.is-lit').length,
     sel: document.querySelectorAll('.se-pedestal.is-sel').length,
   }))()`);
-  check('hell: a spine selection lights two arms and one Rule-C diameter',
-    spineState.armLit === 2 && spineState.diamLit === 1 && spineState.sel === 1,
+  check('hell: a spine selection lights the blue rim plus quiet ice hints only',
+    spineState.a > 0 && spineState.hints > 0 && spineState.diam > 0
+    && spineState.b === 0 && spineState.c === 0 && spineState.litAxes === 0 && spineState.sel === 1,
     JSON.stringify(spineState));
   await snapshot(client, disc, 'accept-hell-spine-selected-discord-1226x560.png');
   await snapshot(client, phone, 'accept-hell-spine-selected-mobile-390x844.png');
 
-  // (c) a BRANCH selection: only the one twig that carries the cell lights, and no diameter.
+  // (c) a BRANCH selection: only the one twig hint that carries the cell lights, and no diameter axis.
   await evaluate(client, clickSel(`.se-cell[data-cell="${pick.branch}"]`));
   await sleep(200);
   const branchState = await evaluate(client, `(() => ({
-    boneLit: document.querySelectorAll('.se-crystal-bone.is-bone-lit').length,
-    diamLit: document.querySelectorAll('.se-diams .se-diam-axis.is-lit').length,
+    bone: document.querySelectorAll('.se-hint-line.is-bone').length,
+    b: document.querySelectorAll('.se-rim.is-b').length,
+    c: document.querySelectorAll('.se-rim.is-c').length,
+    litAxes: document.querySelectorAll('.se-diam-axis.is-lit').length,
+    sel: document.querySelectorAll('.se-pedestal.is-sel').length,
   }))()`);
-  check('hell: a branch selection lights exactly its own twig and no diameter',
-    branchState.boneLit === 1 && branchState.diamLit === 0, JSON.stringify(branchState));
+  check('hell: a branch selection lights only its own twig hint and no diameter axis',
+    branchState.bone === 1 && branchState.b === 0 && branchState.c === 0
+    && branchState.litAxes === 0 && branchState.sel === 1, JSON.stringify(branchState));
   await snapshot(client, disc, 'accept-hell-branch-selected-discord-1226x560.png');
 
   // (d) a REGION (Rule D) selection: click a cell that sits in TWO regions, so the shot shows the
@@ -900,12 +924,63 @@ async function main() {
   await sleep(200);
   const regionState = await evaluate(client, `(() => ({
     d: document.querySelectorAll('.se-rim.is-d').length,
+    b: document.querySelectorAll('.se-rim.is-b').length,
+    c: document.querySelectorAll('.se-rim.is-c').length,
     sel: document.querySelectorAll('.se-pedestal.is-sel').length,
   }))()`);
   check('hell: a region selection lights the D rims of every region the cell belongs to',
-    regionState.d > 0 && regionState.sel === 1, JSON.stringify(regionState));
+    regionState.d > 0 && regionState.b === 0 && regionState.c === 0 && regionState.sel === 1,
+    JSON.stringify(regionState));
   await snapshot(client, disc, 'accept-hell-region-focus-discord-1226x560.png');
   await snapshot(client, phone, 'accept-hell-region-focus-mobile-390x844.png');
+
+  /* -------- 12c. the two-layer highlight acceptance: Medium / Hard / Hell, three states each -------- *
+   * For every sub-levelled tier we shoot the round's three states at the Discord viewport: the default
+   * board (nothing selected), an ordinary cell (one region -> blue main rim + a single violet band)
+   * and a dual-relation cell (a cell in TWO regions at once -> blue main rim + a double violet band).
+   * Nothing else may ever appear: no B/C rim and no lit axis on any of them.
+   * ------------------------------------------------------------------------------------------------- */
+  for (const tier of ['medium', 'hard', 'hell']) {
+    const geo = meta.geometry[tier];
+    const cellIds = [];
+    for (let p = 0; p < 6; p += 1) for (const n of geo.layout) cellIds.push(`P${p}S${n.slot}`);
+    const regionsOf = (id) => (geo.regionOfCell[id] || []).length;
+    const ordinary = cellIds.find((id) => regionsOf(id) === 1);
+    const dual = cellIds.find((id) => regionsOf(id) > 1);
+    check(`${tier}: an ordinary cell and a dual-relation (two-region) cell exist to photograph`,
+      Boolean(ordinary && dual), JSON.stringify({ tier, ordinary, dual }));
+
+    await goto();                 // a fresh board, then clear any restored selection with Restart
+    await switchTier(client, tier);
+    await evaluate(client, clickSel('.se-tool[data-el="restart"]'));
+    await sleep(180);
+    check(`${tier}: the default board shows no rim at all`,
+      (await evaluate(client, 'document.querySelectorAll(".se-rim").length')) === 0);
+    await snapshot(client, disc, `accept-${tier}-none-discord-1226x560.png`);
+
+    await evaluate(client, clickSel(`.se-cell[data-cell="${ordinary}"]`));
+    await sleep(180);
+    const ordinaryState = await evaluate(client, `(() => ({
+      a: document.querySelectorAll('.se-rim.is-a').length, d: document.querySelectorAll('.se-rim.is-d').length,
+      b: document.querySelectorAll('.se-rim.is-b').length, c: document.querySelectorAll('.se-rim.is-c').length,
+    }))()`);
+    await snapshot(client, disc, `accept-${tier}-normal-discord-1226x560.png`);
+
+    await evaluate(client, clickSel(`.se-cell[data-cell="${dual}"]`));
+    await sleep(180);
+    const dualState = await evaluate(client, `(() => ({
+      a: document.querySelectorAll('.se-rim.is-a').length, d: document.querySelectorAll('.se-rim.is-d').length,
+      b: document.querySelectorAll('.se-rim.is-b').length, c: document.querySelectorAll('.se-rim.is-c').length,
+    }))()`);
+    await snapshot(client, disc, `accept-${tier}-dual-discord-1226x560.png`);
+
+    check(`${tier}: the ordinary cell shows the blue main rim plus one violet band, and no third rim`,
+      ordinaryState.a > 0 && ordinaryState.d > 0 && ordinaryState.b === 0 && ordinaryState.c === 0,
+      JSON.stringify(ordinaryState));
+    check(`${tier}: the dual-relation cell widens the violet band over both regions and adds no third rim`,
+      dualState.a > 0 && dualState.d > ordinaryState.d && dualState.b === 0 && dualState.c === 0,
+      JSON.stringify({ ordinary: ordinaryState, dual: dualState }));
+  }
 
   const series = {
     labels: VIEWPORTS.map((v) => v.name),
