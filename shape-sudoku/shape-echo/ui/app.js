@@ -332,12 +332,31 @@
     /* -------- rendering -------- */
 
     /**
+     * Whether a digit is barred RIGHT NOW. A digit is "full" once the board already holds as many
+     * copies of it as there are Rule-A layers (Beginner 2 … Hell 6) — every layer may hold it once, so
+     * that is the hard ceiling. Three things the ceiling must never do:
+     *   - in Notes mode the digit is only a candidate, not a placed copy, so the ceiling never applies;
+     *   - a cell that ALREADY carries the digit may always take it again (the tap toggles it off), so
+     *     the ceiling can never block CORRECTING an existing entry — only adding a fresh copy;
+     *   - it is a COUNT, never a verdict: it says nothing about whether the placed copies are right.
+     */
+    function numberBlocked(n) {
+      if (!ui.game || ui.celebrated) return true;
+      if (ui.game.state.notesMode) return false;
+      const id = ui.game.state.selection;
+      const cur = id ? ui.game.state.values[id] : null;
+      if (cur === n) return false;
+      return ui.game.valueCount(n) >= ui.game.valueLimit();
+    }
+
+    /**
      * Enter a digit into the selected cell, then play the tiny crystal glint on it. The glint is a
      * NEUTRAL ice spark — it never says whether the digit is right — so it can never leak the answer;
      * it only confirms "something landed here". Notes get no glint (the requirement is a digit).
      */
     function place(n) {
       if (!ui.game) return;
+      if (numberBlocked(n)) return;
       const id = ui.game.state.selection;
       const notes = ui.game.state.notesMode;
       ui.game.setValue(n);
@@ -367,11 +386,27 @@
     }
 
     function syncButtons() {
-      ui.el.notes.classList.toggle('is-on', ui.game.state.notesMode);
+      const notesOn = Boolean(ui.game && ui.game.state.notesMode);
+      ui.el.notes.classList.toggle('is-on', notesOn);
+      ui.el.notes.setAttribute('aria-pressed', String(notesOn));
+      // The whole keypad switches to a pencil look in Notes mode, so a tap recording a candidate can
+      // never be mistaken for a placed digit.
+      ui.el.keypad.classList.toggle('is-notes', notesOn);
       ui.el.sound.classList.toggle('is-off', ui.muted);
       ui.el.sound.setAttribute('aria-pressed', String(ui.muted));
-      const locked = ui.celebrated;
-      ui.el.keypad.querySelectorAll('button').forEach((b) => { b.disabled = locked; });
+      if (!ui.game) return;
+      // Each key reflects its OWN count against the layer ceiling: `is-full` is the spent-copies fact,
+      // and `disabled` is the hard block — which only bites in the formal fill mode, and never on a
+      // cell that already carries the digit (so correcting an entry is always allowed).
+      const limit = ui.game.valueLimit();
+      ui.el.keypad.querySelectorAll('.se-key').forEach((b) => {
+        const n = Number(b.dataset.val);
+        const full = ui.game.valueCount(n) >= limit;
+        b.classList.toggle('is-full', full);
+        b.disabled = numberBlocked(n);
+        b.setAttribute('aria-disabled', String(b.disabled));
+        b.title = full ? tr('key.full', { n, max: limit }) : '';
+      });
     }
 
     function updateStatus() {
@@ -449,6 +484,7 @@
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'se-key';
+        b.dataset.val = String(n);
         b.textContent = String(n);
         b.addEventListener('click', () => place(n));
         ui.el.keypad.appendChild(b);

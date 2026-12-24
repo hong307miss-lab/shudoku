@@ -588,13 +588,18 @@
       if (v != null) {
         g.appendChild(el('text', { class: 'se-val', x: 0, y: 0.15, 'text-anchor': 'middle' }, String(v)));
       } else if (notes.size > 0) {
-        const cols = [-0.19, 0, 0.19];
-        const rowsY = [-0.17, 0.17];
+        // A 3x2 candidate grid kept well inside the hexagon: the column/row pitch and the baseline
+        // nudge are tuned together so even the outer corners of a two-digit-wide glyph stay within
+        // the sloped edges of the pointy-top hex (see style.css .se-note for the matching font size).
+        // The y nudge is half the cap height, so each pair of rows is centred on the hexagon rather
+        // than hanging below it.
+        const cols = [-0.155, 0, 0.155];
+        const rowsY = [-0.1, 0.1];
         for (let n = 1; n <= 6; n += 1) {
           if (!notes.has(n)) continue;
           const cx = cols[(n - 1) % 3];
           const cy = rowsY[Math.floor((n - 1) / 3)];
-          g.appendChild(el('text', { class: 'se-note', x: cx, y: cy + 0.06, 'text-anchor': 'middle' }, String(n)));
+          g.appendChild(el('text', { class: 'se-note', x: cx, y: cy + 0.074, 'text-anchor': 'middle' }, String(n)));
         }
       }
       gCells.appendChild(g);

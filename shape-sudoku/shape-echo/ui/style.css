@@ -251,6 +251,22 @@ body.shape-echo-open {
 .shape-echo-root .se-key:hover { background: rgba(111, 224, 255, 0.16); }
 .shape-echo-root .se-key:active { transform: scale(0.96); }
 .shape-echo-root .se-key:disabled { opacity: 0.35; cursor: default; }
+/* A digit that has spent every copy it can hold — one per Rule-A layer (Beginner 2 … Hell 6). The
+   mark is a COUNT, not a verdict: it never says the placed copies are right. It becomes a hard block
+   only in the formal fill mode (`:disabled`), and never in Notes mode, where a digit is just a
+   candidate — so a cell that already carries the digit can still be tapped again to clear it. */
+.shape-echo-root .se-key.is-full { color: rgba(198, 222, 250, 0.42); border-color: rgba(160, 205, 255, 0.20); }
+.shape-echo-root .se-key.is-full:disabled { opacity: 0.5; cursor: default; }
+/* Notes mode is written in pencil, not ink: the keypad tints gold-dashed so the player sees at a
+   glance that a tap records a candidate — the two modes can never be mixed up. */
+.shape-echo-root .se-keypad.is-notes .se-key,
+.shape-echo-root .se-keypad.is-notes .se-key.is-full {
+  border-style: dashed;
+  border-color: rgba(255, 209, 102, 0.55);
+  color: #ffe9b0;
+  background: rgba(255, 209, 102, 0.1);
+  opacity: 1;
+}
 
 .shape-echo-root .se-tools { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .shape-echo-root .se-tool {
@@ -491,7 +507,10 @@ body.shape-echo-open {
 
 .shape-echo-root .se-val { fill: #eaf6ff; font-size: 0.42px; font-weight: 700; font-family: inherit; }
 .shape-echo-root .se-pedestal.is-given ~ text.se-val { fill: #f2fbff; }
-.shape-echo-root .se-note { fill: rgba(200, 225, 255, 0.72); font-size: 0.15px; font-family: inherit; }
+/* Candidates sit in a 3x2 grid inside the hex; the size keeps every column clear of its neighbour
+   and every glyph's real ink inside the sloped hex edges, while staying legible down to a 360px
+   phone (where a note renders at ~8px). */
+.shape-echo-root .se-note { fill: rgba(214, 232, 255, 0.86); font-size: 0.21px; font-weight: 600; font-family: inherit; }
 
 /* ------------------------------ the completion performance ------------------------------ */
 

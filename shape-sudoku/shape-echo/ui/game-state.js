@@ -148,6 +148,20 @@
     const filledCount = () => cells.filter((id) => state.values[id] != null).length;
     const isComplete = () => filledCount() === cells.length;
 
+    /**
+     * The most copies of ONE value the board can ever hold. Rule A puts every value exactly once in
+     * each layer (slot), so a value can appear at most ONCE PER LAYER — Beginner 2 … Hell 6. This is
+     * a hard ceiling the fill aid reads, never a statement about whether the placed copies are right.
+     */
+    const valueLimit = () => model.slots.length;
+
+    /** Copies of `v` placed as REAL digits, givens included. Notes deliberately never count. */
+    function valueCount(v) {
+      let n = 0;
+      for (const id of cells) if (state.values[id] === v) n += 1;
+      return n;
+    }
+
     const rulesSatisfied = () => conflicts().size === 0;
 
     /* --------------------------- edits --------------------------- */
@@ -380,6 +394,8 @@
       conflicts,
       filledCount,
       isComplete,
+      valueLimit,
+      valueCount,
       rulesSatisfied,
       check,
       reveal,

@@ -53,6 +53,7 @@
       'tool.restart': '重来',
       'tool.restart.title': '重来（R）',
       'tool.check': '检查',
+      'key.full': '数字 {n} 已填满（本盘最多 {max} 个）',
       'lang.title': '界面语言',
       'lang.aria': '界面语言',
 
@@ -156,6 +157,7 @@
       'tool.restart': 'やり直す',
       'tool.restart.title': 'やり直す（R）',
       'tool.check': 'チェック',
+      'key.full': '数字 {n} は使い切りました（最大 {max} 個）',
       'lang.title': '表示言語',
       'lang.aria': '表示言語',
 
@@ -259,6 +261,7 @@
       'tool.restart': 'Restart',
       'tool.restart.title': 'Restart (R)',
       'tool.check': 'Check',
+      'key.full': 'All copies of {n} placed (max {max})',
       'lang.title': 'Interface language',
       'lang.aria': 'Interface language',
 

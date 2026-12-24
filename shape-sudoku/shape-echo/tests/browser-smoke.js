@@ -327,6 +327,19 @@ const BLANK_CELL = `(() => {
   return [...document.querySelectorAll('.se-cell')].map((c) => c.dataset.cell).find((x) => !given.has(x)) || null;
 })()`;
 
+/**
+ * A digit the FORMAL keypad still offers — never one whose copies already hit the board's layer
+ * ceiling (Beginner 2 … Hell 6). The fill aid must take a digit that still has a FREE copy: a key
+ * that is only "usable" because the current cell already carries it (the correction exemption) would
+ * be blocked the moment the fill aid clicks a different, blank cell, so we key off `is-full` (the
+ * spent-copies fact) rather than `disabled` (which folds in that exemption).
+ */
+const AVAIL_DIGIT = `(() => { const b = [...document.querySelectorAll('.se-keypad .se-key')].find((k) => !k.classList.contains('is-full') && k.dataset.val); return b ? Number(b.dataset.val) : null; })()`;
+
+/** The first cell that holds no REAL digit yet (given or placed) — a neutral selection to judge the
+ *  spent-key block from, since a cell that already carries the spent digit keeps its key usable. */
+const EMPTY_CELL = `(() => [...document.querySelectorAll('.se-cell')].map((c) => c.dataset.cell).find((id) => !document.querySelector('.se-cell[data-cell="' + id + '"] text.se-val')) || null)()`;
+
 async function switchTier(client, tier, level = 3) {
   await evaluate(client, clickSel(`.se-tab[data-tier="${tier}"]`));
   // A sub-levelled tier (Medium / Hard / Hell) shows the rung strip; pick the requested rung. No rung
@@ -490,7 +503,10 @@ async function main() {
     await evaluate(client, clickSel(`.se-level[data-level="${lv}"]`));
     await waitFor(client, `(() => { const a = document.querySelector('.se-level.is-active'); return !!a && a.dataset.level === '${lv}'; })()`);
     const blank = await evaluate(client, BLANK_CELL);
-    if (blank) { await evaluate(client, fillCell(blank, lv)); await sleep(160); }
+    // Take a digit the keypad still offers, never a hard-coded one (the fill ceiling may have spent
+    // it). All we need here is one move landing so the rung files its own save.
+    const lvDigit = await evaluate(client, AVAIL_DIGIT);
+    if (blank && lvDigit) { await evaluate(client, fillCell(blank, lvDigit)); await sleep(160); }
     rungKeyCounts.push(await evaluate(client, `Object.keys(localStorage).filter((k) => k.indexOf(':save:daily:medium-') >= 0).length`));
   }
   check('each Medium rung files its own independent Daily save',
@@ -586,24 +602,133 @@ async function main() {
   })()`);
   check('medium has an editable cell', Boolean(blank), String(blank));
   await evaluate(client, clickSel(`.se-cell[data-cell="${blank}"]`));
-  await evaluate(client, clickSel('.se-keypad .se-key:nth-child(3)')); // digit 3
+  // Never hard-code a digit: one whose copies already hit medium's layer ceiling (4) would be spent
+  // by the fill aid, and the click would be a no-op. Take whatever the keypad still offers here.
+  const keyOf = (n) => `.se-keypad .se-key[data-val="${n}"]`;
+  const availDigit = await evaluate(client, `(() => { const b = [...document.querySelectorAll('.se-keypad .se-key')].find((k) => !k.disabled); return b ? Number(b.dataset.val) : null; })()`);
+  check('medium offers a digit the fill aid has not spent', availDigit != null, String(availDigit));
+  await evaluate(client, clickSel(keyOf(availDigit)));
   await sleep(60);
   const v3 = await evaluate(client, `(() => { const t = document.querySelector('.se-cell[data-cell="${blank}"] text.se-val'); return t ? t.textContent : null; })()`);
-  check('the keypad writes a value', v3 === '3', `cell=${blank} got ${v3}`);
+  check('the keypad writes a value', v3 === String(availDigit), `cell=${blank} got ${v3} want ${availDigit}`);
   await evaluate(client, clickSel('.se-tool[data-el="erase"]'));
   await sleep(60);
   check('erase clears the cell', (await evaluate(client, `!document.querySelector('.se-cell[data-cell="${blank}"] text.se-val')`)));
   // undo brings the erased digit back
   await evaluate(client, clickSel('.se-tool[data-el="undo"]'));
   await sleep(60);
-  check('undo restores the erased digit', (await evaluate(client, `(() => { const t = document.querySelector('.se-cell[data-cell="${blank}"] text.se-val'); return t ? t.textContent : null; })()`)) === '3');
+  check('undo restores the erased digit', (await evaluate(client, `(() => { const t = document.querySelector('.se-cell[data-cell="${blank}"] text.se-val'); return t ? t.textContent : null; })()`)) === String(availDigit));
   await evaluate(client, clickSel('.se-tool[data-el="erase"]'));
   await evaluate(client, clickSel('.se-tool[data-el="notes"]'));
+  await sleep(40);
+  // Notes are signalled twice — the tool lights gold AND the whole keypad turns pencil — so a tap
+  // recording a candidate can never be confused with one placing a digit.
+  check('notes mode lights the tool and turns the keypad to pencil',
+    await evaluate(client, `(() => { const t = document.querySelector('.se-tool[data-el="notes"]'); return t.classList.contains('is-on') && t.getAttribute('aria-pressed') === 'true' && document.querySelector('.se-keypad').classList.contains('is-notes'); })()`));
   await evaluate(client, clickSel('.se-keypad .se-key:nth-child(4)')); // note 4
+  await evaluate(client, clickSel('.se-keypad .se-key:nth-child(6)')); // note 6
   await sleep(60);
   const notes = await evaluate(client, `[...document.querySelectorAll('.se-cell[data-cell="${blank}"] text.se-note')].map((t) => t.textContent).join(',')`);
-  check('notes mode records a candidate', notes.includes('4'), `notes=${notes}`);
+  check('notes mode records multiple candidates', notes.includes('4') && notes.includes('6'), `notes=${notes}`);
+  // tapping an existing candidate cancels it
+  await evaluate(client, clickSel('.se-keypad .se-key:nth-child(4)'));
+  await sleep(60);
+  const notes2 = await evaluate(client, `[...document.querySelectorAll('.se-cell[data-cell="${blank}"] text.se-note')].map((t) => t.textContent).join(',')`);
+  check('tapping an existing candidate cancels it', !notes2.includes('4') && notes2.includes('6'), `notes=${notes2}`);
   await evaluate(client, clickSel('.se-tool[data-el="notes"]')); // notes off
+  await sleep(40);
+  check('notes off restores the ink keypad', await evaluate(client, `!document.querySelector('.se-keypad').classList.contains('is-notes')`));
+
+  /* -------- 3b. the fill aid: a digit is spent once it fills every layer -------- *
+   * Rule A puts each value exactly once per layer, so a value can hold at most one copy per layer:
+   * Beginner 2 … Hell 6. Filling a digit to that ceiling marks its key spent and — in the formal fill
+   * mode — blocks it, and erasing one copy instantly restores it. The ceiling is a COUNT, never a
+   * verdict, it must never block correcting an existing entry, and Notes never count toward it.
+   * ---------------------------------------------------------------------------- */
+  // Fill ONE value up to its ceiling, one blank cell per layer, and report the plan.
+  async function fillToCeiling(tier, level) {
+    await switchTier(client, tier, level);
+    await evaluate(client, clickSel('.se-tool[data-el="restart"]'));
+    await sleep(80);
+    if (await evaluate(client, `document.querySelector('.se-tool[data-el="notes"]').classList.contains('is-on')`)) {
+      await evaluate(client, clickSel('.se-tool[data-el="notes"]'));
+      await sleep(40);
+    }
+    const plan = await evaluate(client, `(() => {
+      const cells = [...document.querySelectorAll('.se-cell')].map((c) => c.dataset.cell);
+      const slotOf = (id) => Number(id.slice(id.indexOf('S') + 1));
+      const layerCount = new Set(cells.map(slotOf)).size;
+      const valOf = (id) => { const t = document.querySelector('.se-cell[data-cell="' + id + '"] text.se-val'); return t ? Number(t.textContent) : null; };
+      const counts = {}; for (let n = 1; n <= 6; n += 1) counts[n] = 0;
+      for (const id of cells) { const v = valOf(id); if (v) counts[v] += 1; }
+      let value = 1, room = -1;
+      for (let n = 1; n <= 6; n += 1) { const r = layerCount - counts[n]; if (r > room) { room = r; value = n; } }
+      const targets = [];
+      for (let s = 0; s < layerCount; s += 1) {
+        const layerCells = cells.filter((id) => slotOf(id) === s);
+        if (layerCells.some((id) => valOf(id) === value)) continue;
+        const spare = layerCells.find((id) => valOf(id) == null);
+        if (spare) targets.push(spare);
+      }
+      return { layerCount, value, start: counts[value], targets };
+    })()`);
+    for (const id of plan.targets) {
+      await evaluate(client, clickSel(`.se-cell[data-cell="${id}"]`));
+      await evaluate(client, clickSel(keyOf(plan.value)));
+      await sleep(30);
+    }
+    return plan;
+  }
+
+  // --- Medium: ceiling is 4 ---
+  const medFill = await fillToCeiling('medium', 3);
+  const medKey = keyOf(medFill.value);
+  // Judge the "spent" block from a cell that does NOT already hold the digit: correcting an existing
+  // entry is deliberately still allowed, so the block only shows on some other target.
+  const medEmpty = await evaluate(client, EMPTY_CELL);
+  await evaluate(client, clickSel(`.se-cell[data-cell="${medEmpty}"]`));
+  await sleep(40);
+  const medSpent = await evaluate(client, `(() => { const b = document.querySelector('${medKey}'); return { full: b.classList.contains('is-full'), disabled: b.disabled, count: [...document.querySelectorAll('text.se-val')].filter((t) => t.textContent === '${medFill.value}').length }; })()`);
+  check(`medium: a digit filled to ${medFill.layerCount} copies marks its key spent and blocks it`,
+    medSpent.full && medSpent.disabled && medSpent.count === medFill.layerCount, JSON.stringify(medSpent));
+  await snapshot(client, VIEWPORTS[0], 'accept-medium-full-key-discord-1226x560.png');
+  // Erasing one copy releases the key at once.
+  await evaluate(client, clickSel(`.se-cell[data-cell="${medFill.targets[0]}"]`));
+  await sleep(40);
+  await evaluate(client, clickSel('.se-tool[data-el="erase"]'));
+  await sleep(60);
+  const medErased = await evaluate(client, `(() => { const b = document.querySelector('${medKey}'); return { full: b.classList.contains('is-full'), disabled: b.disabled }; })()`);
+  check('medium: erasing one copy releases the spent key immediately',
+    !medErased.full && !medErased.disabled, JSON.stringify(medErased));
+  // Refill the erased copy so the digit is spent again, then prove the ceiling still lets a cell that
+  // ALREADY carries the digit take it again — correcting an entry is never blocked.
+  await evaluate(client, clickSel(keyOf(medFill.value)));
+  await sleep(40);
+  await evaluate(client, clickSel(`.se-cell[data-cell="${medFill.targets[0]}"]`));
+  await sleep(60);
+  const medCorrect = await evaluate(client, `(() => { const b = document.querySelector('${medKey}'); return { full: b.classList.contains('is-full'), disabled: b.disabled }; })()`);
+  check('medium: a cell that already holds the spent digit keeps its key usable (correction stays possible)',
+    medCorrect.full === true && medCorrect.disabled === false, JSON.stringify(medCorrect));
+  // Notes never count toward the ceiling: on a BLANK cell in Notes mode the spent digit is not blocked.
+  const medNoteBlank = await evaluate(client, `(() => [...document.querySelectorAll('.se-cell')].map((c) => c.dataset.cell).find((id) => !document.querySelector('.se-cell[data-cell="' + id + '"] text.se-val')) || null)()`);
+  await evaluate(client, clickSel(`.se-cell[data-cell="${medNoteBlank}"]`));
+  await evaluate(client, clickSel('.se-tool[data-el="notes"]'));
+  await sleep(40);
+  const medNotes = await evaluate(client, `document.querySelector('${medKey}').disabled`);
+  check('medium: in Notes mode the spent digit is not blocked (candidates never count)', medNotes === false, `blank=${medNoteBlank}`);
+  await evaluate(client, clickSel('.se-tool[data-el="notes"]'));
+  await sleep(40);
+
+  // --- Hell: ceiling is 6 ---
+  const hell = await fillToCeiling('hell', 3);
+  const hellKey = keyOf(hell.value);
+  const hellEmpty = await evaluate(client, EMPTY_CELL);
+  await evaluate(client, clickSel(`.se-cell[data-cell="${hellEmpty}"]`));
+  await sleep(40);
+  const hellSpent = await evaluate(client, `(() => { const b = document.querySelector('${hellKey}'); return { full: b.classList.contains('is-full'), disabled: b.disabled, count: [...document.querySelectorAll('text.se-val')].filter((t) => t.textContent === '${hell.value}').length }; })()`);
+  check(`hell: a digit filled to ${hell.layerCount} copies marks its key spent and blocks it`,
+    hellSpent.full && hellSpent.disabled && hellSpent.count === hell.layerCount, JSON.stringify(hellSpent));
+  await snapshot(client, VIEWPORTS[0], 'accept-hell-full-key-discord-1226x560.png');
 
   /* -------- 4. the three-layer hint -------- */
   await evaluate(client, clickSel('.se-tool[data-el="restart"]'));
@@ -726,8 +851,8 @@ async function main() {
     return [...document.querySelectorAll('.se-cell')].map((c) => c.dataset.cell).find((x) => !given.has(x)) || null;
   })()`);
   if (freeBlank) {
-    await evaluate(client, fillCell(freeBlank, 5));
-    await sleep(120);
+    const d = await evaluate(client, AVAIL_DIGIT);
+    if (d) { await evaluate(client, fillCell(freeBlank, d)); await sleep(120); }
   }
   const freeSave = await evaluate(client, `Object.keys(localStorage).filter((k) => k.startsWith(${JSON.stringify(`${storePrefix}:save:free:`)})).length`);
   check('a Free Play move writes a Free Play save key', freeSave >= 1, String(freeSave));
@@ -748,10 +873,36 @@ async function main() {
     const given = new Set([...document.querySelectorAll('.se-pedestal.is-given')].map((p) => p.closest('.se-cell').dataset.cell));
     return [...document.querySelectorAll('.se-cell')].map((c) => c.dataset.cell).find((x) => !given.has(x)) || null;
   })()`);
-  if (medBlank) { await evaluate(client, fillCell(medBlank, 4)); await sleep(150); }
+  if (medBlank) {
+    const d = await evaluate(client, AVAIL_DIGIT);
+    if (d) { await evaluate(client, fillCell(medBlank, d)); await sleep(150); }
+  }
   const rung2 = await evaluate(client, `Object.keys(localStorage).filter((k) => k.indexOf(':save:free:medium-2:') >= 0).length`);
   const rung3 = await evaluate(client, `Object.keys(localStorage).filter((k) => k.indexOf(':save:free:medium-3:') >= 0).length`);
   check('Free Play files each rung under its own save key', rung2 >= 1 && rung3 === 0, `L2=${rung2} L3=${rung3}`);
+
+  // Notes ride inside whichever save is current, so a Free Play candidate lands under `save:free:` and
+  // can never appear in the Daily board (the two modes never share a save key).
+  await switchTier(client, 'beginner');
+  await evaluate(client, clickSel('.se-tool[data-el="restart"]'));
+  await sleep(80);
+  const fpNoteCell = await evaluate(client, EMPTY_CELL);
+  await evaluate(client, clickSel(`.se-cell[data-cell="${fpNoteCell}"]`));
+  await evaluate(client, clickSel('.se-tool[data-el="notes"]'));
+  for (const n of [2, 5]) await evaluate(client, clickSel(`.se-keypad .se-key[data-val="${n}"]`));
+  await evaluate(client, clickSel('.se-tool[data-el="notes"]'));
+  await sleep(80);
+  const fpNote = await evaluate(client, `(() => {
+    const notes = (k) => { const v = JSON.parse(localStorage.getItem(k)); return (v && v.notes && v.notes['${fpNoteCell}']) || []; };
+    const freeKeys = Object.keys(localStorage).filter((k) => k.indexOf(':save:free:beginner') >= 0);
+    const dailyKeys = Object.keys(localStorage).filter((k) => k.indexOf(':save:daily:beginner') >= 0);
+    return {
+      inFree: freeKeys.some((k) => notes(k).length === 2),
+      inDaily: dailyKeys.some((k) => notes(k).length > 0),
+    };
+  })()`);
+  check('a Free Play note is stored in the Free Play save, never the Daily one',
+    fpNote.inFree === true && fpNote.inDaily === false, JSON.stringify(fpNote));
 
   await switchTier(client, 'beginner');
   await evaluate(client, clickSel('.se-mode[data-mode="daily"]'));
@@ -765,9 +916,16 @@ async function main() {
   const easy = daily.easy;
   const easyCells = await evaluate(client, '[...document.querySelectorAll(".se-cell")].map((c) => c.dataset.cell)');
   const easyBlanks = easyCells.filter((id) => easy.givens[id] == null);
-  const last = easyBlanks[easyBlanks.length - 1];
+  // Build a wrong board by SWAPPING two entries of the correct solution rather than nudging one cell
+  // to a value that has no room left: a swap is a permutation, so every value keeps its true copy
+  // count and the fill ceiling never blocks it, yet it forces a duplicate inside one 1-6 layer — a
+  // real rule-A violation the Check button must flag.
+  const sw1 = easyBlanks[easyBlanks.length - 1];
+  const sw2 = easyBlanks.find((id) => easy.solution[id] !== easy.solution[sw1]) || easyBlanks[0];
   const plan = {};
-  for (const id of easyBlanks) plan[id] = id === last ? (easy.solution[id] === 6 ? 1 : easy.solution[id] + 1) : easy.solution[id];
+  for (const id of easyBlanks) plan[id] = easy.solution[id];
+  plan[sw1] = easy.solution[sw2];
+  plan[sw2] = easy.solution[sw1];
   await evaluate(client, fillMany(plan));
   await sleep(300);
   await evaluate(client, clickSel('.se-primary[data-el="check"]'));
@@ -805,8 +963,8 @@ async function main() {
     const given = new Set([...document.querySelectorAll('.se-pedestal.is-given')].map((p) => p.closest('.se-cell').dataset.cell));
     return [...document.querySelectorAll('.se-cell')].map((c) => c.dataset.cell).find((x) => !given.has(x)) || null;
   })()`);
-  await evaluate(client, fillCell(hardBlank, 4));
-  await sleep(150);
+  const hardDigit = await evaluate(client, AVAIL_DIGIT);
+  if (hardBlank && hardDigit) { await evaluate(client, fillCell(hardBlank, hardDigit)); await sleep(150); }
   await goto();
   await sleep(200);
   const restored = await evaluate(client, `(() => {
@@ -814,7 +972,7 @@ async function main() {
     const active = document.querySelector('.se-tab.is-active');
     return { value: t ? t.textContent : null, tier: active ? active.dataset.tier : null };
   })()`);
-  check('an unfinished board is restored after a refresh', restored.value === '4', JSON.stringify(restored));
+  check('an unfinished board is restored after a refresh', restored.value === String(hardDigit), JSON.stringify(restored));
   check('the restored board opens on the tier it was left on', restored.tier === 'hard', String(restored.tier));
 
   /* -------- 11. no answer key or future puzzle is downloadable -------- */
@@ -851,6 +1009,79 @@ async function main() {
   }))()`);
   // Hell V2 walks each arm all the way out with three spine cells, so the 36 nodes split 18 / 18.
   check('hell: 18 spine nodes are distinct from 18 branch nodes', hellParts.spine === 18 && hellParts.branch === 18, JSON.stringify(hellParts));
+
+  /* -------- 12a. Notes: six candidates sit inside the hex and stay legible on a phone -------- *
+   * The note grid is 3x2 inside one hexagon; the highlight rims are drawn under the digits, so the
+   * candidates must read clearly down to a 360px phone without ever leaving their cell.
+   * ------------------------------------------------------------------------------------------ */
+  await switchTier(client, 'hell');
+  await evaluate(client, clickSel('.se-tool[data-el="restart"]'));
+  await sleep(80);
+  const noteCell = await evaluate(client, EMPTY_CELL);
+  await evaluate(client, clickSel(`.se-cell[data-cell="${noteCell}"]`)); // selected -> highlights lit
+  await evaluate(client, clickSel('.se-tool[data-el="notes"]'));
+  for (const n of [1, 2, 3, 4, 5, 6]) await evaluate(client, clickSel(`.se-keypad .se-key[data-val="${n}"]`));
+  await sleep(80);
+  for (const vp of VIEWPORTS) {
+    await setViewport(client, vp);
+    await sleep(320);
+    const note = JSON.parse(await evaluate(client, `JSON.stringify((() => {
+      const cell = document.querySelector('.se-cell[data-cell="${noteCell}"]');
+      const hex = cell.querySelector('polygon.se-pedestal');
+      const svg = document.querySelector('.se-flake');
+      // Everything is compared in the SVG's own user units: the hexagon corners are the raw points
+      // and the glyph ink comes from canvas measureText at the same font size, so no scaling is
+      // needed for the containment test.
+      const pts = hex.getAttribute('points').trim().split(/\\s+/).map((p) => {
+        const [x, y] = p.split(',').map(Number);
+        return { x, y };
+      });
+      const inPoly = (px, py) => {
+        let c = false;
+        for (let i = 0, j = pts.length - 1; i < pts.length; j = i, i += 1) {
+          const a = pts[i], b = pts[j];
+          if (((a.y > py) !== (b.y > py)) && (px < ((b.x - a.x) * (py - a.y)) / (b.y - a.y) + a.x)) c = !c;
+        }
+        return c;
+      };
+      const texts = [...cell.querySelectorAll('text.se-note')];
+      const ctx = document.createElement('canvas').getContext('2d');
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      // Ink, not em box: measureText's actual bounding box is the PAINTED glyph, so a candidate may
+      // not merely sit inside the cell's bbox — its real strokes must clear the sloped hex edges.
+      // The font is run at K x the real size and the result divided back, so a sub-pixel size (the
+      // note font is well under 1 user unit) still measures exactly.
+      const K = 100;
+      const inkBox = (t) => {
+        const cs = getComputedStyle(t);
+        ctx.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + parseFloat(cs.fontSize) * K + 'px ' + cs.fontFamily;
+        const mt = ctx.measureText(t.textContent);
+        const ax = parseFloat(t.getAttribute('x'));
+        const ay = parseFloat(t.getAttribute('y'));
+        return {
+          l: ax - (mt.actualBoundingBoxLeft || 0) / K,
+          r: ax + (mt.actualBoundingBoxRight || 0) / K,
+          t: ay - (mt.actualBoundingBoxAscent || 0) / K,
+          b: ay + (mt.actualBoundingBoxDescent || 0) / K,
+        };
+      };
+      const boxes = texts.map(inkBox);
+      const inside = boxes.every((g) => [[g.l, g.t], [g.r, g.t], [g.l, g.b], [g.r, g.b]].every(([x, y]) => inPoly(x, y)));
+      const M = svg.getScreenCTM();
+      const em = texts.length ? parseFloat(getComputedStyle(texts[0]).fontSize) : 0;
+      const font = em * Math.hypot(M.a, M.b); // user units -> on-screen CSS px
+      return { count: texts.length, font, inside, glyphs: texts.map((t) => t.textContent).join(''),
+        ink: boxes.map((g) => Math.round((g.r - g.l) * 1000) / 1000 + 'x' + Math.round((g.b - g.t) * 1000) / 1000) };
+    })())`));
+    check(`${vp.name}: all six candidates show, inside the hex`, note.count === 6 && note.inside, JSON.stringify(note));
+    check(`${vp.name}: candidate digits stay legible (>=7px)`, note.font >= 7, `noteFont=${Math.round(note.font * 10) / 10}px`);
+  }
+  await snapshot(client, VIEWPORTS[0], 'accept-notes-candidates-discord-1226x560.png');
+  await snapshot(client, VIEWPORTS[2], 'accept-notes-candidates-mobile-390x844.png');
+  await setViewport(client, VIEWPORTS[0]);
+  await evaluate(client, clickSel('.se-tool[data-el="notes"]')); // notes off
+  await sleep(40);
 
   /* -------- screenshots -------- */
   await switchTier(client, 'medium');
