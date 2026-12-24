@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-23T21:10:46.261Z",
+  "generatedAt": "2026-12-24T15:48:19.826Z",
   "viewports": {
     "discord-1226x560": {
       "count": 36,
@@ -12,7 +12,7 @@
       "hexW": 36.1,
       "valFont": 26.5,
       "svg": {
-        "w": 844,
+        "w": 892,
         "h": 442
       }
     },
@@ -27,20 +27,20 @@
       "hexW": 23.8,
       "valFont": 17.5,
       "svg": {
-        "w": 506,
+        "w": 530,
         "h": 292
       }
     },
     "mobile-390x844": {
       "count": 36,
       "minCenter": 33,
-      "requiredCenter": 24.8,
+      "requiredCenter": 24.9,
       "overlapPairs": 0,
       "overlapSample": "",
       "unreachable": 0,
       "unreachableSample": "",
-      "hexW": 24.8,
-      "valFont": 18.2,
+      "hexW": 24.9,
+      "valFont": 18.3,
       "svg": {
         "w": 370,
         "h": 304
@@ -55,10 +55,10 @@
       "unreachable": 0,
       "unreachableSample": "",
       "hexW": 22.5,
-      "valFont": 16.6,
+      "valFont": 16.5,
       "svg": {
         "w": 340,
-        "h": 276
+        "h": 275
       }
     }
   },
@@ -78,14 +78,14 @@
     "hexWidthPx": [
       36.1,
       23.8,
-      24.8,
+      24.9,
       22.5
     ],
     "valFontPx": [
       26.5,
       17.5,
-      18.2,
-      16.6
+      18.3,
+      16.5
     ],
     "overlaps": [
       0,

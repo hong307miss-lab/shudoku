@@ -12,8 +12,11 @@
  * What it owns:
  *   - the tier switch (Beginner 12 / Easy 18 / Medium 24 / Hard 30 / Hell 36);
  *   - Daily vs Free Play, with their own progress, clock and best, kept strictly apart;
+ *   - the sub-level strip: Medium / Hard / Hell each open into three INDEPENDENT daily challenges
+ *     (Level 1 gentlest -> Level 3 the lean base), every rung with its own start, save, clock, best
+ *     and "done today" mark — picking one never locks or disables the others;
+ *   - the passive relation legend for the board highlight (A / B / C / D colours);
  *   - the 1-6 keypad, Notes, Erase, Undo, the layered Hint, Restart and the sound toggle;
- *   - the six-region picker that drives Rule D's "colour the region" highlight;
  *   - the interface language (Simplified Chinese / Japanese / English), chosen once for the whole
  *     screen so no label is ever half-translated;
  *   - the save/restore of an unfinished board across a refresh;
@@ -21,7 +24,9 @@
  *
  * Rules A, B, C and D are NOT implemented here: game-state.js owns the maths and snowflake.js owns
  * the picture. This file only drives them. The retired Same / Reverse Echo relations are gone —
- * there is no relation list, no direction button and no Echo term anywhere on this screen.
+ * there is no relation list, no direction button and no Echo term anywhere on this screen. The old
+ * six-region picker is gone too: the six regions live on as Rule D's maths AND as the purple D-band
+ * of the click-to-highlight, never as a standing panel.
  */
 (function (global) {
   'use strict';
@@ -62,8 +67,8 @@
    * and Free Play write to different sub-keys, so a Free Play score can never enter a Daily record.
    * Everything a sub-levelled tier records is keyed by the DIFFICULTY id (medium-1 / medium-2 /
    * medium-3), never the bare tier: a rung with a different given count is a different game, so its
-   * save, best and Daily lock must not mix with another rung's. That is also why an easier Daily
-   * rung can never be swapped for a harder one after the day is chosen.
+   * save, best and "solved today" mark must not mix with another rung's. The three rungs of a tier
+   * are FULLY INDEPENDENT daily challenges — solving one never locks or finishes the others.
    * ------------------------------------------------------------------------------- */
 
   function makeStore(root) {
@@ -90,8 +95,15 @@
       putStats: (mode, difficulty, value) => write(`stats:${mode}:${difficulty}`, value),
       recent: (difficulty) => read(`recent:${difficulty}`, []),
       pushRecent: (difficulty, id) => write(`recent:${difficulty}`, [id, ...read(`recent:${difficulty}`, []).filter((x) => x !== id)].slice(0, 8)),
-      dailyLock: (tier, dateKey) => read(`dailylock:${tier}:${dateKey}`, null),
-      putDailyLock: (tier, dateKey, level) => write(`dailylock:${tier}:${dateKey}`, level),
+      // Which rungs of a tier were SOLVED today, keyed by the Tokyo day: `{ 'medium-1': true }`.
+      // One rung finishing never marks, locks or blocks another; every rung keeps its own clock,
+      // save and best, so the eleven daily challenges are eleven independent games.
+      dailyDone: (tier, dateKey) => read(`dailydone:${tier}:${dateKey}`, {}),
+      markDailyDone: (tier, dateKey, difficultyId) => {
+        const done = read(`dailydone:${tier}:${dateKey}`, {});
+        done[difficultyId] = true;
+        write(`dailydone:${tier}:${dateKey}`, done);
+      },
       raw: { read, write, remove },
     };
   }
@@ -118,7 +130,6 @@
       tier: TIERS.includes(opts.initialTier) ? opts.initialTier : 'beginner',
       level: null,
       mode: 'daily',
-      activeRegion: null,
       model: null,
       layout: null,
       game: null,
@@ -175,10 +186,12 @@
       '      <span class="se-clock" data-el="clock">00:00</span>',
       '      <span class="se-best" data-el="best"></span>',
       '    </div>',
-      '    <div class="se-region-panel">',
-      '      <div class="se-region-head"><span data-el="regionHead"></span> <span class="se-hintsub" data-el="regionSub"></span></div>',
-      '      <div class="se-region-btns" data-el="regionBtns"></div>',
-      '      <div class="se-region-caption" data-el="regionCaption"></div>',
+      '    <div class="se-legend" data-el="legend">',
+      '      <span class="se-legend-item"><i class="se-chip se-chip-sel"></i><span data-el="legendSel"></span></span>',
+      '      <span class="se-legend-item"><i class="se-chip se-chip-a"></i><span data-el="legendA"></span></span>',
+      '      <span class="se-legend-item"><i class="se-chip se-chip-b"></i><span data-el="legendB"></span></span>',
+      '      <span class="se-legend-item"><i class="se-chip se-chip-c"></i><span data-el="legendC"></span></span>',
+      '      <span class="se-legend-item"><i class="se-chip se-chip-d"></i><span data-el="legendD"></span></span>',
       '    </div>',
       '    <div class="se-keypad" data-el="keypad" data-aria="keypad.aria"></div>',
       '    <div class="se-tools">',
@@ -275,9 +288,12 @@
       ui.el.hint.textContent = tr('tool.hint'); ui.el.hint.title = tr('tool.hint.title');
       ui.el.restart.textContent = tr('tool.restart'); ui.el.restart.title = tr('tool.restart.title');
       ui.el.check.textContent = tr('tool.check');
-      ui.el.regionHead.textContent = tr('panel.regions');
-      ui.el.regionSub.textContent = tr('panel.regions.sub');
-      ui.el.regionCaption.textContent = tr('region.caption');
+      ui.el.legend.title = tr('legend.title');
+      ui.el.legendSel.textContent = tr('legend.sel');
+      ui.el.legendA.textContent = tr('legend.a');
+      ui.el.legendB.textContent = tr('legend.b');
+      ui.el.legendC.textContent = tr('legend.c');
+      ui.el.legendD.textContent = tr('legend.d');
       ui.el.rulesSummary.textContent = tr('rules.summary');
       ui.el.ruleA.innerHTML = tr('rules.a');
       ui.el.ruleB.innerHTML = tr('rules.b');
@@ -285,7 +301,6 @@
       ui.el.ruleD.innerHTML = tr('rules.d');
       ui.el.rulesNote.textContent = tr('rules.note');
       ui.el.modeLabel.textContent = ui.mode === 'daily' ? tr('mode.daily') : tr('mode.free');
-      buildRegionButtons();
       buildLevels();
     }
 
@@ -317,6 +332,33 @@
     }
 
     /* -------- rendering -------- */
+
+    /**
+     * Enter a digit into the selected cell, then play the tiny crystal glint on it. The glint is a
+     * NEUTRAL ice spark — it never says whether the digit is right — so it can never leak the answer;
+     * it only confirms "something landed here". Notes get no glint (the requirement is a digit).
+     */
+    function place(n) {
+      if (!ui.game) return;
+      const id = ui.game.state.selection;
+      const notes = ui.game.state.notesMode;
+      ui.game.setValue(n);
+      ui.hint = null;
+      hideHintBox();
+      persist();
+      draw();
+      if (!notes && id && ui.game.state.values[id] != null) flash(id);
+    }
+
+    /** A short, neutral crystal glint on one cell — restarted cleanly on a rapid second entry. */
+    function flash(id) {
+      const ped = ui.el.flake.querySelector(`.se-cell[data-cell="${id}"] .se-pedestal`);
+      if (!ped) return;
+      ped.classList.remove('is-flash');
+      void ped.getBoundingClientRect();
+      ped.classList.add('is-flash');
+      global.setTimeout(() => ped.classList.remove('is-flash'), 380);
+    }
 
     function markWrong() {
       if (ui.wrong.size === 0) return;
@@ -352,7 +394,6 @@
       }
       R.render(ui.el.flake, ui.layout, {
         game: ui.game,
-        activeRegion: ui.activeRegion,
         hint: ui.hint,
       });
       markWrong();
@@ -379,9 +420,9 @@
 
     /**
      * The sub-level strip. It only exists for Medium / Hard / Hell; on Beginner and Easy it is hidden
-     * entirely, so those tiers keep their single-rung screen. On a Daily the rung is LOCKED once the
-     * day is chosen — the other two buttons go inert — so a player can never read an easier rung's
-     * answer and then switch to the harder one on the same day.
+     * entirely. The three rungs are INDEPENDENT daily challenges: picking one never disables another,
+     * and each shows its own "solved today" mark once that rung is finished. On Free Play the strip
+     * simply switches between the three pools, each with its own progress.
      */
     function buildLevels() {
       if (!ui.meta) return;
@@ -390,18 +431,15 @@
       ui.el.levels.innerHTML = '';
       if (!show) return;
 
-      const lock = ui.mode === 'daily' ? ui.store.dailyLock(ui.tier, ui.meta.today) : null;
+      const done = ui.mode === 'daily' ? ui.store.dailyDone(ui.tier, ui.meta.today) : null;
       for (let lv = 1; lv <= sublevelsOf(ui.tier); lv += 1) {
         const b = document.createElement('button');
         b.type = 'button';
-        b.className = `se-level${ui.level === lv ? ' is-active' : ''}`;
+        const finished = Boolean(done && done[difficultyOf(ui.tier, lv)]);
+        b.className = `se-level${ui.level === lv ? ' is-active' : ''}${finished ? ' is-done' : ''}`;
         b.dataset.level = String(lv);
         b.textContent = tr('level.n', { n: lv });
-        b.title = tr(`level.${lv}.desc`);
-        if (lock && lock !== lv) {
-          b.disabled = true;
-          b.title = tr('level.locked', { n: lock });
-        }
+        b.title = finished ? `${tr(`level.${lv}.desc`)} · ${tr('level.done')}` : tr(`level.${lv}.desc`);
         b.addEventListener('click', () => requestLevel(lv));
         ui.el.levels.appendChild(b);
       }
@@ -414,54 +452,8 @@
         b.type = 'button';
         b.className = 'se-key';
         b.textContent = String(n);
-        b.addEventListener('click', () => { ui.game.setValue(n); ui.hint = null; hideHintBox(); persist(); draw(); });
+        b.addEventListener('click', () => place(n));
         ui.el.keypad.appendChild(b);
-      }
-    }
-
-    /**
-     * The Rule-D picker: "all" plus one button per crystal region, each wearing its own hue so the
-     * button itself is the six-region diagram. Picking a region lights only that region's six cells
-     * (a cell shared with a neighbour lights for BOTH regions, because it appears in both lists).
-     */
-    function buildRegionButtons() {
-      const wrap = ui.el.regionBtns;
-      if (!wrap) return;
-      wrap.innerHTML = '';
-      const regions = (ui.model && ui.model.regions) || [];
-
-      const all = document.createElement('button');
-      all.type = 'button';
-      all.className = `se-region-btn se-region-all${ui.activeRegion == null ? ' is-active' : ''}`;
-      all.textContent = tr('region.all');
-      all.addEventListener('click', () => { ui.activeRegion = null; buildRegionButtons(); draw(); });
-      wrap.appendChild(all);
-
-      if (regions.length === 0) {
-        const note = document.createElement('span');
-        note.className = 'se-muted se-smb';
-        note.textContent = tr('region.none');
-        wrap.appendChild(note);
-        return;
-      }
-
-      for (const r of regions) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = `se-region-btn${ui.activeRegion === r.index ? ' is-active' : ''}`;
-        b.style.setProperty('--se-hue', String(R.regionHue(r.index)));
-        const sw = document.createElement('span');
-        sw.className = 'se-region-swatch';
-        b.appendChild(sw);
-        const label = document.createElement('span');
-        label.textContent = tr('region.n', { n: r.index + 1 });
-        b.appendChild(label);
-        b.addEventListener('click', () => {
-          ui.activeRegion = ui.activeRegion === r.index ? null : r.index;
-          buildRegionButtons();
-          draw();
-        });
-        wrap.appendChild(b);
       }
     }
 
@@ -471,8 +463,8 @@
       ui.mode = mode;
       ui.el.modes.querySelectorAll('.se-mode').forEach((b) => b.classList.toggle('is-active', b.dataset.mode === mode));
       ui.el.modeLabel.textContent = mode === 'daily' ? tr('mode.daily') : tr('mode.free');
-      // Leaving a Daily gate (no rung picked yet) for Free Play needs a rung to open on.
-      if (mode === 'free' && ui.level == null) ui.level = defaultLevel(ui.tier);
+      // Either mode needs a rung to open on; the rung carries over, and each rung keeps its own game.
+      if (ui.level == null) ui.level = defaultLevel(ui.tier);
       loadCurrent();
     }
 
@@ -480,7 +472,7 @@
       if (t === ui.tier) return;
       if (isProgressed() && !global.confirm(tr('confirm.tier', { tier: TIER_LABEL[t] }))) return;
       ui.tier = t;
-      // The rung carries over from the last pick; on a Daily the day's lock (if any) wins in the load.
+      // Open on the last rung the player used (or the lean base); every rung keeps its own game.
       ui.level = defaultLevel(t);
       ui.el.tabs.querySelectorAll('.se-tab').forEach((b) => b.classList.toggle('is-active', b.dataset.tier === t));
       ui.store.putSettings({ tier: t });
@@ -488,27 +480,17 @@
     }
 
     /**
-     * Pick a sub-level. On Free Play this just opens another rung and keeps each rung's own progress.
-     * On a Daily the choice is written as the day's lock and can never be changed again today: that
-     * is the anti-cheat — you cannot read a gentler rung's answer and then replay the harder one.
+     * Pick a sub-level. Every rung of a tier — Daily or Free Play — is its own game with its own
+     * save, clock and best, so switching simply opens that rung; the others stay exactly as they
+     * were. Nothing is ever locked: solving Medium 1 never blocks Medium 2 or 3, and an unfinished
+     * rung is restored untouched when the player comes back to it.
      */
     function requestLevel(lv) {
       if (!hasSublevels(ui.tier) || lv === ui.level) return;
-      if (ui.mode === 'daily') {
-        const lock = ui.store.dailyLock(ui.tier, ui.meta.today);
-        if (lock) { setStatus(tr('level.locked', { n: lock })); return; }
-        ui.level = lv;
-        ui.store.putDailyLock(ui.tier, ui.meta.today, lv);
-        ui.store.putSettings({ level: lv });
-        buildLevels();
-        loadDailyPuzzle();
-        return;
-      }
-      if (isProgressed() && !global.confirm(tr('confirm.level', { n: lv }))) return;
       ui.level = lv;
       ui.store.putSettings({ level: lv });
       buildLevels();
-      loadFreePuzzle();
+      if (ui.mode === 'daily') loadDailyPuzzle(); else loadFreePuzzle();
     }
 
     /* -------- hints -------- */
@@ -549,6 +531,9 @@
       const stats = ui.store.stats(ui.mode, key);
       const next = { solved: stats.solved + 1, best: stats.best == null ? seconds : Math.min(stats.best, seconds), bestMoves: stats.bestMoves == null ? moves : Math.min(stats.bestMoves, moves) };
       ui.store.putStats(ui.mode, key, next);
+      // Mark just THIS rung solved today (keyed by its difficulty id), then repaint the strip so its
+      // own button shows the "solved today" tick — the other rungs are untouched.
+      if (ui.mode === 'daily') { ui.store.markDailyDone(ui.tier, ui.meta.today, key); buildLevels(); }
       if (ui.puzzle) ui.store.clearSave(ui.mode, key, ui.puzzle.id);
 
       const reduced = Anim.prefersReduced();
@@ -623,7 +608,6 @@
       ui.puzzle = puzzle;
       ui.hint = null;
       ui.wrong = new Set();
-      ui.activeRegion = null;
       hideHintBox();
       hideBanner();
       ui.el.result.hidden = true;
@@ -638,7 +622,6 @@
       if (save) { ui.game.hydrate(save); ui.elapsedMs = Math.max(0, save.elapsed || 0); }
       startClock();
 
-      buildRegionButtons();
       refreshBest();
       draw();
     }
@@ -657,25 +640,13 @@
       if (ui.mode === 'daily') loadDailyPuzzle(); else loadFreePuzzle();
     }
 
-    /** A Daily rung the player has not chosen yet: hold the board back until the day's lock is set. */
-    function showDailyGate() {
-      ui.game = null;
-      ui.puzzle = null;
-      ui.el.flake.innerHTML = '';
-      ui.el.result.hidden = true;
-      ui.el.best.textContent = '';
-      hideHintBox();
-      hideBanner();
-      stopClock();
-      setStatus(tr('level.pickDaily', { tier: TIER_LABEL[ui.tier] }));
-    }
-
+    /**
+     * Open today's Daily for the current rung. Every rung is its own challenge with its own board,
+     * save and "solved today" mark, so nothing is gated: the lean base (Level 3) is what a bare tier
+     * used to be, and Levels 1 and 2 are independent puzzles that simply open when picked.
+     */
     function loadDailyPuzzle() {
-      if (hasSublevels(ui.tier)) {
-        const lock = ui.store.dailyLock(ui.tier, ui.meta.today);
-        if (lock) ui.level = lock;
-        else { ui.level = null; buildLevels(); showDailyGate(); return; }
-      }
+      if (hasSublevels(ui.tier) && ui.level == null) { ui.level = defaultLevel(ui.tier); buildLevels(); }
       API.daily(ui.tier, null, ui.level).then(({ ok, body }) => {
         if (ui.destroyed) return;
         if (!ok) {
@@ -736,7 +707,7 @@
 
     const onKey = (ev) => {
       if (!ui.game || ui.destroyed) return;
-      if (ev.key >= '1' && ev.key <= '6') { ui.game.setValue(Number(ev.key)); ui.hint = null; hideHintBox(); persist(); draw(); ev.preventDefault(); }
+      if (ev.key >= '1' && ev.key <= '6') { place(Number(ev.key)); ev.preventDefault(); }
       else if (ev.key === 'Backspace' || ev.key === 'Delete') { ui.game.erase(); persist(); draw(); ev.preventDefault(); }
       else if (ev.key === 'n' || ev.key === 'N') { ui.game.toggleNotes(); draw(); }
       else if (ev.key === 'h' || ev.key === 'H') { doHint(); }

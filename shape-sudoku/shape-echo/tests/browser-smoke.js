@@ -15,14 +15,16 @@
  *
  * What it proves:
  *   * five tiers render 12 / 18 / 24 / 30 / 36 cells;
- *   * Medium / Hard / Hell open into three named rungs (Level 1 gentlest -> Level 3 the lean base),
- *     the Daily locks the chosen rung for the day and locks out the other two, and Free Play files
- *     each rung under its own save key (rungs never share progress);
- *   * selecting a node lights its same-layer, same-petal and same-DIAMETER partners and brightens
- *     exactly the one diameter axis the node sits on (Rule C made visible);
+ *   * Medium / Hard / Hell open into three named rungs (Level 1 gentlest -> Level 3 the lean base)
+ *     and EVERY rung is playable at once — finishing Medium-1 never locks Medium-2/3 — while Free
+ *     Play files each rung under its own save key (rungs never share progress);
+ *   * the served Daily rungs of one day carry three DIFFERENT answers (Level 3 is the day's own
+ *     base, Level 1/2 draw an earlier base), and Level 1 stays the gentlest;
+ *   * clicking any node (filled or blank) lights the four REAL relations straight from the solver's
+ *     constraints — A same layer (cyan), B same petal (gold), C same diameter (ice green, + one lit
+ *     axis), D six-region band (violet) — as independent rims that can coexist, and unrelated cells
+ *     fade;
  *   * the 1-6 keypad, Notes, Erase, Undo and the three-layer Hint all work;
- *   * the six crystal regions of Rule D: the picker lights exactly one region's six cells, rings the
- *     cells it SHARES with a neighbour, fades the rest, draws one soft hull and never steals a click;
  *   * a correct finish plays the crystal sequence once, writes exactly one record and shows the
  *     result card; a wrong finish is reported as wrong and never celebrated;
  *   * Daily and Free Play keep separate board, saves and records;
@@ -48,7 +50,6 @@ const PORT = 9200 + Math.floor(Math.random() * 500);
 
 const TIERS = ['beginner', 'easy', 'medium', 'hard', 'hell'];
 const CELL_COUNTS = { beginner: 12, easy: 18, medium: 24, hard: 30, hell: 36 };
-const EXPECTED_SPINE = { beginner: 2, easy: 3, medium: 2, hard: 3, hell: 2 };
 
 const VIEWPORTS = [
   { name: 'discord-1226x560', w: 1226, h: 560, mobile: false },
@@ -320,15 +321,45 @@ const fillMany = (plan) => `(() => {
   return n;
 })()`;
 
+/** The first still-editable cell of the board on screen (null when the board is fully given). */
+const BLANK_CELL = `(() => {
+  const given = new Set([...document.querySelectorAll('.se-pedestal.is-given')].map((p) => p.closest('.se-cell').dataset.cell));
+  return [...document.querySelectorAll('.se-cell')].map((c) => c.dataset.cell).find((x) => !given.has(x)) || null;
+})()`;
+
 async function switchTier(client, tier, level = 3) {
   await evaluate(client, clickSel(`.se-tab[data-tier="${tier}"]`));
-  // A Daily on a sub-levelled tier opens on a rung gate; pick the requested rung. The day's lock, if
-  // already set, wins and the board loads without a gate. Every rung of a tier draws the same board
-  // size, so the wait below is on the cell count, not the rung.
-  const gate = await evaluate(client, `(() => { const b = document.querySelector('.se-levelbar'); return !!b && !b.hidden; })()`);
-  if (gate) await evaluate(client, clickSel(`.se-level[data-level="${level}"]`));
+  // A sub-levelled tier (Medium / Hard / Hell) shows the rung strip; pick the requested rung. No rung
+  // is locked any more, so the click always takes. Every rung draws the same board size, so the wait
+  // below is on the cell count, not the rung.
+  const bar = await evaluate(client, `(() => { const b = document.querySelector('.se-levelbar'); return !!b && !b.hidden; })()`);
+  if (bar) await evaluate(client, clickSel(`.se-level[data-level="${level}"]`));
   await waitFor(client, `document.querySelectorAll('.se-cell').length === ${CELL_COUNTS[tier]}`);
 }
+
+/* ------------------------------ relation reference (from the frozen geometry) ------------------------------ */
+
+const parseId = (id) => ({ id, petal: Number(id.slice(1, id.indexOf('S'))), slot: Number(id.slice(id.indexOf('S') + 1)) });
+
+/**
+ * Independently re-derive the four relations of a cell from the frozen geometry meta — NEVER from the
+ * page — so the highlight assertions are checked against the rule's own definition rather than against
+ * the renderer that produced them.
+ */
+function relationsFrom(geo, cell) {
+  const cells = [];
+  for (let p = 0; p < 6; p += 1) for (const n of geo.layout) cells.push({ id: `P${p}S${n.slot}`, petal: p, slot: n.slot });
+  const slot = cells.filter((c) => c.slot === cell.slot && c.id !== cell.id).map((c) => c.id);
+  const petal = cells.filter((c) => c.petal === cell.petal && c.id !== cell.id).map((c) => c.id);
+  const diamCells = (geo.diameters.find((d) => d.cells.includes(cell.id)) || { cells: [] }).cells;
+  const diam = diamCells.filter((id) => id !== cell.id);
+  const region = [...new Set((geo.regionOfCell[cell.id] || []).flatMap((i) => geo.regions[i].cells))].filter((id) => id !== cell.id);
+  const related = new Set([...slot, ...petal, ...diam, ...region]);
+  related.add(cell.id);
+  return { slot, petal, diam, region, related };
+}
+
+const addDays = (iso, n) => { const d = new Date(`${iso}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 
 /* ------------------------------ main ------------------------------ */
 
@@ -416,11 +447,11 @@ async function main() {
     check(`${t} renders ${CELL_COUNTS[t]} cells`, n === CELL_COUNTS[t], `got ${n}`);
   }
 
-  /* -------- 1b. difficulty sub-levels: the picker and the Daily lock -------- *
-   * Medium, Hard and Hell each open into three rungs (Level 1 gentlest -> Level 3 the lean base);
-   * Beginner and Easy stay a single rung. On a Daily the chosen rung is LOCKED for the day — the
-   * other two go inert — so an easier rung's answer can never be read for the harder one's.
-   * -------------------------------------------------------------------------- */
+  /* -------- 1b. difficulty sub-levels: three rungs, all playable -------- *
+   * Medium, Hard and Hell each expose three rungs (Level 1 gentlest -> Level 3 the lean base);
+   * Beginner and Easy stay a single rung. A Daily rung is NO LONGER locked, so finishing Medium-1
+   * must never block Medium-2 or Medium-3 — that is the whole "11 independent challenges" rule.
+   * --------------------------------------------------------------------- */
   await switchTier(client, 'beginner');
   check('Beginner has no sub-level bar',
     await evaluate(client, `(() => { const b = document.querySelector('.se-levelbar'); return !b || b.hidden; })()`));
@@ -433,52 +464,101 @@ async function main() {
   const levels = await evaluate(client, `(() => ({
     bar: (() => { const b = document.querySelector('.se-levelbar'); return !!b && !b.hidden; })(),
     labels: [...document.querySelectorAll('.se-level')].map((b) => b.textContent),
+    disabled: [...document.querySelectorAll('.se-level')].filter((b) => b.disabled).length,
     active: (() => { const a = document.querySelector('.se-level.is-active'); return a ? a.dataset.level : null; })(),
-    disabled: [...document.querySelectorAll('.se-level')].filter((b) => b.disabled).map((b) => b.dataset.level).sort(),
   }))()`);
   check('Medium shows a sub-level bar with three rungs',
     levels.bar && levels.labels.length === 3, JSON.stringify(levels));
   check('the rungs read Level 1 / Level 2 / Level 3 in order',
     levels.labels.join('|') === expectLevels.join('|'), levels.labels.join('|'));
-  check('the Daily locks the chosen rung (Level 3) and disables the other two',
-    levels.active === '3' && levels.disabled.join(',') === '1,2', JSON.stringify(levels));
-  // A locked-out rung cannot steal the day: the guard refuses the switch and the active rung stays.
-  await evaluate(client, clickSel('.se-level[data-level="1"]'));
-  await sleep(80);
-  const stillLocked = await evaluate(client, `(() => { const a = document.querySelector('.se-level.is-active'); return a ? a.dataset.level : null; })()`);
-  check('a locked-out rung cannot be selected on the Daily', stillLocked === '3', String(stillLocked));
+  check('no rung is ever locked out', levels.disabled === 0, String(levels.disabled));
 
-  /* -------- 2. selection lights same-layer / same-petal / same-DIAMETER -------- */
+  // Every rung can be entered in turn — the click always takes and the active rung follows.
+  const walked = [];
+  for (const lv of ['1', '2', '3', '1']) {
+    await evaluate(client, clickSel(`.se-level[data-level="${lv}"]`));
+    await sleep(120);
+    walked.push(await evaluate(client, `(() => { const a = document.querySelector('.se-level.is-active'); return a ? a.dataset.level : null; })()`));
+  }
+  check('every rung of Medium can be entered freely (Medium-1 done never blocks 2/3)',
+    walked.join(',') === '1,2,3,1', walked.join(','));
+
+  // Each rung keeps its OWN Daily save: placing a value in rung N adds exactly one more namespace and
+  // never overwrites another rung's board.
+  const rungKeyCounts = [];
+  for (const lv of [1, 2, 3]) {
+    await evaluate(client, clickSel(`.se-level[data-level="${lv}"]`));
+    await waitFor(client, `(() => { const a = document.querySelector('.se-level.is-active'); return !!a && a.dataset.level === '${lv}'; })()`);
+    const blank = await evaluate(client, BLANK_CELL);
+    if (blank) { await evaluate(client, fillCell(blank, lv)); await sleep(160); }
+    rungKeyCounts.push(await evaluate(client, `Object.keys(localStorage).filter((k) => k.indexOf(':save:daily:medium-') >= 0).length`));
+  }
+  check('each Medium rung files its own independent Daily save',
+    rungKeyCounts.join(',') === '1,2,3', JSON.stringify(rungKeyCounts));
+
+  /* -------- 1c. the served Daily rungs of one day hold three DIFFERENT answers -------- *
+   * Level 3 is the day's own lean base (a shipped day is byte-for-byte unchanged); Level 1 and 2
+   * draw an EARLIER day's base, so the three rungs of one day can never share an answer key.
+   * ---------------------------------------------------------------------------------- */
+  const probeDay = addDays(meta.startDate, 12) <= meta.today ? addDays(meta.startDate, 12) : meta.today;
+  for (const tier of ['medium', 'hard', 'hell']) {
+    const r1 = api.daily(tier, probeDay, 1).body;
+    const r2 = api.daily(tier, probeDay, 2).body;
+    const r3 = api.daily(tier, probeDay, 3).body;
+    const answers = [r1, r2, r3].map((b) => JSON.stringify(b.solution));
+    check(`${tier}: the three Daily rungs of ${probeDay} hold three different answers`,
+      r1.ok && r2.ok && r3.ok && new Set(answers).size === 3, answers.map((a) => a.slice(0, 16)).join(' | '));
+    check(`${tier}: Level 1 is the gentlest rung (more known cells than Level 3)`,
+      r1.givenCount > r3.givenCount && r1.givenCount >= r2.givenCount && r2.givenCount >= r3.givenCount,
+      `${r1.givenCount}/${r2.givenCount}/${r3.givenCount}`);
+    check(`${tier}: Level 3 is served from the day's own base`,
+      r3.sourceDateKey === probeDay, String(r3.sourceDateKey));
+    check(`${tier}: Level 1 draws a base two days earlier`,
+      r1.sourceDateKey === addDays(probeDay, -2), String(r1.sourceDateKey));
+  }
+  const begDay = api.daily('beginner', probeDay).body;
+  const easyDay = api.daily('easy', probeDay).body;
+  check('Beginner and Easy are single-rung days (no sub-levels)',
+    begDay.sublevels === 1 && easyDay.sublevels === 1, `${begDay.sublevels}/${easyDay.sublevels}`);
+
+  /* -------- 2. one click lights the four real relations (A / B / C / D) -------- *
+   * Clicking a node (filled or blank) lights every cell that shares a constraint with it, straight
+   * from the same model the solver checks: A same layer, B same petal, C same diameter (plus the one
+   * real axis), D every region it belongs to. Each relation is its OWN rim, so they stack.
+   * --------------------------------------------------------------------------- */
   await switchTier(client, 'hard');
-  const diamCheck = await evaluate(client, `(() => {
-    const cell = document.querySelector('.se-cell[data-cell="P0S0"]');
-    cell.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    return true;
+  await evaluate(client, clickSel('.se-cell[data-cell="P0S0"]'));
+  await sleep(140);
+  const rel = await evaluate(client, `(() => {
+    const ids = (sel) => [...document.querySelectorAll(sel)].map((p) => p.closest('.se-cell').dataset.cell).sort();
+    return {
+      a: ids('.se-rim.is-a'), b: ids('.se-rim.is-b'), c: ids('.se-rim.is-c'), d: ids('.se-rim.is-d'),
+      litAxes: [...document.querySelectorAll('.se-diam-axis.is-lit')].map((p) => p.getAttribute('data-diam')),
+      sel: document.querySelectorAll('.se-pedestal.is-sel').length,
+      dim: document.querySelectorAll('.se-pedestal.is-dim').length,
+    };
   })()`);
-  check('a spine cell can be selected', diamCheck);
-  await sleep(120);
-  const diam = await evaluate(client, `(() => {
-    const lit = [...document.querySelectorAll('.se-pedestal.is-diam')].map((p) => p.closest('.se-cell').dataset.cell);
-    const litAxes = [...document.querySelectorAll('.se-diam-axis.is-lit')].map((p) => p.getAttribute('data-diam'));
-    return { lit, litAxes, slot: document.querySelectorAll('.se-pedestal.is-slot').length,
-      petal: document.querySelectorAll('.se-pedestal.is-petal').length,
-      sel: document.querySelectorAll('.se-pedestal.is-sel').length };
-  })()`);
-  // Rule C (hard): the diameter through P0S0 is petals {0,3} x slots {0,1,2} = 6 cells, minus itself = 5.
-  const expectedDiam = ['P0S1', 'P0S2', 'P3S0', 'P3S1', 'P3S2'];
-  check('hard: the selected spine cell sits on one diameter of 6', diam.lit.length === 5, JSON.stringify(diam.lit));
-  check('hard: every same-diameter partner is highlighted',
-    expectedDiam.every((id) => diam.lit.includes(id)), JSON.stringify(diam.lit));
-  check('hard: exactly one diameter axis is lit', diam.litAxes.length === 1, JSON.stringify(diam.litAxes));
-  check('hard: the same-layer twins are lit (5 minus the one on the diameter)', diam.slot === 4, String(diam.slot));
-  check('hard: the selection itself is marked', diam.sel === 1, String(diam.sel));
+  const hardRef = relationsFrom(meta.geometry.hard, parseId('P0S0'));
+  check('hard: A rims mark every same-layer partner',
+    rel.a.join(',') === hardRef.slot.slice().sort().join(','), JSON.stringify(rel.a));
+  check('hard: B rims mark every same-petal partner',
+    rel.b.join(',') === hardRef.petal.slice().sort().join(','), JSON.stringify(rel.b));
+  check('hard: C rims mark every same-diameter partner',
+    rel.c.join(',') === hardRef.diam.slice().sort().join(','), JSON.stringify(rel.c));
+  check('hard: exactly one diameter axis is lit', rel.litAxes.length === 1, JSON.stringify(rel.litAxes));
+  check('hard: the root cell lies in no region, so it shows no D rims', rel.d.length === 0, JSON.stringify(rel.d));
+  check('hard: the selection itself is marked', rel.sel === 1, String(rel.sel));
+  check('hard: every unrelated cell fades',
+    rel.dim === CELL_COUNTS.hard - hardRef.related.size, `${rel.dim} vs ${CELL_COUNTS.hard - hardRef.related.size}`);
 
   /* -------- 3. keypad, erase, notes, undo -------- */
   await switchTier(client, 'medium');
+  // Pick a cell that is neither given NOR already carrying a value or a note: placing a digit TWICE
+  // toggles it off, so a leftover value from the rung-save test above would silently erase it.
   const blank = await evaluate(client, `(() => {
     const given = new Set([...document.querySelectorAll('.se-pedestal.is-given')].map((p) => p.closest('.se-cell').dataset.cell));
-    const id = [...document.querySelectorAll('.se-cell')].map((c) => c.dataset.cell).find((x) => !given.has(x));
-    return id || null;
+    const used = (x) => document.querySelector('.se-cell[data-cell="' + x + '"] text.se-val, .se-cell[data-cell="' + x + '"] text.se-note');
+    return [...document.querySelectorAll('.se-cell')].map((c) => c.dataset.cell).find((x) => !given.has(x) && !used(x)) || null;
   })()`);
   check('medium has an editable cell', Boolean(blank), String(blank));
   await evaluate(client, clickSel(`.se-cell[data-cell="${blank}"]`));
@@ -525,12 +605,12 @@ async function main() {
   const h3 = await evaluate(client, `document.querySelector('${hintBox}').textContent`);
   check('hint stage 3 narrows to a candidate list', h3.includes(hintStages.s3) && /[1-6]/.test(h3), h3.slice(0, 80));
 
-  /* -------- 5. the six crystal regions (Rule D) -------- *
+  /* -------- 5. the six crystal regions (Rule D) are still a real constraint -------- *
    * Rule D is the game's overlap rule: each of the six coloured regions must read 1-6 exactly once,
-   * neighbouring regions share cells, and a shared cell is bound by EVERY region it belongs to. The
-   * picker (`.se-region-btn`) is one button per region plus "all"; picking one lights ONLY that
-   * region's six cells, rings the cells it shares, fades the rest and draws a single soft hull that
-   * never takes a click. There are no relation arrows and no direction strokes anywhere.
+   * and neighbouring regions SHARE cells — a shared cell is bound by BOTH regions at once. The old
+   * eight-button region picker (one button per region plus "all") is gone; the rule now shows through
+   * the same click highlight as A/B/C: clicking a cell lights a violet D rim on every cell of EVERY
+   * region it belongs to. So Rule D is checked here as MATHS first, then as the D rim itself.
    * -------------------------------------------------------------------------------- */
   const regionTier = 'medium';
   await switchTier(client, regionTier);
@@ -539,48 +619,38 @@ async function main() {
   check('every medium region holds exactly six distinct cells',
     regionGeo.regions.every((r) => r.cells.length === 6 && new Set(r.cells).size === 6),
     JSON.stringify(regionGeo.regions.map((r) => r.cells.length)));
-  const r0 = regionGeo.regions[0].cells.slice();
-  const r0shared = r0.filter((id) => (regionGeo.regionOfCell[id] || []).length > 1);
-  check('region 1 has shared cells to prove the overlap', r0shared.length > 0, JSON.stringify(r0shared));
+  check('the six regions overlap (some cell belongs to two of them at once)',
+    regionGeo.regions.some((r) => r.cells.some((id) => (regionGeo.regionOfCell[id] || []).length > 1)),
+    JSON.stringify(regionGeo.regions.map((r) => r.cells.filter((id) => (regionGeo.regionOfCell[id] || []).length > 1))));
+  check('the eight-button region picker is gone from the page',
+    (await evaluate(client, 'document.querySelectorAll(".se-region-btn, .se-regions, .se-region-hull").length')) === 0);
 
-  check('the region picker lists "all" plus the six regions',
-    (await evaluate(client, 'document.querySelectorAll(".se-region-btn").length')) === 7,
-    String(await evaluate(client, 'document.querySelectorAll(".se-region-btn").length')));
-
-  // pick region 1: `all` is nth-child(1), region index 0 is nth-child(2)
-  await evaluate(client, clickSel('.se-region-btn:nth-child(2)'));
-  await sleep(120);
-  const rhl = await evaluate(client, `(() => ({
-    lit: [...document.querySelectorAll('.se-pedestal.is-region')].map((p) => p.closest('.se-cell').dataset.cell).sort(),
-    shared: [...document.querySelectorAll('.se-pedestal.is-region-shared')].map((p) => p.closest('.se-cell').dataset.cell).sort(),
-    dim: document.querySelectorAll('.se-pedestal.is-region-dim').length,
-    hull: document.querySelectorAll('.se-regions .se-region-hull').length,
-    hullPE: (() => { const h = document.querySelector('.se-region-hull'); return h ? getComputedStyle(h).pointerEvents : 'x'; })(),
-    groupPE: (() => { const g = document.querySelector('.se-regions'); return g ? getComputedStyle(g).pointerEvents : 'x'; })(),
-  }))()`);
-  check('picking region 1 lights exactly its six cells',
-    rhl.lit.length === 6 && rhl.lit.join(',') === r0.slice().sort().join(','), JSON.stringify(rhl.lit));
-  check('the cells shared with a neighbour are ringed as shared',
-    rhl.shared.join(',') === r0shared.slice().sort().join(','), JSON.stringify(rhl.shared));
-  check('every other cell fades', rhl.dim === CELL_COUNTS[regionTier] - 6, String(rhl.dim));
-  check('the region draws exactly one coloured hull', rhl.hull === 1, String(rhl.hull));
-  check('the region hull never steals a click', rhl.hullPE === 'none' && rhl.groupPE === 'none', `${rhl.hullPE}/${rhl.groupPE}`);
-
-  // A shared cell belongs to two regions: it must light when EITHER of them is picked.
-  const sharedId = r0shared[0];
-  const otherRegion = (regionGeo.regionOfCell[sharedId] || []).find((i) => i !== 0);
-  await evaluate(client, clickSel(`.se-region-btn:nth-child(${otherRegion + 2})`));
-  await sleep(120);
-  check('a shared cell lights for every region it belongs to',
-    (await evaluate(client, `document.querySelector('.se-cell[data-cell="${sharedId}"] .se-pedestal').classList.contains('is-region')`)) === true,
-    `cell=${sharedId} regions=${JSON.stringify(regionGeo.regionOfCell[sharedId])}`);
-
-  // "all" clears the focus: no lit cells and no hull.
-  await evaluate(client, clickSel('.se-region-btn:nth-child(1)'));
-  await sleep(100);
-  check('"all" clears the region focus',
-    (await evaluate(client, 'document.querySelectorAll(".se-pedestal.is-region").length')) === 0
-    && (await evaluate(client, 'document.querySelectorAll(".se-region-hull").length')) === 0);
+  // Click a cell that sits in TWO regions: the D rims must cover every cell of BOTH regions at once,
+  // and the A/B/C rims must still show, so the relations genuinely stack.
+  const regionCellId = regionGeo.regions[0].cells.find((id) => (regionGeo.regionOfCell[id] || []).length > 1)
+    || regionGeo.regions[0].cells[0];
+  const regionRef = relationsFrom(regionGeo, parseId(regionCellId));
+  await evaluate(client, clickSel(`.se-cell[data-cell="${regionCellId}"]`));
+  await sleep(140);
+  const regionRims = await evaluate(client, `(() => {
+    const ids = (sel) => [...document.querySelectorAll(sel)].map((p) => p.closest('.se-cell').dataset.cell).sort();
+    return {
+      a: ids('.se-rim.is-a'), d: ids('.se-rim.is-d'),
+      sel: document.querySelectorAll('.se-pedestal.is-sel').length,
+      dim: document.querySelectorAll('.se-pedestal.is-dim').length,
+    };
+  })()`);
+  check('a click on a region cell lights a D rim on every cell of every region it belongs to',
+    regionRims.d.join(',') === regionRef.region.slice().sort().join(','),
+    `cell=${regionCellId} regions=${JSON.stringify(regionGeo.regionOfCell[regionCellId])} got=${JSON.stringify(regionRims.d)}`);
+  check('the two overlapping regions light more than either region alone',
+    regionRef.region.length > 5, String(regionRef.region.length));
+  check('the A relation still shows at the same time (the rims stack, one never hides another)',
+    regionRims.a.length === regionRef.slot.length && regionRims.d.length > 0,
+    `A=${regionRims.a.length}/${regionRef.slot.length} D=${regionRims.d.length}`);
+  check('the clicked region cell is itself the selection', regionRims.sel === 1, String(regionRims.sel));
+  check('cells outside the relation fade', regionRims.dim === CELL_COUNTS[regionTier] - regionRef.related.size,
+    `${regionRims.dim} vs ${CELL_COUNTS[regionTier] - regionRef.related.size}`);
 
   /* -------- 6. a correct finish: crystal sequence, one record, result card -------- */
   await switchTier(client, 'beginner');
@@ -734,6 +804,16 @@ async function main() {
     check(`${vp.name}: no overlapping click areas`, m.overlapPairs === 0, `minCenter=${m.minCenter} need=${m.requiredCenter} pairs=${m.overlapPairs} (${m.overlapSample})`);
     check(`${vp.name}: every cell is reachable at its centre`, m.unreachable === 0, `unreachable=${m.unreachable} (${m.unreachableSample})`);
     check(`${vp.name}: digits stay readable (>=10px)`, m.valFont >= 10, `font=${m.valFont}px`);
+    // Layout: the page must never scroll sideways and the flake must not be cropped horizontally.
+    const fit = await evaluate(client, `(() => {
+      const r = document.querySelector('.se-flake').getBoundingClientRect();
+      return {
+        overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        left: Math.round(r.left), right: Math.round(r.right), vw: window.innerWidth,
+      };
+    })()`);
+    check(`${vp.name}: no horizontal scroll`, fit.overflowX <= 1, `overflowX=${fit.overflowX}px`);
+    check(`${vp.name}: the board is not cropped horizontally`, fit.left >= -1 && fit.right <= fit.vw + 1, JSON.stringify(fit));
   }
   // Hell's filled nodes vs decorative branches are clearly distinguished.
   const hellParts = await evaluate(client, `(() => ({
@@ -747,23 +827,25 @@ async function main() {
   for (const vp of VIEWPORTS) await snapshot(client, vp, `${vp.name}-medium.png`);
   await switchTier(client, 'hell');
   for (const vp of VIEWPORTS) await snapshot(client, vp, `${vp.name}-hell.png`);
-  // Region focus: pick the first crystal region so the shot shows the Rule-D highlight.
-  await evaluate(client, clickSel('.se-region-btn:nth-child(2)'));
-  await sleep(150);
+
+  // Rule-D highlight: click a Hell cell that sits in TWO regions, so the shot shows the violet D rims
+  // of both overlapping regions at once (the "重叠区域关联" acceptance shot).
+  const hellGeo = meta.geometry.hell;
+  const sharedRegionCell = hellGeo.regions.flatMap((r) => r.cells)
+    .find((id) => (hellGeo.regionOfCell[id] || []).length > 1) || hellGeo.regions[0].cells[0];
+  await evaluate(client, clickSel(`.se-cell[data-cell="${sharedRegionCell}"]`));
+  await sleep(160);
   await snapshot(client, VIEWPORTS[0], 'discord-1226x560-hell-region.png');
   await snapshot(client, VIEWPORTS[3], 'mobile-360x800-hell-region.png');
-  await evaluate(client, clickSel('.se-region-btn:nth-child(1)')); // back to "all"
-  await sleep(100);
 
-  // Every region in turn, so the acceptance shows all six Rule-D highlights at Medium.
+  // Every region in turn at Medium, so the acceptance shows all six Rule-D bands.
   await switchTier(client, 'medium');
   for (let r = 0; r < 6; r += 1) {
-    await evaluate(client, clickSel(`.se-region-btn:nth-child(${r + 2})`));
+    const id = regionGeo.regions[r].cells[0];
+    await evaluate(client, clickSel(`.se-cell[data-cell="${id}"]`));
     await sleep(140);
     await snapshot(client, VIEWPORTS[0], `region-${r + 1}-medium-discord-1226x560.png`);
   }
-  await evaluate(client, clickSel('.se-region-btn:nth-child(1)'));
-  await sleep(80);
   await switchTier(client, 'hell'); // the readability states below are Hell's cell-aligned skeleton
   await sleep(120);
 
@@ -812,14 +894,18 @@ async function main() {
     branchState.boneLit === 1 && branchState.diamLit === 0, JSON.stringify(branchState));
   await snapshot(client, disc, 'accept-hell-branch-selected-discord-1226x560.png');
 
-  // (d) a REGION focus: pick one crystal region so the shot shows Rule D — its six cells lit, the
-  // cells it shares with a neighbour ringed, the rest faded, behind one soft coloured hull.
-  await evaluate(client, clickSel('.se-region-btn:nth-child(2)'));
+  // (d) a REGION (Rule D) selection: click a cell that sits in TWO regions, so the shot shows the
+  // violet D rims of both overlapping regions at once, while everything unrelated fades.
+  await evaluate(client, clickSel(`.se-cell[data-cell="${sharedRegionCell}"]`));
   await sleep(200);
+  const regionState = await evaluate(client, `(() => ({
+    d: document.querySelectorAll('.se-rim.is-d').length,
+    sel: document.querySelectorAll('.se-pedestal.is-sel').length,
+  }))()`);
+  check('hell: a region selection lights the D rims of every region the cell belongs to',
+    regionState.d > 0 && regionState.sel === 1, JSON.stringify(regionState));
   await snapshot(client, disc, 'accept-hell-region-focus-discord-1226x560.png');
   await snapshot(client, phone, 'accept-hell-region-focus-mobile-390x844.png');
-  await evaluate(client, clickSel('.se-region-btn:nth-child(1)'));
-  await sleep(120);
 
   const series = {
     labels: VIEWPORTS.map((v) => v.name),
@@ -845,19 +931,21 @@ async function main() {
     const loc = await evaluate(client, 'window.ShapeEchoI18n.locale()');
     const expected = await evaluate(client, `(() => { const I = window.ShapeEchoI18n; const strip = (s) => s.replace(/<[^>]*>/g, ''); return {
       brand: I.t('brand.sub'), check: I.t('tool.check'), ruleD: strip(I.t('rules.d')),
-      mode: I.t('mode.free'), caption: I.t('region.caption'),
+      mode: I.t('mode.free'), legend: I.t('legend.title'), legendD: I.t('legend.d'),
     }; })()`);
     const shown = await evaluate(client, `(() => ({
       brand: document.querySelector('[data-el="brandSub"]').textContent,
       check: document.querySelector('[data-el="check"]').textContent,
       ruleD: document.querySelector('[data-el="ruleD"]').textContent,
       mode: document.querySelector('.se-mode[data-mode="free"]').textContent,
-      caption: document.querySelector('[data-el="regionCaption"]').textContent,
+      legend: document.querySelector('.se-legend').getAttribute('title'),
+      legendD: document.querySelector('[data-el="legendD"]').textContent,
       html: document.documentElement.lang,
     }))()`);
     check(`language ${want}: every visible label comes from that one catalogue`,
       loc === want && shown.html === want && shown.brand === expected.brand && shown.check === expected.check
-      && shown.ruleD === expected.ruleD && shown.mode === expected.mode && shown.caption === expected.caption,
+      && shown.ruleD === expected.ruleD && shown.mode === expected.mode
+      && shown.legend === expected.legend && shown.legendD === expected.legendD,
       JSON.stringify({ loc, ...shown }));
     await snapshot(client, VIEWPORTS[0], `lang-${want}-discord-1226x560.png`);
   }
@@ -884,9 +972,10 @@ async function main() {
 
   await evaluate(client, clickSel('[data-universe-difficulty="hell"]'));
   await waitFor(client, 'document.querySelector("#shape-echo-view") && !document.querySelector("#shape-echo-view").classList.contains("hidden")', 15000);
-  // Hell is a sub-levelled tier: if the day has no rung picked yet, the gate shows first.
-  const uniGate = await evaluate(client, `(() => { const b = document.querySelector('#shape-echo-view .se-levelbar'); return !!b && !b.hidden; })()`);
-  if (uniGate) await evaluate(client, clickSel('#shape-echo-view .se-level[data-level="3"]'));
+  // Hell is a sub-levelled tier, so its rung strip is always present. No rung is ever locked, but pick
+  // Level 3 (the lean base) so the 36-cell wait below opens on the intended board.
+  const uniBar = await evaluate(client, `(() => { const b = document.querySelector('#shape-echo-view .se-levelbar'); return !!b && !b.hidden; })()`);
+  if (uniBar) await evaluate(client, clickSel('#shape-echo-view .se-level[data-level="3"]'));
   await waitFor(client, 'document.querySelectorAll("#shape-echo-view .se-cell").length === 36', 15000);
   const echoInUniverse = await evaluate(client, `(() => ({
     views: document.querySelectorAll('#shape-echo-view').length,

@@ -8,7 +8,7 @@
  * see theirs. Class names are `se-` prefixed for the same reason.
  *
  * The SVG renderer (snowflake.js) uses the same `se-` prefix, so the board's pedestals, guides,
- * diameter axes and the six Rule-D region highlights are painted here and nowhere else.
+ * diameter axes and the four Rule-A/B/C/D relation rims are painted here and nowhere else.
  * ========================================================================== */
 
 /* The layer the Universe mounts the game into. Same contract as `.shape-shift-view`: fixed, above
@@ -37,6 +37,7 @@ body.shape-echo-open {
   --se-accent: #6fe0ff;
   --se-diam: #8fd4ff;
   --se-gold: #ffd166;
+  --se-icegreen: #8ff0c8;
   --se-violet: #9b8cff;
   --se-bad: #ff6b6b;
   --se-good: #7dffbf;
@@ -136,7 +137,10 @@ body.shape-echo-open {
 }
 .shape-echo-root .se-level:hover { background: rgba(111, 224, 255, 0.1); }
 .shape-echo-root .se-level.is-active { background: rgba(111, 224, 255, 0.18); border-color: var(--se-accent); font-weight: 700; }
-.shape-echo-root .se-level:disabled { opacity: 0.4; cursor: not-allowed; }
+/* Every rung is playable at once; a rung finished TODAY gets a quiet check rather than being locked,
+   so Medium-1 being done never blocks Medium-2 or Medium-3. */
+.shape-echo-root .se-level.is-done { border-color: rgba(125, 255, 191, 0.7); color: var(--se-good); }
+.shape-echo-root .se-level.is-done::after { content: " ✓"; font-weight: 700; }
 .shape-echo-root .se-levelbar-note { color: rgba(212, 236, 255, 0.6); font-size: 11.5px; }
 
 .shape-echo-root .se-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
@@ -187,7 +191,7 @@ body.shape-echo-open {
 /* ------------------------------ side panel ------------------------------ */
 
 .shape-echo-root .se-side {
-  flex: 0 0 clamp(252px, 33%, 344px);
+  flex: 0 0 clamp(232px, 29%, 296px);
   min-height: 0;
   overflow-y: auto;
   display: flex;
@@ -207,51 +211,31 @@ body.shape-echo-open {
 .shape-echo-root .se-clock { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 700; }
 .shape-echo-root .se-best { color: var(--se-gold); font-variant-numeric: tabular-nums; }
 
-.shape-echo-root .se-region-panel {
-  border: 1px solid var(--se-ice-soft);
-  border-radius: 12px;
-  padding: 10px;
-  background: var(--se-panel);
+.shape-echo-root .se-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: rgba(212, 236, 255, 0.82);
 }
-.shape-echo-root .se-region-head { font-size: 12.5px; font-weight: 700; margin-bottom: 8px; }
-.shape-echo-root .se-region-btns { display: flex; flex-wrap: wrap; gap: 6px; }
-.shape-echo-root .se-region-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border: 1px solid var(--se-ice-soft);
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--se-ice);
-  border-radius: 999px;
-  padding: 5px 10px;
-  font-size: 12px;
-  cursor: pointer;
-}
-.shape-echo-root .se-region-btn:hover { background: rgba(111, 224, 255, 0.12); }
-/* Each region button wears its own hue (set inline as --se-hue), which is the same hue the region's
-   hull uses on the board — so the buttons ARE the six-region diagram. The swatch carries the colour;
-   the label stays legible in plain ice. */
-.shape-echo-root .se-region-swatch {
-  width: 12px;
-  height: 12px;
+.shape-echo-root .se-legend-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+/* The legend chip mirrors the relation's rim: same colour AND same dash pattern, so the legend
+   tells the truth about what a player sees on the board even without colour. */
+.shape-echo-root .se-chip {
+  width: 16px;
+  height: 11px;
   border-radius: 3px;
-  background: hsl(var(--se-hue, 195) 85% 62%);
-  box-shadow: 0 0 8px hsl(var(--se-hue, 195) 85% 62% / 0.7);
+  background: transparent;
+  border-style: solid;
+  border-width: 2px;
+  flex: 0 0 auto;
 }
-.shape-echo-root .se-region-btn.is-active {
-  background: hsl(var(--se-hue, 195) 80% 60% / 0.22);
-  border-color: hsl(var(--se-hue, 195) 85% 62%);
-}
-.shape-echo-root .se-region-all.is-active { background: rgba(111, 224, 255, 0.22); border-color: var(--se-accent); }
-.shape-echo-root .se-region-caption {
-  margin-top: 8px;
-  font-size: 12px;
-  line-height: 1.5;
-  color: rgba(212, 236, 255, 0.72);
-  background: rgba(255, 255, 255, 0.045);
-  border-radius: 8px;
-  padding: 7px 9px;
-}
+.shape-echo-root .se-chip-sel { border-color: #fff7d6; box-shadow: 0 0 6px rgba(255, 247, 214, 0.9); }
+.shape-echo-root .se-chip-a { border-color: var(--se-accent); border-style: solid; }
+.shape-echo-root .se-chip-b { border-color: var(--se-gold); border-style: dashed; }
+.shape-echo-root .se-chip-c { border-color: var(--se-icegreen); border-style: dotted; }
+.shape-echo-root .se-chip-d { border-color: var(--se-violet); border-style: double; }
 
 .shape-echo-root .se-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .shape-echo-root .se-key {
@@ -396,7 +380,15 @@ body.shape-echo-open {
    confused. Everything here stays faint next to the hex cells, which carry the numbers. */
 .shape-echo-root .se-crystal { pointer-events: none; }
 .shape-echo-root .se-crystal path { stroke-linecap: round; stroke-linejoin: round; }
-.shape-echo-root .se-crystal-arm { fill: rgba(170, 218, 255, 0.16); stroke: none; }
+/* Every arm bole is split into a LIT (left) and a SHADED (right) facet with a bright ice edge down
+   each rim, so a main point reads as a faceted crystal branch with real refraction: silver-white and
+   pale-ice-blue layers rather than one flat translucent blob. */
+.shape-echo-root .se-crystal-arm { stroke: none; }
+.shape-echo-root .se-crystal-arm.se-crystal-lit { fill: rgba(226, 246, 255, 0.26); }
+.shape-echo-root .se-crystal-arm.se-crystal-shade { fill: rgba(130, 186, 236, 0.2); }
+.shape-echo-root .se-crystal-edge { fill: none; stroke: rgba(238, 250, 255, 0.6); stroke-width: 0.012; }
+/* A free-hand crystal arm keeps the older single-fill look as a fallback (non-cell-aligned tiers). */
+.shape-echo-root .se-crystal-arm:not(.se-crystal-lit):not(.se-crystal-shade) { fill: rgba(170, 218, 255, 0.16); }
 .shape-echo-root .se-crystal-core { fill: none; stroke: rgba(224, 246, 255, 0.55); stroke-width: 0.018; }
 .shape-echo-root .se-crystal-barb { fill: none; stroke: rgba(198, 232, 255, 0.4); stroke-width: 0.019; }
 .shape-echo-root .se-crystal-spur { fill: none; stroke: rgba(198, 232, 255, 0.28); stroke-width: 0.013; }
@@ -449,45 +441,54 @@ body.shape-echo-open {
 .shape-echo-root .se-cell { cursor: pointer; }
 .shape-echo-root .se-cell text { pointer-events: none; }
 
-/* The Rule-D region hull: a soft coloured boundary behind the six cells of the picked region. It is
-   drawn UNDER the cells (the `se-regions` group precedes the cell group in the SVG), it never fills
-   a cell and never carries a digit, and it takes no clicks — so it can never cover a number or steal
-   a tap. Its hue comes from the same --se-hue the region's button wears. */
-.shape-echo-root .se-regions { pointer-events: none; }
-.shape-echo-root .se-region-hull {
-  fill: hsl(var(--se-hue, 195) 85% 62% / 0.15);
-  stroke: hsl(var(--se-hue, 195) 85% 68% / 0.88);
-  stroke-width: 0.03;
+/* The four real relations a click can reveal, painted as SEPARATE rims on a node's own hexagon so a
+   cell that carries several shows them side by side instead of one hiding another. Each relation has
+   its own colour AND its own dash pattern (long dashes / medium dashes / short dashes / dots), so the
+   reading survives colour-blindness and a small screen. Rims are inert (pointer-events: none), thin
+   enough never to swallow a digit, and drawn ABOVE the pedestal but BELOW the value text so the
+   number always stays legible. All four come straight from the solver's own constraints. */
+.shape-echo-root .se-rim {
+  fill: none;
+  stroke-width: 0.042;
   stroke-linejoin: round;
-  filter: drop-shadow(0 0 0.12px hsl(var(--se-hue, 195) 85% 62% / 0.6));
+  stroke-linecap: round;
+  pointer-events: none;
 }
+.shape-echo-root .se-rim.is-a { stroke: var(--se-accent); stroke-dasharray: 0.34 0.07; filter: drop-shadow(0 0 0.05px rgba(111, 224, 255, 0.9)); }
+.shape-echo-root .se-rim.is-b { stroke: var(--se-gold); stroke-dasharray: 0.16 0.06; filter: drop-shadow(0 0 0.05px rgba(255, 209, 102, 0.9)); }
+.shape-echo-root .se-rim.is-c { stroke: var(--se-icegreen); stroke-dasharray: 0.07 0.05; filter: drop-shadow(0 0 0.05px rgba(143, 240, 200, 0.9)); }
+.shape-echo-root .se-rim.is-d { stroke: var(--se-violet); stroke-dasharray: 0.02 0.055; filter: drop-shadow(0 0 0.05px rgba(155, 140, 255, 0.9)); }
 
 /* A pedestal is a fillable node. `.is-branch` marks a side branch so it reads as part of the arm;
    the decorative crystals above carry none of these classes and are never clickable. */
 .shape-echo-root .se-pedestal {
-  fill: rgba(255, 255, 255, 0.06);
+  fill: url(#se-ice-sheen);
   stroke: rgba(160, 205, 255, 0.5);
   stroke-width: 0.022;
-  transition: fill 0.12s, stroke 0.12s;
+  transition: fill 0.12s, stroke 0.12s, opacity 0.12s;
 }
-.shape-echo-root .se-pedestal.is-branch { fill: rgba(150, 200, 255, 0.04); stroke-dasharray: none; }
+.shape-echo-root .se-pedestal.is-branch { fill: rgba(150, 200, 255, 0.06); stroke-dasharray: none; }
 .shape-echo-root .se-pedestal.is-given { fill: rgba(64, 120, 180, 0.42); stroke: rgba(180, 225, 255, 0.78); }
-.shape-echo-root .se-pedestal.is-slot { fill: rgba(111, 224, 255, 0.2); stroke: rgba(111, 224, 255, 0.8); }
-.shape-echo-root .se-pedestal.is-petal { fill: rgba(180, 220, 255, 0.13); }
-.shape-echo-root .se-pedestal.is-diam { fill: rgba(143, 212, 255, 0.22); stroke: rgba(143, 212, 255, 0.85); }
-/* Rule-D focus: the six cells of the picked region stay lit and everything else fades. A cell shared
-   with a neighbouring region is ringed in gold — and it lights for BOTH its regions, because it is
-   listed in both. Placed before `.is-sel` so the "where am I" cue still wins on a selected cell. */
-.shape-echo-root .se-pedestal.is-region { fill: rgba(120, 210, 255, 0.24); stroke: rgba(150, 230, 255, 0.95); stroke-width: 0.05; }
-.shape-echo-root .se-pedestal.is-region-shared { stroke: var(--se-gold); stroke-width: 0.06; stroke-dasharray: 0.07 0.045; }
-.shape-echo-root .se-pedestal.is-region-dim { opacity: 0.2; }
-.shape-echo-root .se-pedestal.is-sel { stroke: var(--se-accent); stroke-width: 0.055; }
-.shape-echo-root .se-pedestal.is-sel.is-region-dim { opacity: 1; }
+/* Unrelated-to-selection nodes fade, so the four coloured rims read as one lit cluster. */
+.shape-echo-root .se-pedestal.is-dim { opacity: 0.24; }
+/* The selection keeps the "where am I" cue brightest of all: a bright gold-white rim with a real glow. */
+.shape-echo-root .se-pedestal.is-sel {
+  stroke: #fff7d6;
+  stroke-width: 0.06;
+  filter: drop-shadow(0 0 0.09px rgba(255, 247, 214, 0.95));
+}
+.shape-echo-root .se-pedestal.is-sel.is-dim { opacity: 1; }
 .shape-echo-root .se-pedestal.is-conflict { fill: rgba(255, 80, 80, 0.32); stroke: var(--se-bad); stroke-width: 0.05; }
 .shape-echo-root .se-pedestal.is-wrong { fill: rgba(255, 120, 80, 0.3); stroke: #ff9b6b; stroke-width: 0.05; }
+/* A brief crystal glint the moment a number lands — feedback only, never a clue and never the win show. */
+.shape-echo-root .se-pedestal.is-flash { animation: se-fill-glint 0.38s ease-out; }
+@keyframes se-fill-glint {
+  0% { fill: rgba(255, 255, 255, 0.85); stroke: #ffffff; stroke-width: 0.07; }
+  100% { fill: url(#se-ice-sheen); stroke: rgba(160, 205, 255, 0.5); }
+}
 
 .shape-echo-root .se-val { fill: #eaf6ff; font-size: 0.42px; font-weight: 700; font-family: inherit; }
-.shape-echo-root .se-pedestal.is-given + text.se-val { fill: #f2fbff; }
+.shape-echo-root .se-pedestal.is-given ~ text.se-val { fill: #f2fbff; }
 .shape-echo-root .se-note { fill: rgba(200, 225, 255, 0.72); font-size: 0.15px; font-family: inherit; }
 
 /* ------------------------------ the completion performance ------------------------------ */

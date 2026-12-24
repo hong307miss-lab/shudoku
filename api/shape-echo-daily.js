@@ -17,6 +17,12 @@
 // the extra KNOWN cells that each easier rung reveals out of the SAME answer key. The endpoint
 // reconstructs the requested rung as `base + revealed` and hands back that one board; the sub-level
 // is never a second, independently-published puzzle.
+//
+// ONE CHALLENGE PER RUNG PER DAY. Every rung of a tier is a separate daily challenge, so no two
+// rungs of a day may ever share an answer. Deriving all three rungs from a day's own single base
+// would break that (an easier rung would show the harder one's key). So a day's rungs draw from
+// DIFFERENT days' bases (see SUBLEVEL_SHIFT below): the day's own base for Level 3, the previous
+// day's base for Level 2, the day-before's base for Level 1 — three bases, three answers.
 const fs = require("node:fs");
 const path = require("node:path");
 const G = require("../shape-sudoku/shape-echo/solver/geometry.js");
@@ -72,6 +78,17 @@ function answerFor(tier, entry) {
   data.answers.set(key, solution);
   return solution;
 }
+
+/**
+ * How many days BACK of base a Daily rung draws on. Level 3 is the day's own lean base (so a shipped
+ * Level-3 day is byte-for-byte unchanged); Level 2 and Level 1 shift one and two days earlier, so the
+ * three rungs of one day are three different base puzzles with three different answers. Each rung is
+ * still the honest `base + revealed` derivation of the base it actually draws from.
+ *
+ * A season's first one or two days have no earlier base to shift onto; there the rung falls back to
+ * the day's own base (a documented, season-head-only edge that never affects a mid-season day).
+ */
+const SUBLEVEL_SHIFT = { 3: 0, 2: 1, 1: 2 };
 
 /**
  * The requested rung of an entry. Level 3 (and every single-rung tier) is the base itself; Level 2 /
@@ -207,13 +224,37 @@ function daily(tier, dateKey, level) {
     return { status: 404, body: { ok: false, error: `No challenge for ${day}.` } };
   }
 
-  const solution = answerFor(tier, entry);
-  const view = levelView(tier, entry, level, solution);
+  const sublevels = Diff.hasSublevels(tier);
+  let requestedLevel = null;
+  let sourceEntry = entry;
+
+  if (sublevels) {
+    requestedLevel = level == null ? 3 : Number(level);
+    if (!(requestedLevel >= 1 && requestedLevel <= 3)) {
+      return { status: 400, body: { ok: false, error: `Unknown level for ${tier}: ${level}` } };
+    }
+    // Draw the rung's board from an EARLIER day's base so the three rungs of one day hold three
+    // different answers (see SUBLEVEL_SHIFT). The season head has no earlier day: fall back to the
+    // day's own base there rather than 404.
+    const shift = SUBLEVEL_SHIFT[requestedLevel] || 0;
+    if (shift > 0) {
+      const earlier = data.dailyIndex[tier].get(Daily.addDays(day, -shift));
+      if (earlier) sourceEntry = earlier;
+    }
+  }
+
+  const solution = answerFor(tier, sourceEntry);
+  const view = levelView(tier, sourceEntry, requestedLevel, solution);
   if (!view) {
     return { status: 400, body: { ok: false, error: `Unknown level for ${tier}: ${level}` } };
   }
 
-  return { status: 200, body: { ok: true, ...publicEntry(tier, entry, view, solution) } };
+  const body = publicEntry(tier, sourceEntry, view, solution);
+  // The player is playing DAY `day`; the clue set may come from an earlier base. Keep the served
+  // day honest to the request and expose the base day it drew from, so the identity is transparent.
+  body.dateKey = day;
+  body.sourceDateKey = sourceEntry.dateKey || null;
+  return { status: 200, body: { ok: true, ...body } };
 }
 
 /** One Free Play candidate by pool index. `count` lets the client pick a bounded random index. */

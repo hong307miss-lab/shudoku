@@ -12,14 +12,20 @@
  * deliberately no closed hexagonal rim and no centre spokes, so the flake reads as a snowflake
  * rather than a wheel.
  *
- * Two things can be spotlighted, never as a competing overlay but as one clear focus:
- *   CELL   — plain solving. Selecting a cell lights its same-layer (slot), same-petal and
- *            same-diameter partners; the three diameter axes are drawn faintly and only the
- *            selected cell's axis brightens.
- *   REGION — selecting one of the six crystal regions lights only its six cells behind a soft
- *            coloured hull, marks the cells the region SHARES with its neighbours, and fades every
- *            other cell. There are no relation arrows and no direction strokes: Rule D is a
- *            colour-the-region rule, so the picture is a coloured region, not a pair of branches.
+ * Selecting a cell (filled OR still blank) lights every cell that shares one of the four real
+ * constraints with it, straight from the SAME model the solver checks - never from a guess at
+ * screen distance:
+ *   A  same layer  (slot)      cyan-blue
+ *   B  same petal              warm gold
+ *   C  same diameter (spine)   ice green, and the real main arm the cell sits on brightens
+ *   D  six-region band         violet, every cell of EVERY region the cell belongs to
+ * The four relations are painted as independent SEGMENTS of the node's own hexagonal rim, so a cell
+ * that carries two (or more) of them shows them side by side instead of one covering another; each
+ * relation also gets its own stroke pattern, so the coding survives colour-blindness and small
+ * screens. Unrelated cells fade, the selection keeps a bright gold-white rim with a glow, and the
+ * three diameter axes are drawn faintly with only the selected cell's axis lifted. There is no
+ * standing region picker and no relation arrows anywhere: Rule D is a constraint of the maths, and
+ * the picture is a coloured rim, not a panel.
  *
  * Every class is `se-` prefixed so the stylesheet can be scoped and can never leak into — or be hit
  * by — the Classic board and Shape Shift that share the document.
@@ -140,8 +146,12 @@
   /**
    * The dendritic crystal of a tier, as plain polyline data so BOTH the static picture and the win
    * animation can draw the very same fronds:
-   *   slivers  six tapered filled polygons - the crystal boles of the static SVG. A filled sliver
-   *            reads as a BRANCH, where a plain line would read as a wheel spoke;
+   *   sliversL / sliversR  each bole split into TWO filled halves (left lit facet, right shaded
+   *            facet) so an arm is not a flat blade but a faceted crystal with a real refraction
+   *            seam down its centre. A filled sliver reads as a BRANCH, where a plain line would read
+   *            as a wheel spoke;
+   *   edges    the two side edges of each bole, drawn as thin bright ice lines so the crystal catches
+   *            the light along its rim;
    *   boles    the six centre polylines of those same boles - the win sequence sweeps these outward;
    *   cores    six fine lines at the tips;
    *   barbs    the main side twigs and `spurs` the finer second-level ones (each a [root, tip]);
@@ -154,7 +164,9 @@
     const R0 = CENTRE_R0;
     const RT = R + K.tip;  // the arm's sharp point
 
-    const slivers = [];
+    const sliversL = [];
+    const sliversR = [];
+    const edges = [];
     const boles = [];
     const cores = [];
     const barbs = [];
@@ -177,7 +189,8 @@
       const perpX = Math.cos(a);
       const perpY = Math.sin(a);
 
-      // The bole: a slender crystal arm tapering from a soft base to a sharp point.
+      // The bole: a slender crystal arm tapering from a soft base to a sharp point, split into a lit
+      // left facet and a shaded right facet so it reads as a faceted crystal, never a flat blade.
       const ts = [0, 0.3, 0.62, 1];
       const left = [];
       const right = [];
@@ -190,7 +203,10 @@
         left.push({ x: c.x + perpX * hw, y: c.y + perpY * hw });
         right.push({ x: c.x - perpX * hw, y: c.y - perpY * hw });
       }
-      slivers.push([...left, ...right.reverse()]);
+      const centreRev = centre.slice().reverse();
+      sliversL.push([...left, ...centreRev]);
+      sliversR.push([...right, ...centreRev]);
+      edges.push(left, right);
       boles.push(centre);
 
       cores.push([polar(axis, R0 + (RT - R0) * 0.86), polar(axis, RT)]);
@@ -214,7 +230,7 @@
       });
       twigs.push(...petalTwigs);
     }
-    return { slivers, boles, cores, barbs, spurs, twigs, sparkles };
+    return { sliversL, sliversR, edges, boles, cores, barbs, spurs, twigs, sparkles };
   }
 
   /**
@@ -247,7 +263,9 @@
       return { x: Math.sin(a) * radius, y: -Math.cos(a) * radius };
     };
 
-    const slivers = [];
+    const sliversL = [];
+    const sliversR = [];
+    const edges = [];
     const boles = [];
     const cores = [];
     const twigs = [];
@@ -262,7 +280,8 @@
       const perpY = Math.sin(a);
 
       // The main arm: the same slender tapered bole as every other tier, so an arm is still a
-      // BRANCH and never a spoke.
+      // BRANCH and never a spoke. Split into a lit left facet and a shaded right facet, exactly like
+      // the free-hand dendrite, so Hell's arm is a faceted crystal too.
       const ts = [0, 0.3, 0.62, 1];
       const left = [];
       const right = [];
@@ -275,7 +294,10 @@
         left.push({ x: c.x + perpX * hw, y: c.y + perpY * hw });
         right.push({ x: c.x - perpX * hw, y: c.y - perpY * hw });
       }
-      slivers.push([...left, ...right.reverse()]);
+      const centreRev = centre.slice().reverse();
+      sliversL.push([...left, ...centreRev]);
+      sliversR.push([...right, ...centreRev]);
+      edges.push(left, right);
       boles.push(centre);
       // The arm's own ice line: ONE continuous stroke from the centre crystal out past the last
       // spine cell, so all six main branches read as six unbroken arms. `buildStatic` masks it
@@ -299,7 +321,7 @@
         bones.push({ petal: p, cell: `P${p}S${n.slot}`, seg });
       }
     }
-    return { slivers, boles, cores, barbs: [], spurs: [], twigs, sparkles, stems, bones };
+    return { sliversL, sliversR, edges, boles, cores, barbs: [], spurs: [], twigs, sparkles, stems, bones };
   }
 
   /* --------------------------- static scene (per tier) --------------------------- */
@@ -311,22 +333,44 @@
     const defs = el('defs');
     svg.appendChild(defs);
 
-    // The dendritic crystal, drawn first so the playable cells always sit above it. Its boles are
-    // slender tapered slivers (so an arm reads as a branch, never a spoke) and every twig is a thin
-    // plain line, so a crystal twig can never be mistaken for a hexagonal number cell. There is
+    // The ice sheen every fillable node wears: a translucent two-tone facet so a pedestal reads as a
+    // cut crystal rather than a flat tile. It is mapped to each node's OWN bounding box, so the same
+    // gradient gives every cell the identical diagonal refraction without a gradient per cell.
+    const sheen = el('linearGradient', { id: 'se-ice-sheen', x1: '0', y1: '0', x2: '1', y2: '1' });
+    [
+      ['0%', '#ffffff', '0.30'],
+      ['38%', '#bfe4ff', '0.10'],
+      ['54%', '#ffffff', '0.24'],
+      ['100%', '#6fb6f0', '0.06'],
+    ].forEach(([offset, color, opacity]) => {
+      sheen.appendChild(el('stop', { offset, 'stop-color': color, 'stop-opacity': opacity }));
+    });
+    defs.appendChild(sheen);
+
+    // The dendritic crystal, drawn first so the playable cells always sit above it. Every bole is a
+    // slender tapered crystal split into a LIT facet and a SHADED facet with a bright ice edge down
+    // each rim (so an arm reads as a faceted branch, never a spoke), and every twig is a thin plain
+    // line, so a crystal twig can never be mistaken for a hexagonal number cell. There is
     // deliberately no closed rim and no centre hub, so the flake reads as a snowflake, not a wheel.
     //
-    // Hell draws the CELL-ALIGNED skeleton instead (see skeletonDecoration): the arm is one
-    // continuous ice line and every twig is a real branch cell. Both are masked against the cell
-    // hexes below, and both carry `data-petal` / `data-cell` so a selection can light the arm it
-    // belongs to and the twig that hangs off it.
+    // Hell draws the CELL-ALIGNED skeleton instead (see skeletonDecoration): the arm is still a
+    // faceted bole but its twigs are real branch cells. Both are masked against the cell hexes below,
+    // and both carry `data-petal` / `data-cell` so a selection can light the arm it belongs to and
+    // the twig that hangs off it.
     const crystal = layout.crystal;
     const cellAligned = layout.stems.length > 0;
     const gCrystal = el('g', { class: 'se-crystal' });
     if (cellAligned) gCrystal.setAttribute('mask', 'url(#se-cell-mask)');
-    crystal.slivers.forEach((poly, i) => {
-      const attrs = { class: 'se-crystal-arm', d: `${pathOf(poly)} Z` };
+    const addBole = (poly, i, facet) => {
+      const attrs = { class: `se-crystal-arm ${facet}`, d: `${pathOf(poly)} Z` };
       if (cellAligned) attrs['data-petal'] = String(layout.stems[i].petal);
+      gCrystal.appendChild(el('path', attrs));
+    };
+    crystal.sliversL.forEach((poly, i) => addBole(poly, i, 'se-crystal-lit'));
+    crystal.sliversR.forEach((poly, i) => addBole(poly, i, 'se-crystal-shade'));
+    crystal.edges.forEach((seg, i) => {
+      const attrs = { class: 'se-crystal-edge', d: pathOf(seg) };
+      if (cellAligned) attrs['data-petal'] = String(layout.stems[Math.floor(i / 2)].petal);
       gCrystal.appendChild(el('path', attrs));
     });
     crystal.cores.forEach((seg, i) => {
@@ -386,7 +430,6 @@
     }
     svg.appendChild(gDeco);
 
-    svg.appendChild(el('g', { class: 'se-regions' }));
     svg.appendChild(el('g', { class: 'se-crystals' }));
     svg.appendChild(el('g', { class: 'se-cells' }));
   }
@@ -394,67 +437,32 @@
   /* --------------------------- live layer --------------------------- */
 
   /**
-   * The convex hull of a point set (monotone chain), used to draw the soft coloured boundary of a
-   * selected region behind its cells. A hull of a cell cluster reads as one region blob; shared
-   * cells, which lie on the overlap of two regions, sit inside both hulls.
-   */
-  function convexHull(points) {
-    if (points.length < 3) return points.slice();
-    const pts = points.slice().sort((a, b) => a.x - b.x || a.y - b.y);
-    const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
-    const lower = [];
-    for (const p of pts) {
-      while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop();
-      lower.push(p);
-    }
-    const upper = [];
-    for (let i = pts.length - 1; i >= 0; i -= 1) {
-      const p = pts[i];
-      while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop();
-      upper.push(p);
-    }
-    lower.pop(); upper.pop();
-    return lower.concat(upper);
-  }
-
-  /** Push a hull outward from the centre so the region boundary sits OUTSIDE the cell hexes. */
-  function inflateHull(hull, margin) {
-    return hull.map((p) => {
-      const len = Math.hypot(p.x, p.y) || 1;
-      return { x: p.x + (p.x / len) * margin, y: p.y + (p.y / len) * margin };
-    });
-  }
-
-  const polyPoints = (points) => points.map((p) => `${p.x.toFixed(4)},${p.y.toFixed(4)}`).join(' ');
-
-  /** The hue of a region: six evenly spaced hues, one per crystal region. */
-  const regionHue = (index) => (index * 60) % 360;
-
-  /**
    * Paint the current state.
-   * view = { game, activeRegion, hint }
-   *   - the selection drives slot / petal / diameter highlighting, and it also lights the main arm
-   *     the cell hangs off (Hell's cell-aligned skeleton);
-   *   - activeRegion is a region index (or null). When set, ONLY that region's six cells stay lit,
-   *     behind a soft coloured hull, the cells it SHARES with a neighbour are marked as shared, and
-   *     every other cell is faded. A shared cell lights up for each of its regions in turn, because
-   *     it appears in both regions' cell lists.
-   * `hint` = { cell, families } from game.buildHint(), used to light the families of a hint.
+   * view = { game, hint }
+   *   - the selection drives the FOUR real relations, each painted as its own rim on the node's
+   *     hexagonal outline so a cell can carry several at once instead of one covering another:
+   *       A  same layer  (slot)     cyan-blue
+   *       B  same petal             warm gold
+   *       C  same diameter (spine)  ice green, and the one real axis the cell sits on brightens
+   *       D  six-region band        violet, every cell of EVERY region the cell belongs to
+   *     each relation gets its own stroke pattern as well as its own colour, so the coding survives
+   *     colour-blindness; unrelated cells fade (`is-dim`); the selection keeps a bright gold-white
+   *     rim; and the main arm (and, on Hell, the branch bone) the cell hangs off brightens.
+   *   - `hint` = { cell, families } from game.buildHint(), used to light the families of a hint.
    *
-   * There are no relation arrows and no direction strokes anywhere: Rule D is a colour-the-region
-   * rule, so the picture is a coloured region, never a pair of compared branches.
+   * There are no relation arrows and no standing region panel anywhere: Rule D is a constraint of the
+   * maths, so the picture is a coloured rim, never a pair of compared branches.
    */
   function render(svg, layout, view) {
-    const { game, activeRegion, hint } = view;
+    const { game, hint } = view;
     const model = game.model;
     const selected = game.state.selection;
     const conflicts = new Set(game.conflicts());
-    const focusRegion = activeRegion != null ? model.regions.find((r) => r.index === activeRegion) || null : null;
-    const regionSet = focusRegion ? new Set(focusRegion.cells) : null;
 
     const slotHl = new Set(selected ? game.sameSlot(selected) : []);
     const petalHl = new Set(selected ? game.samePetal(selected) : []);
     const diamHl = new Set(selected ? game.sameDiam(selected) : []);
+    const regionHl = new Set(selected ? game.sameRegion(selected) : []);
     const litDiam = new Set();
     if (selected && model.diamOf[selected]) {
       const axis = layout.axes.find((a) => a.cells.includes(selected));
@@ -497,19 +505,10 @@
       });
     }
 
-    // The region hull: a soft coloured boundary behind the six cells of the picked region, so the
-    // region reads as one coloured shape without ever covering a digit.
-    const gRegions = svg.querySelector('.se-regions');
-    gRegions.innerHTML = '';
-    if (focusRegion && focusRegion.cells.length >= 3) {
-      const pts = focusRegion.cells.map((id) => layout.positions[id]).filter(Boolean);
-      const hull = inflateHull(convexHull(pts), HEX_R + 0.10);
-      gRegions.appendChild(el('polygon', {
-        class: 'se-region-hull',
-        style: `--se-hue:${regionHue(focusRegion.index)}`,
-        points: polyPoints(hull),
-      }));
-    }
+    // A cell is "related" when it shares one of the four constraints with the selection (or a hint
+    // family); every other cell fades, so the related cluster stands out instead of the whole flake.
+    const related = new Set([...slotHl, ...petalHl, ...diamHl, ...regionHl]);
+    if (selected) related.add(selected);
 
     // cells
     const gCells = svg.querySelector('.se-cells');
@@ -521,21 +520,18 @@
       if (model.kindOf[id] === 'branch') classes.push('is-branch');
       if (game.isGiven(id)) classes.push('is-given');
       if (id === selected) classes.push('is-sel');
-      if (diamHl.has(id)) classes.push('is-diam');
-      else if (slotHl.has(id)) classes.push('is-slot');
-      else if (petalHl.has(id)) classes.push('is-petal');
+      if (selected && !related.has(id)) classes.push('is-dim');
       if (conflicts.has(id)) classes.push('is-conflict');
-      if (regionSet) {
-        if (regionSet.has(id)) {
-          classes.push('is-region');
-          // A cell that also belongs to another region is a shared cell: ring it so the overlap is
-          // visible, and note that it lights for BOTH of its regions, not just the picked one.
-          if ((model.regionOf[id] || []).length > 1) classes.push('is-region-shared');
-        } else {
-          classes.push('is-region-dim');
-        }
-      }
       g.appendChild(el('polygon', { points: hexPoints(0, 0, HEX_R), class: classes.join(' ') }));
+
+      // Relation rims: one extra hexagon outline per relation the cell carries, so several can show
+      // at once — each with its own colour AND its own dash pattern (A/B/C/D stay distinguishable
+      // even without colour). Same real constraints the solver checks; nothing guessed by distance.
+      const rim = (cls) => g.appendChild(el('polygon', { points: hexPoints(0, 0, HEX_R * 1.04), class: `se-rim ${cls}` }));
+      if (slotHl.has(id)) rim('is-a');
+      if (petalHl.has(id)) rim('is-b');
+      if (diamHl.has(id)) rim('is-c');
+      if (regionHl.has(id)) rim('is-d');
 
       const v = game.state.values[id];
       const notes = game.state.notes[id];
@@ -560,6 +556,5 @@
 
   global.ShapeEchoRender = {
     buildLayout, buildStatic, render, el, hexPoints, pathOf, HEX_R, VIEW, crystalLayer,
-    regionHue, convexHull, inflateHull,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -53,7 +53,7 @@
     const layout = window.ShapeEchoRender.buildLayout(meta, tier);
     window.ShapeEchoRender.buildStatic(svg, meta, layout);
     const game = window.ShapeEchoState.createGame(model, { givens: p.givens, solution: p.solution });
-    window.ShapeEchoRender.render(svg, layout, { game, activeRegion: null, hint: null });
+    window.ShapeEchoRender.render(svg, layout, { game, hint: null });
     cap.innerHTML = '<b>' + p.label + '</b>' + '<small>' + p.givenCount + ' givens · ' + tier
       + ' board · ' + (p.layer === 'advanced' ? 'advanced layer' : 'basic layer') + '</small>';
     window.__levelsReady = true;
