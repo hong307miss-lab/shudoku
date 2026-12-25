@@ -1,45 +1,19 @@
 {
+  "merge": true,
   "start": "2026-12-22",
   "days": 400,
   "freeplayPerTier": 60,
-  "elapsedSeconds": 1753.5,
-  "bankBytes": 2431358,
-  "poolBytes": 298140,
+  "elapsedSeconds": 577.8,
+  "bankBytes": 2430716,
+  "poolBytes": 298052,
   "tiers": {
-    "beginner": {
-      "dailyEntries": 400,
-      "dailyVerified": true,
-      "dailyProblems": 0,
-      "freeplayEntries": 60,
-      "sublevels": 1
-    },
-    "easy": {
-      "dailyEntries": 400,
-      "dailyVerified": true,
-      "dailyProblems": 0,
-      "freeplayEntries": 60,
-      "sublevels": 1
-    },
-    "medium": {
-      "dailyEntries": 400,
-      "dailyVerified": true,
-      "dailyProblems": 0,
-      "freeplayEntries": 60,
-      "sublevels": 3
-    },
-    "hard": {
-      "dailyEntries": 400,
-      "dailyVerified": true,
-      "dailyProblems": 0,
-      "freeplayEntries": 60,
-      "sublevels": 3
-    },
     "hell": {
       "dailyEntries": 400,
       "dailyVerified": true,
       "dailyProblems": 0,
       "freeplayEntries": 60,
-      "sublevels": 3
+      "sublevels": 3,
+      "ruleVersionRoot": "shape-echo-hell-regions-v2"
     }
   },
   "ok": true

@@ -198,7 +198,11 @@ function meta() {
     tiers: G.TIER_ORDER,
     geometry,
     ruleVersions: Daily.RULE_VERSIONS,
+    // The FAMILY store root (every tier shares it) plus the per-tier map: a tier re-laid under fresh
+    // rules (Hell V2) carries its OWN root, so its saves/records land in a fresh namespace and never
+    // collide with - or reinterpret - records written under the family root.
     ruleVersionRoot: data.bank.ruleVersionRoot,
+    tierRuleVersionRoot: data.bank.tierRuleVersionRoot || {},
     sublevels: Diff.SUBLEVELS,
     levelTargets: Diff.LEVEL_TARGETS,
     difficulties: Diff.DIFFICULTY_ORDER,

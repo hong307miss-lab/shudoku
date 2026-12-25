@@ -26,6 +26,11 @@
  *   node reports/build-banks.js [--start=2027-01-01] [--days=400] [--freeplay=60]
  *                               [--out=shape-sudoku/shape-echo/data]
  *                               [--tiers=beginner,easy,medium,hard,hell]
+ *                               [--merge]
+ *
+ * `--merge` re-freezes ONLY the named tiers into an already-shipped release, leaving every other
+ * tier's entries byte-for-byte as they were (so re-laying one tier never re-issues another tier's
+ * shipped day). Pass the release's own `--start` / `--days` so the named tiers stay aligned.
  */
 
 const fs = require('node:fs');
@@ -34,6 +39,17 @@ const path = require('node:path');
 const G = require('../solver/geometry.js');
 const Daily = require('../solver/daily.js');
 const Diff = require('../solver/difficulty.js');
+
+/**
+ * The release's FAMILY root: the store namespace every tier shares. A tier whose own rule version
+ * moved OFF the family release tag (`<tier>-regions-v1`) carries its OWN root instead, so a tier
+ * re-laid under fresh rules gets a fresh save namespace and can never collide with - or reinterpret -
+ * records written under the family root. Hell was re-laid as V2, so it carries `shape-echo-hell-
+ * regions-v2`; every other tier is unchanged and keeps the family root. The file keeps
+ * `ruleVersionRoot` as the family root and records the per-tier map in `tierRuleVersionRoot`.
+ */
+const FAMILY_ROOT = 'shape-echo-regions-v1';
+const tierRoot = (tier, ruleVersion) => (ruleVersion === `shape-echo-${tier}-regions-v1` ? FAMILY_ROOT : ruleVersion);
 
 /* ------------------------------ args ------------------------------ */
 
@@ -57,6 +73,7 @@ function parseArgs(argv) {
     freeplay: 60,
     out: path.join(__dirname, '..', 'data'),
     tiers: G.TIER_ORDER.slice(),
+    merge: false,
   };
   for (const arg of argv.slice(2)) {
     const m = /^--([a-zA-Z-]+)=?(.*)$/.exec(arg);
@@ -67,6 +84,7 @@ function parseArgs(argv) {
     else if (key === 'freeplay') out.freeplay = Number(value);
     else if (key === 'out') out.out = path.resolve(value);
     else if (key === 'tiers') out.tiers = value.split(',').map((s) => s.trim()).filter(Boolean);
+    else if (key === 'merge') out.merge = value === '' || value === 'true' || value === '1';
   }
   return out;
 }
@@ -150,9 +168,18 @@ function slimPoolEntry(entry) {
 function main() {
   fs.mkdirSync(cfg.out, { recursive: true });
 
-  const bank = {
-    generatedAt: new Date().toISOString(),
-    ruleVersionRoot: 'shape-echo-regions-v1',
+  const bankPath = path.join(cfg.out, 'daily-bank.json');
+  const poolPath = path.join(cfg.out, 'freeplay-pool.json');
+
+  // `--merge` re-freezes ONLY the named tiers into an already-shipped release: every other tier's
+  // entries stay exactly as they were, so re-laying one tier never re-issues another tier's shipped
+  // day. A plain run writes the whole file from scratch.
+  const existing = cfg.merge && fs.existsSync(bankPath) && fs.existsSync(poolPath)
+    ? { bank: JSON.parse(fs.readFileSync(bankPath, 'utf8')), pool: JSON.parse(fs.readFileSync(poolPath, 'utf8')) }
+    : null;
+
+  const bank = existing ? existing.bank : {
+    ruleVersionRoot: FAMILY_ROOT,
     timeZone: Daily.TIME_ZONE,
     startDate: cfg.start,
     days: cfg.days,
@@ -161,12 +188,13 @@ function main() {
     difficultyOrder: Diff.DIFFICULTY_ORDER,
     tiers: {},
   };
-  const pool = {
-    generatedAt: bank.generatedAt,
+  const pool = existing ? existing.pool : {
     timeZone: Daily.TIME_ZONE,
     sublevels: Diff.SUBLEVELS,
     tiers: {},
   };
+  bank.generatedAt = new Date().toISOString();
+  pool.generatedAt = bank.generatedAt;
 
   const startedAll = Date.now();
 
@@ -203,15 +231,23 @@ function main() {
     process.stdout.write(`${free.count}/${cfg.freeplay} (${((Date.now() - t1) / 1000).toFixed(1)}s)\n`);
   }
 
-  fs.writeFileSync(path.join(cfg.out, 'daily-bank.json'), JSON.stringify(bank));
-  fs.writeFileSync(path.join(cfg.out, 'freeplay-pool.json'), JSON.stringify(pool));
+  // Every tier present in the file records its own store root (the family root unless its rule
+  // version moved off the family release). The file's `ruleVersionRoot` stays the family root.
+  bank.tierRuleVersionRoot = {};
+  for (const tier of Object.keys(bank.tiers)) {
+    bank.tierRuleVersionRoot[tier] = tierRoot(tier, bank.tiers[tier].ruleVersion);
+  }
 
-  const bankBytes = fs.statSync(path.join(cfg.out, 'daily-bank.json')).size;
-  const poolBytes = fs.statSync(path.join(cfg.out, 'freeplay-pool.json')).size;
+  fs.writeFileSync(bankPath, JSON.stringify(bank));
+  fs.writeFileSync(poolPath, JSON.stringify(pool));
+
+  const bankBytes = fs.statSync(bankPath).size;
+  const poolBytes = fs.statSync(poolPath).size;
 
   const summary = {
-    start: cfg.start,
-    days: cfg.days,
+    merge: Boolean(existing),
+    start: bank.startDate,
+    days: bank.days,
     freeplayPerTier: cfg.freeplay,
     elapsedSeconds: Number(((Date.now() - startedAll) / 1000).toFixed(1)),
     bankBytes,
@@ -226,6 +262,7 @@ function main() {
       dailyProblems: bank.tiers[tier].problems.length,
       freeplayEntries: pool.tiers[tier].count,
       sublevels: Diff.SUBLEVELS[tier] || 1,
+      ruleVersionRoot: bank.tierRuleVersionRoot[tier],
     };
     if (!bank.tiers[tier].verified || bank.tiers[tier].entryCount !== cfg.days) allOk = false;
   }

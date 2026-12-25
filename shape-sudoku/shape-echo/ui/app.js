@@ -63,8 +63,11 @@
 
   /* ------------------------------ persistence ------------------------------ *
    * Every key carries the rule-version ROOT the server reported, so a change to the rule set moves
-   * new records to a fresh namespace and can never reinterpret an old save, best or streak. Daily
-   * and Free Play write to different sub-keys, so a Free Play score can never enter a Daily record.
+   * new records to a fresh namespace and can never reinterpret an old save, best or streak. The root
+   * is PER TIER: a tier re-laid under fresh rules (Hell V2) carries its OWN root, so its fresh saves
+   * and records can never collide with — or reinterpret — the records the four unchanged tiers (and
+   * the old Hell) share under the family root. Daily and Free Play write to different sub-keys, so a
+   * Free Play score can never enter a Daily record.
    * Everything a sub-levelled tier records is keyed by the DIFFICULTY id (medium-1 / medium-2 /
    * medium-3), never the bare tier: a rung with a different given count is a different game, so its
    * save, best and "solved today" mark must not mix with another rung's. The three rungs of a tier
@@ -319,14 +322,27 @@
 
     /* -------- persistence of the live board -------- */
 
+    // The store ROOT a tier's records live under, straight from the server metadata: a tier the
+    // server reports its OWN root for (Hell V2) gets a fresh namespace; every other tier falls back
+    // to the family root. `settings` always use the family root (they are screen-wide, not per-tier).
+    const rootOf = (tier) => (ui.meta && ui.meta.tierRuleVersionRoot && ui.meta.tierRuleVersionRoot[tier])
+      || (ui.meta && ui.meta.ruleVersionRoot) || 'v0';
+    const stores = new Map();
+    const storeFor = (tier) => {
+      const root = rootOf(tier);
+      if (!stores.has(root)) stores.set(root, makeStore(root));
+      return stores.get(root);
+    };
+
     function persist() {
-      if (!ui.store || !ui.game || !ui.puzzle) return;
+      if (!ui.meta || !ui.game || !ui.puzzle) return;
+      const store = storeFor(ui.tier);
       const id = ui.puzzle.id;
       const key = puzzleKey();
       const payload = { ...ui.game.serialize(), elapsed: currentElapsed() };
       const empties = Object.keys(payload.values).length === 0 && Object.keys(payload.notes).length === 0;
-      if (empties && payload.elapsed === 0) ui.store.clearSave(ui.mode, key, id);
-      else ui.store.putSave(ui.mode, key, id, payload);
+      if (empties && payload.elapsed === 0) store.clearSave(ui.mode, key, id);
+      else store.putSave(ui.mode, key, id, payload);
     }
 
     /* -------- rendering -------- */
@@ -464,7 +480,7 @@
       ui.el.levels.innerHTML = '';
       if (!show) return;
 
-      const done = ui.mode === 'daily' ? ui.store.dailyDone(ui.tier, ui.meta.today) : null;
+      const done = ui.mode === 'daily' ? storeFor(ui.tier).dailyDone(ui.tier, ui.meta.today) : null;
       for (let lv = 1; lv <= sublevelsOf(ui.tier); lv += 1) {
         const b = document.createElement('button');
         b.type = 'button';
@@ -562,13 +578,14 @@
       const seconds = Math.round(currentElapsed() / 1000);
       const moves = ui.game.state.history.length;
       const key = puzzleKey();
-      const stats = ui.store.stats(ui.mode, key);
+      const store = storeFor(ui.tier);
+      const stats = store.stats(ui.mode, key);
       const next = { solved: stats.solved + 1, best: stats.best == null ? seconds : Math.min(stats.best, seconds), bestMoves: stats.bestMoves == null ? moves : Math.min(stats.bestMoves, moves) };
-      ui.store.putStats(ui.mode, key, next);
+      store.putStats(ui.mode, key, next);
       // Mark just THIS rung solved today (keyed by its difficulty id), then repaint the strip so its
       // own button shows the "solved today" tick — the other rungs are untouched.
-      if (ui.mode === 'daily') { ui.store.markDailyDone(ui.tier, ui.meta.today, key); buildLevels(); }
-      if (ui.puzzle) ui.store.clearSave(ui.mode, key, ui.puzzle.id);
+      if (ui.mode === 'daily') { store.markDailyDone(ui.tier, ui.meta.today, key); buildLevels(); }
+      if (ui.puzzle) store.clearSave(ui.mode, key, ui.puzzle.id);
 
       const reduced = Anim.prefersReduced();
       ui.anim = Anim.run({
@@ -651,7 +668,7 @@
       R.buildStatic(ui.el.flake, ui.meta, ui.layout);
       ui.game = State.createGame(ui.model, puzzle);
 
-      const save = ui.store.loadSave(ui.mode, puzzleKey(), puzzle.id);
+      const save = storeFor(ui.tier).loadSave(ui.mode, puzzleKey(), puzzle.id);
       ui.elapsedMs = 0;
       if (save) { ui.game.hydrate(save); ui.elapsedMs = Math.max(0, save.elapsed || 0); }
       startClock();
@@ -661,7 +678,7 @@
     }
 
     function refreshBest() {
-      const stats = ui.store.stats(ui.mode, puzzleKey());
+      const stats = storeFor(ui.tier).stats(ui.mode, puzzleKey());
       ui.el.best.textContent = stats.best == null ? '' : `${tr('result.best')} ${fmtClock(stats.best * 1000)}`;
     }
 
@@ -708,7 +725,7 @@
 
       ensureCount.then((count) => {
         if (ui.destroyed) return null;
-        const recent = ui.store.recent(key);
+        const recent = storeFor(tier).recent(key);
         const pick = () => Math.floor(Math.random() * count);
         const attempt = (n) => {
           if (n <= 0) return API.freeplay(tier, pick(), level);
@@ -720,7 +737,7 @@
       }).then((res) => {
         if (ui.destroyed || !res) return;
         if (!res.ok) { setStatus(res.body && res.body.error ? res.body.error : tr('load.freeFail'), 'se-bad'); return; }
-        ui.store.pushRecent(key, res.body.id);
+        storeFor(tier).pushRecent(key, res.body.id);
         newPuzzle(res.body);
       }).catch(() => { if (!ui.destroyed) setStatus(tr('load.netFree'), 'se-bad'); });
     }
