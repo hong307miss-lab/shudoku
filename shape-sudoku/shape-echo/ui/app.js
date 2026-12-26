@@ -61,6 +61,58 @@
     freeplay: (tier, index, level) => getJson(`${API_BASE}/freeplay?tier=${encodeURIComponent(tier)}&index=${index}${level ? `&level=${level}` : ''}`),
   };
 
+  /* ------------------------------ cross-site return ------------------------------ *
+   * A Sudoku game can be linked from Kali's Playground. When the player arrives that way the top bar
+   * offers a "Back to Playground" exit — drawn exactly like Playground's own button — instead of the
+   * quiet in-site back button. The source travels in the URL (`?from=playground`) and is remembered
+   * for THIS TAB in sessionStorage, so a refresh, a tier switch or a Daily / Free Play switch keeps
+   * the same way out. An explicit `from` always beats the remembered value, and any other value
+   * (e.g. `?from=sudoku`) restores the ordinary navigation, so the Sudoku entrance is never stuck on
+   * the Playground exit.
+   *
+   * Only the standalone page opts in (see `boot`), so the Universe lobby — the Sudoku entrance —
+   * keeps its original back / universe callbacks untouched. The map is keyed by game id and the
+   * helper takes the id as an argument, so the other Sudoku titles can adopt it unchanged; this
+   * round only Shape Echo is wired up. The source never touches the puzzle, the save namespace, the
+   * scores, the language, the theme or the progress.
+   * ------------------------------------------------------------------------------ */
+
+  // Where each Sudoku game returns to when the player came from Playground. Shape Echo has no
+  // detail page on Playground yet, so it returns to the Playground games list.
+  const PLAYGROUND_RETURN = {
+    'shape-echo': 'https://play.kalis-sweetsecret.com/games',
+  };
+
+  /**
+   * The source THIS TAB arrived from, resolved once per load: an explicit `from` in the URL wins,
+   * otherwise the value already remembered for the tab. The result is written back (or cleared) so
+   * the remembered state always matches the last explicit instruction. Returns '' for the Sudoku
+   * entrance.
+   */
+  function readReturnSource(gameId) {
+    const key = `kali:sudoku:from:${gameId}`;
+    let param = null;
+    try {
+      const search = global.location && global.location.search;
+      if (typeof search === 'string' && typeof URLSearchParams === 'function') {
+        const query = new URLSearchParams(search);
+        if (query.has('from')) param = (query.get('from') || '').trim().toLowerCase();
+      }
+    } catch (err) { param = null; }
+
+    let stored = null;
+    try { stored = global.sessionStorage ? global.sessionStorage.getItem(key) : null; } catch (err) { stored = null; }
+
+    const value = param != null ? param : (stored || '');
+    try {
+      if (global.sessionStorage) {
+        if (value) global.sessionStorage.setItem(key, value);
+        else global.sessionStorage.removeItem(key);
+      }
+    } catch (err) { /* private mode / storage disabled: the URL alone still decides */ }
+    return value;
+  }
+
   /* ------------------------------ persistence ------------------------------ *
    * Every key carries the rule-version ROOT the server reported, so a change to the rule set moves
    * new records to a fresh namespace and can never reinterpret an old save, best or streak. The root
@@ -130,6 +182,10 @@
       destroyed: false,
       meta: null,
       store: null,
+      // Which game this mount is, and the cross-site source it arrived from ('' for the Sudoku
+      // entrance). Only the standalone page hands a source in; the Universe lobby leaves it ''.
+      gameId: typeof opts.gameId === 'string' && opts.gameId ? opts.gameId : 'shape-echo',
+      returnSource: typeof opts.returnSource === 'string' ? opts.returnSource : '',
       tier: TIERS.includes(opts.initialTier) ? opts.initialTier : 'beginner',
       level: null,
       mode: 'daily',
@@ -158,9 +214,17 @@
 
     const app = document.createElement('div');
     app.className = 'se-app';
+    // Two in-site exits sit permanently in the top bar — Back to the Shape selection page and Back
+    // to the Universe home. They are the game's own navigation and are drawn from one catalogue, so
+    // they never go blank. The cross-site "Back to Playground" pill (data-el="back") stays a third,
+    // separate control that only appears when the player arrived from Playground.
     app.innerHTML = [
       '<header class="se-topbar">',
       '  <div class="se-brand"><span class="se-dot"></span>Shape&nbsp;Echo<small data-el="brandSub"></small></div>',
+      '  <nav class="se-nav" data-el="nav">',
+      '    <button type="button" class="se-navbtn" data-el="navShape">Shape</button>',
+      '    <button type="button" class="se-navbtn" data-el="navUniverse">Universe</button>',
+      '  </nav>',
       '  <nav class="se-tabs" data-el="tabs" data-aria="tier.aria"></nav>',
       '  <div class="se-right">',
       '    <div class="se-modes" data-el="modes">',
@@ -272,6 +336,47 @@
 
     /* -------- language -------- */
 
+    // The two in-site exits live in `syncNavButtons`; this one control is the CROSS-SITE exit. It
+    // is the Playground-styled "Back to Playground" pill — carrying the same right-arrow glyph
+    // Playground's own buttons use so the two sites match — and it is shown ONLY when the player
+    // arrived from Playground. On the Sudoku entrance it is hidden and the two in-site exits above
+    // are the whole navigation, so the two never overlap.
+    const isFromPlayground = () => ui.returnSource === 'playground';
+    function syncBackButton() {
+      const fromPlayground = isFromPlayground();
+      const label = fromPlayground ? tr('return.playground') : tr('back');
+      ui.el.back.hidden = !fromPlayground;
+      ui.el.back.classList.toggle('is-playground', fromPlayground);
+      ui.el.back.textContent = label;
+      ui.el.back.setAttribute('aria-label', label);
+      ui.el.back.title = fromPlayground ? label : '';
+      if (fromPlayground) {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '1.6');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('stroke-linejoin', 'round');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.setAttribute('focusable', 'false');
+        const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        arrow.setAttribute('d', 'M5 12h13M12.5 6l6 6-6 6');
+        svg.appendChild(arrow);
+        ui.el.back.appendChild(svg);
+      }
+    }
+
+    /** The two permanent in-site exits, painted from the shared catalogue like every other label. */
+    function syncNavButtons() {
+      ui.el.navShape.textContent = tr('nav.shape');
+      ui.el.navShape.title = tr('nav.shape.title');
+      ui.el.navShape.setAttribute('aria-label', tr('nav.shape.title'));
+      ui.el.navUniverse.textContent = tr('nav.universe');
+      ui.el.navUniverse.title = tr('nav.universe.title');
+      ui.el.navUniverse.setAttribute('aria-label', tr('nav.universe.title'));
+    }
+
     // Every visible string is painted from ONE catalogue, so switching language repaints the whole
     // screen and can never leave a label in the previous language.
     function applyLocale() {
@@ -289,8 +394,8 @@
       ui.el.lang.setAttribute('aria-label', tr('lang.aria'));
       ui.el.sound.textContent = tr('sound');
       ui.el.sound.title = tr('sound.title');
-      ui.el.back.textContent = tr('back');
-      ui.el.back.setAttribute('aria-label', tr('back'));
+      syncBackButton();
+      syncNavButtons();
       ui.el.flake.setAttribute('aria-label', tr('flake.aria'));
       ui.el.keypad.setAttribute('aria-label', tr('keypad.aria'));
       ui.el.notes.textContent = tr('tool.notes'); ui.el.notes.title = tr('tool.notes.title');
@@ -824,7 +929,41 @@
       draw();
     }
 
-    ui.el.back.addEventListener('click', () => { if (typeof opts.onBack === 'function') opts.onBack(); else if (typeof opts.onUniverse === 'function') opts.onUniverse(); });
+    // Step out to Playground. The live board is saved first — values AND notes — so the round trip
+    // back in restores the exact position; the jump is in the same tab, never a new window.
+    function leaveToPlayground() {
+      persist();
+      const target = PLAYGROUND_RETURN[ui.gameId];
+      if (target) global.location.href = target;
+    }
+
+    // The cross-site pill is only ever the Playground exit; it is hidden on the Sudoku entrance.
+    ui.el.back.addEventListener('click', () => {
+      if (isFromPlayground()) leaveToPlayground();
+    });
+    // Stepping into the Sudoku site is the game's OWN navigation, so it also FORGETS any Playground
+    // origin remembered for this tab: once the player is inside the Sudoku site the Sudoku entrance
+    // must never inherit a Playground source from an earlier visit in the same tab, or the cross-site
+    // pill would reappear on a later plain visit. The Playground pill's own exit never does this — it
+    // is the one path that keeps the source.
+    function forgetReturnSource() {
+      try {
+        if (global.sessionStorage) global.sessionStorage.removeItem(`kali:sudoku:from:${ui.gameId}`);
+      } catch (err) { /* storage disabled: nothing was remembered either */ }
+    }
+    // The two in-site exits. Each saves the live board — values AND notes — before leaving, so
+    // returning to the page and re-entering restores the exact position. A mount that supplies no
+    // callback (none does today) leaves the button a harmless no-op rather than a broken link.
+    ui.el.navShape.addEventListener('click', () => {
+      persist();
+      forgetReturnSource();
+      if (typeof opts.onBack === 'function') opts.onBack();
+    });
+    ui.el.navUniverse.addEventListener('click', () => {
+      persist();
+      forgetReturnSource();
+      if (typeof opts.onUniverse === 'function') opts.onUniverse();
+    });
     ui.el.lang.addEventListener('click', () => {
       const i18n = global.ShapeEchoI18n;
       if (!i18n) return;
@@ -900,9 +1039,20 @@
   function boot() {
     const root = document.getElementById('shape-echo-root');
     if (!root) return null;
+    const gameId = 'shape-echo';
+    // The two in-site exits use the site's REAL routes: the Shape selection page is the Universe's
+    // Shape catalogue (`?series=shape`, which opens the lobby one level deeper on the Shape series)
+    // and the top level is the Universe home (`/`). Both are resolved relative to this document, so
+    // the page works however deep it is mounted.
+    const siteRoot = new URL('../../../', global.location.href);
     return mount(root, {
-      onBack: () => { global.location.hash = ''; },
-      onUniverse: () => { global.location.href = './index.html'; },
+      gameId,
+      // Playground links here with `?from=playground`; that source is remembered for the tab so a
+      // refresh or a mode switch keeps the way out. A plain visit (the Sudoku entrance) resolves to
+      // '' and hides the cross-site pill, leaving the two in-site exits as the navigation.
+      returnSource: readReturnSource(gameId),
+      onBack: () => { global.location.href = `${siteRoot.href}?series=shape`; },
+      onUniverse: () => { global.location.href = siteRoot.href; },
     });
   }
 

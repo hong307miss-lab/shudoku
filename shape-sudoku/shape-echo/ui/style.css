@@ -91,6 +91,28 @@ body.shape-echo-open {
   box-shadow: 0 0 12px var(--se-accent);
 }
 
+/* The two permanent in-site exits: back to the Shape selection page and back to the Universe home.
+   Quiet pills in the top-bar's own language, each prefixed with a back arrow so the "return"
+   direction reads at a glance. The Playground pill (`.se-back.is-playground`) is a separate,
+   cross-site control and never overlaps these two. */
+.shape-echo-root .se-nav { display: flex; gap: 6px; flex-wrap: wrap; }
+.shape-echo-root .se-navbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--se-ice-soft);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--se-ice);
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.shape-echo-root .se-navbtn::before { content: "←"; opacity: 0.7; font-weight: 700; }
+.shape-echo-root .se-navbtn:hover { background: rgba(111, 224, 255, 0.12); border-color: var(--se-accent); }
+.shape-echo-root .se-navbtn:focus-visible { outline: 2px solid var(--se-accent); outline-offset: 2px; }
+
 .shape-echo-root .se-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
 .shape-echo-root .se-tab {
   border: 1px solid var(--se-ice-soft);
@@ -166,6 +188,39 @@ body.shape-echo-open {
 }
 .shape-echo-root .se-iconbtn:hover { background: rgba(111, 224, 255, 0.12); }
 .shape-echo-root .se-iconbtn.is-off { opacity: 0.5; text-decoration: line-through; }
+/* The cross-site pill is hidden entirely on the Sudoku entrance; the explicit rule beats the
+   `display: inline-flex` the `.is-playground` variant sets, so `hidden` always wins. */
+.shape-echo-root .se-iconbtn[hidden] { display: none; }
+
+/* The "Back to Playground" exit, shown only when the player arrived from Kali's Playground. It
+   clones Playground's own primary button — the gradient pill (lilac -> sky -> mint), ink text, the
+   soft lilac lift and the 260 ms rise on hover — with the same glyph and the same compact size, so
+   the cross-site step looks native on both sites and reads the same on desktop and mobile. The
+   in-site back button above is untouched. */
+.shape-echo-root .se-back.is-playground {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.5rem 1rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: #17203a;
+  background: linear-gradient(120deg, #d8c8ff 0%, #b9d8ff 55%, #bde8d5 100%);
+  box-shadow: 0 14px 30px -14px rgba(216, 200, 255, 0.7);
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 260ms ease;
+}
+.shape-echo-root .se-back.is-playground:hover {
+  background: linear-gradient(120deg, #d8c8ff 0%, #b9d8ff 55%, #bde8d5 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 20px 40px -14px rgba(216, 200, 255, 0.85);
+}
+.shape-echo-root .se-back.is-playground:active { transform: translateY(0); }
+.shape-echo-root .se-back.is-playground svg { width: 16px; height: 16px; flex: none; }
 
 /* ------------------------------ stage ------------------------------ */
 

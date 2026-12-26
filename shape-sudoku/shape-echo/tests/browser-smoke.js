@@ -1391,15 +1391,18 @@ async function main() {
   const echoInUniverse = await evaluate(client, `(() => ({
     views: document.querySelectorAll('#shape-echo-view').length,
     cells: document.querySelectorAll('#shape-echo-view .se-cell').length,
-    back: !!document.querySelector('#shape-echo-view .se-back'),
+    navShape: !!document.querySelector('#shape-echo-view [data-el="navShape"]'),
+    navUniverse: !!document.querySelector('#shape-echo-view [data-el="navUniverse"]'),
     sameDocument: Boolean(window.__echoUniverseToken),
   }))()`);
-  check('Shape Echo mounts inside the Universe document at Hell (30 cells)',
-    echoInUniverse.views === 1 && echoInUniverse.cells === 30 && echoInUniverse.back && echoInUniverse.sameDocument,
+  check('Shape Echo mounts inside the Universe document at Hell (30 cells) with both in-site exits',
+    echoInUniverse.views === 1 && echoInUniverse.cells === 30 && echoInUniverse.navShape && echoInUniverse.navUniverse && echoInUniverse.sameDocument,
     JSON.stringify(echoInUniverse));
 
-  // Leave through the snowflake's own Back: the catalogue returns and the layer hides, still in-page.
-  await evaluate(client, clickSel('#shape-echo-view .se-back'));
+  // Leave through the game's own in-site "Shape" exit: the catalogue returns and the layer hides,
+  // still in-page. (The cross-site "Back to Playground" pill is a separate control that only shows
+  // when the player arrived from Playground — never in this Universe mount.)
+  await evaluate(client, clickSel('#shape-echo-view [data-el="navShape"]'));
   await waitFor(client, 'document.querySelector("#universe-catalog-pane") && !document.querySelector("#universe-catalog-pane").classList.contains("hidden")', 10000);
   const echoClosed = await evaluate(client, `(() => ({
     hidden: document.querySelector('#shape-echo-view').classList.contains('hidden'),
@@ -1418,6 +1421,151 @@ async function main() {
   check('Shape Shift still enters through play-shape-shift',
     butterflyLevels.length > 0 && butterflyLevels.every((a) => a === 'play-shape-shift'),
     JSON.stringify(butterflyLevels));
+
+  /* -------- 10. Playground cross-site return -------- *
+   * A Sudoku game linked from Kali's Playground arrives with `?from=playground`; the top bar then
+   * offers a Playground-styled "Back to Playground" exit (the same gradient pill + arrow Playground
+   * serves on its own cards), for THIS TAB only, remembered across a refresh and across tier / mode
+   * switches. A plain visit keeps the ordinary in-site back button. The exit saves the live board
+   * (values AND notes) and leaves in the SAME tab.
+   * --------------------------------------------------------------------- */
+  const returnButton = () => evaluate(client, `(() => {
+    const b = document.querySelector('#shape-echo-root .se-back');
+    const i18n = window.ShapeEchoI18n;
+    return {
+      exists: !!b,
+      playground: !!(b && b.classList.contains('is-playground')),
+      label: b ? b.textContent.trim() : null,
+      svg: !!(b && b.querySelector('svg')),
+      plain: i18n ? i18n.t('back') : 'back',
+      wanted: i18n ? i18n.t('return.playground') : 'return.playground',
+    };
+  })()`);
+  const navTo = async (url) => {
+    client.events.length = 0;
+    await client.send('Page.navigate', { url });
+    await waitForLoad(client);
+    await waitFor(client, 'document.querySelector("#shape-echo-root .se-app") && document.querySelectorAll(".se-cell").length > 0');
+  };
+
+  // A) the Sudoku entrance: no `from` → the quiet in-site back button, no Playground styling.
+  await navTo(`${BASE}${PAGE}`);
+  const directEntry = await returnButton();
+  check('Sudoku direct entry keeps the plain in-site back button',
+    directEntry.exists && !directEntry.playground && directEntry.label === directEntry.plain && !directEntry.svg,
+    JSON.stringify(directEntry));
+
+  // B) the Playground entrance: `?from=playground` → the Playground-styled "Back to Playground".
+  await navTo(`${BASE}${PAGE}?from=playground`);
+  const fromPlayground = await returnButton();
+  check('the Playground entry shows the Playground-styled "Back to Playground"',
+    fromPlayground.exists && fromPlayground.playground && fromPlayground.label === fromPlayground.wanted && fromPlayground.svg,
+    JSON.stringify(fromPlayground));
+
+  await snapshot(client, VIEWPORTS[0], 'return-nav-desktop-1226x560.png');
+  await snapshot(client, VIEWPORTS[2], 'return-nav-mobile-390x844.png');
+  await setViewport(client, VIEWPORTS[0]);
+
+  // C) the entry survives a tier switch, a Daily/Free Play switch and a refresh — and it is the TAB
+  //    MEMORY, not the URL: opening the same page with no `from` in this tab still shows the exit.
+  await switchTier(client, 'easy');
+  await evaluate(client, clickSel('#shape-echo-root .se-mode[data-mode="free"]'));
+  await waitFor(client, `!!document.querySelector('#shape-echo-root .se-mode.is-active[data-mode="free"]')`);
+  await navTo(`${BASE}${PAGE}`);
+  const fromMemory = await returnButton();
+  check('the return entry survives tier / mode switches and a refresh without the URL parameter',
+    fromMemory.playground && fromMemory.label === fromMemory.wanted && fromMemory.svg,
+    JSON.stringify(fromMemory));
+
+  // D) an explicit non-playground source beats the remembered one.
+  await navTo(`${BASE}${PAGE}?from=sudoku`);
+  const overridden = await returnButton();
+  check('an explicit `from=sudoku` restores the plain in-site navigation',
+    !overridden.playground && overridden.label === overridden.plain && !overridden.svg,
+    JSON.stringify(overridden));
+
+  // E) leaving saves the live board (values AND notes) and jumps in the same tab. The cross-site
+  //    request is intercepted so the jump can be observed without loading the live Playground.
+  await navTo(`${BASE}${PAGE}?from=playground`);
+  await switchTier(client, 'beginner');
+  await evaluate(client, 'localStorage.clear()'); // start the move/note from a clean save
+  const valueCell = await evaluate(client, BLANK_CELL);
+  await evaluate(client, fillCell(valueCell, 1));
+  await evaluate(client, clickSel('#shape-echo-root .se-tool[data-el="notes"]'));
+  const noteCellId = await evaluate(client, EMPTY_CELL);
+  await evaluate(client, fillCell(noteCellId, 2));
+  const savedBoard = await evaluate(client, `(() => {
+    const key = Object.keys(localStorage).find((n) => n.indexOf(':save:') !== -1);
+    return key ? JSON.parse(localStorage.getItem(key)) : null;
+  })()`);
+  check('the board — values AND notes — is saved before leaving',
+    Boolean(savedBoard) && Object.keys(savedBoard.values || {}).length >= 1 && Object.keys(savedBoard.notes || {}).length >= 1,
+    savedBoard ? JSON.stringify({ values: savedBoard.values, notes: savedBoard.notes }) : 'no save');
+
+  await client.send('Fetch.enable', { patterns: [{ urlPattern: '*play.kalis-sweetsecret.com*', requestStage: 'Request' }] });
+  client.events.length = 0;
+  await evaluate(client, clickSel('#shape-echo-root .se-back'));
+  let leftUrl = null;
+  for (let i = 0; i < 120 && !leftUrl; i += 1) {
+    const paused = client.events.find((e) => e.method === 'Fetch.requestPaused');
+    if (paused) {
+      leftUrl = paused.params.request.url;
+      await client.send('Fetch.fulfillRequest', {
+        requestId: paused.params.requestId,
+        responseCode: 200,
+        responseHeaders: [{ name: 'Content-Type', value: 'text/html; charset=utf-8' }],
+        body: Buffer.from('<!doctype html><title>playground stub</title>').toString('base64'),
+      });
+      break;
+    }
+    await sleep(50);
+  }
+  await sleep(400);
+  const landed = await evaluate(client, 'location.href').catch(() => null);
+  check('the exit leaves to the trusted Playground games page in the same tab',
+    leftUrl === 'https://play.kalis-sweetsecret.com/games' && landed === 'https://play.kalis-sweetsecret.com/games',
+    `requested=${leftUrl} landed=${landed}`);
+  check('no page errors across the cross-site return flows',
+    (await evaluate(client, 'window.__errors || []')).length === 0);
+
+  // F) the round trip. Coming back in — same tab, no `from` in the URL this time — restores the exact
+  //    board the player left (the filled value AND the pencil note), and the tab STILL remembers the
+  //    Playground source. The source is a navigation detail only: the save key it re-hydrated from is
+  //    the ordinary one, so the puzzle id, the namespace and the progress are untouched.
+  await navTo(`${BASE}${PAGE}`);
+  const roundTrip = await evaluate(client, `(() => {
+    const cell = (id) => document.querySelector('#shape-echo-root .se-cell[data-cell="' + id + '"]');
+    const v = cell('${valueCell}');
+    const n = cell('${noteCellId}');
+    return {
+      value: v ? (v.querySelector('text.se-val') || {}).textContent : null,
+      note: n ? [...n.querySelectorAll('text.se-note')].map((t) => t.textContent).join('') : '',
+      playground: !!document.querySelector('#shape-echo-root .se-back.is-playground'),
+    };
+  })()`);
+  check('the round trip restores the saved board and keeps the Playground exit',
+    String(roundTrip.value).indexOf('1') !== -1 && roundTrip.note.indexOf('2') !== -1 && roundTrip.playground === true,
+    JSON.stringify(roundTrip));
+
+  // G) the Sudoku entrance never inherits a Playground origin. A Playground visit remembers the
+  //    source for the tab; stepping into the Sudoku site through the game's OWN in-site exit FORGETS
+  //    it, so a later plain visit (the Sudoku entrance) keeps the ordinary navigation instead of
+  //    resurrecting the cross-site pill.
+  const FROM_KEY = 'kali:sudoku:from:shape-echo';
+  await navTo(`${BASE}${PAGE}?from=playground`);
+  const beforeForget = await evaluate(client, `(() => ({
+    pill: !!document.querySelector('#shape-echo-root .se-back.is-playground'),
+    remembered: sessionStorage.getItem(${JSON.stringify(FROM_KEY)}),
+  }))()`);
+  client.events.length = 0;
+  await evaluate(client, clickSel('#shape-echo-root [data-el="navUniverse"]'));
+  await waitForLoad(client);
+  const afterNav = await evaluate(client, `({ url: location.pathname, remembered: sessionStorage.getItem(${JSON.stringify(FROM_KEY)}) })`);
+  await navTo(`${BASE}${PAGE}`);
+  const plainAgain = await returnButton();
+  check('the Sudoku in-site exit forgets the Playground origin, so the Sudoku entrance stays plain',
+    beforeForget.pill && beforeForget.remembered === 'playground' && afterNav.url === '/' && afterNav.remembered === null && !plainAgain.playground,
+    JSON.stringify({ before: beforeForget, afterNav, after: plainAgain.playground }));
 
   /* -------- summary -------- */
   const failed = results.filter((r) => !r.pass);
