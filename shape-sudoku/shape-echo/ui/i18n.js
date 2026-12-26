@@ -59,6 +59,7 @@
 
       'status.filled': '已填 {filled}/{total} 格',
       'status.rules': '规则 A/B/C/D',
+      'status.rules.nob': '规则 A/C/D',
       'status.free': 'Free Play',
 
       'region.n': '区域{n}',
@@ -67,6 +68,7 @@
       'legend.a': '主关系 · 同层',
       'legend.d': '次关系 · 区域',
       'legend.weak': '同瓣 / 同直径（弱提示）',
+      'legend.weak.nob': '同直径（弱提示）',
 
       'rules.summary': '规则说明',
       'rules.a': '<b>规则 A · 同层不重复</b>：六瓣中同一个位置的六个格子，数字恰好是 1–6 各一次。',
@@ -80,8 +82,10 @@
       'hint.none': '没有可提示的空格了。',
       'hint.title1': '先看 {cell}',
       'hint.stage1.line1': '这一格的数字同时受同层（slot S{slot}）、同瓣（petal P{petal}）和第 {diam} 条主轴直径约束。',
+      'hint.stage1.line1.nob': '这一格的数字同时受同层（slot S{slot}）和第 {diam} 条主轴直径约束。',
       'hint.stage1.regions': '它还落在{regions}里：每个区域都要填 1–6 各一次。',
       'hint.stage1.noregion': '它不在任何区域里，用规则 A / B / C 就能推进。',
+      'hint.stage1.noregion.nob': '它不在任何区域里，用规则 A / C 就能推进。',
       'hint.stage1.hint': '先分别数一数这几个家族里已经出现的数字。',
       'hint.title2': '{cell} 的排除依据',
       'hint.stage2.slot': '同层 S{slot} 已有：{used} → 这些数字不能再出现。',
@@ -163,6 +167,7 @@
 
       'status.filled': '{filled}/{total} マス入力済み',
       'status.rules': 'ルール A/B/C/D',
+      'status.rules.nob': 'ルール A/C/D',
       'status.free': 'Free Play',
 
       'region.n': '領域{n}',
@@ -171,6 +176,7 @@
       'legend.a': '主関係 · 同層',
       'legend.d': '副関係 · 領域',
       'legend.weak': '花びら / 直径（弱いヒント）',
+      'legend.weak.nob': '直径（弱いヒント）',
 
       'rules.summary': 'ルール説明',
       'rules.a': '<b>ルール A · 同層で重複なし</b>：六花の同じ位置にある6マスは 1–6 をちょうど一度ずつ。',
@@ -184,8 +190,10 @@
       'hint.none': 'ヒントできる空きマスがありません。',
       'hint.title1': 'まず {cell} を見ます',
       'hint.stage1.line1': 'このマスは同層（slot S{slot}）、同じ花びら（petal P{petal}）、そして {diam} 本目の直径に同時に属します。',
+      'hint.stage1.line1.nob': 'このマスは同層（slot S{slot}）と {diam} 本目の直径に同時に属します。',
       'hint.stage1.regions': '{regions}にも属します。各領域には 1–6 をひとつずつ入れます。',
       'hint.stage1.noregion': 'このマスはどの領域にも属しません。ルール A / B / C で進めます。',
+      'hint.stage1.noregion.nob': 'このマスはどの領域にも属しません。ルール A / C で進めます。',
       'hint.stage1.hint': 'まず各グループにもう出ている数字を数えましょう。',
       'hint.title2': '{cell} の絞り込み',
       'hint.stage2.slot': '同層 S{slot} には：{used} → これらはもう使えません。',
@@ -267,6 +275,7 @@
 
       'status.filled': '{filled}/{total} filled',
       'status.rules': 'Rules A/B/C/D',
+      'status.rules.nob': 'Rules A/C/D',
       'status.free': 'Free Play',
 
       'region.n': 'Region {n}',
@@ -275,6 +284,7 @@
       'legend.a': 'main · layer',
       'legend.d': 'secondary · region',
       'legend.weak': 'petal / diameter (quiet)',
+      'legend.weak.nob': 'diameter (quiet)',
 
       'rules.summary': 'Rules',
       'rules.a': '<b>Rule A · one per layer</b>: the six cells that share a position across the petals read 1–6 exactly once.',
@@ -288,8 +298,10 @@
       'hint.none': 'No empty cell left to hint.',
       'hint.title1': 'Look at {cell}',
       'hint.stage1.line1': 'This cell sits in the same layer (slot S{slot}), the same petal (P{petal}) and the {diam}st/th main-arm diameter at once.',
+      'hint.stage1.line1.nob': 'This cell sits in the same layer (slot S{slot}) and the {diam}st/th main-arm diameter at once.',
       'hint.stage1.regions': 'It also lies in {regions}: every region must read 1–6 exactly once.',
       'hint.stage1.noregion': 'It lies in no region, so rules A / B / C alone push it forward.',
+      'hint.stage1.noregion.nob': 'It lies in no region, so rules A / C alone push it forward.',
       'hint.stage1.hint': 'First count the numbers already used in each of those families.',
       'hint.title2': 'Why {cell} is narrowed',
       'hint.stage2.slot': 'Same layer S{slot} already has: {used} → those are out.',

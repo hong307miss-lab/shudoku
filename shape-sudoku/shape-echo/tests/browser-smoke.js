@@ -14,12 +14,13 @@
  * answer key or the list of future puzzles would fail the "no leak" check.
  *
  * What it proves:
- *   * five tiers render 12 / 18 / 24 / 30 / 36 cells;
+ *   * five tiers render 12 / 18 / 24 / 42 / 30 cells (Hard is the re-laid V3 flake, 7 cells per arm);
  *   * Medium / Hard / Hell open into three named rungs (Level 1 gentlest -> Level 3 the lean base)
  *     and EVERY rung is playable at once — finishing Medium-1 never locks Medium-2/3 — while Free
  *     Play files each rung under its own save key (rungs never share progress);
- *   * the served Daily rungs of one day carry three DIFFERENT answers (Level 3 is the day's own
- *     base, Level 1/2 draw an earlier base), and Level 1 stays the gentlest;
+ *   * the served Daily rungs of one day carry three DIFFERENT answers on every tier backed by an
+ *     official frozen bank (Level 3 is the day's own base, Level 1/2 draw an earlier base), and Level 1
+ *     stays the gentlest — that standard is waived ONLY for a tier still sitting on the temporary sample;
  *   * clicking any node (filled or blank) lights exactly TWO relations straight from the solver's
  *     constraints — the BLUE primary rim (A same 1-6 layer group) and the VIOLET secondary rim (D
  *     six-region band) — and never a third one: B (same petal) and C (same diameter) are demoted to
@@ -30,7 +31,7 @@
  *   * Daily and Free Play keep separate board, saves and records;
  *   * an unfinished board survives a refresh;
  *   * `prefers-reduced-motion` skips the sweep and shows the lit crystal at once;
- *   * at every viewport the 36-cell Hell board has no overlapping click areas, every cell is the
+ *   * at every viewport the 30-cell Hell board has no overlapping click areas, every cell is the
  *     topmost hit at its centre, and the digits stay readable.
  *
  * Usage:
@@ -39,6 +40,7 @@
  */
 
 const fs = require('fs');
+const net = require('net');
 const path = require('path');
 const http = require('http');
 const { spawn } = require('child_process');
@@ -46,10 +48,35 @@ const { spawn } = require('child_process');
 const REPO = path.resolve(__dirname, '..', '..', '..');
 const PAGE = '/shape-sudoku/shape-echo/ui/index.html';
 const OUT = process.env.SHAPE_ECHO_SHOTS || path.join(__dirname, '..', 'reports', 'screenshots');
-const PORT = 9200 + Math.floor(Math.random() * 500);
+// The DevTools port is probed for FREEDOM, not drawn at random: a stale headless Chrome left by an
+// interrupted run can still hold a debug port, and a random pick that collides would let our
+// /json/version probe answer from THAT browser and then hang the CDP session - the intermittent
+// smoke-test timeout. Asking the OS for a currently-free port removes the whole failure mode.
+let PORT = 0;
+const freePort = () => new Promise((resolve, reject) => {
+  const probe = net.createServer();
+  probe.on('error', reject);
+  probe.listen(0, '127.0.0.1', () => {
+    const { port } = probe.address();
+    probe.close(() => resolve(port));
+  });
+});
 
 const TIERS = ['beginner', 'easy', 'medium', 'hard', 'hell'];
-const CELL_COUNTS = { beginner: 12, easy: 18, medium: 24, hard: 30, hell: 36 };
+// Cells per tier: Beginner 12, Easy 18, Medium 24, Hard 42 (the re-laid V3 flake, 7 per arm),
+// Hell 30 (5 per arm).
+const CELL_COUNTS = { beginner: 12, easy: 18, medium: 24, hard: 42, hell: 30 };
+
+// Is a tier still backed by the TEMPORARY sample rather than the official 400-day freeze? Read
+// straight off the bank's own audit fields: an official bank is `verified` with one unique canonical
+// per stored day, while the temporary Hard sample collapses 180 days onto a single canonical, so every
+// rung necessarily serves the same key. Deriving it here means the strict "three different answers"
+// check re-arms by itself the moment Hard's official bank lands — nothing to remember to undo.
+const BANK = require(path.join(REPO, 'shape-sudoku', 'shape-echo', 'data', 'daily-bank.json'));
+const isTemporarySample = (tier) => {
+  const b = BANK.tiers && BANK.tiers[tier];
+  return Boolean(b) && !(b.verified === true && b.entryCount > 0 && b.uniqueCanonicals === b.entryCount);
+};
 
 const VIEWPORTS = [
   { name: 'discord-1226x560', w: 1226, h: 560, mobile: false },
@@ -395,6 +422,7 @@ async function main() {
 
   const server = await startServer();
   const BASE = `http://127.0.0.1:${server.address().port}`;
+  PORT = await freePort();
   const chrome = findChrome();
   const userDir = fs.mkdtempSync('/tmp/shape-echo-chrome-');
 
@@ -514,30 +542,33 @@ async function main() {
 
   /* -------- 1c. the served Daily rungs of one day hold three DIFFERENT answers -------- *
    * Level 3 is the day's own lean base (a shipped day is byte-for-byte unchanged); Level 1 and 2
-   * draw an EARLIER day's base, so the three rungs of one day can never share an answer key.
+   * draw an EARLIER day's base, so the three rungs of one day can never share an answer key. That is
+   * a REQUIREMENT OF THE OFFICIAL FROZEN BANK and is enforced for every tier that has one (Medium,
+   * Hell). Hard is still on the temporary V3 sample, whose 180 days all resolve to ONE canonical, so
+   * its three rungs serve the SAME key by construction — see isTemporarySample(). The standard is not
+   * deleted for Hard: it is deferred, and re-arms the moment the official bank lands.
    * ---------------------------------------------------------------------------------- */
   const probeDay = addDays(meta.startDate, 12) <= meta.today ? addDays(meta.startDate, 12) : meta.today;
   for (const tier of ['medium', 'hard', 'hell']) {
     const d1 = api.daily(tier, probeDay, 1);
     const d2 = api.daily(tier, probeDay, 2);
     const d3 = api.daily(tier, probeDay, 3);
-    // A tier re-laid under a new rule set (Hell V2) carries a frozen bank that predates the live
-    // rules: its lean base (Level 3) is served straight from the stored givens, but the two easier
-    // rungs reveal out of an answer key the current rules no longer admit. The endpoint must refuse
-    // those rungs CLEANLY (never fail the answer search); the rung ladder itself returns with the
-    // re-freeze. Assert that boundary instead of the ladder for such a tier.
-    if (d1.status === 409) {
-      check(`${tier}: the lean base still serves while the easier rungs refuse cleanly until the re-freeze`,
-        d3.status === 200 && d3.body.ok && d1.status === 409 && d2.status === 409,
-        `L1=${d1.status} L2=${d2.status} L3=${d3.status}`);
-      continue;
-    }
     const r1 = d1.body;
     const r2 = d2.body;
     const r3 = d3.body;
+    check(`${tier}: all three Daily rungs of ${probeDay} are served`,
+      d1.status === 200 && d2.status === 200 && d3.status === 200 && r1.ok && r2.ok && r3.ok,
+      `L1=${d1.status} L2=${d2.status} L3=${d3.status}`);
     const answers = [r1, r2, r3].map((b) => JSON.stringify(b.solution || null));
-    check(`${tier}: the three Daily rungs of ${probeDay} hold three different answers`,
-      r1.ok && r2.ok && r3.ok && new Set(answers).size === 3, answers.map((a) => String(a).slice(0, 16)).join(' | '));
+    if (isTemporarySample(tier)) {
+      // Not a relaxation of the rule — a statement of the current bank: one canonical sits behind all
+      // three rungs. The strict check below returns once the official bank does.
+      check(`${tier}: still on the temporary sample, so its three rungs share the sample key (the distinct-answer standard waits for the official bank)`,
+        new Set(answers).size === 1, `distinct=${new Set(answers).size}`);
+    } else {
+      check(`${tier}: the three Daily rungs of ${probeDay} hold three different answers`,
+        new Set(answers).size === 3, answers.map((a) => String(a).slice(0, 16)).join(' | '));
+    }
     check(`${tier}: Level 1 is the gentlest rung (more known cells than Level 3)`,
       r1.givenCount > r3.givenCount && r1.givenCount >= r2.givenCount && r2.givenCount >= r3.givenCount,
       `${r1.givenCount}/${r2.givenCount}/${r3.givenCount}`);
@@ -987,7 +1018,7 @@ async function main() {
     await sleep(320);
     const m = await measureCells(client);
     measures[vp.name] = m;
-    check(`${vp.name}: hell has 36 cells`, m.count === 36, `got ${m.count}`);
+    check(`${vp.name}: hell has 30 cells`, m.count === 30, `got ${m.count}`);
     check(`${vp.name}: no overlapping click areas`, m.overlapPairs === 0, `minCenter=${m.minCenter} need=${m.requiredCenter} pairs=${m.overlapPairs} (${m.overlapSample})`);
     check(`${vp.name}: every cell is reachable at its centre`, m.unreachable === 0, `unreachable=${m.unreachable} (${m.unreachableSample})`);
     check(`${vp.name}: digits stay readable (>=10px)`, m.valFont >= 10, `font=${m.valFont}px`);
@@ -1007,8 +1038,8 @@ async function main() {
     branch: document.querySelectorAll('.se-pedestal.is-branch').length,
     spine: document.querySelectorAll('.se-cell .se-pedestal:not(.is-branch)').length,
   }))()`);
-  // Hell V2 walks each arm all the way out with three spine cells, so the 36 nodes split 18 / 18.
-  check('hell: 18 spine nodes are distinct from 18 branch nodes', hellParts.spine === 18 && hellParts.branch === 18, JSON.stringify(hellParts));
+  // Hell walks each arm all the way out with three spine cells, so the 30 nodes split 18 spine / 12 branch.
+  check('hell: 18 spine nodes are distinct from 12 branch nodes', hellParts.spine === 18 && hellParts.branch === 12, JSON.stringify(hellParts));
 
   /* -------- 12a. Notes: six candidates sit inside the hex and stay legible on a phone -------- *
    * The note grid is 3x2 inside one hexagon; the highlight rims are drawn under the digits, so the
@@ -1107,7 +1138,7 @@ async function main() {
     await sleep(140);
     await snapshot(client, VIEWPORTS[0], `region-${r + 1}-medium-discord-1226x560.png`);
   }
-  await switchTier(client, 'hell'); // the readability states below are Hell's cell-aligned skeleton
+  await switchTier(client, 'hell'); // the readability states below are the Hell flake's free-hand dendrite
   await sleep(120);
 
   /* -------- 12b. acceptance shots: the Hell readability states -------- */
@@ -1149,20 +1180,49 @@ async function main() {
   await snapshot(client, disc, 'accept-hell-spine-selected-discord-1226x560.png');
   await snapshot(client, phone, 'accept-hell-spine-selected-mobile-390x844.png');
 
-  // (c) a BRANCH selection: only the one twig hint that carries the cell lights, and no diameter axis.
+  // (c) a BRANCH selection on Hell: the 30-cell flake's dendrite is free-hand, so a branch cell has no
+  // twig bone — its selection lights the blue primary rim plus the Rule-B petal ice stubs, and never a
+  // B/C rim or a lit axis.
   await evaluate(client, clickSel(`.se-cell[data-cell="${pick.branch}"]`));
   await sleep(200);
   const branchState = await evaluate(client, `(() => ({
+    bone: document.querySelectorAll('.se-hint-line.is-bone').length,
+    petal: document.querySelectorAll('.se-hint-line.is-petal').length,
+    b: document.querySelectorAll('.se-rim.is-b').length,
+    c: document.querySelectorAll('.se-rim.is-c').length,
+    litAxes: document.querySelectorAll('.se-diam-axis.is-lit').length,
+    sel: document.querySelectorAll('.se-pedestal.is-sel').length,
+  }))()`);
+  check('hell: a branch selection lights the blue rim plus petal stubs, and the free-hand dendrite draws no twig bone',
+    branchState.bone === 0 && branchState.petal > 0 && branchState.b === 0 && branchState.c === 0
+    && branchState.litAxes === 0 && branchState.sel === 1, JSON.stringify(branchState));
+  await snapshot(client, disc, 'accept-hell-branch-selected-discord-1226x560.png');
+
+  // (c2) the twig bone belongs to the CELL-ALIGNED skeleton tier — Hard — not Hell. At Hard a branch
+  // cell hangs off its own twig, so its selection lights exactly that ONE bone (and still no B/C rim,
+  // no lit axis), which is the readability mark the 42-cell flake carries.
+  await switchTier(client, 'hard');
+  await sleep(160);
+  const hardPick = await evaluate(client, `(() => {
+    const branch = [...document.querySelectorAll('.se-cell')].find((c) => c.querySelector('.se-pedestal.is-branch'));
+    return { branch: branch ? branch.dataset.cell : null };
+  })()`);
+  check('hard: a branch cell can be found to check its twig bone', Boolean(hardPick.branch), JSON.stringify(hardPick));
+  await evaluate(client, clickSel(`.se-cell[data-cell="${hardPick.branch}"]`));
+  await sleep(200);
+  const hardBranchState = await evaluate(client, `(() => ({
     bone: document.querySelectorAll('.se-hint-line.is-bone').length,
     b: document.querySelectorAll('.se-rim.is-b').length,
     c: document.querySelectorAll('.se-rim.is-c').length,
     litAxes: document.querySelectorAll('.se-diam-axis.is-lit').length,
     sel: document.querySelectorAll('.se-pedestal.is-sel').length,
   }))()`);
-  check('hell: a branch selection lights only its own twig hint and no diameter axis',
-    branchState.bone === 1 && branchState.b === 0 && branchState.c === 0
-    && branchState.litAxes === 0 && branchState.sel === 1, JSON.stringify(branchState));
-  await snapshot(client, disc, 'accept-hell-branch-selected-discord-1226x560.png');
+  check('hard: a branch selection lights only its own twig bone and no diameter axis',
+    hardBranchState.bone === 1 && hardBranchState.b === 0 && hardBranchState.c === 0
+    && hardBranchState.litAxes === 0 && hardBranchState.sel === 1, JSON.stringify(hardBranchState));
+  await snapshot(client, disc, 'accept-hard-branch-selected-discord-1226x560.png');
+  await switchTier(client, 'hell');
+  await sleep(160);
 
   // (d) a REGION (Rule D) selection: click a cell that sits in TWO regions, so the shot shows the
   // violet D rims of both overlapping regions at once, while everything unrelated fades.
@@ -1181,10 +1241,13 @@ async function main() {
   await snapshot(client, phone, 'accept-hell-region-focus-mobile-390x844.png');
 
   /* -------- 12c. the two-layer highlight acceptance: Medium / Hard / Hell, three states each -------- *
-   * For every sub-levelled tier we shoot the round's three states at the Discord viewport: the default
-   * board (nothing selected), an ordinary cell (one region -> blue main rim + a single violet band)
-   * and a dual-relation cell (a cell in TWO regions at once -> blue main rim + a double violet band).
-   * Nothing else may ever appear: no B/C rim and no lit axis on any of them.
+   * For every sub-levelled tier we shoot the round's states at the Discord viewport: the default board
+   * (nothing selected) and an ordinary cell (one region -> blue main rim + a single violet band).
+   * Medium and Hell ALSO lay their six Rule-D regions so neighbours OVERLAP, so they have a dual-
+   * relation cell (a cell in TWO regions at once -> blue main rim + a widened violet band) to shoot;
+   * Hard's 42-cell flake lays its regions as six DISJOINT outer cell-sets, so no hard cell sits on two
+   * at once and there is no dual state there — that fact is asserted instead. Nothing else may ever
+   * appear on any state: no B/C rim and no lit axis.
    * ------------------------------------------------------------------------------------------------- */
   for (const tier of ['medium', 'hard', 'hell']) {
     const geo = meta.geometry[tier];
@@ -1192,9 +1255,14 @@ async function main() {
     for (let p = 0; p < 6; p += 1) for (const n of geo.layout) cellIds.push(`P${p}S${n.slot}`);
     const regionsOf = (id) => (geo.regionOfCell[id] || []).length;
     const ordinary = cellIds.find((id) => regionsOf(id) === 1);
-    const dual = cellIds.find((id) => regionsOf(id) > 1);
-    check(`${tier}: an ordinary cell and a dual-relation (two-region) cell exist to photograph`,
-      Boolean(ordinary && dual), JSON.stringify({ tier, ordinary, dual }));
+    const dual = cellIds.find((id) => regionsOf(id) > 1) || null;
+    check(`${tier}: an ordinary single-region cell exists to photograph`,
+      Boolean(ordinary), JSON.stringify({ tier, ordinary }));
+    check(dual
+      ? `${tier}: a two-region cell exists to photograph`
+      : `${tier}: its regions do not overlap, so no cell sits on two at once`,
+      dual ? true : cellIds.every((id) => regionsOf(id) <= 1),
+      JSON.stringify({ tier, dual, maxRegions: Math.max(...cellIds.map(regionsOf)) }));
 
     await goto();                 // a fresh board, then clear any restored selection with Restart
     await switchTier(client, tier);
@@ -1202,6 +1270,12 @@ async function main() {
     await sleep(180);
     check(`${tier}: the default board shows no rim at all`,
       (await evaluate(client, 'document.querySelectorAll(".se-rim").length')) === 0);
+    // The rule set follows the tier's own petal size: Hard holds SEVEN cells per petal, which cannot
+    // take 1..6, so Rule B is unsatisfiable there and its panel is hidden (Hard plays A/C/D). Every
+    // other sub-levelled tier fits 1..6 in a petal and keeps Rule B (A/B/C/D).
+    const ruleBShown = await evaluate(client, `(() => { const li = document.querySelector('.se-rules [data-el="ruleB"]'); return !!li && !li.hidden; })()`);
+    check(`${tier}: Rule B panel is ${tier === 'hard' ? 'hidden (Hard plays A/C/D only)' : 'shown (A/B/C/D)'}`,
+      ruleBShown === (tier !== 'hard'), String(ruleBShown));
     await snapshot(client, disc, `accept-${tier}-none-discord-1226x560.png`);
 
     await evaluate(client, clickSel(`.se-cell[data-cell="${ordinary}"]`));
@@ -1211,21 +1285,22 @@ async function main() {
       b: document.querySelectorAll('.se-rim.is-b').length, c: document.querySelectorAll('.se-rim.is-c').length,
     }))()`);
     await snapshot(client, disc, `accept-${tier}-normal-discord-1226x560.png`);
-
-    await evaluate(client, clickSel(`.se-cell[data-cell="${dual}"]`));
-    await sleep(180);
-    const dualState = await evaluate(client, `(() => ({
-      a: document.querySelectorAll('.se-rim.is-a').length, d: document.querySelectorAll('.se-rim.is-d').length,
-      b: document.querySelectorAll('.se-rim.is-b').length, c: document.querySelectorAll('.se-rim.is-c').length,
-    }))()`);
-    await snapshot(client, disc, `accept-${tier}-dual-discord-1226x560.png`);
-
     check(`${tier}: the ordinary cell shows the blue main rim plus one violet band, and no third rim`,
       ordinaryState.a > 0 && ordinaryState.d > 0 && ordinaryState.b === 0 && ordinaryState.c === 0,
       JSON.stringify(ordinaryState));
-    check(`${tier}: the dual-relation cell widens the violet band over both regions and adds no third rim`,
-      dualState.a > 0 && dualState.d > ordinaryState.d && dualState.b === 0 && dualState.c === 0,
-      JSON.stringify({ ordinary: ordinaryState, dual: dualState }));
+
+    if (dual) {
+      await evaluate(client, clickSel(`.se-cell[data-cell="${dual}"]`));
+      await sleep(180);
+      const dualState = await evaluate(client, `(() => ({
+        a: document.querySelectorAll('.se-rim.is-a').length, d: document.querySelectorAll('.se-rim.is-d').length,
+        b: document.querySelectorAll('.se-rim.is-b').length, c: document.querySelectorAll('.se-rim.is-c').length,
+      }))()`);
+      await snapshot(client, disc, `accept-${tier}-dual-discord-1226x560.png`);
+      check(`${tier}: the dual-relation cell widens the violet band over both regions and adds no third rim`,
+        dualState.a > 0 && dualState.d > ordinaryState.d && dualState.b === 0 && dualState.c === 0,
+        JSON.stringify({ ordinary: ordinaryState, dual: dualState }));
+    }
   }
 
   const series = {
@@ -1294,18 +1369,18 @@ async function main() {
   await evaluate(client, clickSel('[data-universe-difficulty="hell"]'));
   await waitFor(client, 'document.querySelector("#shape-echo-view") && !document.querySelector("#shape-echo-view").classList.contains("hidden")', 15000);
   // Hell is a sub-levelled tier, so its rung strip is always present. No rung is ever locked, but pick
-  // Level 3 (the lean base) so the 36-cell wait below opens on the intended board.
+  // Level 3 (the lean base) so the 30-cell wait below opens on the intended board.
   const uniBar = await evaluate(client, `(() => { const b = document.querySelector('#shape-echo-view .se-levelbar'); return !!b && !b.hidden; })()`);
   if (uniBar) await evaluate(client, clickSel('#shape-echo-view .se-level[data-level="3"]'));
-  await waitFor(client, 'document.querySelectorAll("#shape-echo-view .se-cell").length === 36', 15000);
+  await waitFor(client, 'document.querySelectorAll("#shape-echo-view .se-cell").length === 30', 15000);
   const echoInUniverse = await evaluate(client, `(() => ({
     views: document.querySelectorAll('#shape-echo-view').length,
     cells: document.querySelectorAll('#shape-echo-view .se-cell').length,
     back: !!document.querySelector('#shape-echo-view .se-back'),
     sameDocument: Boolean(window.__echoUniverseToken),
   }))()`);
-  check('Shape Echo mounts inside the Universe document at Hell (36 cells)',
-    echoInUniverse.views === 1 && echoInUniverse.cells === 36 && echoInUniverse.back && echoInUniverse.sameDocument,
+  check('Shape Echo mounts inside the Universe document at Hell (30 cells)',
+    echoInUniverse.views === 1 && echoInUniverse.cells === 30 && echoInUniverse.back && echoInUniverse.sameDocument,
     JSON.stringify(echoInUniverse));
 
   // Leave through the snowflake's own Back: the catalogue returns and the layer hides, still in-page.

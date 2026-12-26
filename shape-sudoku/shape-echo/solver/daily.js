@@ -57,19 +57,24 @@ const DEFAULT_DAYS = 400;
  * Each tier carries its OWN rule version. It rides in the seed (so a rules change starts last on a
  * different stream) and in every record, so it can never silently re-map a shipped day.
  *
- * The `-regions-v1` tags are the release of the six-overlapping-crystal-region rule set (A/B/C/D).
- * They are deliberately independent of the retired `-rules-v1` (A/B/C + Same/Reverse Echo) tags: the
- * old bank is NOT a valid bank for the new rules, so every day is re-derived on a fresh stream.
+ * The `-regions-*` tags are the release of the six-overlapping-crystal-region rule set (A/B/C/D, or
+ * A/C/D on the 7-cell Hard shape). They are deliberately independent of the retired `-rules-v1`
+ * (A/B/C + Same/Reverse Echo) tags: the old bank is NOT a valid bank for the new rules, so every day
+ * is re-derived on a fresh stream.
  */
 const RULE_VERSIONS = {
   beginner: 'shape-echo-beginner-regions-v1',
   easy: 'shape-echo-easy-regions-v1',
   medium: 'shape-echo-medium-regions-v1',
-  hard: 'shape-echo-hard-regions-v1',
-  // Hell V2: the arm was re-laid with THREE spine cells so all three diameters are a full 1..6, and
-  // the six regions were re-cut to match. That is a different rule set from the shipped v1 bank, so
-  // Hell carries its OWN, independent version and can never be confused with a v1 day.
-  hell: 'shape-echo-hell-regions-v2',
+  // Hard was RE-LAID as the approved 42-cell V3 flake (7 cells per petal, three spine cells, and -
+  // because a 7-cell petal cannot hold 1..6 without a repeat - rules A/C/D with NO Rule B). That is a
+  // different rule set from the shipped 30-cell v1 bank, so Hard carries its OWN, independent version
+  // (v2) and its fresh saves can never be confused with - or reinterpret - the old 30-cell records.
+  hard: 'shape-echo-hard-regions-v2',
+  // Hell is now the ORIGINAL 30-cell shape (5 cells per petal, A/B/C/D), the puzzle set that used to
+  // ship as Hard. It keeps that geometry and those rules unchanged, so its version tag is v1 of the
+  // hell-30 release; the retired 36-cell `hell-regions-v2` is gone.
+  hell: 'shape-echo-hell-regions-v1',
 };
 
 /**
@@ -154,6 +159,14 @@ function revealedIds(tier, baseGivens, levelGivens) {
 }
 
 /**
+ * A board's identity AS AN ANSWER: the value at every cell. Two puzzles with different clues still
+ * collapse to one key when they resolve to the same completed board, which is exactly the collision a
+ * stable daily must avoid - the three rungs of a day are three separate challenges and may never share
+ * an answer (see the SUB-LEVELS note above).
+ */
+const solutionKey = (solution) => Object.keys(solution).sort().map((id) => `${id}:${solution[id]}`).join(',');
+
+/**
  * Assemble one day: the lean base plus every sub-level, all sharing `drawn.solution`. `givens` on a
  * rung is kept for in-memory verification; the frozen bank keeps only the base clue set and each
  * rung's `revealed` ids (a rung is the base plus those known cells out of the shared answer).
@@ -199,9 +212,12 @@ function buildDailyRecord(dateKey, tier, seed, salt, canonical, drawn) {
 /**
  * Resolve ONE day of a tier to a fresh, gate-passing base puzzle whose canonical is not in `avoid`,
  * plus every derived sub-level from the SAME answer key. Returns null when the day cannot be filled
- * without an equivalent repeat (reported, never silently repeated).
+ * without an equivalent repeat (reported, never silently repeated). `avoidSolutions` additionally
+ * rejects any base whose ANSWER is already spoken for, so a caller that must keep several days'
+ * answers apart (the three rungs of one day, or the lead-in bases a season head draws on) can insist
+ * on it here instead of re-rolling afterwards.
  */
-function resolveDaily(dateKey, tier, avoid) {
+function resolveDaily(dateKey, tier, avoid, avoidSolutions = null) {
   if (!G.tierExists(tier)) throw new Error(`Unknown tier: ${tier}`);
   const identity = puzzleIdentity(dateKey, tier);
   for (let salt = 0; salt <= MAX_SALTS; salt += 1) {
@@ -210,21 +226,22 @@ function resolveDaily(dateKey, tier, avoid) {
     if (!drawn) continue;
     const canonical = canonicalSignature(tier, { givens: drawn.baseGivens });
     if (avoid && avoid.has(canonical)) continue;
+    if (avoidSolutions && avoidSolutions.has(solutionKey(drawn.solution))) continue;
     return buildDailyRecord(dateKey, tier, seed, salt, canonical, drawn);
   }
   return null;
 }
 
 /** The lean base of a day (Level 3), deduplicated. `solution` is dropped: the bank never stores it. */
-function resolveEntry(dateKey, tier, avoid) {
-  const record = resolveDaily(dateKey, tier, avoid);
+function resolveEntry(dateKey, tier, avoid, avoidSolutions = null) {
+  const record = resolveDaily(dateKey, tier, avoid, avoidSolutions);
   if (!record) return null;
   const { solution, ...entry } = record;
   return entry;
 }
 
 /** Build `days` consecutive days of one tier from `startDate`, deduplicated to a fixpoint. */
-function buildDailySeries({ startDate = DEFAULT_START_DATE, days = DEFAULT_DAYS, tier = 'beginner', avoid = null } = {}) {
+function buildDailySeries({ startDate = DEFAULT_START_DATE, days = DEFAULT_DAYS, tier = 'beginner', avoid = null, avoidSolutions = null, progress = null } = {}) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(startDate))) throw new Error(`Invalid startDate: ${startDate}`);
   if (!Number.isInteger(days) || days < 1) throw new Error(`Invalid days: ${days}`);
 
@@ -232,14 +249,36 @@ function buildDailySeries({ startDate = DEFAULT_START_DATE, days = DEFAULT_DAYS,
   const entries = [];
   const failures = [];
 
+  // Resume: `progress.resume` holds the already-resolved entries of an earlier, interrupted run of
+  // the SAME (startDate, days, tier) window. Its canonicals seed `seen` again so dedup is identical,
+  // and the day cursor fast-forwards past the prefix - a crash never forces a full recompute.
+  let startIndex = 0;
+  if (progress && Array.isArray(progress.resume) && progress.resume.length > 0) {
+    for (const entry of progress.resume) {
+      entries.push(entry);
+      seen.add(entry.canonical);
+    }
+    startIndex = entries.length;
+  }
+
   let dateKey = startDate;
-  for (let i = 0; i < days; i += 1) {
-    const entry = resolveEntry(dateKey, tier, seen);
-    if (!entry) {
+  for (let i = 0; i < startIndex; i += 1) dateKey = nextDateKey(dateKey);
+
+  for (let i = startIndex; i < days; i += 1) {
+    const record = resolveDaily(dateKey, tier, seen, avoidSolutions);
+    if (!record) {
       failures.push({ dateKey, reason: 'pool-exhausted' });
     } else {
-      seen.add(entry.canonical);
+      seen.add(record.canonical);
+      // Keep the series' OWN answers apart too when the caller asked for it, so two days of a short
+      // lead-in run can never resolve to the same board.
+      if (avoidSolutions) avoidSolutions.add(solutionKey(record.solution));
+      const { solution, ...entry } = record;
       entries.push(entry);
+    }
+    // Checkpoint every 25 days (and on the final day) so an interrupted season resumes from here.
+    if (progress && typeof progress.save === 'function' && (i % 25 === 24 || i === days - 1)) {
+      progress.save(entries, i + 1);
     }
     dateKey = nextDateKey(dateKey);
   }
@@ -399,6 +438,8 @@ module.exports = {
   basePuzzleId,
   puzzleIdForDate,
   puzzleIdentity,
+  revealedIds,
+  solutionKey,
   resolveDaily,
   resolveEntry,
   buildDailySeries,

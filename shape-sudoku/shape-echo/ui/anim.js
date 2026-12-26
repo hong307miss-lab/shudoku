@@ -15,9 +15,11 @@
  *     `layout.twigs`), so it grows the very fronds the player just solved under;
  *   * the growth is a per-path stroke sweep, not a fade — the light really travels outward.
  *
- * The chime is a short, high, glassy arpeggio of pure sine partials (E6-A6-C7-E7 with two soft
- * overtones each). It shares no waveform, no sweep and no noise bed with the butterfly, so the two
- * games are audibly different.
+ * The sound is one family of pure sine "crystal" partials. The win is a short, high, glassy arpeggio
+ * (E6-A6-C7-E7 with two soft overtones each); the play itself gets a softer complement built from the
+ * same partials — a feather-light tick on select, a crisp two-note landing on place, a low breath on
+ * erase and a muted "not quite" on a placement that clashes. All of it shares no waveform, no sweep
+ * and no noise bed with the butterfly, so the two games are audibly different.
  *
  * `prefers-reduced-motion` skips the sweep, the float and the motes and shows the lit crystal at
  * once; muting is independent of that. The caller guarantees the sequence runs exactly once.
@@ -105,7 +107,63 @@
       });
     }
 
-    return { chime, setMuted, isMuted, resume: () => ctx && ctx.state === 'suspended' && ctx.resume() };
+    /**
+     * A generic one-shot: a short list of soft sine notes (each with optional glassy overtones)
+     * summed through one master. Every interaction cue routes through here, so the whole complement
+     * shares the chime's clean, glassy character and the exact same mute gate.
+     */
+    function emit(notes) {
+      const ac = ensure();
+      if (!ac || muted) return;
+      if (ac.state === 'suspended') ac.resume();
+      const now = ac.currentTime + 0.008;
+      const master = ac.createGain();
+      master.gain.setValueAtTime(0.9, now);
+      master.connect(ac.destination);
+      for (const note of notes) {
+        const at = now + (note.at || 0);
+        for (const [mult, pGain, pDur] of (note.partials || [[1, 1, 1]])) {
+          const osc = ac.createOscillator();
+          const g = ac.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(note.freq * mult, at);
+          const peak = Math.max(0.0001, (note.gain || 0.06) * pGain);
+          const dur = (note.dur || 0.12) * pDur;
+          g.gain.setValueAtTime(0.0001, at);
+          g.gain.exponentialRampToValueAtTime(peak, at + 0.006);
+          g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+          osc.connect(g);
+          g.connect(master);
+          osc.start(at);
+          osc.stop(at + dur + 0.05);
+        }
+      }
+    }
+
+    /** A feather-light crystal tick: picking a cell. Barely there, it only confirms the tap. */
+    const tick = () => emit([{ freq: 2093.0, gain: 0.03, dur: 0.05 }]);
+
+    /** A crisp two-note crystal landing: a digit placed. Brighter and a touch louder than a tick. */
+    const place = () => emit([
+      { freq: 1568.0, gain: 0.07, dur: 0.15, partials: [[1, 1, 1], [2.01, 0.26, 0.6]] },
+      { freq: 2349.3, gain: 0.05, dur: 0.12, at: 0.03 },
+    ]);
+
+    /** A soft, low breath as a digit (or candidate) is wiped away — the reverse of a landing. */
+    const erase = () => emit([{ freq: 740.0, gain: 0.05, dur: 0.12, partials: [[1, 1, 1], [1.99, 0.2, 0.5]] }]);
+
+    /** A muted, hollow "not quite" when a placement clashes. Quiet and low, never harsh or alarming. */
+    const deny = () => emit([
+      { freq: 185.0, gain: 0.05, dur: 0.2, partials: [[1, 1, 1], [2, 0.18, 0.5]] },
+      { freq: 174.6, gain: 0.045, dur: 0.2 },
+    ]);
+
+    return {
+      chime, tick, place, erase, deny,
+      setMuted,
+      isMuted,
+      resume: () => ctx && ctx.state === 'suspended' && ctx.resume(),
+    };
   })();
 
   /* ------------------------------------------------------------------ *

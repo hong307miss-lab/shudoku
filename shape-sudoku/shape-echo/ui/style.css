@@ -504,6 +504,19 @@ body.shape-echo-open {
   0% { fill: rgba(255, 255, 255, 0.85); stroke: #ffffff; stroke-width: 0.07; }
   100% { fill: url(#se-ice-sheen); stroke: rgba(160, 205, 255, 0.5); }
 }
+/* A landing that CLASHES instead gets a soft red rim pulse: the persistent red fill already marks the
+   offending cell, so this is only a single gentle breath, never a flashing alarm. */
+.shape-echo-root .se-pedestal.is-clash { animation: se-clash-pulse 0.5s ease-out; }
+@keyframes se-clash-pulse {
+  0% { stroke: #ff8a8a; stroke-width: 0.095; }
+  100% { stroke: var(--se-bad); stroke-width: 0.05; }
+}
+/* Wiping a cell reads as light leaving it: a quick cool glow that sinks back to the empty pedestal. */
+.shape-echo-root .se-pedestal.is-erase { animation: se-erase-glint 0.44s ease-out; }
+@keyframes se-erase-glint {
+  0% { fill: rgba(210, 235, 255, 0.6); stroke: rgba(205, 238, 255, 0.8); stroke-width: 0.06; }
+  100% { fill: url(#se-ice-sheen); stroke: rgba(160, 205, 255, 0.5); }
+}
 
 .shape-echo-root .se-val { fill: #eaf6ff; font-size: 0.42px; font-weight: 700; font-family: inherit; }
 .shape-echo-root .se-pedestal.is-given ~ text.se-val { fill: #f2fbff; }

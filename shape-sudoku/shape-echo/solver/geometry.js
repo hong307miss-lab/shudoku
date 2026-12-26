@@ -27,15 +27,17 @@
  *   | beginner |           2 |          12 | spine(2)                              |
  *   | easy     |           3 |          18 | spine(3)                              |
  *   | medium   |           4 |          24 | spine(2) + branch pair on the tip     |
- *   | hard     |           5 |          30 | spine(3) + branch pair on the tip     |
- *   | hell     |           6 |          36 | spine(3) + three leaning twigs        |
+ *   | hard     |           7 |          42 | spine(3) + two nested branch pairs    |
+ *   | hell     |           5 |          30 | spine(3) + branch pair on the tip     |
  *
  * Beginner and Easy are teaching shapes: a plain arm the player learns A/B on. Medium is the first
- * shape with real branches; Hard grows the arm and keeps one branch pair; Hell (V2) walks the arm
- * all the way out with THREE spine cells and grows THREE twigs off it, one per spine node, all
- * leaning the same way. That is the multi-layer arm the Echo chains and the six regions are built
- * from, and - the point of the redesign - it makes the three full-length diameters SIX cells each
- * (three on each side), i.e. every diameter is a complete 1..6.
+ * shape with real branches; Hell is the old 30-cell Hard (spine(3) + one branch pair). Hard (V3) is
+ * the certified 42-cell shape: the arm walks out through THREE spine cells and carries TWO nested
+ * branch pairs - a mid pair docked to the second spine node and an outer pair docked to the third -
+ * so the petal holds SEVEN cells. That is more cells than the value domain (1..6), so on this tier
+ * Rule B (same-petal all-different) is UNSATISFIABLE and is deliberately NOT part of the rule set:
+ * Hard plays A / C / D only (see `hasRuleB`). The two full-length diameters still read SIX cells
+ * each, i.e. every diameter is a complete 1..6.
  *
  * Every fillable node is drawn on a hexagonal pedestal, and the decorative crystals (the centre
  * flake and the sparkle ring) are a different, clearly non-editable shape. The auxiliary guide
@@ -84,6 +86,23 @@ const TIER_LAYOUT = {
     ],
   },
   hard: {
+    // The certified 42-cell Hard (V3): spine(3) plus TWO nested branch pairs. The mid pair hangs off
+    // the second spine node and the outer pair off the third, so the petal holds SEVEN cells (more
+    // than 1..6) and Rule B cannot apply - Hard is A / C / D only.
+    perPetal: 7,
+    nodes: [
+      { slot: 0, kind: 'spine', layer: 1, radius: 1.00, angle: 0, attach: null, side: null },
+      { slot: 1, kind: 'spine', layer: 2, radius: 1.84, angle: 0, attach: null, side: null },
+      { slot: 2, kind: 'spine', layer: 3, radius: 2.68, angle: 0, attach: null, side: null },
+      { slot: 3, kind: 'branch', layer: 2, radius: 2.32, angle: -19, attach: 1, side: 'L' },
+      { slot: 4, kind: 'branch', layer: 2, radius: 2.32, angle: 19, attach: 1, side: 'R' },
+      { slot: 5, kind: 'branch', layer: 3, radius: 3.55, angle: -9.5, attach: 2, side: 'L' },
+      { slot: 6, kind: 'branch', layer: 3, radius: 3.55, angle: 9.5, attach: 2, side: 'R' },
+    ],
+  },
+  hell: {
+    // The old 30-cell Hard, kept intact: spine(3) with one branch pair docked to the outer spine
+    // node (the leaning twigs of the original design). A/ B / C / D all apply here.
     perPetal: 5,
     nodes: [
       { slot: 0, kind: 'spine', layer: 1, radius: 1.05, angle: 0, attach: null, side: null },
@@ -91,22 +110,6 @@ const TIER_LAYOUT = {
       { slot: 2, kind: 'spine', layer: 3, radius: 2.85, angle: 0, attach: null, side: null },
       { slot: 3, kind: 'branch', layer: 2, radius: 2.42, angle: -17, attach: 2, side: 'L' },
       { slot: 4, kind: 'branch', layer: 2, radius: 2.42, angle: 17, attach: 2, side: 'R' },
-    ],
-  },
-  hell: {
-    perPetal: 6,
-    nodes: [
-      { slot: 0, kind: 'spine', layer: 1, radius: 0.98, angle: 0, attach: null, side: null },
-      { slot: 1, kind: 'spine', layer: 2, radius: 1.82, angle: 0, attach: null, side: null },
-      { slot: 2, kind: 'spine', layer: 3, radius: 2.66, angle: 0, attach: null, side: null },
-      // Three twigs, one per spine node, all leaning 30 degrees to the LEFT of the arm axis. The
-      // common lean is what keeps every cell of the 36 from crowding its neighbour (the drawn hexes
-      // are all clearly apart), and it puts each petal's twigs on the boundary it shares with the
-      // previous petal - exactly where the region's borrowed cell sits (see REGION_SPEC below), so a
-      // region reads as one tight 60-degree wedge instead of a scatter.
-      { slot: 3, kind: 'branch', layer: 1, radius: 1.45, angle: -30, attach: 0, side: 'L' },
-      { slot: 4, kind: 'branch', layer: 2, radius: 2.26, angle: -30, attach: 1, side: 'L' },
-      { slot: 5, kind: 'branch', layer: 3, radius: 3.05, angle: -30, attach: 2, side: 'L' },
     ],
   },
 };
@@ -120,13 +123,14 @@ const BRANCH_PATHS = {
   beginner: { spine: [0, 1] },
   easy: { spine: [0, 1, 2] },
   medium: { spine: [0, 1], left: [1, 2], right: [1, 3] },
-  hard: { spine: [0, 1, 2], left: [1, 2, 3], right: [1, 2, 4] },
-  hell: {
+  hard: {
     spine: [0, 1, 2],
-    left: [0, 3],
-    leftMid: [1, 4],
-    leftOuter: [2, 5],
+    leftIn: [1, 3],
+    rightIn: [1, 4],
+    leftOut: [2, 5],
+    rightOut: [2, 6],
   },
+  hell: { spine: [0, 1, 2], left: [1, 2, 3], right: [1, 2, 4] },
 };
 
 /**
@@ -159,19 +163,17 @@ const DECORATIONS = {
  *   easy     : three thirds (petals 0-1, 2-3, 4-5); still no overlap.
  *   medium   : the arm itself (its two spine cells and its two tip twigs) plus the two twigs the
  *              neighbouring arms lean in with -> six cells, overlapping its neighbours by two.
- *   hard     : the arm without its innermost root cell (S0) plus both neighbours' leaning twigs.
- *   hell     : the arm without its innermost root cell (its two outer spine cells S1, S2) together
- *              with all three of the petal's own twigs (S3..S5) plus the next petal's innermost twig
- *              (its S3) - six DISTINCT cells. With the twig lean above, that borrowed cell lands on
- *              the boundary the two petals share, so the region is a single tight 60-degree wedge
- *              straddling one arm, never a long-range jump.
+ *   hard     : the petal's own six outer cells (S1..S6) - S0, the innermost spine cell, lies
+ *              OUTSIDE every region. No borrowing, so the six 42-cell regions do NOT overlap: each
+ *              is a single petal wedge, which is what keeps the 7-cell arm readable.
+ *   hell     : the arm without its innermost root cell (S0) plus both neighbours' leaning twigs.
  */
 const REGION_SPEC = {
   beginner: { mode: 'block', blocks: [[0, 1, 2], [3, 4, 5]] },
   easy: { mode: 'block', blocks: [[0, 1], [2, 3], [4, 5]] },
   medium: { mode: 'fan', keep: [0, 1, 2, 3], borrow: [{ d: -1, s: 3 }, { d: 1, s: 2 }] },
-  hard: { mode: 'fan', keep: [1, 2, 3, 4], borrow: [{ d: 1, s: 3 }, { d: -1, s: 4 }] },
-  hell: { mode: 'fan', keep: [1, 2, 3, 4, 5], borrow: [{ d: 1, s: 3 }] },
+  hard: { mode: 'fan', keep: [1, 2, 3, 4, 5, 6], borrow: [] },
+  hell: { mode: 'fan', keep: [1, 2, 3, 4], borrow: [{ d: 1, s: 3 }, { d: -1, s: 4 }] },
 };
 
 const mod = (a, n) => ((a % n) + n) % n;
@@ -218,6 +220,17 @@ function perPetal(tier) {
 /** Total fillable cells of a tier. */
 function cellCount(tier) {
   return perPetal(tier) * PETALS;
+}
+
+/**
+ * Does Rule B (same petal, no repeat) apply on this tier? Rule B asks a petal's cells to be pairwise
+ * distinct, which only makes sense while a petal holds AT MOST one value per member of the domain
+ * (1..6). The 42-cell Hard shape holds SEVEN cells per petal, so a repeat is unavoidable and Rule B
+ * is unsatisfiable there: Hard plays A / C / D only. Every other tier (2..6 cells per petal) keeps B.
+ */
+function hasRuleB(tier) {
+  const n = perPetal(tier);
+  return n > 0 && n <= VALUES.length;
 }
 
 /** The node definition of a slot inside a petal (petal independent). */
@@ -280,10 +293,9 @@ function ringGuides(tier) {
  * part of a diameter - a side branch is off the axis and is deliberately NOT swept into it.
  *
  * Rule C reads a diameter as its fillable spine cells: they must be pairwise distinct. Two spine
- * cells per petal (Beginner / Medium) make a four-cell diameter; three (Easy / Hard / HELL) make a
- * six-cell diameter, which because the value domain is exactly 1..6 must be a full 1..6. Hell V2 is
- * deliberately a three-spine shape for exactly that reason: every one of its three diameters is a
- * complete 1..6.
+ * cells per petal (Beginner / Medium) make a four-cell diameter; three (Easy / Hard / Hell) make a
+ * six-cell diameter, which because the value domain is exactly 1..6 must be a full 1..6. Every one
+ * of the three-spine tiers is deliberately built so all three diameters are complete 1..6.
  */
 const DIAMETER_PAIRS = [[0, 3], [1, 4], [2, 5]];
 
@@ -419,6 +431,7 @@ module.exports = {
   petalCellIds,
   perPetal,
   cellCount,
+  hasRuleB,
   nodeOfSlot,
   polarOfCell,
   positionOfCell,

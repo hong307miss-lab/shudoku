@@ -21,6 +21,11 @@ const L = require('./latin.js');
  * Precompute the peer sets every cell is constrained by, once per tier: the other cells of its
  * slot (Rule A), its petal (Rule B), its diameter (Rule C) and its crystal regions (Rule D). A cell
  * can sit on more than one region, so `region` is the union of every region that contains it.
+ *
+ * The petal layer is left EMPTY on a tier with no Rule B (the 7-cell Hard shape - see
+ * geometry.hasRuleB): a seven-cell petal cannot hold 1..6 without a repeat, so Rule B is
+ * unsatisfiable there and treating a petal as a peer group would make every Hard clue set
+ * unsolvable.
  */
 function peerIndex(tier) {
   const ids = G.cellIds(tier);
@@ -32,9 +37,11 @@ function peerIndex(tier) {
   for (const group of G.slotGroups(tier)) {
     for (const id of group) slot[id] = group.filter((other) => other !== id);
   }
-  for (let p = 0; p < G.PETALS; p += 1) {
-    const group = G.petalCellIds(tier, p);
-    for (const id of group) petal[id] = group.filter((other) => other !== id);
+  if (G.hasRuleB(tier)) {
+    for (let p = 0; p < G.PETALS; p += 1) {
+      const group = G.petalCellIds(tier, p);
+      for (const id of group) petal[id] = group.filter((other) => other !== id);
+    }
   }
   for (const group of G.diameterGroups(tier)) {
     for (const id of group) diam[id] = group.filter((other) => other !== id);

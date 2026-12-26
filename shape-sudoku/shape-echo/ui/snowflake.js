@@ -33,6 +33,7 @@
 
   const SVGNS = 'http://www.w3.org/2000/svg';
   const HEX_R = 0.33;
+  const RIM_R = HEX_R * 1.12; // the loud blue A rim's radius: the widest ring a cell ever draws
   const VIEW = 3.5;
 
   const el = (name, attrs = {}, text) => {
@@ -59,10 +60,24 @@
     // the board: six thin fronds meeting at a small centre crystal, never centre spokes and never a
     // closed rim.
     //
-    // Hell uses the CELL-ALIGNED arm instead: the same six boles, but its twigs are no longer
+    // Hard uses the CELL-ALIGNED arm instead: the same six boles, but its twigs are no longer
     // free-hand ornament — they are the real branch cells growing off the arm (see skeletonDecoration),
-    // which is what makes the 36-cell board readable.
+    // which is what makes the 42-cell board readable. Hell, at 30 cells, keeps the free-hand dendrite.
     const crystal = SKELETON_TIERS.has(tier) ? skeletonDecoration(spec, tier) : crystalDecoration(spec, tier);
+    // The half-extent of the viewBox this tier needs. Every tier except Hard fits inside the original
+    // +/-VIEW square; Hard's re-laid 42-cell flake pushes its outer terminal pair out to radius 3.55,
+    // so its topmost hexes reach ~3.83 and Hard needs a little more room. The frame is grown to the
+    // WIDEST thing a cell ever draws — the outer blue A rim (RIM_R) on the outermost node, not just
+    // the bare hexagon — plus a hair, so a selected rim is never clipped. No other tier's framing
+    // changes: their extent still stays inside the old square.
+    const extent = Object.values(positions).reduce((m, p) => {
+      for (let k = 0; k < 6; k += 1) {
+        const a = rad(60 * k - 90);
+        m = Math.max(m, Math.abs(p.x + RIM_R * Math.cos(a)), Math.abs(p.y + RIM_R * Math.sin(a)));
+      }
+      return m;
+    }, 0);
+    const view = Math.max(VIEW, Math.ceil((extent + 0.05) * 100) / 100);
     // The three diameter axes, each the tip-to-tip polyline of one opposite petal pair.
     const axes = (spec.diameters || []).map((d) => ({
       index: d.index,
@@ -75,6 +90,7 @@
       positions,
       crystal,
       axes,
+      view,
       arms: crystal.boles,
       twigs: crystal.twigs,
       stems: crystal.stems || [],
@@ -117,13 +133,15 @@
     beginner: { tip: 0.24, layers: [{ spread: 40, lenF: 0.20, f: [0.34, 0.66, 0.90] }] },
     easy:     { tip: 0.28, layers: [{ spread: 40, lenF: 0.20, f: [0.26, 0.50, 0.74, 0.92] }] },
     medium:   { tip: 0.28, layers: [{ spread: 38, lenF: 0.16, f: [0.20, 0.34, 0.54, 0.74, 0.90] }] },
-    hard:     { tip: 0.30, layers: [
-      { spread: 38, lenF: 0.16, f: [0.20, 0.44, 0.56, 0.66, 0.82, 0.92] },
-      { spread: 26, lenF: 0.08, f: [0.32, 0.50, 0.74] },
-    ] },
-    hell:     { tip: 0.32, layers: [
+    // The 42-cell v3 board (the approved snowflake) carries the ornament it was signed off with.
+    hard:     { tip: 0.32, layers: [
       { spread: 38, lenF: 0.16, f: [0.18, 0.44, 0.56, 0.66, 0.80, 0.92] },
       { spread: 26, lenF: 0.08, f: [0.30, 0.52, 0.72, 0.86] },
+    ] },
+    // The 30-cell board keeps the exact free-hand dendrite it shipped under as the old Hard.
+    hell:     { tip: 0.30, layers: [
+      { spread: 38, lenF: 0.16, f: [0.20, 0.44, 0.56, 0.66, 0.82, 0.92] },
+      { spread: 26, lenF: 0.08, f: [0.32, 0.50, 0.74] },
     ] },
   };
 
@@ -132,10 +150,11 @@
 
   /**
    * The tiers whose dendrite is CELL-ALIGNED instead of free-hand (see skeletonDecoration). Only
-   * Hell: at 36 cells the free-hand ornament is more noise than signal, so its twigs become the real
-   * branch cells and the arm becomes one explicit, continuous main line.
+   * Hard: at 42 cells the free-hand ornament is more noise than signal, so its twigs become the real
+   * branch cells and the arm becomes one explicit, continuous main line. Every other tier - included
+   * the 30-cell Hell - keeps the free-hand dendrite it has always had.
    */
-  const SKELETON_TIERS = new Set(['hell']);
+  const SKELETON_TIERS = new Set(['hard']);
 
   /** How far a branch twig leaves the arm inboard of its cell, and how far it runs on past it. */
   const BONE_BACK = 0.45;
@@ -326,7 +345,8 @@
 
   function buildStatic(svg, meta, layout) {
     svg.innerHTML = '';
-    svg.setAttribute('viewBox', `${-VIEW} ${-VIEW} ${VIEW * 2} ${VIEW * 2}`);
+    const V = layout.view || VIEW;
+    svg.setAttribute('viewBox', `${-V} ${-V} ${V * 2} ${V * 2}`);
 
     const defs = el('defs');
     svg.appendChild(defs);
@@ -391,9 +411,9 @@
     if (cellAligned) {
       const mask = el('mask', {
         id: 'se-cell-mask', maskUnits: 'userSpaceOnUse',
-        x: -VIEW, y: -VIEW, width: VIEW * 2, height: VIEW * 2,
+        x: -V, y: -V, width: V * 2, height: V * 2,
       });
-      mask.appendChild(el('rect', { x: -VIEW, y: -VIEW, width: VIEW * 2, height: VIEW * 2, fill: '#fff' }));
+      mask.appendChild(el('rect', { x: -V, y: -V, width: V * 2, height: V * 2, fill: '#fff' }));
       for (const id of Object.keys(layout.positions)) {
         const pos = layout.positions[id];
         mask.appendChild(el('polygon', { points: hexPoints(pos.x, pos.y, HEX_R + 0.02), fill: '#000' }));
@@ -413,9 +433,9 @@
     const dec = meta.decorations;
     const gDeco = el('g', { class: 'se-decor' });
     const centre = el('g', { class: 'se-icicle se-centre' });
-    centre.appendChild(el('path', { d: hexPoints(0, 0, dec.center.radius), class: 'se-decorHex' }));
-    centre.appendChild(el('path', {
-      d: hexPoints(0, 0, dec.center.radius * 0.52),
+    centre.appendChild(el('polygon', { points: hexPoints(0, 0, dec.center.radius), class: 'se-decorHex' }));
+    centre.appendChild(el('polygon', {
+      points: hexPoints(0, 0, dec.center.radius * 0.52),
       class: 'se-decorHexInner',
       transform: 'rotate(30)',
     }));
@@ -478,7 +498,10 @@
     ))[0];
 
     // Rule B — the nearest petal-mate on each side and no more: a few directly related targets.
-    const petal = model.petalGroups[model.petalOf[selected]].filter((id) => id !== selected);
+    // A tier whose petal cannot hold 1..6 (the 7-cell Hard shape) drops Rule B, and its petalGroups
+    // stays empty; guard the lookup exactly as game-state's samePetal does, so a click there simply
+    // draws no B stubs instead of throwing.
+    const petal = (model.petalGroups[model.petalOf[selected]] || []).filter((id) => id !== selected);
     const mine = radius(from);
     const inward = nearest(petal.filter((id) => radius(layout.positions[id]) < mine), mine);
     const outward = nearest(petal.filter((id) => radius(layout.positions[id]) >= mine), mine);
@@ -580,7 +603,7 @@
       }
       if (slotHl.has(id) || id === selected) {
         const cls = id === selected ? 'se-rim is-a is-sel' : 'se-rim is-a';
-        g.appendChild(el('polygon', { points: hexPoints(0, 0, HEX_R * 1.12), class: cls }));
+        g.appendChild(el('polygon', { points: hexPoints(0, 0, RIM_R), class: cls }));
       }
 
       const v = game.state.values[id];

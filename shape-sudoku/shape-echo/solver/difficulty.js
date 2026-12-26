@@ -3,7 +3,7 @@
 /**
  * Shape Echo - the difficulty ladder, in one place.
  *
- * A tier names a BOARD (its shape and size): beginner 12, easy 18, medium 24, hard 30, hell 36.
+ * A tier names a BOARD (its shape and size): beginner 12, easy 18, medium 24, hard 42, hell 30.
  * A DIFFICULTY names a playable rung of the ladder: a board plus, for the three real tiers, a
  * sub-level. The five main difficulties shown on the board are still Beginner / Easy / Medium /
  * Hard / Hell; Medium, Hard and Hell each open into three sub-levels:
@@ -17,8 +17,9 @@
  * the clue count may only ever go UP from Level 3 to Level 1, and why the Daily board locks the
  * chosen sub-level for the day: an easier sub-level shares the Level-3 answer.
  *
- * The RULE SET is identical on every rung (A/B/C/D) - the ladder is a progression of REASONING and
- * of SHAPE, never of hidden rules.
+ * The RULE SET is the same across the ladder except on the 7-cell Hard board, whose petals cannot
+ * hold 1..6 without a repeat: Hard plays A/C/D (no Rule B, see geometry.hasRuleB), and every other
+ * tier plays A/B/C/D. The ladder is a progression of REASONING and of SHAPE, never of hidden rules.
  *
  * A base profile names, for one tier:
  *   - `clues`  the clue-count band the lean base (Level 3) must land in;
@@ -57,16 +58,15 @@ const PROFILES = {
   hard: {
     tier: 'hard',
     label: 'Hard',
-    clues: [6, 10],
-    layer: 'advanced',
-    minAdvanced: 12,
+    clues: [12, 16],
+    layer: 'basic',
   },
   hell: {
     tier: 'hell',
     label: 'Hell',
-    clues: [7, 11],
+    clues: [6, 10],
     layer: 'advanced',
-    minAdvanced: 30,
+    minAdvanced: 12,
   },
 };
 
@@ -81,15 +81,16 @@ const SUBLEVELS = { beginner: 1, easy: 1, medium: 3, hard: 3, hell: 3 };
  * (its own `clues` band), so it has no target here. The derived puzzle reveals extra known cells
  * until it reaches the target; a base that cannot reach it is rejected and a fresh base is drawn.
  *
- * The numbers are the calibration seed the task asked for - the clue count is the first lever, and
- * the final rungs are confirmed by the recorded logic-solve data (see reports/run-levels-validation.js).
- * The gaps grow with the board because a wider board can hide more before the tier stops being
- * honest: Medium 6/10/14, Hard 6/8/11, Hell 8/13/18.
+ * The numbers are calibrated per board and confirmed by the recorded logic-solve data (see
+ * reports/run-levels-validation.js). The gaps grow with the board because a wider board can hide
+ * more before the tier stops being honest. Medium 6/10/14. Hard (the 42-cell v3 board) is taken from
+ * its verified sample set at 12/17/22. Hell (the 30-cell board) keeps the old Hard calibration,
+ * 6/8/11, so its difficulty is exactly what it was.
  */
 const LEVEL_TARGETS = {
   medium: { 3: null, 2: 10, 1: 14 },
-  hard: { 3: null, 2: 8, 1: 11 },
-  hell: { 3: null, 2: 13, 1: 18 },
+  hard: { 3: null, 2: 17, 1: 22 },
+  hell: { 3: null, 2: 8, 1: 11 },
 };
 
 /** Does this tier open into sub-levels? */

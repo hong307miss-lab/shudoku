@@ -243,6 +243,15 @@
     const sublevelsOf = (tier) => ((ui.meta && ui.meta.sublevels && ui.meta.sublevels[tier]) || 1);
     const hasSublevels = (tier) => sublevelsOf(tier) > 1;
 
+    // Whether Rule B applies on a tier, straight from the served geometry. The 7-cell Hard shape has
+    // no Rule B (a petal cannot hold 1..6 without a repeat), so the rules panel, the status line and
+    // the highlight legend must not advertise it there. Defaults to true before the meta lands (or
+    // for any tier the geometry does not flag), which is the correct answer for every other tier.
+    const tierHasRuleB = (tier) => {
+      const g = ui.meta && ui.meta.geometry && ui.meta.geometry[tier];
+      return g ? g.ruleB !== false : true;
+    };
+
     // The difficulty id the server keys a rung by: `medium-2` on a sub-levelled tier, else the tier.
     const difficultyOf = (tier, level) => (hasSublevels(tier) && level ? `${tier}-${level}` : tier);
 
@@ -302,7 +311,19 @@
       ui.el.ruleD.innerHTML = tr('rules.d');
       ui.el.rulesNote.textContent = tr('rules.note');
       ui.el.modeLabel.textContent = ui.mode === 'daily' ? tr('mode.daily') : tr('mode.free');
+      applyRules();
       buildLevels();
+    }
+
+    /**
+     * The tier-dependent rule chrome: Rule B is HIDDEN and the legend's petal wording dropped on a
+     * tier that has no Rule B (the 7-cell Hard shape), so the panel, the legend and the status line
+     * always describe exactly the rules the current board plays.
+     */
+    function applyRules() {
+      const withB = tierHasRuleB(ui.tier);
+      if (ui.el.ruleB) ui.el.ruleB.hidden = !withB;
+      if (ui.el.legendWeak) ui.el.legendWeak.textContent = tr(withB ? 'legend.weak' : 'legend.weak.nob');
     }
 
     /* -------- clock -------- */
@@ -366,13 +387,14 @@
     }
 
     /**
-     * Enter a digit into the selected cell, then play the tiny crystal glint on it. The glint is a
-     * NEUTRAL ice spark — it never says whether the digit is right — so it can never leak the answer;
-     * it only confirms "something landed here". Notes get no glint (the requirement is a digit).
+     * Enter a digit into the selected cell, then play the tiny crystal glint and its cue. The glint
+     * and the cue are NEUTRAL ice feedback — they never say whether the digit is right — so they can
+     * never leak the answer; they only confirm "something landed here" and whether it fits the rules.
+     * A candidate (Notes mode) gets the lightest tick and no glint: it is a pencil mark, not a digit.
      */
     function place(n) {
       if (!ui.game) return;
-      if (numberBlocked(n)) return;
+      if (numberBlocked(n)) { if (!ui.celebrated) Anim.Sound.deny(); return; }
       const id = ui.game.state.selection;
       const notes = ui.game.state.notesMode;
       ui.game.setValue(n);
@@ -380,17 +402,37 @@
       hideHintBox();
       persist();
       draw();
-      if (!notes && id && ui.game.state.values[id] != null) flash(id);
+      // A candidate is a pencil mark, not a digit: confirm it with the lightest tick and no glint.
+      if (notes) { Anim.Sound.tick(); return; }
+      if (!id) return;
+      // Tapping the digit the cell already holds removes it — that reads as an erase, not a landing.
+      if (ui.game.state.values[id] == null) { Anim.Sound.erase(); return; }
+      // A landing that clashes gets the muted "not quite" and a gentle rim pulse; a clean one, the
+      // crisp two-note crystal. Neither ever says whether the digit is RIGHT — only whether it fits.
+      const clash = ui.game.conflicts().has(id);
+      if (clash) { Anim.Sound.deny(); flash(id, 'is-clash'); } else { Anim.Sound.place(); flash(id, 'is-flash'); }
     }
 
-    /** A short, neutral crystal glint on one cell — restarted cleanly on a rapid second entry. */
-    function flash(id) {
+    /** A short, neutral crystal cue on one cell — restarted cleanly on a rapid second entry. */
+    function flash(id, cls = 'is-flash') {
       const ped = ui.el.flake.querySelector(`.se-cell[data-cell="${id}"] .se-pedestal`);
       if (!ped) return;
-      ped.classList.remove('is-flash');
+      ped.classList.remove('is-flash', 'is-erase', 'is-clash');
       void ped.getBoundingClientRect();
-      ped.classList.add('is-flash');
-      global.setTimeout(() => ped.classList.remove('is-flash'), 380);
+      ped.classList.add(cls);
+      global.setTimeout(() => ped.classList.remove(cls), 460);
+    }
+
+    /** Wipe the selected cell and mark the loss with the low erase breath — the mirror of place(). */
+    function eraseSelected() {
+      if (!ui.game) return;
+      const id = ui.game.state.selection;
+      if (!id || ui.game.isGiven(id)) return;
+      const had = ui.game.state.values[id] != null || (ui.game.state.notes[id] && ui.game.state.notes[id].size > 0);
+      ui.game.erase();
+      persist();
+      draw();
+      if (had) { Anim.Sound.erase(); flash(id, 'is-erase'); }
     }
 
     function markWrong() {
@@ -429,7 +471,7 @@
       const filled = ui.game.filledCount();
       const total = ui.game.model.cells.length;
       const parts = [tr('status.filled', { filled, total })];
-      parts.push(tr('status.rules'));
+      parts.push(tr(tierHasRuleB(ui.tier) ? 'status.rules' : 'status.rules.nob'));
       if (ui.mode === 'free') parts.push(tr('status.free'));
       setStatus(parts.join(' · '));
     }
@@ -526,6 +568,7 @@
       ui.level = defaultLevel(t);
       ui.el.tabs.querySelectorAll('.se-tab').forEach((b) => b.classList.toggle('is-active', b.dataset.tier === t));
       ui.store.putSettings({ tier: t });
+      applyRules();
       loadCurrent();
     }
 
@@ -750,16 +793,18 @@
       const cell = ev.target.closest && ev.target.closest('.se-cell');
       if (!cell || !ui.game) return;
       const id = cell.dataset.cell;
+      const changed = ui.game.state.selection !== id;
       ui.game.select(id);
       if (ui.hint && ui.hint.cell !== id) { ui.hint = null; hideHintBox(); }
       draw();
+      if (changed) Anim.Sound.tick();
     };
     ui.el.flake.addEventListener('click', onFlakeClick);
 
     const onKey = (ev) => {
       if (!ui.game || ui.destroyed) return;
       if (ev.key >= '1' && ev.key <= '6') { place(Number(ev.key)); ev.preventDefault(); }
-      else if (ev.key === 'Backspace' || ev.key === 'Delete') { ui.game.erase(); persist(); draw(); ev.preventDefault(); }
+      else if (ev.key === 'Backspace' || ev.key === 'Delete') { eraseSelected(); ev.preventDefault(); }
       else if (ev.key === 'n' || ev.key === 'N') { ui.game.toggleNotes(); draw(); }
       else if (ev.key === 'h' || ev.key === 'H') { doHint(); }
       else if (ev.key === 'r' || ev.key === 'R') { restart(); }
@@ -795,7 +840,7 @@
       syncButtons();
     });
     ui.el.notes.addEventListener('click', () => { ui.game.toggleNotes(); draw(); });
-    ui.el.erase.addEventListener('click', () => { ui.game.erase(); persist(); draw(); });
+    ui.el.erase.addEventListener('click', eraseSelected);
     ui.el.undo.addEventListener('click', () => { ui.game.undo(); persist(); draw(); });
     ui.el.hint.addEventListener('click', doHint);
     ui.el.restart.addEventListener('click', restart);

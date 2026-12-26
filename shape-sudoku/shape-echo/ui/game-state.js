@@ -40,8 +40,12 @@
     for (let p = 0; p < 6; p += 1) for (const s of slots) cells.push(`P${p}S${s}`);
 
     const slotGroups = slots.map((s) => Array.from({ length: 6 }, (_, p) => `P${p}S${s}`));
+    // Rule B (same petal, no repeat) only exists when a petal can hold 1..6 without a repeat. On the
+    // 7-cell Hard shape it cannot, so `petalGroups` stays EMPTY there: Rule B is dropped from the
+    // conflict check, the candidate filter and the hint at once, and no petal highlight is drawn.
+    const ruleB = spec.ruleB != null ? Boolean(spec.ruleB) : slots.length <= VALUES.length;
     const petalGroups = [];
-    for (let p = 0; p < 6; p += 1) petalGroups.push(slots.map((s) => `P${p}S${s}`));
+    if (ruleB) for (let p = 0; p < 6; p += 1) petalGroups.push(slots.map((s) => `P${p}S${s}`));
 
     // Rule C groups, straight from the geometry's spine ids.
     const diameters = (spec.diameters || []).map((d) => ({ index: d.index, petals: d.petals, cells: d.cells.slice() }));
@@ -70,7 +74,7 @@
     }
 
     return {
-      tier, cells, slots, slotGroups, petalGroups, nodeOfSlot,
+      tier, cells, slots, slotGroups, petalGroups, nodeOfSlot, ruleB,
       branchPaths: spec.branchPaths || {},
       perPetal: slots.length,
       diameters, diamOf, regions, regionOf, regionCells,
@@ -102,7 +106,7 @@
     /* --------------------------- derived views --------------------------- */
 
     const sameSlot = (id) => slotGroups[model.slotOf[id]].filter((x) => x !== id);
-    const samePetal = (id) => petalGroups[model.petalOf[id]].filter((x) => x !== id);
+    const samePetal = (id) => (petalGroups[model.petalOf[id]] || []).filter((x) => x !== id);
     const sameDiam = (id) => (model.diamOf[id] || []).filter((x) => x !== id);
     /** Every OTHER cell that shares a region with `id` (a cell in two regions shares with both). */
     const sameRegion = (id) => {
@@ -299,23 +303,28 @@
       const myRegions = regionsOf(id);
       const families = {
         slot: slotGroups[parsed.slot].slice(),
-        petal: petalGroups[parsed.petal].slice(),
+        petal: (petalGroups[parsed.petal] || []).slice(),
         diam: (model.diamOf[id] || []).slice(),
         regions: myRegions.map((r) => regionCells(r)),
       };
       const diamIndex = model.diamOf[id] ? diameters.find((d) => d.cells.includes(id)).index + 1 : 1;
       const regionNames = myRegions.map(regionLabel).join('、');
       const known = state.solution ? state.solution[id] : null;
+      // On a tier with no Rule B (7-cell Hard) the hint must never name a petal family: it uses the
+      // B-free wording and drops the petal line from stage 2.
+      const withB = model.ruleB;
 
       if (stage === 1) {
         return {
           cell: id, stage, families,
           title: tr('hint.title1', { cell: id }),
           lines: [
-            tr('hint.stage1.line1', { slot: parsed.slot, petal: parsed.petal, diam: diamIndex }),
+            withB
+              ? tr('hint.stage1.line1', { slot: parsed.slot, petal: parsed.petal, diam: diamIndex })
+              : tr('hint.stage1.line1.nob', { slot: parsed.slot, diam: diamIndex }),
             myRegions.length
               ? tr('hint.stage1.regions', { regions: regionNames })
-              : tr('hint.stage1.noregion'),
+              : tr(withB ? 'hint.stage1.noregion' : 'hint.stage1.noregion.nob'),
             tr('hint.stage1.hint'),
           ],
         };
@@ -328,9 +337,9 @@
         const diamUsed = usedIn(families.diam);
         const lines = [
           tr('hint.stage2.slot', { slot: parsed.slot, used: slotUsed.length ? slotUsed.join('、') : none }),
-          tr('hint.stage2.petal', { petal: parsed.petal, used: petalUsed.length ? petalUsed.join('、') : none }),
-          tr('hint.stage2.diam', { used: diamUsed.length ? diamUsed.join('、') : none }),
         ];
+        if (withB) lines.push(tr('hint.stage2.petal', { petal: parsed.petal, used: petalUsed.length ? petalUsed.join('、') : none }));
+        lines.push(tr('hint.stage2.diam', { used: diamUsed.length ? diamUsed.join('、') : none }));
         for (const r of myRegions) {
           const used = usedIn(regionCells(r));
           lines.push(tr('hint.stage2.region', { region: regionLabel(r), used: used.length ? used.join('、') : none }));

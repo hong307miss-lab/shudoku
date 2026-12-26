@@ -64,8 +64,10 @@ function ruleA(board, tier) {
   return true;
 }
 
-/** Rule B: every petal's fillable cells are pairwise distinct. */
+/** Rule B: every petal's fillable cells are pairwise distinct. Vacuous on a tier that has no Rule B
+ * (the 7-cell Hard shape - see geometry.hasRuleB). */
 function ruleB(board, tier) {
+  if (!G.hasRuleB(tier)) return true;
   for (let p = 0; p < G.PETALS; p += 1) {
     const seen = new Set();
     for (const id of G.petalCellIds(tier, p)) {
@@ -218,11 +220,15 @@ function tierRuleConstraint(tier) {
 
 const PEER_CACHE = {};
 
-/** Every all-different group of a tier: slots (A), petals (B), diameters (C) and regions (D). */
+/** Every all-different group of a tier: slots (A), petals (B), diameters (C) and regions (D). The
+ * petals are skipped on a tier with no Rule B (the 7-cell Hard shape - see geometry.hasRuleB), so no
+ * solver ever treats a petal as an all-different group there. */
 function ruleGroups(tier) {
   const groups = [];
   for (const g of G.slotGroups(tier)) groups.push(g);
-  for (let p = 0; p < G.PETALS; p += 1) groups.push(G.petalCellIds(tier, p));
+  if (G.hasRuleB(tier)) {
+    for (let p = 0; p < G.PETALS; p += 1) groups.push(G.petalCellIds(tier, p));
+  }
   for (const g of G.diameterGroups(tier)) groups.push(g);
   for (const g of G.regionGroups(tier)) groups.push(g);
   return groups;

@@ -67,7 +67,12 @@ function makeContext(tier, givens, useD, useC) {
   const noted = new Set();
   for (const id of G.cellIds(tier)) if (domains[id].size === 1) noted.add(id);
   const slotGroups = G.slotGroups(tier);
-  const petalGroups = Array.from({ length: G.PETALS }, (_, p) => G.petalCellIds(tier, p));
+  // Rule B (petal all-different) is dropped on a tier that has none (the 7-cell Hard shape - see
+  // geometry.hasRuleB): an empty `petalGroups` removes it from every pass, the labelled view and the
+  // advanced techniques at once, so no Hard deduction can ever lean on an unsatisfiable rule.
+  const petalGroups = G.hasRuleB(tier)
+    ? Array.from({ length: G.PETALS }, (_, p) => G.petalCellIds(tier, p))
+    : [];
   const diameterGroups = useC ? G.diameterGroups(tier) : [];
   const regionGroups = useD ? G.regionGroups(tier) : [];
   // The "named" view of every all-different group, used by the advanced techniques (subsets and
@@ -107,9 +112,9 @@ const GROUP_NAME = { A: 'slot', B: 'petal', C: 'diameter', D: 'region' };
  *   - hidden single: a value that fits only one cell of the group is pinned there - valid ONLY when
  *     the group must contain every value exactly once, i.e. exactly `L.VALUES.length` cells. A slot
  *     group always has six cells, so Rule A always qualifies; a region group always has six cells
- *     too, so Rule D always qualifies; a petal only qualifies at Hell (six cells). At the smaller
- *     tiers Rule B is all-different (a value may be absent), so pinning would be unsound and is
- *     skipped.
+ *     too, so Rule D always qualifies; a petal only qualifies on a full-1..6 petal (six cells). On a
+ *     tier with no Rule B (the 7-cell Hard shape) the petal group is never built at all, so Rule B
+ *     is not even considered.
  */
 function propagateGroup(group, label, domains, steps) {
   let changed = false;

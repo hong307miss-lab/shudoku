@@ -45,20 +45,26 @@ function load() {
   const bank = JSON.parse(fs.readFileSync(BANK_FILE, "utf8"));
   const pool = JSON.parse(fs.readFileSync(POOL_FILE, "utf8"));
   const dailyIndex = {};
+  const sourceIndex = {};
   const freeIndex = {};
 
   for (const tier of Object.keys(bank.tiers)) {
-    dailyIndex[tier] = new Map();
-    for (const entry of bank.tiers[tier].entries) {
-      dailyIndex[tier].set(entry.dateKey, entry);
-    }
+    const series = bank.tiers[tier];
+    // `dailyIndex` is what a day request may reach: the SERVED season only. `sourceIndex` additionally
+    // holds the pre-season lead-in bases, which exist purely to be drawn on by the season head's easier
+    // rungs - they are never advertised as a challenge of their own.
+    const byDate = new Map();
+    for (const entry of series.leadIn || []) byDate.set(entry.dateKey, entry);
+    for (const entry of series.entries) byDate.set(entry.dateKey, entry);
+    dailyIndex[tier] = new Map(series.entries.map((entry) => [entry.dateKey, entry]));
+    sourceIndex[tier] = byDate;
   }
 
   for (const tier of Object.keys(pool.tiers)) {
     freeIndex[tier] = pool.tiers[tier].entries;
   }
 
-  store = { bank, pool, dailyIndex, freeIndex, answers: new Map() };
+  store = { bank, pool, dailyIndex, sourceIndex, freeIndex, answers: new Map() };
   return store;
 }
 
@@ -95,10 +101,62 @@ function answerFor(tier, entry) {
  * three rungs of one day are three different base puzzles with three different answers. Each rung is
  * still the honest `base + revealed` derivation of the base it actually draws from.
  *
- * A season's first one or two days have no earlier base to shift onto; there the rung falls back to
- * the day's own base (a documented, season-head-only edge that never affects a mid-season day).
+ * A day has no earlier base for its first one or two days, so the release also ships (hidden) lead-in
+ * bases dated before its startDate; the walk in `rungSource` uses those to keep even the season head's
+ * three rungs answer-distinct.
  */
 const SUBLEVEL_SHIFT = { 3: 0, 2: 1, 1: 2 };
+
+/** How many days the rung walk may step back before it gives up (a season head has lead-in bases to
+ *  land on, so in practice it never steps past two). */
+const WALK_CAP = 32;
+
+/** A board's identity AS AN ANSWER: the value at every cell, so two bases that solve to the same board
+ *  collapse to one key - the collision a day's three rungs must never fall into. */
+const answerKey = (solution) => Object.keys(solution).sort().map((id) => `${id}:${solution[id]}`).join(",");
+
+/**
+ * The base a rung of `day` draws on. Level 3 is the day's own base; Level 2 and Level 1 start one and
+ * two days earlier and walk further back whenever the base they land on solves to an ANSWER a harder
+ * rung of the same day already uses - so the three rungs are always three different boards, however
+ * the season's solutions happen to fall. The release ships lead-in bases before its startDate, so even
+ * a season's first day has earlier bases to draw on; only if the walk exhausts every earlier base does
+ * the rung fall back to the day's own base (a degenerate edge that a served season never reaches).
+ */
+function rungSource(tier, day, requestedLevel) {
+  const data = load();
+  const index = data.sourceIndex[tier];
+  const used = new Set();
+  let chosen = null;
+
+  for (const level of [3, 2, 1]) {
+    const shift = SUBLEVEL_SHIFT[level] || 0;
+    let cursor = Daily.addDays(day, -shift);
+    let source = null;
+
+    for (let k = 0; k <= WALK_CAP; k += 1) {
+      const cand = index.get(cursor);
+      if (cand) {
+        const sol = answerFor(tier, cand);
+        const key = sol ? answerKey(sol) : `nostep:${cand.id}`;
+        if (!used.has(key)) { used.add(key); source = cand; break; }
+      }
+      cursor = Daily.addDays(cursor, -1);
+    }
+
+    if (!source) {
+      source = index.get(day) || index.get(Daily.addDays(day, -shift)) || null;
+      if (source) {
+        const sol = answerFor(tier, source);
+        used.add(sol ? answerKey(sol) : `nostep:${source.id}`);
+      }
+    }
+
+    if (level === requestedLevel) chosen = source;
+  }
+
+  return chosen;
+}
 
 /**
  * The requested rung of an entry. Level 3 (and every single-rung tier) is the base itself; Level 2 /
@@ -181,6 +239,10 @@ function meta() {
     geometry[tier] = {
       perPetal: G.perPetal(tier),
       totalCells: G.cellCount(tier),
+      // Whether Rule B (same-petal all-different) applies: false on the 7-cell Hard shape, where a
+      // petal cannot hold 1..6 without a repeat. The client reads this to hide B from the rules panel
+      // and the highlight legend, so the board never advertises a rule the shape cannot satisfy.
+      ruleB: G.hasRuleB(tier),
       layout: G.tierLayout(tier).nodes,
       branchPaths,
       spineSlots: G.spineSlots(tier),
@@ -247,14 +309,12 @@ function daily(tier, dateKey, level) {
     if (!(requestedLevel >= 1 && requestedLevel <= 3)) {
       return { status: 400, body: { ok: false, error: `Unknown level for ${tier}: ${level}` } };
     }
-    // Draw the rung's board from an EARLIER day's base so the three rungs of one day hold three
-    // different answers (see SUBLEVEL_SHIFT). The season head has no earlier day: fall back to the
-    // day's own base there rather than 404.
-    const shift = SUBLEVEL_SHIFT[requestedLevel] || 0;
-    if (shift > 0) {
-      const earlier = data.dailyIndex[tier].get(Daily.addDays(day, -shift));
-      if (earlier) sourceEntry = earlier;
-    }
+    // Draw the rung's base from an EARLIER day so the day's three rungs hold three different answers
+    // (see SUBLEVEL_SHIFT). The walk skips any earlier base whose answer a harder rung of the same day
+    // already uses, so the standard holds however the season's solutions fall - including its head,
+    // which lands on the pre-season lead-in bases rather than on the day's own repeated answer.
+    const source = rungSource(tier, day, requestedLevel);
+    if (source) sourceEntry = source;
   }
 
   const solution = answerFor(tier, sourceEntry);
@@ -278,7 +338,14 @@ function daily(tier, dateKey, level) {
   return { status: 200, body: { ok: true, ...body } };
 }
 
-/** One Free Play candidate by pool index. `count` lets the client pick a bounded random index. */
+/**
+ * One Free Play candidate by pool index. `count` lets the client pick a bounded random index.
+ *
+ * A sub-levelled tier's pool is `sublevels` DISJOINT blocks of `perLevel` bases: block L is the pool
+ * rung L draws on, so Level 1 / 2 / 3 of a tier are independent puzzles that never overlap (each
+ * difficulty option has its own `perLevel` candidates). The client's index is per-option, so it is
+ * mapped onto the rung's own block here; a single-rung tier has one block and keeps index as-is.
+ */
 function freeplay(tier, index, level) {
   const data = load();
 
@@ -286,26 +353,36 @@ function freeplay(tier, index, level) {
     return { status: 400, body: { ok: false, error: `Unknown tier: ${tier}` } };
   }
 
+  const series = data.pool.tiers[tier] || {};
   const entries = data.freeIndex[tier] || [];
+  const sublevels = Diff.SUBLEVELS[tier] || 1;
+  const perLevel = series.perLevel || entries.length;
+
+  const lv = sublevels > 1 ? (level == null ? sublevels : Number(level)) : null;
+  if (sublevels > 1 && !(lv >= 1 && lv <= sublevels)) {
+    return { status: 400, body: { ok: false, error: `Unknown level for ${tier}: ${level}` } };
+  }
+
+  const offset = sublevels > 1 ? (lv - 1) * perLevel : 0;
   const i = Number.isInteger(index) ? index : 0;
 
-  if (i < 0 || i >= entries.length) {
+  if (i < 0 || i >= perLevel || offset + i >= entries.length) {
     return { status: 404, body: { ok: false, error: "Free Play index out of range." } };
   }
 
-  const entry = entries[i];
+  const entry = entries[offset + i];
   const solution = answerFor(tier, entry);
   // Same stale-puzzle rule as the Daily endpoint: the lean base is servable, an easier rung that
   // reveals out of a missing answer key is not.
-  if (solution == null && level != null && Number(level) !== 3) {
+  if (solution == null && lv != null && lv !== 3) {
     return { status: 409, body: { ok: false, error: staleReason(tier, entry) } };
   }
-  const view = levelView(tier, entry, level, solution);
+  const view = levelView(tier, entry, lv, solution);
   if (!view) {
     return { status: 400, body: { ok: false, error: `Unknown level for ${tier}: ${level}` } };
   }
 
-  return { status: 200, body: { ok: true, count: entries.length, ...publicEntry(tier, entry, view, solution) } };
+  return { status: 200, body: { ok: true, count: perLevel, ...publicEntry(tier, entry, view, solution) } };
 }
 
 module.exports = { meta, daily, freeplay, todayKey, DATA_DIR };
