@@ -1544,8 +1544,8 @@ async function main() {
   }
   await sleep(400);
   const landed = await evaluate(client, 'location.href').catch(() => null);
-  check('the exit leaves to the trusted Playground games page in the same tab',
-    leftUrl === 'https://play.kalis-sweetsecret.com/games' && landed === 'https://play.kalis-sweetsecret.com/games',
+  check('the exit leaves to the trusted Playground Shape Echo page in the same tab',
+    leftUrl === 'https://play.kalis-sweetsecret.com/shape-echo' && landed === 'https://play.kalis-sweetsecret.com/shape-echo',
     `requested=${leftUrl} landed=${landed}`);
   check('no page errors across the cross-site return flows',
     (await evaluate(client, 'window.__errors || []')).length === 0);

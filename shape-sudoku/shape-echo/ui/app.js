@@ -77,10 +77,10 @@
    * scores, the language, the theme or the progress.
    * ------------------------------------------------------------------------------ */
 
-  // Where each Sudoku game returns to when the player came from Playground. Shape Echo has no
-  // detail page on Playground yet, so it returns to the Playground games list.
+  // Where each Sudoku game returns to when the player came from Playground. Each entry points at
+  // that game's own Playground detail page, so the back button lands the player where they started.
   const PLAYGROUND_RETURN = {
-    'shape-echo': 'https://play.kalis-sweetsecret.com/games',
+    'shape-echo': 'https://play.kalis-sweetsecret.com/shape-echo',
   };
 
   /**
