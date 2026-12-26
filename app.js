@@ -113,6 +113,9 @@ let arcadeCastPending = false;
 // The board FX currently on screen, keyed by the live hit. It is rebuilt only when that key changes,
 // so a periodic re-render can never restart an ink splat or a shake mid-flight.
 let arcadeFxSignature = "";
+// The last Shield block effect id whose defender banner / shatter FX were already played, so a
+// periodic re-render never re-fires the block animation while the effect is still live.
+let arcadeShieldBlockSignature = "";
 // Effect ids already turned into a sound, so one broadcast is heard once. It is pruned against the
 // live effect list on every pass, which keeps it bounded by the effects actually on screen.
 const arcadeHeardEffectIds = new Set();
@@ -887,6 +890,22 @@ const BATTLE_SETUP_DICTIONARIES = Object.freeze({
     "mini.quake": "Shaking",
     "mini.shield": "Shield",
     "mini.blocked": "Blocked",
+    "arcade.ready": "Ready",
+    "arcade.shieldUp": "Shield up",
+    "arcade.cooldown": "Cooldown {time}",
+    "arcade.incoming": "{tool} {time}",
+    "arcade.hitYou": "{tool} hit you!",
+    "arcade.recoverIn": "{tool} hit you — recover in {time}.",
+    "arcade.shieldActivated": "Shield activated.",
+    "arcade.launched": "{tool} launched!",
+    "arcade.blockedByShield": "{tool} was blocked by a Shield.",
+    "arcade.targetImmune": "Target is already under a hit — they are immune.",
+    "arcade.failed": "Power-up failed.",
+    "arcade.youBlocked": "Shield held — blocked the {tool} attack!",
+    "tool.ink_bomb": "Ink Bomb",
+    "tool.earthquake": "Quake",
+    "tool.freeze_lock": "Freeze",
+    "tool.shield": "Shield",
     "result.youWin": "You Win!",
     "result.youLose": "You Lose",
     "result.draw": "Draw",
@@ -903,6 +922,22 @@ const BATTLE_SETUP_DICTIONARIES = Object.freeze({
     "mini.quake": "振動",
     "mini.shield": "シールド",
     "mini.blocked": "防御",
+    "arcade.ready": "スタンバイ",
+    "arcade.shieldUp": "シールド展開中",
+    "arcade.cooldown": "クールダウン {time}",
+    "arcade.incoming": "{tool} {time}",
+    "arcade.hitYou": "{tool} が命中！",
+    "arcade.recoverIn": "{tool} が命中 — 回復まで {time}",
+    "arcade.shieldActivated": "シールドを展開しました。",
+    "arcade.launched": "{tool} を発射！",
+    "arcade.blockedByShield": "{tool} はシールドに防がれた。",
+    "arcade.targetImmune": "相手はすでに攻撃を受けています。",
+    "arcade.failed": "パワーアップに失敗しました。",
+    "arcade.youBlocked": "シールドで {tool} 攻撃を防いだ！",
+    "tool.ink_bomb": "インク爆弾",
+    "tool.earthquake": "地震",
+    "tool.freeze_lock": "凍結",
+    "tool.shield": "シールド",
     "result.youWin": "勝利！",
     "result.youLose": "敗北",
     "result.draw": "引き分け",
@@ -919,6 +954,22 @@ const BATTLE_SETUP_DICTIONARIES = Object.freeze({
     "mini.quake": "震动",
     "mini.shield": "护盾",
     "mini.blocked": "被防御",
+    "arcade.ready": "就绪",
+    "arcade.shieldUp": "护盾保护中",
+    "arcade.cooldown": "冷却 {time}",
+    "arcade.incoming": "{tool} {time}",
+    "arcade.hitYou": "{tool} 命中你！",
+    "arcade.recoverIn": "{tool} 命中你 — {time} 后恢复。",
+    "arcade.shieldActivated": "护盾已启动。",
+    "arcade.launched": "{tool} 已发射！",
+    "arcade.blockedByShield": "{tool} 被护盾挡下。",
+    "arcade.targetImmune": "对方正在受击，暂时免疫。",
+    "arcade.failed": "道具使用失败。",
+    "arcade.youBlocked": "已用护盾挡下 {tool} 攻击！",
+    "tool.ink_bomb": "墨水炸弹",
+    "tool.earthquake": "震动",
+    "tool.freeze_lock": "冰冻",
+    "tool.shield": "护盾",
     "result.youWin": "你赢了！",
     "result.youLose": "你输了",
     "result.draw": "平局",
@@ -2071,6 +2122,17 @@ function tr(key, params) {
   return template.replace(/\{(\w+)\}/g, (match, token) => (
     params[token] !== undefined ? String(params[token]) : match
   ));
+}
+
+// The localized power-up name for a tool id, for every Arcade prompt that names a tool. The English
+// `ARCADE_TOOL_LABELS` stays the fallback, so an unknown id still reads sensibly.
+function arcadeToolLabel(tool) {
+  if (!tool) {
+    return ARCADE_TOOL_LABELS.shield || "Power-up";
+  }
+
+  const localized = tr(`tool.${tool}`);
+  return localized === `tool.${tool}` ? (ARCADE_TOOL_LABELS[tool] || "Power-up") : localized;
 }
 
 // Rewrites every `data-i18n` element inside the VS AI chooser. Called once at boot and again whenever
@@ -6451,17 +6513,45 @@ function renderArcadeBoardFx(now = Date.now()) {
 
       // The defender hears the hit land; the caster already heard the launch.
       playArcadeSound(attack.kind);
-      setArcadeBanner(`${ARCADE_TOOL_LABELS[attack.kind] || "Power-up"} hit you!`, "alert");
+      setArcadeBanner(tr("arcade.hitYou", { tool: arcadeToolLabel(attack.kind) }), "alert");
     }
   }
 
-  boardStage.classList.toggle("arcade-shielded", isArcadeActive() && Boolean(getSelfArcadeSeat().shield));
+  const arcadeOn = isArcadeActive();
+  const selfSeatFx = getSelfSeat();
+  const shieldUp = arcadeOn && Boolean(getSelfArcadeSeat().shield);
 
-  // Both boards flash for one beat when a Shield eats an attack, so attacker and defender read the
-  // same trade. The class rides the effect's own lifetime, so it clears itself.
-  const shieldBlocked = isArcadeActive()
-    && getActiveRoundEffects(now).some((effect) => effect?.kind === "arcade_shield_block");
-  boardStage.classList.toggle("arcade-hit", Boolean(shieldBlocked));
+  // The held shield: the ring rides the whole time the shield is up, and the dome deploy plays once on
+  // cast. Both are pure `pointer-events: none` paint, so the board stays fully clickable underneath.
+  boardStage.classList.toggle("arcade-shielded", shieldUp);
+
+  const shieldCastLive = arcadeOn
+    && getActiveRoundEffects(now).some((effect) => effect?.kind === "arcade_shield_cast"
+      && (effect.players || []).includes(selfSeatFx));
+  boardStage.classList.toggle("arcade-shield-deploy", Boolean(shieldCastLive));
+
+  // A Shield block is one shared trade: the defender's board takes the impact (flash, cracks, a burst
+  // of shards) while the attacker's board only reads "attack blocked" — neither side ever paints the
+  // ink / freeze / quake that the shield just ate.
+  const selfBlock = selfSeatFx ? getSeatRecentBlock(selfSeatFx, now) : null;
+  const attackerBlock = arcadeOn
+    ? getActiveRoundEffects(now).find((effect) => effect?.kind === "arcade_shield_block"
+      && effect.loser === selfSeatFx
+      && Number.isFinite(effect.expiresAt)
+      && effect.expiresAt > now) || null
+    : null;
+
+  boardStage.classList.toggle("arcade-shield-blocked", Boolean(selfBlock));
+  boardStage.classList.toggle("arcade-hit", Boolean(attackerBlock));
+
+  // The block sound itself is played once by `syncArcadeSounds`; here the defender only gets the
+  // banner, keyed by the effect id so a rebroadcast never re-announces the same trade.
+  if (selfBlock && selfBlock.effectId !== arcadeShieldBlockSignature) {
+    arcadeShieldBlockSignature = selfBlock.effectId;
+    setArcadeBanner(tr("arcade.youBlocked", { tool: arcadeToolLabel(selfBlock.tool) }), "good");
+  } else if (!selfBlock) {
+    arcadeShieldBlockSignature = "";
+  }
 }
 
 /* ------------------------------------------------------------------ *
@@ -6753,7 +6843,7 @@ function renderOpponentMiniBoard() {
     let tone = "";
 
     if (block) {
-      text = `${ARCADE_TOOL_LABELS[block.tool] || "Power-up"} · ${tr("mini.blocked")}`;
+      text = `${arcadeToolLabel(block.tool)} · ${tr("mini.blocked")}`;
       tone = "is-blocked";
     } else if (attack) {
       text = attack.kind === "ink_bomb"
@@ -6762,7 +6852,7 @@ function renderOpponentMiniBoard() {
           ? tr("mini.freeze")
           : attack.kind === "earthquake"
             ? tr("mini.quake")
-            : (ARCADE_TOOL_LABELS[attack.kind] || "Power-up");
+            : arcadeToolLabel(attack.kind);
       tone = "is-hit";
     } else if (shielded) {
       text = tr("mini.shield");
@@ -6805,16 +6895,19 @@ function renderArcadePanel(now = Date.now()) {
     arcadeEnergy.textContent = `${energy}/${Number(rules.maxEnergy) || 2}`;
   }
 
-  let statusText = "Ready";
+  let statusText = tr("arcade.ready");
   let statusAlert = false;
 
   if (attack) {
-    statusText = `${ARCADE_TOOL_LABELS[attack.kind] || "Hit"} ${getFreezeCountdownLabel(Number(attack.expiresAt) - now)}`;
+    statusText = tr("arcade.incoming", {
+      tool: arcadeToolLabel(attack.kind),
+      time: getFreezeCountdownLabel(Number(attack.expiresAt) - now),
+    });
     statusAlert = true;
   } else if (shieldUp) {
-    statusText = "Shield up";
+    statusText = tr("arcade.shieldUp");
   } else if (cooldownMs > 0) {
-    statusText = `Cooldown ${getFreezeCountdownLabel(cooldownMs)}`;
+    statusText = tr("arcade.cooldown", { time: getFreezeCountdownLabel(cooldownMs) });
     statusAlert = true;
   }
 
@@ -6860,7 +6953,7 @@ async function castArcadeTool(tool) {
 
     handleArcadeCastResult(tool, response);
   } catch (error) {
-    setArcadeBanner(error?.message || "Power-up failed.", "alert");
+    setArcadeBanner(error?.message || tr("arcade.failed"), "alert");
     playArcadeSound("error");
   } finally {
     arcadeCastPending = false;
@@ -6869,23 +6962,24 @@ async function castArcadeTool(tool) {
 }
 
 function handleArcadeCastResult(tool, response = {}) {
-  const label = ARCADE_TOOL_LABELS[tool] || "Power-up";
-
   if (response.duplicate) {
     return;
   }
 
   if (response.blocked && response.reason === "shield") {
-    setArcadeBanner(`${label} was blocked by a Shield.`, "alert");
+    setArcadeBanner(tr("arcade.blockedByShield", { tool: arcadeToolLabel(tool) }), "alert");
     return;
   }
 
   if (response.blocked && response.reason === "immune") {
-    setArcadeBanner("Target is already under a hit — they are immune.", "alert");
+    setArcadeBanner(tr("arcade.targetImmune"), "alert");
     return;
   }
 
-  setArcadeBanner(tool === "shield" ? "Shield activated." : `${label} launched!`, "good");
+  setArcadeBanner(
+    tool === "shield" ? tr("arcade.shieldActivated") : tr("arcade.launched", { tool: arcadeToolLabel(tool) }),
+    "good",
+  );
 }
 
 // One delegated listener for the rail of four buttons. `renderArcadePanel` already disables a button
@@ -9559,7 +9653,10 @@ function renderControls() {
           ? "Match paused. Resume to keep claiming cells."
           : "Timer paused. Press Resume to continue playing."
         : isVersusMode() && isArcadeActive() && getSelfArcadeAttack()
-        ? `${ARCADE_TOOL_LABELS[getSelfArcadeAttack().kind] || "Power-up"} hit you — recover in ${getFreezeCountdownLabel(Number(getSelfArcadeAttack().expiresAt) - Date.now())}.`
+        ? tr("arcade.recoverIn", {
+          tool: arcadeToolLabel(getSelfArcadeAttack().kind),
+          time: getFreezeCountdownLabel(Number(getSelfArcadeAttack().expiresAt) - Date.now()),
+        })
         : isVersusMode() && isSelfFrozen()
         ? `Your rival took that cell first. Your inputs unlock in ${getFreezeCountdownLabel(getSelfFreezeRemainingMs())}.`
         : isVersusMode()
