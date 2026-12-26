@@ -357,6 +357,23 @@ const BLANK_CELL = `(() => {
   return [...document.querySelectorAll('.se-cell')].map((c) => c.dataset.cell).find((x) => !given.has(x)) || null;
 })()`;
 
+/** The painted given-cell set right now — the board's own fingerprint, used to tell one painted
+ *  board from the next when a rung is switched and the change is asynchronous. */
+const GIVEN_FINGERPRINT = `JSON.stringify([...document.querySelectorAll('.se-pedestal.is-given')].map((p) => p.closest('.se-cell').dataset.cell).sort())`;
+
+/**
+ * Wait until the painted board is no longer `before` — the moment a rung switch has really landed.
+ * A sub-level button reads `is-active` the instant it is clicked, but the rung's board is fetched and
+ * painted ASYNCHRONOUSLY. Free Play is the worse case: unlike Daily it may issue SEVERAL sequential
+ * requests (it re-rolls its random pick to dodge recently seen puzzles), so the window between the
+ * button turning active and the new board appearing is wide enough that a fill can land on the rung
+ * just left and be filed under ITS save key. Rungs of a tier carry different given counts, so their
+ * fingerprints always differ; waiting for that difference pins the board to the rung that was picked.
+ */
+async function waitForBoardChange(client, before, timeout = 8000) {
+  await waitFor(client, `(${GIVEN_FINGERPRINT}) !== ${JSON.stringify(before)}`, timeout);
+}
+
 /**
  * A digit the FORMAL keypad still offers — never one whose copies already hit the board's layer
  * ceiling (Beginner 2 … Hell 6). The fill aid must take a digit that still has a FREE copy: a key
@@ -913,8 +930,13 @@ async function main() {
   // Free Play opens a sub-levelled tier's rungs independently, each filed under its OWN save key, so
   // a Level-2 move can never leak into the Level-3 board's progress.
   await switchTier(client, 'medium');
+  // The rung button reads active the instant it is clicked, but Free Play fetches the rung's board
+  // asynchronously (and may re-roll several times). Wait for the painted board to actually change
+  // before reading a cell, so the move below lands on — and files under — Medium-2, never Medium-3.
+  const beforeRung2 = await evaluate(client, GIVEN_FINGERPRINT);
   await evaluate(client, clickSel('.se-level[data-level="2"]'));
   await waitFor(client, `(() => { const a = document.querySelector('.se-level.is-active'); return !!a && a.dataset.level === '2'; })()`, 8000);
+  await waitForBoardChange(client, beforeRung2);
   const medBlank = await evaluate(client, `(() => {
     const given = new Set([...document.querySelectorAll('.se-pedestal.is-given')].map((p) => p.closest('.se-cell').dataset.cell));
     return [...document.querySelectorAll('.se-cell')].map((c) => c.dataset.cell).find((x) => !given.has(x)) || null;
