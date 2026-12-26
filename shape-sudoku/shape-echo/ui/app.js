@@ -63,8 +63,9 @@
 
   /* ------------------------------ cross-site return ------------------------------ *
    * A Sudoku game can be linked from Kali's Playground. When the player arrives that way the top bar
-   * offers a "Back to Playground" exit — drawn exactly like Playground's own button — instead of the
-   * quiet in-site back button. The source travels in the URL (`?from=playground`) and is remembered
+   * offers a "Back to Playground" exit — drawn exactly like Playground's own button — and the two
+   * in-site back buttons step aside, so there is exactly one way out. The source travels in the URL
+   * (`?from=playground`) and is remembered
    * for THIS TAB in sessionStorage, so a refresh, a tier switch or a Daily / Free Play switch keeps
    * the same way out. An explicit `from` always beats the remembered value, and any other value
    * (e.g. `?from=sudoku`) restores the ordinary navigation, so the Sudoku entrance is never stuck on
@@ -77,10 +78,11 @@
    * scores, the language, the theme or the progress.
    * ------------------------------------------------------------------------------ */
 
-  // Where each Sudoku game returns to when the player came from Playground. Each entry points at
-  // that game's own Playground detail page, so the back button lands the player where they started.
+  // Where each Sudoku game returns to when the player came from Playground. Every entry points at
+  // Playground's own games index, so the back button lands the player on the Playground menu rather
+  // than on a per-game description page.
   const PLAYGROUND_RETURN = {
-    'shape-echo': 'https://play.kalis-sweetsecret.com/shape-echo',
+    'shape-echo': 'https://play.kalis-sweetsecret.com/games',
   };
 
   /**
@@ -214,10 +216,11 @@
 
     const app = document.createElement('div');
     app.className = 'se-app';
-    // Two in-site exits sit permanently in the top bar — Back to the Shape selection page and Back
-    // to the Universe home. They are the game's own navigation and are drawn from one catalogue, so
-    // they never go blank. The cross-site "Back to Playground" pill (data-el="back") stays a third,
-    // separate control that only appears when the player arrived from Playground.
+    // Two in-site exits sit in the top bar — Back to the Shape selection page and Back to the
+    // Universe home. They are the game's own navigation and are drawn from one catalogue, so they
+    // never go blank. The cross-site "Back to Playground" pill (data-el="back") is a third, separate
+    // control: on the Playground source it is the ONLY exit and these two step aside, and on the
+    // Sudoku entrance it is the one that hides, so the two are never offered at once.
     app.innerHTML = [
       '<header class="se-topbar">',
       '  <div class="se-brand"><span class="se-dot"></span>Shape&nbsp;Echo<small data-el="brandSub"></small></div>',
@@ -367,8 +370,14 @@
       }
     }
 
-    /** The two permanent in-site exits, painted from the shared catalogue like every other label. */
+    /**
+     * The two in-site exits, painted from the shared catalogue like every other label. They are the
+     * Sudoku entrance's own navigation, so they are shown ONLY when the player did not arrive from
+     * Playground: on the Playground source the cross-site pill below is the single exit and these two
+     * are hidden, so the player is never handed two competing ways out.
+     */
     function syncNavButtons() {
+      ui.el.nav.hidden = isFromPlayground();
       ui.el.navShape.textContent = tr('nav.shape');
       ui.el.navShape.title = tr('nav.shape.title');
       ui.el.navShape.setAttribute('aria-label', tr('nav.shape.title'));

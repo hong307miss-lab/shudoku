@@ -91,11 +91,14 @@ body.shape-echo-open {
   box-shadow: 0 0 12px var(--se-accent);
 }
 
-/* The two permanent in-site exits: back to the Shape selection page and back to the Universe home.
-   Quiet pills in the top-bar's own language, each prefixed with a back arrow so the "return"
-   direction reads at a glance. The Playground pill (`.se-back.is-playground`) is a separate,
-   cross-site control and never overlaps these two. */
+/* The two in-site exits: back to the Shape selection page and back to the Universe home. Quiet pills
+   in the top-bar's own language, each prefixed with a back arrow so the "return" direction reads at
+   a glance. On the Playground source they step aside for the cross-site pill, which is a separate
+   control, so the two are never offered at once. */
 .shape-echo-root .se-nav { display: flex; gap: 6px; flex-wrap: wrap; }
+/* The whole group hides as one on the Playground source; the explicit rule beats the `display: flex`
+   above, so `hidden` always wins. */
+.shape-echo-root .se-nav[hidden] { display: none; }
 .shape-echo-root .se-navbtn {
   display: inline-flex;
   align-items: center;
