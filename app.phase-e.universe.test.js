@@ -117,10 +117,10 @@ test("planned support and verified availability are never conflated", () => {
   });
 });
 
-test("the shipped games are exactly Classic and Shape Shift, and only Classic runs the four modes", () => {
+test("the shipped games are exactly Classic, Shape Shift and Shape Echo, and only Classic runs the four modes", () => {
   const playable = registry.variants.filter((variant) => variant.implementationStatus === "available");
 
-  assert.deepEqual(playable.map((variant) => variant.variantId), ["classic-9x9", "butterfly"]);
+  assert.deepEqual(playable.map((variant) => variant.variantId), ["classic-9x9", "butterfly", "shape-echo"]);
 
   const classic = registry.getVariant("classic", "classic-9x9");
   assert.deepEqual(classic.availableModes, ["single", "ranked", "coop", "versus"]);

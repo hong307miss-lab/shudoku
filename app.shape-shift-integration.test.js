@@ -75,7 +75,10 @@ test("only a shipped level is reachable; every other level returns unchanged", (
 test("the difficulty cards gate play on every shipped level and would lock anything unshipped", () => {
   const detailSource = extractFunctionSource("renderUniverseVariantDetail");
 
-  assert.match(detailSource, /universeAction: isPlayable \? "play-shape-shift" : "locked-difficulty"/);
+  assert.match(detailSource, /universeAction: isPlayable \? playAction : "locked-difficulty"/);
+  // Shape Echo shares this pane, so the play action is resolved per variant; the butterfly still
+  // opens the Shape Shift entry.
+  assert.match(detailSource, /const playAction = isEcho \? "play-shape-echo" : "play-shape-shift";/);
   assert.match(detailSource, /statusLabel: isPlayable \? null : "Coming Soon"/);
   // A locked card opens nothing, so it is disabled outright rather than left as a dead click.
   assert.match(detailSource, /disabled: !isPlayable/);
@@ -189,7 +192,7 @@ test("the butterfly layer is created in script, adding no id the entry documents
 test("the Classic keyboard handler bails while the butterfly is on top", () => {
   const keyboardSource = extractFunctionSource("handleKeyboardInput");
 
-  assert.match(keyboardSource, /if \(isShapeShiftViewOpen\(\)\) \{\s*return;\s*\}/);
+  assert.match(keyboardSource, /if \(isShapeShiftViewOpen\(\) \|\| isShapeEchoViewOpen\(\)\) \{\s*return;\s*\}/);
   // The bail must precede Space and every digit entry, or those would be applied to the hidden board.
   const guardIndex = keyboardSource.indexOf("isShapeShiftViewOpen()");
   assert.ok(guardIndex < keyboardSource.indexOf('event.code === "Space"'), "Space must not leak to Classic");
