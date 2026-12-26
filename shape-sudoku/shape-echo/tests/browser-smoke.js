@@ -47,6 +47,9 @@ const { spawn } = require('child_process');
 
 const REPO = path.resolve(__dirname, '..', '..', '..');
 const PAGE = '/shape-sudoku/shape-echo/ui/index.html';
+// The SAME read-only endpoint module the server (and this test's own server) answers from — used to
+// learn the exact rung a tier opens on, so a switch can wait for the real board rather than a guess.
+const ECHO_API = require(path.join(REPO, 'api', 'shape-echo-daily.js'));
 const OUT = process.env.SHAPE_ECHO_SHOTS || path.join(__dirname, '..', 'reports', 'screenshots');
 // The DevTools port is probed for FREEDOM, not drawn at random: a stale headless Chrome left by an
 // interrupted run can still hold a debug port, and a random pick that collides would let our
@@ -375,6 +378,18 @@ async function switchTier(client, tier, level = 3) {
   const bar = await evaluate(client, `(() => { const b = document.querySelector('.se-levelbar'); return !!b && !b.hidden; })()`);
   if (bar) await evaluate(client, clickSel(`.se-level[data-level="${level}"]`));
   await waitFor(client, `document.querySelectorAll('.se-cell').length === ${CELL_COUNTS[tier]}`);
+  // The board arrives ASYNCHRONOUSLY: `loadDailyPuzzle` fetches then calls `newPuzzle`, so the tab /
+  // rung click returns long before the new puzzle is painted. A caller that acts at once (a restart, a
+  // fill) would then be looking at the PREVIOUS board — and a save left on the previous rung can carry
+  // digits that a same-valued fill then TOGGLES OFF, leaving the board short of a win. Wait here, once,
+  // until the painted givens are exactly the ones the server serves for this tier and rung: that is the
+  // precise moment the board really is the new one. Daily only — Free Play opens a different puzzle.
+  const mode = await evaluate(client, `(() => { const a = document.querySelector('.se-mode.is-active'); return a ? a.dataset.mode : 'daily'; })()`);
+  if (mode === 'daily') {
+    const givens = ECHO_API.daily(tier, null, Number(level)).body.givens;
+    const want = JSON.stringify(Object.keys(givens).sort());
+    await waitFor(client, `JSON.stringify([...document.querySelectorAll('.se-pedestal.is-given')].map((p) => p.closest('.se-cell').dataset.cell).sort()) === ${JSON.stringify(want)}`);
+  }
 }
 
 /* ------------------------------ relation reference (from the frozen geometry) ------------------------------ */
