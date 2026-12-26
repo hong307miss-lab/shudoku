@@ -570,13 +570,127 @@ body[data-controls-open="true"] .control-drawer-toggle {
   100% { opacity: 0; transform: translate(-50%, -50%) scale(1.03); }
 }
 
+/*
+ * Freeze Lock on the player's own board. The rival's slab freezes whole; the main board now does the
+ * same, only heavier — a translucent ice sheet over the entire grid, thick white frost piled into the
+ * edges and corners, a few long ice cracks, and the actually-locked squares left on top as bright
+ * crystal accents. Nothing here carries a digit and every layer is `pointer-events: none`, so a
+ * frozen board still reads exactly like the board the player was working on — it just reads sealed.
+ *
+ * The stage class `arcade-frozen` is added once when the hit lands and dropped when it expires, so
+ * the sheet's own animation is pinned to the server window (`--arcade-freeze-ms`) and thaws only as
+ * the freeze lifts. It spreads in from just outside (`scale` easing in) rather than popping on, holds
+ * for the whole window, and melts at the very end.
+ */
+.board-stage.arcade-frozen .board-fx-freeze::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  pointer-events: none;
+  background:
+    /* heavy frost packed into two opposite corners */
+    radial-gradient(circle at 96% 4%, rgba(255, 255, 255, 0.96) 0 12%, rgba(255, 255, 255, 0.42) 22%, rgba(255, 255, 255, 0) 38%),
+    radial-gradient(circle at 4% 96%, rgba(255, 255, 255, 0.96) 0 12%, rgba(255, 255, 255, 0.42) 22%, rgba(255, 255, 255, 0) 38%),
+    /* lighter frost in the two crystal corners, so the needles read against the blue sheet */
+    radial-gradient(circle at 4% 4%, rgba(255, 255, 255, 0.38) 0 6%, rgba(255, 255, 255, 0.16) 12%, rgba(255, 255, 255, 0) 24%),
+    radial-gradient(circle at 96% 96%, rgba(255, 255, 255, 0.38) 0 6%, rgba(255, 255, 255, 0.16) 12%, rgba(255, 255, 255, 0) 24%),
+    /* frost creeping in along every edge, thickest where it meets a corner. Kept short and light so
+     * the outermost given digits stay legible underneath it. */
+    linear-gradient(180deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0) 13%),
+    linear-gradient(0deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0) 13%),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.56) 0%, rgba(255, 255, 255, 0) 13%),
+    linear-gradient(270deg, rgba(255, 255, 255, 0.56) 0%, rgba(255, 255, 255, 0) 13%),
+    /* a handful of long, kinked ice cracks — deliberately few, and `non-scaling-stroke` so they stay
+     * hairline-thin on the big board instead of widening into beams the way plain units would */
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='0.6' stroke-linecap='round' stroke-linejoin='round' opacity='0.55' vector-effect='non-scaling-stroke'%3E%3Cpath d='M-3 58 L14 52 L31 56 L52 42 L70 38 L88 20 L103 12' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M33 -3 L37 16 L30 32 L39 46 L34 62 L42 80 L46 103' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M96 44 L80 48 L68 62 L62 78 L60 97' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M52 42 L62 34 L70 32' opacity='0.8' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M39 46 L47 51 L56 50' opacity='0.55' vector-effect='non-scaling-stroke'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat,
+    /* the translucent ice sheet itself — the bottom layer the frost and cracks sit on. Carries most
+     * of the "sealed" weight now (blue reads as ice without washing the digits out the way white
+     * frost does), so it stays clearly visible while the digits underneath stay readable. */
+    radial-gradient(circle at 34% 30%, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 62%),
+    linear-gradient(150deg, rgba(178, 219, 246, 0.5), rgba(102, 172, 226, 0.48));
+  box-shadow:
+    inset 0 0 0 1px rgba(242, 253, 255, 0.92),
+    inset 0 0 26px rgba(255, 255, 255, 0.5);
+  animation: arcade-freeze-sheet var(--arcade-freeze-ms, 3000ms) ease-out both;
+}
+
+/* The creeping crystals: needle fans reaching in from the top-left and bottom-right corners, faded
+ * by a radius mask so they thin toward the middle instead of striping the board. Screened over the
+ * ice so they read as bright frost, never as a full-slab snowflake — the accent, not the message. */
+.board-stage.arcade-frozen .board-fx-freeze::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  pointer-events: none;
+  background:
+    conic-gradient(from 90deg at 0% 0%,
+      rgba(255, 255, 255, 0) 0deg 5deg,
+      rgba(255, 255, 255, 0.96) 5deg 8deg,
+      rgba(255, 255, 255, 0) 8deg 15deg,
+      rgba(255, 255, 255, 0.82) 15deg 18deg,
+      rgba(255, 255, 255, 0) 18deg 26deg,
+      rgba(255, 255, 255, 0.92) 26deg 29deg,
+      rgba(255, 255, 255, 0) 29deg 38deg,
+      rgba(255, 255, 255, 0.76) 38deg 41deg,
+      rgba(255, 255, 255, 0) 41deg 50deg,
+      rgba(255, 255, 255, 0.9) 50deg 53deg,
+      rgba(255, 255, 255, 0) 53deg 62deg,
+      rgba(255, 255, 255, 0.74) 62deg 65deg,
+      rgba(255, 255, 255, 0) 65deg 74deg,
+      rgba(255, 255, 255, 0.86) 74deg 77deg,
+      rgba(255, 255, 255, 0) 77deg 88deg),
+    conic-gradient(from 270deg at 100% 100%,
+      rgba(255, 255, 255, 0) 0deg 5deg,
+      rgba(255, 255, 255, 0.96) 5deg 8deg,
+      rgba(255, 255, 255, 0) 8deg 16deg,
+      rgba(255, 255, 255, 0.8) 16deg 19deg,
+      rgba(255, 255, 255, 0) 19deg 28deg,
+      rgba(255, 255, 255, 0.92) 28deg 31deg,
+      rgba(255, 255, 255, 0) 31deg 40deg,
+      rgba(255, 255, 255, 0.74) 40deg 43deg,
+      rgba(255, 255, 255, 0) 43deg 52deg,
+      rgba(255, 255, 255, 0.88) 52deg 55deg,
+      rgba(255, 255, 255, 0) 55deg 64deg,
+      rgba(255, 255, 255, 0.72) 64deg 67deg,
+      rgba(255, 255, 255, 0) 67deg 76deg,
+      rgba(255, 255, 255, 0.84) 76deg 79deg,
+      rgba(255, 255, 255, 0) 79deg 88deg);
+  -webkit-mask-image:
+    radial-gradient(circle at 0% 0%, #000 0%, rgba(0, 0, 0, 0.72) 17%, rgba(0, 0, 0, 0) 42%),
+    radial-gradient(circle at 100% 100%, #000 0%, rgba(0, 0, 0, 0.72) 17%, rgba(0, 0, 0, 0) 42%);
+  mask-image:
+    radial-gradient(circle at 0% 0%, #000 0%, rgba(0, 0, 0, 0.72) 17%, rgba(0, 0, 0, 0) 42%),
+    radial-gradient(circle at 100% 100%, #000 0%, rgba(0, 0, 0, 0.72) 17%, rgba(0, 0, 0, 0) 42%);
+  mix-blend-mode: screen;
+  animation: arcade-freeze-crystal var(--arcade-freeze-ms, 3000ms) ease-out both;
+}
+
+@keyframes arcade-freeze-sheet {
+  0% { opacity: 0; transform: scale(1.14); }
+  10% { opacity: 1; transform: scale(1); }
+  94% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1); }
+}
+
+@keyframes arcade-freeze-crystal {
+  0% { opacity: 0; transform: scale(0.7); }
+  18% { opacity: 1; transform: scale(1); }
+  92% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.05); }
+}
+
+/* The squares the Freeze Lock actually sealed, left on top of the sheet as bright crystal accents:
+ * a larger glowing snowflake on the frosted cell, so the locked squares still stand out from the
+ * board-wide ice instead of dissolving into it. */
 .freeze-tile {
   position: absolute;
-  border-radius: 6px;
-  border: 1px solid rgba(238, 252, 255, 0.92);
-  background: linear-gradient(150deg, rgba(198, 240, 255, 0.88), rgba(120, 196, 236, 0.7));
-  box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.72), 0 0 10px rgba(126, 208, 245, 0.55);
-  animation: arcade-freeze-in 180ms ease-out both;
+  border-radius: 8px;
+  border: 1px solid rgba(244, 253, 255, 0.95);
+  background: radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.94), rgba(186, 232, 255, 0.74) 56%, rgba(120, 196, 236, 0.5));
+  box-shadow: inset 0 0 14px rgba(255, 255, 255, 0.9), 0 0 16px rgba(126, 208, 245, 0.72);
+  animation: arcade-freeze-in 220ms cubic-bezier(0.2, 0.9, 0.25, 1.2) both;
 }
 
 .freeze-tile::after {
@@ -585,13 +699,13 @@ body[data-controls-open="true"] .control-drawer-toggle {
   inset: 0;
   display: grid;
   place-items: center;
-  font-size: clamp(10px, 2.2vw, 20px);
-  color: rgba(255, 255, 255, 0.94);
-  text-shadow: 0 1px 2px rgba(24, 74, 104, 0.7);
+  font-size: clamp(14px, 3vw, 26px);
+  color: rgba(255, 255, 255, 0.96);
+  text-shadow: 0 1px 3px rgba(24, 74, 104, 0.75);
 }
 
 @keyframes arcade-freeze-in {
-  from { opacity: 0; transform: scale(1.3); }
+  from { opacity: 0; transform: scale(1.35); }
   to { opacity: 1; transform: scale(1); }
 }
 
@@ -612,44 +726,71 @@ body[data-controls-open="true"] .control-drawer-toggle {
   100% { transform: translate(0, 0); }
 }
 
-/* The Shield rides as a ring over the board, so its owner can see the next hit is paid for. */
+/* The Shield, held (A2). A faint blue-white energy veil lies over the *whole* board — light enough
+   at the centre that digits and taps are untouched, a touch denser toward the rim — with a slow
+   sheen drifting across it and a soft glowing edge as the auxiliary read. It breathes on a gentle
+   2.4s pulse, never a hard flash, so "protected" is felt without the board ever getting noisy. Pure
+   `pointer-events: none` paint: the board stays fully clickable underneath. */
 .board-stage.arcade-shielded::after {
   content: "";
   position: absolute;
-  inset: -4px;
+  inset: -2px;
   z-index: 3;
-  border-radius: 14px;
-  border: 2px solid rgba(126, 224, 255, 0.9);
-  box-shadow: 0 0 18px rgba(96, 206, 255, 0.7), inset 0 0 22px rgba(96, 206, 255, 0.4);
+  border-radius: 13px;
   pointer-events: none;
-  animation: arcade-shield-pulse 1.4s ease-in-out infinite;
+  background:
+    /* the sheen that drifts across the dome */
+    linear-gradient(115deg, rgba(255, 255, 255, 0) 40%, rgba(228, 248, 255, 0.26) 50%, rgba(255, 255, 255, 0) 60%),
+    /* the membrane itself — a whisper at the centre, a shade stronger at the rim */
+    radial-gradient(circle at 50% 44%, rgba(206, 238, 255, 0.1), rgba(150, 214, 255, 0.18) 62%, rgba(104, 188, 255, 0.32) 100%);
+  background-size: 220% 100%, 100% 100%;
+  background-position: 130% 0, 0 0;
+  border: 2px solid rgba(150, 226, 255, 0.85);
+  box-shadow:
+    0 0 22px rgba(96, 206, 255, 0.6),
+    inset 0 0 34px rgba(120, 214, 255, 0.38),
+    inset 0 0 0 1px rgba(214, 244, 255, 0.5);
+  animation:
+    arcade-shield-hold 2.4s ease-in-out infinite,
+    arcade-shield-sheen 3.6s linear infinite;
 }
 
-@keyframes arcade-shield-pulse {
-  0%, 100% { opacity: 0.55; }
+@keyframes arcade-shield-hold {
+  0%, 100% { opacity: 0.86; }
   50% { opacity: 1; }
 }
 
-/* Raising a Shield: a dome of light unfolds from the centre and fades, so the cast reads as an
-   activation before the held ring takes over. When the ring is already up it stays put; this only
-   adds the one-shot deploy on top. `::before` on the stage, so it never touches the `::after` ring,
-   and it is pure `pointer-events: none` paint — the board stays clickable under it. */
+@keyframes arcade-shield-sheen {
+  0% { background-position: 130% 0, 0 0; }
+  100% { background-position: -40% 0, 0 0; }
+}
+
+/* Raising a Shield (A1): the veil snaps into being from a point at the centre, a bright ring sweeps
+   outward as the dome forms, and it settles rather than simply fading — so the cast reads as
+   "shield engaged" before the held veil above takes over. It rides on the stage `::before`, so it
+   never touches the held veil on `::after`, and it is pure `pointer-events: none` paint: the board
+   stays clickable throughout. */
 .board-stage.arcade-shield-deploy::before {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: -2px;
   z-index: 3;
-  border-radius: 16px;
+  border-radius: 13px;
   pointer-events: none;
-  background: radial-gradient(circle at 50% 50%, rgba(158, 228, 255, 0.42), rgba(96, 196, 255, 0.16) 55%, transparent 74%);
-  box-shadow: inset 0 0 34px rgba(120, 214, 255, 0.5);
-  animation: arcade-shield-deploy 700ms ease-out both;
+  background:
+    /* the bright ring of light sweeping out as the dome forms */
+    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0) 44%, rgba(198, 240, 255, 0.55) 60%, rgba(120, 208, 255, 0.32) 73%, rgba(120, 208, 255, 0) 82%),
+    /* the dome body filling in behind it */
+    radial-gradient(circle at 50% 52%, rgba(158, 228, 255, 0.42), rgba(96, 196, 255, 0.18) 55%, transparent 76%);
+  box-shadow: inset 0 0 40px rgba(120, 214, 255, 0.55);
+  animation: arcade-shield-deploy 760ms cubic-bezier(0.22, 0.9, 0.3, 1) both;
 }
 
 @keyframes arcade-shield-deploy {
-  0% { opacity: 0; transform: scale(0.34); }
-  45% { opacity: 1; }
-  100% { opacity: 0; transform: scale(1.06); }
+  0% { opacity: 0; transform: scale(0.2); }
+  50% { opacity: 1; transform: scale(1); }
+  72% { opacity: 0.72; transform: scale(1.02); }
+  100% { opacity: 0; transform: scale(1.05); }
 }
 
 /* The trade the attacker lost. Read on the attacker's own board as a single amber beat — "your hit
@@ -665,19 +806,43 @@ body[data-controls-open="true"] .control-drawer-toggle {
   100% { box-shadow: 0 0 0 0 rgba(255, 226, 122, 0); }
 }
 
-/* The defender took the hit *on* the shield: a hard blue-white flash, a few cracks spring across the
-   face, and blue-white shards break off and dissipate. It only paints while the engine calls the
-   block live (`arcade_shield_block`, `winner === self`), so it can never stand in for a hit the shield
-   turned away — and it never carries the ring's `::after`, which the defender just spent. Pure paint,
-   no pointer events, no layout change: the next turn's taps land exactly where the boards are. */
+/* The defender took the hit *on* the shield (A3). It reads in three beats at once: a hot blue-white
+   flash where the hit landed, the energy veil fracturing and blowing outward as it is spent, and a
+   scatter of cracks and shards boiling off the face — so the defender unambiguously sees (1) an
+   attack arrived, (2) the shield ate it, (3) the shield is now gone. It only paints while the engine
+   calls the block live (`arcade_shield_block`, `winner === self`), so it can never stand in for a hit
+   the shield turned away, and it never carries the held veil's `::after` — which the defender just
+   spent. Pure paint, no pointer events, no layout change: the next turn's taps land exactly where the
+   boards are. */
 .board-stage.arcade-shield-blocked {
   animation: arcade-shield-impact 900ms ease-out both;
 }
 
 @keyframes arcade-shield-impact {
   0% { box-shadow: 0 0 0 0 rgba(150, 226, 255, 0); }
-  16% { box-shadow: 0 0 36px 9px rgba(176, 236, 255, 0.9); }
+  14% { box-shadow: 0 0 40px 10px rgba(176, 236, 255, 0.95); }
   100% { box-shadow: 0 0 0 0 rgba(150, 226, 255, 0); }
+}
+
+/* The veil itself shattering: a hot core blooms at the hit, then the spent membrane stretches and
+   dissipates as it blows outward — the "energy film breaking" beat that says the shield is gone. */
+.board-stage.arcade-shield-blocked::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  z-index: 3;
+  border-radius: 13px;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.85) 0 4%, rgba(182, 236, 255, 0.5) 12%, rgba(140, 216, 255, 0) 42%);
+  box-shadow: 0 0 34px 6px rgba(176, 236, 255, 0.72), inset 0 0 32px rgba(200, 240, 255, 0.6);
+  animation: arcade-shield-shatter 900ms ease-out both;
+}
+
+@keyframes arcade-shield-shatter {
+  0% { opacity: 0; transform: scale(0.86); }
+  12% { opacity: 1; transform: scale(1); }
+  55% { opacity: 0.55; transform: scale(1.04); }
+  100% { opacity: 0; transform: scale(1.1); }
 }
 
 .board-stage.arcade-shield-blocked::after {
@@ -724,16 +889,22 @@ body[data-controls-open="true"] .control-drawer-toggle {
   .board-stage.arcade-shielded::after,
   .board-stage.arcade-shield-deploy::before,
   .board-stage.arcade-shield-blocked,
+  .board-stage.arcade-shield-blocked::before,
   .board-stage.arcade-shield-blocked::after,
   .board-stage.arcade-hit,
   .board-ink-img,
+  .board-stage.arcade-frozen .board-fx-freeze::before,
+  .board-stage.arcade-frozen .board-fx-freeze::after,
   .freeze-tile {
     animation: none;
   }
 
-  /* Without the flash, the static shield states still read: the held ring stays, the impact keeps a
-     steady blue rim, and the deploy / crack paint is simply dropped rather than frozen mid-motion. */
+  /* Without the flash, the static shield states still read: the held veil stays, the impact keeps a
+     steady blue rim, and the one-shot deploy / shatter / crack paint is simply dropped rather than
+     frozen mid-motion. The frozen board keeps its ice sheet and crystals outright, held static for
+     the whole freeze instead of spreading in and thawing out. */
   .board-stage.arcade-shield-deploy::before,
+  .board-stage.arcade-shield-blocked::before,
   .board-stage.arcade-shield-blocked::after {
     opacity: 0;
   }

@@ -5917,7 +5917,16 @@ function clearArcadeBoardFx() {
   arcadeHeardEffectIds.clear();
 
   if (boardStage) {
-    boardStage.classList.remove("arcade-ink", "arcade-quake", "arcade-shielded", "arcade-hit");
+    boardStage.classList.remove(
+      "arcade-ink",
+      "arcade-quake",
+      "arcade-frozen",
+      "arcade-shielded",
+      "arcade-shield-deploy",
+      "arcade-shield-blocked",
+      "arcade-hit",
+    );
+    boardStage.style.removeProperty("--arcade-freeze-ms");
   }
 
   boardFxInk?.replaceChildren();
@@ -6497,7 +6506,7 @@ function renderArcadeBoardFx(now = Date.now()) {
 
   if (signature !== arcadeFxSignature) {
     arcadeFxSignature = signature;
-    boardStage.classList.remove("arcade-ink", "arcade-quake");
+    boardStage.classList.remove("arcade-ink", "arcade-quake", "arcade-frozen");
     boardFxInk?.replaceChildren();
     boardFxFreeze?.replaceChildren();
 
@@ -6508,12 +6517,20 @@ function renderArcadeBoardFx(now = Date.now()) {
       } else if (attack.kind === "earthquake") {
         boardStage.classList.add("arcade-quake");
       } else if (attack.kind === "freeze_lock") {
+        // The whole board freezes, not just the locked squares. The stage class carries the ice sheet
+        // and crystals; the per-cell tiles stay on as accents. The sheet's own animation is pinned to
+        // the server window so it spreads in on the hit and thaws only as the freeze lifts.
+        const freezeTotal = Math.max(1, Number(attack.expiresAt) - Number(attack.startedAt || now));
+        boardStage.style.setProperty("--arcade-freeze-ms", `${freezeTotal}ms`);
+        boardStage.classList.add("arcade-frozen");
         renderArcadeFreezeTiles(attack);
       }
 
       // The defender hears the hit land; the caster already heard the launch.
       playArcadeSound(attack.kind);
       setArcadeBanner(tr("arcade.hitYou", { tool: arcadeToolLabel(attack.kind) }), "alert");
+    } else {
+      boardStage.style.removeProperty("--arcade-freeze-ms");
     }
   }
 
