@@ -400,8 +400,11 @@
     ),
     "var-maze": icon('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v10h10v8"/><path d="M21 11h-8"/>'),
     "var-honeycomb": icon('<path d="M8 4l5 3v6l-5 3-5-3V7z"/><path d="M16 8l5 3v6l-5 3-5-3v-3"/>'),
+    // Shape Echo's mark: a six-petal snowflake. Three arms through the centre open the six petals
+    // and a branch pair on the vertical arm makes it read as a crystal rather than a plain star.
     "var-echo": icon(
-      '<path d="M4 8h9v9H4z"/><path d="M11 4h9v9"/><path d="M11 13h9v7H11z"/>',
+      '<path d="M12 2.5v19M3.6 7l16.8 10M20.4 7L3.6 17"/>' +
+        '<path d="M9.4 4.2l2.6 2.6 2.6-2.6M9.4 19.8l2.6-2.6 2.6 2.6"/>',
     ),
     "var-path": icon(
       '<circle cx="5" cy="19" r="1.6"/><circle cx="12" cy="5" r="1.6"/><path d="M5 19V9l7-3v10l7-3v7"/>',

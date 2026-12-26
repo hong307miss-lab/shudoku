@@ -3323,6 +3323,11 @@ body.vvip-rooms-open {
   --arena-shape: #ab91f2;
   --arena-dimension: #67d6a2;
 
+  /* Per-game identity of the second Shape title. Shape Echo's ice crystal blue sits apart from the
+     Classic cyan and the Shape violet, so the two Shape headline cards read as one family with two
+     distinct identities. */
+  --arena-echo: #8ecbff;
+
   /* The Phase-1 home artwork is preserved on disk (assets/universe/universe-home.webp) and stays
      wired through this single variable, so the old backdrop is one edit away:
         --universe-home-image: url("./assets/universe/universe-home.webp");
@@ -3697,6 +3702,11 @@ body.universe-home-open {
 
 .universe-card[data-accent="amethyst"] {
   --accent: var(--arena-shape);
+}
+
+/* Shape Echo's ice crystal blue — the second Shape headline card's own identity. */
+.universe-card[data-accent="ice"] {
+  --accent: var(--arena-echo);
 }
 
 .universe-card[data-accent="jade"],

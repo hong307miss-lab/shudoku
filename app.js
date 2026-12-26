@@ -2516,17 +2516,26 @@ function renderUniverseSeriesGrid(registry) {
   });
 }
 
-// The Shape catalogue is a three-tier reading list — one featured game, the two nearest roadmap
-// entries, then the rest as a compact index — rather than a flat grid of equal tiles. The tiering is
-// a catalogue-presentation decision, so it lives here rather than in the registry data; every entry
-// the registry holds still appears somewhere below, so no future gameplay is dropped.
+// The Shape catalogue is a two-tier reading list — the shipped games as full-width headline
+// cards, the nearest roadmap entry and the rest as smaller tiers — rather than a flat grid of
+// equal tiles. The tiering is a catalogue-presentation decision, so it lives here rather than in
+// the registry data; every entry the registry holds still appears somewhere below, so no future
+// gameplay is dropped.
 const SHAPE_CATALOG_COMING_NEXT_IDS = ["shape-path"];
 // Short, catalogue-sized copy for the named Shape entries. Each variant keeps its longer
 // registry description for the variant detail pane; only the catalogue tile reads this line.
 const SHAPE_CATALOG_COPY = {
   butterfly: "Fold butterfly wings. Solve mirrored pairs.",
-  "shape-echo": "Six-petal snowflake. Branches echo.",
+  // The second shipped game advertises what it actually ships: the frozen 5,500-puzzle bank and
+  // its two ways to play, so the card reads as a playable game rather than a roadmap entry.
+  "shape-echo": "Six-petal snowflake with echoed branches. 5,500 puzzles · Daily & Free Play.",
   "shape-path": "Follow the path to solve.",
+};
+// Per-game accent for the two headline Shape cards. Shape Shift keeps the series violet; Shape
+// Echo carries its own ice-blue, so the pair reads as one family with two identities.
+const SHAPE_CATALOG_ACCENT = {
+  butterfly: "amethyst",
+  "shape-echo": "ice",
 };
 
 /** The one-line "Easy · Medium" chip for a variant whose levels are playable today, else null. */
@@ -2540,67 +2549,47 @@ function getAvailableDifficultyLabel(variant) {
 }
 
 /**
- * The Shape series' catalogue, laid out as three tiers instead of one grid: the shipped game as a
- * single horizontal feature card, the two nearest entries as compact "Coming Next" cards, and every
- * other registered shape as a small locked tile. It is deliberately Shape-only — the Dimension
- * catalogue keeps its flat `data-grid="catalog"` rhythm.
+ * The Shape series' catalogue, laid out as full-width headline cards over the roadmap. Every game
+ * that ships today (Shape Shift, then Shape Echo) takes one full-width `universe-featured-card`
+ * stacked in registration order — identical mark, type, spacing and PLAY rhythm, differing only by
+ * accent — so neither shipped game is demoted to a compact grid tile. The nearest roadmap entry
+ * ("Coming Next") and the remaining registered shapes follow as smaller tiers. It is deliberately
+ * Shape-only — the Dimension catalogue keeps its flat `data-grid="catalog"` rhythm.
  */
 function renderShapeCatalog(registry, series) {
-  const accent = series.accent || "amethyst";
   const variants = registry.getVariantsForSeries(series.seriesId);
-  const featured = variants.find((entry) => entry.featured) || null;
   const comingNext = SHAPE_CATALOG_COMING_NEXT_IDS
     .map((variantId) => variants.find((entry) => entry.variantId === variantId))
     .filter(Boolean);
-  // Any OTHER shipped Shape game (Shape Echo) is playable today, so it gets its own PLAY tile
-  // beside the feature — never a locked catalogue tile. The Shape Shift feature card keeps its
-  // place; this only adds the second playable entry.
-  const playable = variants.filter((entry) => entry !== featured
-    && entry.implementationStatus === "available"
+  // Every shipped Shape game (Shape Shift, Shape Echo) is a headline card, in registration order.
+  const headline = variants.filter((entry) => entry.implementationStatus === "available"
     && comingNext.indexOf(entry) === -1);
-  const more = variants.filter((entry) => entry !== featured
-    && comingNext.indexOf(entry) === -1
-    && playable.indexOf(entry) === -1);
+  const more = variants.filter((entry) => headline.indexOf(entry) === -1
+    && comingNext.indexOf(entry) === -1);
 
   universeVariantGrid.dataset.grid = "shape";
 
-  if (featured) {
+  headline.forEach((variant) => {
     universeVariantGrid.appendChild(createUniverseCard({
       // It keeps the shared `universe-variant-card` class — it is still one entry of the Shape
-      // catalogue — and only the layout modifier differs.
+      // catalogue — and the `universe-featured-card` modifier gives both games the same full-width
+      // headline layout. Only the per-game accent differs.
       className: "universe-card universe-variant-card universe-featured-card",
       dataset: {
-        // The feature card enters through the same variant pane the flat catalogue used, so the
+        // The headline card enters through the same variant pane the flat catalogue used, so the
         // player still picks a shipped level there. No second entry path is introduced.
         universeAction: "open-variant",
-        variantId: featured.variantId,
-        accent,
+        variantId: variant.variantId,
+        accent: SHAPE_CATALOG_ACCENT[variant.variantId] || series.accent || "amethyst",
       },
       tone: "available",
-      iconKey: featured.iconKey,
-      title: featured.displayName,
-      copy: SHAPE_CATALOG_COPY[featured.variantId] || featured.description,
-      statusLabel: getAvailableDifficultyLabel(featured),
+      iconKey: variant.iconKey,
+      title: variant.displayName,
+      copy: SHAPE_CATALOG_COPY[variant.variantId] || variant.description,
+      statusLabel: getAvailableDifficultyLabel(variant),
       actionLabel: "PLAY",
     }));
-  }
-
-  if (playable.length > 0) {
-    universeVariantGrid.appendChild(createShapeCatalogSection(
-      "Play Now",
-      "universe-coming-grid",
-      playable.map((variant) => createUniverseCard({
-        className: "universe-card universe-variant-card universe-coming-card",
-        dataset: { universeAction: "open-variant", variantId: variant.variantId, accent },
-        tone: "available",
-        iconKey: variant.iconKey,
-        title: variant.displayName,
-        copy: SHAPE_CATALOG_COPY[variant.variantId] || variant.description,
-        statusLabel: getAvailableDifficultyLabel(variant),
-        actionLabel: "PLAY",
-      })),
-    ));
-  }
+  });
 
   if (comingNext.length > 0) {
     universeVariantGrid.appendChild(createShapeCatalogSection(
@@ -2608,7 +2597,7 @@ function renderShapeCatalog(registry, series) {
       "universe-coming-grid",
       comingNext.map((variant) => createUniverseCard({
         className: "universe-card universe-variant-card universe-coming-card",
-        dataset: { universeAction: "open-variant", variantId: variant.variantId, accent },
+        dataset: { universeAction: "open-variant", variantId: variant.variantId, accent: series.accent || "amethyst" },
         tone: "locked",
         iconKey: variant.iconKey,
         title: variant.displayName,
@@ -2624,7 +2613,7 @@ function renderShapeCatalog(registry, series) {
       "universe-more-grid",
       more.map((variant) => createUniverseCard({
         className: "universe-card universe-variant-card universe-more-tile",
-        dataset: { universeAction: "open-variant", variantId: variant.variantId, accent },
+        dataset: { universeAction: "open-variant", variantId: variant.variantId, accent: series.accent || "amethyst" },
         tone: "locked",
         iconKey: variant.iconKey,
         title: variant.displayName,
@@ -3476,9 +3465,14 @@ const SHAPE_ECHO_PLAYABLE_DIFFICULTIES = new Set(["beginner", "easy", "medium", 
 const SHAPE_ECHO_ASSET_BASE = "./shape-sudoku/shape-echo/ui/";
 const SHAPE_ECHO_ASSET_VERSION = "20261221-shape-echo-v1";
 const SHAPE_ECHO_STYLESHEET = `${SHAPE_ECHO_ASSET_BASE}style.css?v=${SHAPE_ECHO_ASSET_VERSION}`;
-// Order matters: the maths (game-state.js), the renderer (snowflake.js) and the completion
-// performance (anim.js) must all be defined before `app.js` reads them off `window`.
+// Order matters: the language pack (i18n.js), the maths (game-state.js), the renderer
+// (snowflake.js) and the completion performance (anim.js) must all be defined before `app.js`
+// reads them off `window`. `i18n.js` is loaded FIRST and must never be dropped: without it
+// `window.ShapeEchoI18n` is undefined, so the screen falls back to raw keys (`level.n`,
+// `status.filled`, `status.rules.nob`) and the operation bar paints blank. The standalone page
+// (shape-sudoku/shape-echo/ui/index.html) already loads it; this mirrors that order.
 const SHAPE_ECHO_SCRIPTS = [
+  `${SHAPE_ECHO_ASSET_BASE}i18n.js?v=${SHAPE_ECHO_ASSET_VERSION}`,
   `${SHAPE_ECHO_ASSET_BASE}game-state.js?v=${SHAPE_ECHO_ASSET_VERSION}`,
   `${SHAPE_ECHO_ASSET_BASE}snowflake.js?v=${SHAPE_ECHO_ASSET_VERSION}`,
   `${SHAPE_ECHO_ASSET_BASE}anim.js?v=${SHAPE_ECHO_ASSET_VERSION}`,
@@ -3582,10 +3576,14 @@ function openShapeEchoDifficulty(difficulty) {
         shapeEchoHandle = null;
       }
 
-      // The clicked tier is handed in as the opening level; the two step-out callbacks are the whole
+      // The clicked tier is handed in as the opening level; the step-out callbacks are the whole
       // handover. No answer-revealing tooling and no test-day badge can be switched on from here.
+      // `returnSource: "sudoku"` states the entrance EXPLICITLY: the Universe lobby is the Sudoku
+      // site's own door, so the cross-site "Back to Playground" pill can never show here even if the
+      // tab remembered a Playground source from an earlier standalone visit.
       shapeEchoHandle = window.ShapeEchoUI.mount(shapeEchoMount, {
         initialTier: difficulty,
+        returnSource: "sudoku",
         onBack: () => closeShapeEchoView(),
         onUniverse: () => closeShapeEchoView(openUniverseHome),
       });
