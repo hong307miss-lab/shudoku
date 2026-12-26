@@ -3398,6 +3398,40 @@ body.shape-shift-open {
   overflow: hidden;
 }
 
+/* ------------------------------------------------------------------ *
+ * Shape Echo — the second Shape-series game.
+ *
+ * Its layer carries the same contract as the butterfly's: fixed, full-viewport, above the lobby and
+ * below the Theme Rooms. Those base rules MUST live here, in the always-loaded site stylesheet,
+ * and not only in the game's own lazy stylesheet. The layer is revealed the instant PLAY is
+ * pressed, while `shape-sudoku/shape-echo/ui/style.css` is still in flight; until that sheet lands
+ * the layer would be `position: static` with no height, so it could not cover the Classic board
+ * underneath and that board would flash through the gap. Declaring the frame here means the layer
+ * is already a full-screen surface on the very first frame after PLAY — the snowflake's own
+ * deep-ice background stands in as the plain loading state until its board is mounted.
+ * ------------------------------------------------------------------ */
+.shape-echo-view {
+  position: fixed;
+  inset: 0;
+  /* The same stacking contract as `.shape-shift-view`: above the Universe lobby (15), below the
+     Theme Rooms (30). */
+  z-index: 25;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  background: #070b14;
+}
+
+/* Declared after the generic `.hidden` rule and stated explicitly, exactly like the butterfly's
+   layer, so the hide survives any later `display` added here. */
+.shape-echo-view.hidden {
+  display: none;
+}
+
+body.shape-echo-open {
+  overflow: hidden;
+}
+
 /* The recoverable Phase-1 artwork layer. It is non-interactive and, because the variable above
    resolves to `none`, paints nothing in Game UI V2 unless the artwork is switched back on. */
 .universe-home-backdrop {
