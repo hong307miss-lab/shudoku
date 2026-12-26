@@ -146,30 +146,49 @@
             </div>
           </div>
 
-          <!-- Classic Arcade rail. Versus only; every number here is a readout of the authoritative
-               round state, so a patched client cannot invent energy or shorten a cooldown. -->
-          <div class="arcade-panel hidden" id="arcade-panel" aria-label="Classic Arcade powerups">
-            <div class="arcade-readout">
-              <span class="arcade-stat">
-                <span class="arcade-stat-label">Combo</span>
-                <strong id="arcade-combo">0/3</strong>
-              </span>
-              <span class="arcade-stat">
-                <span class="arcade-stat-label">Energy</span>
-                <strong id="arcade-energy">0/2</strong>
-              </span>
-              <span class="arcade-stat arcade-stat-status">
-                <span class="arcade-stat-label">Status</span>
-                <strong id="arcade-status">Ready</strong>
-              </span>
+          <!-- The battle rail. On desktop it sits to the right of the board, top-aligned; on a
+               narrow screen it stacks directly under the board, just above the number pad, so the
+               power-ups stay reachable without scrolling. It carries the opponent mirror and the
+               Arcade rail, both Versus-only, so neither shows up for Solo or Co-op. -->
+          <div class="board-rail">
+            <!-- The opponent's board, at a glance. Every square is painted from public round state
+                 only — given / mine / theirs / empty, plus the lock and freeze flags the server
+                 already publishes — never a digit, an answer or a note, so a rival taking fire can
+                 be shown without leaking the solution. -->
+            <div class="opponent-mini" id="opponent-mini" hidden>
+              <div class="opponent-mini-head">
+                <span class="opponent-mini-title" id="opponent-mini-title">Opponent board</span>
+                <span class="opponent-mini-progress" id="opponent-mini-progress">0%</span>
+              </div>
+              <div class="opponent-mini-grid" id="opponent-mini-grid" aria-hidden="true"></div>
+              <div class="opponent-mini-status" id="opponent-mini-status"></div>
             </div>
-            <div class="arcade-toolbar" id="arcade-toolbar">
-              <button type="button" class="arcade-tool-button" data-arcade-tool="ink_bomb" title="Ink Bomb (1 or Q)"><span class="arcade-tool-key">1/Q</span><span class="arcade-tool-name">Ink Bomb</span></button>
-              <button type="button" class="arcade-tool-button" data-arcade-tool="earthquake" title="Earthquake (2 or W)"><span class="arcade-tool-key">2/W</span><span class="arcade-tool-name">Quake</span></button>
-              <button type="button" class="arcade-tool-button" data-arcade-tool="freeze_lock" title="Freeze Lock (3 or E)"><span class="arcade-tool-key">3/E</span><span class="arcade-tool-name">Freeze</span></button>
-              <button type="button" class="arcade-tool-button" data-arcade-tool="shield" title="Shield (4 or R)"><span class="arcade-tool-key">4/R</span><span class="arcade-tool-name">Shield</span></button>
+
+            <!-- Classic Arcade rail. Versus only; every number here is a readout of the authoritative
+                 round state, so a patched client cannot invent energy or shorten a cooldown. -->
+            <div class="arcade-panel hidden" id="arcade-panel" aria-label="Classic Arcade powerups">
+              <div class="arcade-readout">
+                <span class="arcade-stat">
+                  <span class="arcade-stat-label">Combo</span>
+                  <strong id="arcade-combo">0/3</strong>
+                </span>
+                <span class="arcade-stat">
+                  <span class="arcade-stat-label">Energy</span>
+                  <strong id="arcade-energy">0/2</strong>
+                </span>
+                <span class="arcade-stat arcade-stat-status">
+                  <span class="arcade-stat-label">Status</span>
+                  <strong id="arcade-status">Ready</strong>
+                </span>
+              </div>
+              <div class="arcade-toolbar" id="arcade-toolbar">
+                <button type="button" class="arcade-tool-button" data-arcade-tool="ink_bomb" title="Ink Bomb (1 or Q)"><span class="arcade-tool-key">1/Q</span><span class="arcade-tool-name">Ink Bomb</span></button>
+                <button type="button" class="arcade-tool-button" data-arcade-tool="earthquake" title="Earthquake (2 or W)"><span class="arcade-tool-key">2/W</span><span class="arcade-tool-name">Quake</span></button>
+                <button type="button" class="arcade-tool-button" data-arcade-tool="freeze_lock" title="Freeze Lock (3 or E)"><span class="arcade-tool-key">3/E</span><span class="arcade-tool-name">Freeze</span></button>
+                <button type="button" class="arcade-tool-button" data-arcade-tool="shield" title="Shield (4 or R)"><span class="arcade-tool-key">4/R</span><span class="arcade-tool-name">Shield</span></button>
+              </div>
+              <div class="arcade-banner" id="arcade-banner" role="status" aria-live="polite"></div>
             </div>
-            <div class="arcade-banner" id="arcade-banner" role="status" aria-live="polite"></div>
           </div>
         </div>
 
@@ -449,6 +468,32 @@
         <div class="room-hub-inline-actions">
           <button type="button" class="chip-button secondary-chip-button" id="ranked-profile-cancel-button">Back</button>
           <button type="button" class="chip-button" id="ranked-profile-save-button">Save Name</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop hidden" id="ai-difficulty-modal" aria-hidden="true">
+      <div class="modal-card mode-select-card" role="dialog" aria-modal="true" aria-labelledby="ai-difficulty-title">
+        <p class="modal-eyebrow" data-i18n="ai.difficulty.eyebrow">VS AI</p>
+        <h2 id="ai-difficulty-title" data-i18n="ai.difficulty.title">Choose AI Difficulty</h2>
+        <p class="modal-copy" data-i18n="ai.difficulty.copy">Pick how hard Kali AI should push. You always get a moment to read the board before it starts.</p>
+        <div class="mode-option-grid">
+          <button type="button" class="mode-option-button" data-ai-difficulty="casual">
+            <strong data-i18n="ai.difficulty.casual.name">Casual</strong>
+            <span data-i18n="ai.difficulty.casual.desc">Kali plays at 75–90% of your pace. Plenty of room to think.</span>
+          </button>
+          <button type="button" class="mode-option-button" data-ai-difficulty="balanced">
+            <strong data-i18n="ai.difficulty.balanced.name">Balanced</strong>
+            <span data-i18n="ai.difficulty.balanced.desc">Kali matches your pace at 90–110%. A close, fair race.</span>
+          </button>
+          <button type="button" class="mode-option-button" data-ai-difficulty="challenge">
+            <strong data-i18n="ai.difficulty.challenge.name">Challenge</strong>
+            <span data-i18n="ai.difficulty.challenge.desc">Kali pushes at 110–125% of your pace. Stay sharp.</span>
+          </button>
+        </div>
+        <div class="room-hub-inline-actions">
+          <button type="button" class="chip-button secondary-chip-button" id="ai-difficulty-cancel-button" data-i18n="ai.difficulty.cancel">Back</button>
+          <button type="button" class="chip-button" id="ai-difficulty-play-button" data-i18n="ai.difficulty.play">Play</button>
         </div>
       </div>
     </div>

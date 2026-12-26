@@ -21,9 +21,48 @@ const ROOM_REJOIN_GRACE_MS = 15_000;
 const ROOM_CAPACITY = 2;
 const SOCKET_IO_PATH = "/api/socket-io.js";
 const BOT_DISPLAY_NAME = "Kali AI";
-// The AI opponent acts on the same authoritative engine a human socket does, just driven by this
-// clock. A touch under a second keeps it a lively rival without spamming the shared revision.
-const ARCADE_BOT_TICK_MS = 900;
+// The AI opponent acts on the same authoritative engine a human socket does. This clock only
+// *checks* whether the AI's next scheduled beat is due: the schedule itself is derived from the
+// human's measured solving pace and the chosen difficulty, so the tick is deliberately fast while
+// the AI's actual moves stay paced by the player. A fixed sub-second beat here is exactly what made
+// the old AI outrun the human.
+const ARCADE_BOT_TICK_MS = 250;
+
+// How the three VS AI difficulties map onto the player's own correct-fill speed. The band is the
+// AI's speed *relative to the human*: 1.0 means the AI fills a square in the same time the player
+// does, 0.85 means it is slower (the player is handed more room), 1.2 means it is faster.
+const BOT_DIFFICULTY_PROFILES = Object.freeze({
+  casual: { minRatio: 0.75, maxRatio: 0.9 },
+  balanced: { minRatio: 0.9, maxRatio: 1.1 },
+  challenge: { minRatio: 1.1, maxRatio: 1.25 },
+});
+const DEFAULT_BOT_DIFFICULTY = "balanced";
+
+// Until the player has produced real samples, the AI assumes a conservative "a human needs this long
+// per square" tempo, keyed by board side. The bigger the board the more reading each square costs, so
+// the seed grows with it — and a generous seed on 9×9 is what buys a fresh player time to look.
+const BOT_INITIAL_INTERVAL_BY_SIZE = Object.freeze({ 4: 3400, 6: 5000, 9: 7000 });
+
+// The opening pause before the AI's very first move, so the board is never raced before it is read.
+const BOT_OPENING_DELAY_BY_SIZE = Object.freeze({ 4: 3600, 6: 5600, 9: 7600 });
+
+// Hard rails on the AI's per-move interval. The floor sits above any human's real solving speed, so
+// even Challenge can never sprint away; the ceiling stops a very slow player's room from stalling.
+const BOT_MIN_INTERVAL_MS = 1400;
+const BOT_MAX_INTERVAL_MS = 22000;
+// Natural thinking variance: every beat wobbles a little, and now and then the AI pauses longer, the
+// way a person looks up and re-reads the board.
+const BOT_INTERVAL_JITTER = 0.22;
+const BOT_OCCASIONAL_PAUSE_CHANCE = 0.14;
+const BOT_OCCASIONAL_PAUSE_FACTOR = 1.9;
+// Exponential moving average over the player's correct-fill gaps. 0.35 tracks a change of pace within
+// a few squares without lurching on a single fast or slow entry.
+const BOT_EMA_ALPHA = 0.35;
+// A gap shorter than this is a double-tap, not solving; a gap longer than the away threshold is the
+// player stepping away or backgrounding the tab. Neither is folded into the speed estimate.
+const BOT_MIN_INTERVAL_SAMPLE_MS = 700;
+const BOT_AWAY_GAP_MS = 12000;
+
 // How long a Versus quick-match room waits for a second human before the resident AI takes the empty
 // seat. Ten seconds is enough for two friends who tap Quick Match a few beats apart to be paired, and
 // short enough that a lone player is not left staring at an empty room.
@@ -172,6 +211,91 @@ function createArcadeBotPlayer(room) {
     pendingDisconnect: false,
     isBot: true,
   };
+}
+
+function sanitizeBotDifficulty(value) {
+  const normalized = String(value || "").trim().toLowerCase();
+  return BOT_DIFFICULTY_PROFILES[normalized] ? normalized : DEFAULT_BOT_DIFFICULTY;
+}
+
+// The per-room memory the adaptive AI reads: how fast the human is solving (an EMA of the gaps
+// between their correct fills), and when the AI is next allowed to move. It lives on the room rather
+// than the round so a restart keeps the learned pace and only re-arms the opening pause.
+function createBotPacingState() {
+  return {
+    intervalEma: 0,
+    samples: 0,
+    lastHumanCorrectAt: 0,
+    lastBotMoveAt: 0,
+    nextBotMoveAt: 0,
+  };
+}
+
+function getBotFallbackInterval(boardSize) {
+  return BOT_INITIAL_INTERVAL_BY_SIZE[boardSize] || BOT_INITIAL_INTERVAL_BY_SIZE[9];
+}
+
+// Arms the opening read-the-board pause for a bot room. Called when the round goes active (and again
+// after a restart), so the AI never fires before the player has had a look. The human's fill-gap
+// estimate is kept, but the "last correct fill" stamp is cleared so a gap measured across two rounds
+// never pollutes the average.
+function initBotPacingForRound(room, now = Date.now()) {
+  if (!room || !room.botSeat) {
+    return;
+  }
+
+  const boardSize = boardSpec.resolveBoardSize(room.boardSize);
+  const opening = BOT_OPENING_DELAY_BY_SIZE[boardSize] || BOT_OPENING_DELAY_BY_SIZE[9];
+  const pacing = room.botPacing || (room.botPacing = createBotPacingState());
+
+  pacing.lastHumanCorrectAt = 0;
+  pacing.lastBotMoveAt = 0;
+  pacing.nextBotMoveAt = now + Math.round(opening * (0.9 + Math.random() * 0.3));
+}
+
+// Folds one correct human fill into the rolling speed estimate. Short double-taps and long away-gaps
+// (stepping away, a backgrounded tab, a phone lock) are dropped rather than averaged in, so the AI
+// tracks the player's true solving tempo and nothing else.
+function recordHumanFillPace(room, now = Date.now()) {
+  const pacing = room.botPacing || (room.botPacing = createBotPacingState());
+  const last = pacing.lastHumanCorrectAt;
+  pacing.lastHumanCorrectAt = now;
+
+  if (!last) {
+    return;
+  }
+
+  const gap = now - last;
+
+  if (gap < BOT_MIN_INTERVAL_SAMPLE_MS || gap > BOT_AWAY_GAP_MS) {
+    return;
+  }
+
+  pacing.intervalEma = pacing.intervalEma > 0
+    ? Math.round(BOT_EMA_ALPHA * gap + (1 - BOT_EMA_ALPHA) * pacing.intervalEma)
+    : gap;
+  pacing.samples = Math.min(pacing.samples + 1, 999);
+}
+
+// Turns the player's measured pace and the chosen difficulty into the AI's next beat. The AI's speed
+// is a ratio inside the difficulty band applied to the human's interval, then softened by natural
+// thinking variance and clamped to the rails above. No result is ever read from the board's future:
+// the AI only ever reacts to how fast the human has already been playing.
+function computeBotMoveDelay(room, boardSize = boardSpec.resolveBoardSize(room?.boardSize)) {
+  const difficulty = BOT_DIFFICULTY_PROFILES[room?.botDifficulty]
+    || BOT_DIFFICULTY_PROFILES[DEFAULT_BOT_DIFFICULTY];
+  const pacing = room?.botPacing || createBotPacingState();
+  const humanInterval = pacing.intervalEma > 0 ? pacing.intervalEma : getBotFallbackInterval(boardSize);
+  const ratio = difficulty.minRatio + Math.random() * (difficulty.maxRatio - difficulty.minRatio);
+  let delay = humanInterval / ratio;
+
+  delay *= 1 + (Math.random() * 2 - 1) * BOT_INTERVAL_JITTER;
+
+  if (Math.random() < BOT_OCCASIONAL_PAUSE_CHANCE) {
+    delay *= BOT_OCCASIONAL_PAUSE_FACTOR;
+  }
+
+  return Math.min(BOT_MAX_INTERVAL_MS, Math.max(BOT_MIN_INTERVAL_MS, Math.round(delay)));
 }
 
 function stopArcadeBotTimer(room) {
@@ -350,7 +474,7 @@ function recordRoomMatchOutcome(room) {
   };
 }
 
-function runArcadeBotTick(room) {
+function runArcadeBotTick(room, options = {}) {
   if (!room || room.matchMode !== "versus" || !room.botSeat) {
     return;
   }
@@ -361,10 +485,25 @@ function runArcadeBotTick(room) {
     return;
   }
 
+  const now = Number.isFinite(options.now) ? Number(options.now) : Date.now();
+  const pacing = room.botPacing || (room.botPacing = createBotPacingState());
+
+  // A brand-new round (or one whose timer never armed) gets its opening pause here, so the first
+  // move is always gated even if the room was created before the round existed.
+  if (!pacing.nextBotMoveAt) {
+    initBotPacingForRound(room, now);
+  }
+
+  // Still reading the board, or simply not due yet. `force` lets the integration tests drive one
+  // deterministic turn without waiting on the wall clock.
+  if (options.force !== true && now < pacing.nextBotMoveAt) {
+    return;
+  }
+
   const seat = room.botSeat;
   let changed = false;
 
-  const move = chooseBotSudokuMove(roundState, seat, { now: Date.now() });
+  const move = chooseBotSudokuMove(roundState, seat, { now });
 
   if (move) {
     try {
@@ -375,7 +514,7 @@ function runArcadeBotTick(room) {
         cellIndex: move.cellIndex,
         digit: move.digit,
         action: "set",
-        receivedAt: Date.now(),
+        receivedAt: now,
       });
       roundState = submitted.roundState;
       changed = true;
@@ -384,7 +523,9 @@ function runArcadeBotTick(room) {
     }
   }
 
-  const tool = chooseBotArcadeTool(roundState, seat, { now: Date.now() });
+  // The AI reaches for a power-up on the same paced beat a human would, never between moves, so it
+  // cannot machine-gun tools the way the old fixed tick allowed.
+  const tool = chooseBotArcadeTool(roundState, seat, { now });
 
   if (tool) {
     try {
@@ -393,14 +534,19 @@ function runArcadeBotTick(room) {
         requestId: nextBotRequestId(room, "tool"),
         roundId: roundState.roundId,
         tool,
-        receivedAt: Date.now(),
+        receivedAt: now,
       });
       roundState = casted.roundState;
       changed = true;
     } catch (_error) {
-      // Out of energy or on cooldown; try again on the next tick.
+      // Out of energy or on cooldown; try again on the next beat.
     }
   }
+
+  // Schedule the next beat from the player's live pace, so a faster human pulls a faster AI and a
+  // slower one is met with patience. This is the one place the adaptive tempo is advanced.
+  pacing.lastBotMoveAt = now;
+  pacing.nextBotMoveAt = now + computeBotMoveDelay(room);
 
   if (changed) {
     room.roundState = roundState;
@@ -475,6 +621,9 @@ function buildRoomSnapshot(room, viewerSeat = null) {
       boardSize: room.roundState?.boardSize || room.boardSize || boardSpec.DEFAULT_BOARD_SIZE,
       maxPlayers: room.maxPlayers,
       botSeat: room.botSeat || null,
+      // The difficulty band the resident AI is playing in, echoed to the client so both seats can
+      // render which of the three was picked. Null for a room with no AI.
+      botDifficulty: room.botSeat ? room.botDifficulty : null,
       // The countdown a client paints while it waits for the AI to take an empty Versus seat. It is
       // sent as a *remaining* duration rather than a wall-clock deadline so a client whose clock is
       // skewed from the server still counts down correctly.
@@ -559,6 +708,11 @@ function createRoom(options) {
     botPlayerId: "",
     botTimer: null,
     botRequestSeq: 0,
+    // Which of the three VS AI difficulty bands the resident AI plays in, and the per-room adaptive
+    // state it reads (the player's measured pace plus the AI's next scheduled beat). Both are only
+    // ever consulted for a bot room, so a two-human Versus match is unaffected.
+    botDifficulty: sanitizeBotDifficulty(options.botDifficulty),
+    botPacing: createBotPacingState(),
     // The pending "no human showed up" timer of a Versus quick-match room. Null unless one is armed.
     matchFillTimer: null,
     matchAiFillAt: 0,
@@ -642,6 +796,7 @@ function getOrCreateDiscordActivityRoom(req, options = {}) {
     matchMode: options.matchMode || "coop",
     boardSize: options.boardSize,
     bot: options.bot === true,
+    botDifficulty: options.botDifficulty,
     channelId: sanitizeGenericRoomId(options.channelId),
     instanceId: sanitizeGenericRoomId(options.instanceId),
     activityKey,
@@ -680,6 +835,7 @@ function createManualRoom(req, options) {
     matchMode: options.matchMode || "coop",
     boardSize: options.boardSize,
     bot: options.bot === true,
+    botDifficulty: options.botDifficulty,
     passwordHash: password ? hashPassword(password) : "",
     inviteUrl: getAbsoluteInviteUrl(req, roomId, password),
   });
@@ -693,6 +849,7 @@ function createQuickMatchRoom(req, options = {}) {
     matchMode: options.matchMode || "coop",
     boardSize: options.boardSize,
     bot: options.bot === true,
+    botDifficulty: options.botDifficulty,
     autoRoomName: true,
   });
 
@@ -1014,6 +1171,9 @@ function ensureAuthoritativeRoomRound(room, selection) {
     matchMode: room.matchMode,
     selection: normalizedSelection,
   });
+  // A fresh round restarts the AI's opening pause from zero, so the player always gets to read a new
+  // board before the opponent starts filling it.
+  initBotPacingForRound(room);
   return room.roundState;
 }
 
@@ -1104,6 +1264,7 @@ function attachRoomSocketHandlers(io) {
           matchMode: payload.matchMode || "coop",
           boardSize: payload.boardSize,
           bot: payload.bot === true,
+          botDifficulty: payload.botDifficulty,
         });
         const snapshot = joinRoom(socket, room, payload);
         callback({ ok: true, snapshot });
@@ -1128,6 +1289,7 @@ function attachRoomSocketHandlers(io) {
             matchMode: payload.matchMode || "coop",
             boardSize: requestedBoardSize,
             bot: wantsBot,
+            botDifficulty: payload.botDifficulty,
           });
         } else if (wantsBot) {
           // A solo-vs-AI match never shares a public room: the AI takes the second seat, so the room
@@ -1136,6 +1298,7 @@ function attachRoomSocketHandlers(io) {
             matchMode: payload.matchMode || "coop",
             boardSize: requestedBoardSize,
             bot: true,
+            botDifficulty: payload.botDifficulty,
           });
         } else {
           room = findWebAutoMatchRoom(payload.matchMode || "coop", requestedBoardSize);
@@ -1290,6 +1453,22 @@ function attachRoomSocketHandlers(io) {
         });
 
         room.roundState = result.roundState;
+        // Feed the adaptive AI: a correct human fill in a bot room is one more sample of the player's
+        // real solving pace. A two-human room never has a botSeat, so nothing is recorded for it.
+        if (room.botSeat && result.accepted && !result.duplicate) {
+          const filledIndex = Number(payload.cellIndex);
+          const submittedCell = Number.isInteger(filledIndex) ? result.roundState.cells[filledIndex] : null;
+          const isCorrectFill = Boolean(
+            submittedCell
+            && submittedCell.value
+            && submittedCell.lastCommitBy === player.operator
+            && submittedCell.value === result.roundState.solution[filledIndex],
+          );
+
+          if (isCorrectFill) {
+            recordHumanFillPace(room);
+          }
+        }
         recordRoomMatchOutcome(room);
         room.revision += 1;
         emitRoomSnapshot(room);
@@ -1448,6 +1627,10 @@ function attachRoomSocketHandlers(io) {
         });
 
         room.roundState = result.roundState;
+        // A restart raises a fresh board, so the AI's opening pause is armed again from zero.
+        if (result.restarted) {
+          initBotPacingForRound(room);
+        }
         room.revision += 1;
         emitRoomSnapshot(room);
         callback({

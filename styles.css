@@ -545,25 +545,29 @@ body[data-controls-open="true"] .control-drawer-toggle {
 }
 
 /*
- * Ink blobs. Each one is a dark, blurred blob with an irregular outline; they hide the tile beneath
- * without ever drawing a digit, so an Ink Bomb cannot leak the answer it is covering.
+ * The poured ink. The bomb lands as the supplied splash artwork: one transparent PNG centred on the
+ * disrupted patch and scaled to swallow it, so the edge is a painted liquid silhouette rather than
+ * anything the client traces from the grid. `multiply` soaks it into the light tile, and it carries
+ * no digit, so an Ink Bomb can never leak the answer it covers. The player's own controls live
+ * outside `.board-stage`. The animation is pinned to the server's own window through the custom
+ * properties the renderer writes, so the pour lands with a quick squash-in and lifts at the end.
  */
-.board-ink-blob {
+.board-ink-img {
   position: absolute;
-  background: radial-gradient(
-    circle at 50% 50%,
-    rgba(10, 9, 22, 0.97) 44%,
-    rgba(10, 9, 22, 0.74) 70%,
-    rgba(10, 9, 22, 0) 100%
-  );
-  filter: blur(1.6px);
+  transform: translate(-50%, -50%);
+  object-fit: contain;
+  pointer-events: none;
   mix-blend-mode: multiply;
-  animation: arcade-ink-splat 260ms ease-out both;
+  animation: arcade-ink-splat var(--arcade-ink-ms, 2500ms) cubic-bezier(0.2, 0.9, 0.25, 1) both;
+  animation-delay: var(--arcade-ink-delay, 0ms);
 }
 
 @keyframes arcade-ink-splat {
-  from { opacity: 0; transform: scale(0.5); }
-  to { opacity: 1; transform: scale(1); }
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(1.5); }
+  7% { opacity: 1; transform: translate(-50%, -50%) scale(0.95); }
+  13% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  92% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.03); }
 }
 
 .freeze-tile {
@@ -650,7 +654,7 @@ body[data-controls-open="true"] .control-drawer-toggle {
 
   .board-stage.arcade-shielded::after,
   .board-stage.arcade-hit,
-  .board-ink-blob,
+  .board-ink-img,
   .freeze-tile {
     animation: none;
   }
@@ -793,6 +797,408 @@ body[data-controls-open="true"] .control-drawer-toggle {
 .arcade-banner.is-good {
   color: #1f5130;
   font-weight: 600;
+}
+
+/* ------------------------------------------------------------------ *
+ * Battle rail + opponent mirror (Versus / VS AI)
+ * ------------------------------------------------------------------ */
+
+/* The rail groups the opponent mirror and the Arcade power-ups. On the open web it stacks directly
+ * under the board by default, which puts the power-ups within reach of the number pad on a phone;
+ * the desktop rule below lifts it beside the board. */
+.board-rail {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  min-width: 0;
+  /* The rail carries content for any Versus surface (the mirror alone while waiting, plus the
+   * power-ups once the round is live). Solo keeps the plain single-column board; the margin below is
+   * what gives the stacked narrow-screen form its gap. */
+  margin-top: 0;
+}
+
+/* A Versus surface stacks the rail under the board on narrow screens, where the power-ups stay
+ * within thumb reach of the number pad. The flag rides the layout, not the live round, so the gap
+ * is present from the waiting screen onward and never pops in when play starts. */
+body[data-versus-rail="true"] .board-rail {
+  margin-top: 12px;
+}
+
+/* Inside the rail the Arcade panel contributes its own gap, not a second top margin. */
+.board-rail > .arcade-panel {
+  margin-top: 0;
+}
+
+/*
+ * Desktop: on a Versus surface the rail moves to the right of the board and top-aligns, which is
+ * where a glance at the rival and a thrown power-up belong. The two-column form is gated on a class
+ * the renderer sets for the whole time the player is in a Classic race with a rival — waiting,
+ * playing and after the result — so Solo and Co-op keep the plain single-column board and a Versus
+ * board never changes width when the round starts or the win modal closes.
+ */
+@media (min-width: 1024px) {
+  body:not([data-runtime-kind="discord"]) .board-panel--railed {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 224px);
+    align-items: start;
+    gap: 14px;
+  }
+
+  body:not([data-runtime-kind="discord"]) .board-panel--railed > .board-stage {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  body:not([data-runtime-kind="discord"]) .board-panel--railed > .board-rail {
+    grid-column: 2;
+    grid-row: 1;
+    margin-top: 0;
+  }
+
+  /* A narrow column, so the four power-ups pair up instead of squeezing onto one line. */
+  body:not([data-runtime-kind="discord"]) .board-panel--railed .arcade-toolbar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* The mirror: a read-only slab of public round state. It is capped so it never crowds the board or
+ * the number rail, and `pointer-events: none` keeps every tap on the real grid. */
+.opponent-mini {
+  display: none;
+}
+
+.opponent-mini:not([hidden]) {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px 9px;
+  border: 1px solid var(--panel-border);
+  border-radius: 14px;
+  background: var(--status-surface);
+  box-shadow: var(--panel-inset);
+}
+
+.opponent-mini-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.opponent-mini-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: color-mix(in srgb, var(--text) 62%, var(--muted) 38%);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.opponent-mini-progress {
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.opponent-mini-grid {
+  position: relative;
+  /* A size context, so the ink and the snowflake that ride on top can scale to this slab's own width
+     (in `cqw`) instead of a fixed pixel size. */
+  container-type: inline-size;
+  width: 100%;
+  max-width: 148px;
+  margin: 0 auto;
+  aspect-ratio: 1;
+  display: grid;
+  grid-template-columns: repeat(var(--board-size, 9), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--board-size, 9), minmax(0, 1fr));
+  gap: 1px;
+  padding: 3px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  pointer-events: none;
+}
+
+.mini-cell {
+  border-radius: 1.5px;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  transition: background 0.2s ease;
+}
+
+/* Ownership ramp — a single grey scale, never a colour: the fixed frame is the darkest, the rival's
+ * fills are a dark grey, my fills a light grey, and an untouched cell the faintest wash, so the slab
+ * reads as a monochrome status view. Never a digit. */
+.mini-cell.is-given {
+  background: color-mix(in srgb, var(--text) 52%, transparent);
+}
+
+.mini-cell.is-opponent {
+  background: color-mix(in srgb, var(--text) 78%, transparent);
+}
+
+.mini-cell.is-self {
+  background: color-mix(in srgb, var(--text) 30%, transparent);
+}
+
+.mini-cell.is-empty {
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+}
+
+.mini-cell.is-locked {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 62%, transparent);
+}
+
+.mini-cell.is-frozen {
+  background: linear-gradient(150deg, rgba(226, 244, 255, 0.96), rgba(178, 214, 238, 0.9));
+  box-shadow: inset 0 0 0 1px rgba(238, 252, 255, 0.92);
+}
+
+/* Ink Bomb on the rival mirror: the supplied Mini splash artwork, one transparent PNG centred over
+ * the slab and sized to cover most of the grid, so the pour reads as a real liquid splat rather than
+ * anything the client traces from the grid. `multiply` soaks it into the light tile. The animation
+ * window is pinned to the server's own `startedAt` / `expiresAt` through the custom properties the
+ * renderer writes, so the ink is drawn for the full effect and only lifts at the very end, on the
+ * authoritative clock. Nothing here paints a digit; the slab only ever shows given / theirs / mine. */
+.mini-ink-img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 92%;
+  height: 92%;
+  transform: translate(-50%, -50%);
+  object-fit: contain;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+  animation: mini-ink-splat var(--mini-attack-ms, 2500ms) cubic-bezier(0.22, 0.9, 0.3, 1) both;
+  animation-delay: var(--mini-attack-delay, 0ms);
+}
+
+@keyframes mini-ink-splat {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+  8% { opacity: 1; transform: translate(-50%, -50%) scale(1.04); }
+  14% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  94% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.03); }
+}
+
+/* Earthquake: the slab shakes for exactly the authoritative window. */
+.opponent-mini.is-quaking .opponent-mini-grid {
+  animation: mini-quake var(--mini-attack-ms, 2000ms) ease-in-out both;
+  animation-delay: var(--mini-attack-delay, 0ms);
+}
+
+@keyframes mini-quake {
+  0% { transform: translate(0, 0); }
+  12% { transform: translate(-2px, 1px); }
+  26% { transform: translate(2px, -1px); }
+  40% { transform: translate(-2px, -1px); }
+  54% { transform: translate(2px, 1px); }
+  68% { transform: translate(-1px, 1px); }
+  82% { transform: translate(1px, -1px); }
+  100% { transform: translate(0, 0); }
+}
+
+/* Shield: a ring around the slab, so a rival holding a shield reads at a glance. */
+.opponent-mini.is-shielded .opponent-mini-grid {
+  box-shadow:
+    inset 0 0 0 2px rgba(88, 101, 242, 0.5),
+    0 0 8px rgba(88, 101, 242, 0.35);
+}
+
+/*
+ * Freeze Lock on the rival's slab — the "ice crystal creep" look (design C). The whole grid is
+ * sealed under a translucent ice-blue sheet; thick white frost clings to the rim and piles up in the
+ * corners, and transparent needle crystals creep inward from the top-left and bottom-right corners,
+ * faded by a radius mask so they read as frost reaching toward the middle. A few tapered, off-angle
+ * hairlines crack the sheet. There is deliberately no full-screen snowflake and no big central
+ * crystal, so the frost and the creeping ice stay the subject — and the sheet is translucent enough
+ * that the grey-white slab still shows faintly underneath. The window is pinned to the server's own
+ * `startedAt` / `expiresAt` through the custom properties the renderer writes, so the ice closes in
+ * on the hit, holds for the whole freeze and only melts at the very end — never on its own. Nothing
+ * here paints a digit: the slab only ever shows given / theirs / mine / empty.
+ */
+.opponent-mini[data-attack="freeze_lock"] .opponent-mini-grid {
+  /* Fills the 1px gutters and the rim with an icy tint; the sheet itself rides on `::before`, which
+   * paints above the cells, so the whole slab — not just the gutters — reads as frozen. */
+  background: linear-gradient(150deg, rgba(206, 236, 253, 0.96), rgba(136, 194, 234, 0.9));
+  box-shadow:
+    inset 0 0 0 1px rgba(242, 253, 255, 0.98),
+    inset 0 0 18px rgba(255, 255, 255, 0.86),
+    0 0 16px rgba(126, 196, 240, 0.72);
+}
+
+/* The ice sheet: a translucent blue base (the bottom layer, so the grey-white slab stays faintly
+ * visible through it), heavy white frost piled into the corners, a frost band along each edge, and a
+ * handful of long tapered off-angle hairlines. It is deliberately *not* blended with `screen` — over
+ * a pale slab that only washes the ice out to white; painted plainly, the blue reads as ice and the
+ * frost and cracks stay legible on top of it. It closes in from just outside and thaws by fading at
+ * the end, so the freeze grows rather than popping on and never vanishes before the window is up. */
+.opponent-mini[data-attack="freeze_lock"] .opponent-mini-grid::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9px;
+  pointer-events: none;
+  background:
+    /* heavy frost packed into the top-right and bottom-left corners — deliberately the two corners
+     * that do *not* grow crystals, so the white frost and the white needles never sit on each other
+     * and cancel out */
+    radial-gradient(circle at 94% 6%, rgba(255, 255, 255, 0.99) 0 15%, rgba(255, 255, 255, 0.5) 24%, rgba(255, 255, 255, 0) 41%),
+    radial-gradient(circle at 6% 94%, rgba(255, 255, 255, 0.99) 0 15%, rgba(255, 255, 255, 0.5) 24%, rgba(255, 255, 255, 0) 41%),
+    /* lighter frost in the two crystal corners, so the needles read against the blue sheet */
+    radial-gradient(circle at 6% 6%, rgba(255, 255, 255, 0.5) 0 7%, rgba(255, 255, 255, 0.22) 13%, rgba(255, 255, 255, 0) 26%),
+    radial-gradient(circle at 94% 94%, rgba(255, 255, 255, 0.5) 0 7%, rgba(255, 255, 255, 0.22) 13%, rgba(255, 255, 255, 0) 26%),
+    /* frost creeping along the edges, thickest where it meets a corner */
+    linear-gradient(180deg, rgba(255, 255, 255, 0.86) 0%, rgba(255, 255, 255, 0) 17%),
+    linear-gradient(0deg, rgba(255, 255, 255, 0.84) 0%, rgba(255, 255, 255, 0) 16%),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.8) 0%, rgba(255, 255, 255, 0) 16%),
+    linear-gradient(270deg, rgba(255, 255, 255, 0.8) 0%, rgba(255, 255, 255, 0) 16%),
+    /* a few thin, kinked hairlines of different lengths, drawn as an inline SVG so they bend and
+     * branch the way cold cracks do — deliberately not straight ruler lines, and kept so fine they
+     * read as cracks rather than beams */
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='0.7' stroke-linecap='round' stroke-linejoin='round' opacity='0.5'%3E%3Cpath d='M-3 60 L16 53 L33 57 L51 43 L69 39 L87 21 L103 13'/%3E%3Cpath d='M31 -3 L35 15 L29 31 L38 45 L33 61 L41 79 L45 103'/%3E%3Cpath d='M97 41 L79 47 L67 61 L61 77 L59 97'/%3E%3Cpath d='M51 43 L61 35 L69 33' opacity='0.8'/%3E%3Cpath d='M38 45 L46 50 L55 49' opacity='0.55'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat,
+    /* the translucent ice sheet itself — the bottom layer the frost and cracks sit on */
+    radial-gradient(circle at 34% 30%, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 62%),
+    linear-gradient(150deg, rgba(172, 216, 246, 0.72), rgba(110, 176, 228, 0.68));
+  /* Duration is the server's own window (`--mini-attack-ms`), but the running offset is deliberately
+   * *not* seeded with `--mini-attack-delay`: a negative delay re-applied on every render tick stacks
+   * on top of the animation's own clock, so the overlay would race to its closing fade at about half
+   * the window and leave the rival unfrozen for the rest. Running on natural time from the moment
+   * the hit lands keeps the sheet up for the full freeze and melts it only at the very end. */
+  animation: mini-freeze-sheet var(--mini-attack-ms, 3000ms) ease-out both;
+}
+
+/* The creeping crystals: needle fans growing inward from the top-left and bottom-right corners,
+ * faded by a radius mask so they thin out toward the middle of the slab instead of striping it. The
+ * needles are widened a touch so they still resolve at the 80-100px the rival slab is drawn at, and
+ * they are screened over the blue sheet so they read as bright frost reaching in, never as a
+ * full-slab snowflake. */
+.opponent-mini[data-attack="freeze_lock"] .opponent-mini-grid::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9px;
+  pointer-events: none;
+  background:
+    conic-gradient(from 90deg at 0% 0%,
+      rgba(255, 255, 255, 0) 0deg 5deg,
+      rgba(255, 255, 255, 0.96) 5deg 8deg,
+      rgba(255, 255, 255, 0) 8deg 15deg,
+      rgba(255, 255, 255, 0.82) 15deg 18deg,
+      rgba(255, 255, 255, 0) 18deg 26deg,
+      rgba(255, 255, 255, 0.92) 26deg 29deg,
+      rgba(255, 255, 255, 0) 29deg 38deg,
+      rgba(255, 255, 255, 0.76) 38deg 41deg,
+      rgba(255, 255, 255, 0) 41deg 50deg,
+      rgba(255, 255, 255, 0.9) 50deg 53deg,
+      rgba(255, 255, 255, 0) 53deg 62deg,
+      rgba(255, 255, 255, 0.74) 62deg 65deg,
+      rgba(255, 255, 255, 0) 65deg 74deg,
+      rgba(255, 255, 255, 0.86) 74deg 77deg,
+      rgba(255, 255, 255, 0) 77deg 86deg,
+      rgba(255, 255, 255, 0.72) 86deg 89deg,
+      rgba(255, 255, 255, 0) 89deg 360deg),
+    conic-gradient(from 270deg at 100% 100%,
+      rgba(255, 255, 255, 0) 0deg 5deg,
+      rgba(255, 255, 255, 0.96) 5deg 8deg,
+      rgba(255, 255, 255, 0) 8deg 16deg,
+      rgba(255, 255, 255, 0.8) 16deg 19deg,
+      rgba(255, 255, 255, 0) 19deg 28deg,
+      rgba(255, 255, 255, 0.92) 28deg 31deg,
+      rgba(255, 255, 255, 0) 31deg 40deg,
+      rgba(255, 255, 255, 0.74) 40deg 43deg,
+      rgba(255, 255, 255, 0) 43deg 52deg,
+      rgba(255, 255, 255, 0.88) 52deg 55deg,
+      rgba(255, 255, 255, 0) 55deg 64deg,
+      rgba(255, 255, 255, 0.72) 64deg 67deg,
+      rgba(255, 255, 255, 0) 67deg 76deg,
+      rgba(255, 255, 255, 0.84) 76deg 79deg,
+      rgba(255, 255, 255, 0) 79deg 88deg,
+      rgba(255, 255, 255, 0.68) 88deg 91deg,
+      rgba(255, 255, 255, 0) 91deg 360deg);
+  -webkit-mask-image:
+    radial-gradient(circle at 0% 0%, #000 0%, rgba(0, 0, 0, 0.72) 17%, rgba(0, 0, 0, 0) 42%),
+    radial-gradient(circle at 100% 100%, #000 0%, rgba(0, 0, 0, 0.72) 17%, rgba(0, 0, 0, 0) 42%);
+  mask-image:
+    radial-gradient(circle at 0% 0%, #000 0%, rgba(0, 0, 0, 0.72) 17%, rgba(0, 0, 0, 0) 42%),
+    radial-gradient(circle at 100% 100%, #000 0%, rgba(0, 0, 0, 0.72) 17%, rgba(0, 0, 0, 0) 42%);
+  mix-blend-mode: screen;
+  /* Same natural-time rule as the sheet above — no negative-delay seed, so the crystals stay up for
+   * the whole freeze and fade only as it lifts. */
+  animation: mini-freeze-crystal var(--mini-attack-ms, 3000ms) ease-out both;
+}
+
+@keyframes mini-freeze-sheet {
+  0% { opacity: 0; transform: scale(1.16); }
+  12% { opacity: 1; transform: scale(1); }
+  94% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1); }
+}
+
+@keyframes mini-freeze-crystal {
+  0% { opacity: 0; transform: scale(0.72); }
+  16% { opacity: 1; transform: scale(1); }
+  92% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.04); }
+}
+
+.opponent-mini-status {
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--muted);
+}
+
+.opponent-mini-status.is-hit {
+  color: var(--danger-text);
+}
+
+.opponent-mini-status.is-blocked,
+.opponent-mini-status.is-shield {
+  color: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .opponent-mini.is-inked .mini-ink-img,
+  .opponent-mini[data-attack="freeze_lock"] .opponent-mini-grid::before,
+  .opponent-mini[data-attack="freeze_lock"] .opponent-mini-grid::after,
+  .opponent-mini.is-quaking .opponent-mini-grid {
+    animation: none;
+  }
+}
+
+/*
+ * The Discord Activity board column is a height-budgeted flex stack, so the rail wrapper goes
+ * transparent: the mirror and the Arcade panel rejoin the flex flow the Activity already sizes, and
+ * the existing `.arcade-panel { flex: 1 1 100% }` rule keeps matching through the descendant
+ * selector. The mirror wraps onto its own row and the board yields a little more height (below).
+ */
+body[data-runtime-kind="discord"] .board-rail {
+  display: contents;
+}
+
+/* In the Activity the mirror is a compact, content-sized card that wraps onto its own line under
+ * the board, so it costs height but never widens the centre column into the number rail. */
+body[data-runtime-kind="discord"] .board-panel #opponent-mini {
+  flex: 0 0 auto;
+  margin-bottom: 6px;
+  padding: 5px 7px 6px;
+  gap: 4px;
+  border-radius: 10px;
+}
+
+body[data-runtime-kind="discord"] .opponent-mini-grid {
+  max-width: 88px;
+}
+
+body[data-runtime-kind="discord"] .opponent-mini-title,
+body[data-runtime-kind="discord"] .opponent-mini-status {
+  font-size: 10px;
+}
+
+body[data-runtime-kind="discord"] .opponent-mini-progress {
+  font-size: 11px;
 }
 
 body[data-runtime-kind="discord"] {
@@ -1411,6 +1817,18 @@ body[data-runtime-kind="discord"] .board-stage {
       calc(100vw - var(--discord-side-left) - var(--discord-side-right) - 56px)
     );
   }
+
+  /*
+   * When the opponent mirror is up it shares that band, so the board yields the mirror's own height
+   * as well. This rule sits after the Arcade one on purpose: in a duel both flags are live, and the
+   * larger give-back is the one that keeps the whole rail on screen.
+   */
+  body[data-runtime-kind="discord"][data-mini-visible="true"] {
+    --discord-board-width: min(
+      calc(100dvh - 330px),
+      calc(100vw - var(--discord-side-left) - var(--discord-side-right) - 56px)
+    );
+  }
 }
 
 /*
@@ -1510,6 +1928,14 @@ body[data-runtime-kind="discord"] .board-stage {
   body[data-runtime-kind="discord"][data-arcade-active="true"] {
     --discord-board-width: min(
       calc(100dvh - 220px),
+      calc(100vw - var(--discord-side-left) - var(--discord-side-right) - 56px)
+    );
+  }
+
+  /* The mirror's band on a short panel, again after the Arcade rule so it wins in a duel. */
+  body[data-runtime-kind="discord"][data-mini-visible="true"] {
+    --discord-board-width: min(
+      calc(100dvh - 350px),
       calc(100vw - var(--discord-side-left) - var(--discord-side-right) - 56px)
     );
   }
@@ -2608,6 +3034,14 @@ body.vvip-rooms-open {
 .mode-option-button:hover {
   transform: translateY(-1px);
   border-color: rgba(20, 20, 20, 0.18);
+}
+
+/* The VS AI chooser marks the remembered difficulty by tinting the chosen card with the board's own
+ * accent, so the active state reads in the same monochrome language as the rest of Classic. */
+.mode-option-button.is-active {
+  border-color: var(--accent);
+  background: rgba(17, 17, 17, 0.06);
+  box-shadow: inset 0 0 0 1px var(--accent), 0 10px 20px rgba(17, 17, 17, 0.08);
 }
 
 .mode-option-button:disabled {
@@ -4632,4 +5066,321 @@ body[data-locked-series="dimension"] .universe-series-card:not([data-series-id="
  */
 body[data-discord-embed="true"] .universe-arena-nav {
   display: none !important;
+}
+
+/* ====================================================================== *
+ * Classic race on a phone — one non-scrolling battle screen
+ *
+ * VS AI and human Versus, on the open web at a phone width, become a single
+ * column that fits the viewport: a compact battle strip with the rival's mirror
+ * pinned to its top-right, then the board, a one-line power-up rail, then the
+ * number pad. The masthead, the help copy and the room settings fold away (the
+ * room drawer stays one tap away), so a live Classic race needs no scroll. Every
+ * rule is gated on the Versus rail flag the renderer writes and on the open web
+ * only, so Solo / Co-op / Shape and the Discord Activity keep their own layouts.
+ * ====================================================================== */
+@media (max-width: 720px) {
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) {
+    /* Height held back for the strip, the power-up rail and the pad, so the board
+       shrinks to fit the viewport instead of pushing a scrollbar. Tuned against
+       the 390x844 / 375x667 pair. */
+    --vs-reserved: 376px;
+    --vs-gap: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--vs-gap);
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    padding: calc(6px + env(safe-area-inset-top, 0px)) 8px
+      calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* The masthead and its blurb are the first thing to fold: the battle strip
+     below already names the mode and runs the clock. */
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .topbar {
+    display: none;
+  }
+
+  /* The strip and the board column merge into one grid — state on the left, the
+     rival's mirror at the top-right, then board / rail / pad each full width.
+     Flattening the board wrappers lifts the mirror beside the state without a DOM
+     change, while the board and the pad stay siblings in one flow. */
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .app-shell {
+    flex: 1 1 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    grid-template-areas:
+      "state mirror"
+      "board board"
+      "rail  rail"
+      "pad   pad";
+    align-content: stretch;
+    gap: var(--vs-gap);
+    width: 100%;
+    min-height: 0;
+    padding-left: 0;
+  }
+
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .board-section,
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .board-panel,
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .board-rail {
+    display: contents;
+  }
+
+  /* --- compact battle strip ---------------------------------------------- */
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .status-panel {
+    grid-area: state;
+    align-self: start;
+    width: auto;
+    margin: 0;
+    padding: 6px 8px;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .board-meta {
+    gap: 4px;
+  }
+
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .status-panel-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+  }
+
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .status-strip {
+    flex: 1 1 auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 10px;
+    min-width: 0;
+  }
+
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .status-strip > div {
+    padding: 0;
+    gap: 2px;
+  }
+
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .status-strip .status-label,
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .status-strip strong {
+    font-size: 11px;
+  }
+
+  /* Difficulty and Sync are setup telemetry, not live race state. */
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .status-strip > div:nth-child(2),
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .status-strip > div:nth-child(4) {
+    display: none;
+  }
+
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .status-panel-actions {
+    display: flex;
+    margin-left: auto;
+  }
+
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .status-panel-actions .start-game-button {
+    min-height: 28px;
+    padding: 3px 12px;
+    font-size: 12px;
+  }
+
+  /* The help copy is a fold-away extra; the room drawer already owns the settings. */
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .rail-help {
+    display: none;
+  }
+
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .game-feedback {
+    padding: 5px 9px;
+    font-size: 11px;
+    line-height: 1.3;
+  }
+
+  /* --- the rival's mirror, pinned top-right ------------------------------ */
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .opponent-mini {
+    grid-area: mirror;
+    align-self: start;
+    justify-self: end;
+    width: 92px;
+    padding: 5px 6px 6px;
+    gap: 3px;
+    border-radius: 10px;
+  }
+
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .opponent-mini-head {
+    gap: 4px;
+  }
+
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .opponent-mini-title {
+    font-size: 9.5px;
+  }
+
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .opponent-mini-progress {
+    font-size: 11px;
+  }
+
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .opponent-mini-grid {
+    max-width: 80px;
+  }
+
+  /* The ice sheet and the ink splat already read the hit; the sentence is dropped
+     here to keep the strip short. The mirror still never paints a digit. */
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .opponent-mini-status {
+    display: none;
+  }
+
+  /* --- the board --------------------------------------------------------- */
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .board-stage {
+    grid-area: board;
+    width: min(100%, calc(100dvh - var(--vs-reserved)), 336px);
+    justify-self: center;
+    align-self: center;
+  }
+
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .board-stage > .board {
+    width: 100%;
+  }
+
+  /* --- power-up rail: one compact line ----------------------------------- */
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .arcade-panel {
+    grid-area: rail;
+    margin: 0;
+    padding: 6px 8px;
+    gap: 5px;
+    border-radius: 12px;
+  }
+
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .arcade-readout {
+    gap: 3px 10px;
+  }
+
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .arcade-stat-label {
+    font-size: 9px;
+  }
+
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .arcade-stat strong,
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .arcade-stat-status strong {
+    font-size: 11px;
+  }
+
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .arcade-toolbar {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .arcade-tool-button {
+    min-height: 40px;
+    padding: 4px 6px;
+    gap: 4px;
+    font-size: 10.5px;
+  }
+
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .arcade-banner {
+    font-size: 10.5px;
+  }
+
+  /* --- the number pad, kept on the same screen as the board -------------- */
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .keypad-panel {
+    grid-area: pad;
+    width: 100%;
+    justify-self: stretch;
+    padding: 8px;
+    gap: 6px;
+    border-radius: 14px;
+  }
+
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .keypad-panel .legend {
+    display: none;
+  }
+
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .keypad-panel .input-mode-group .control-label {
+    display: none;
+  }
+
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .keypad-panel .input-mode-group .chip-button {
+    padding: 5px 12px;
+    font-size: 12px;
+  }
+
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .keypad {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .keypad-button {
+    min-height: 44px;
+    border-radius: 12px;
+    font-size: 18px;
+  }
+
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .erase-button,
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .action-button {
+    grid-column: span 1;
+    font-size: 13px;
+  }
+}
+
+/* A short phone (the 375x667 class). A live race shows the power-up rail, so the
+ * column is at its tallest exactly when it must fit — the board has to give up
+ * height, and the pad goes from five columns to six so the digits, Erase, Undo
+ * and Restart land in two rows instead of three. Everything else is trimmed a
+ * notch: a smaller mirror, a tighter rail, shorter keys. The board still clears
+ * ~285px (≈32px a cell on a 9x9), which stays readable and tappable, and the
+ * board + pad share one screen with no scroll. */
+@media (max-width: 720px) and (max-height: 720px) {
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) {
+    --vs-reserved: 360px;
+    --vs-gap: 5px;
+  }
+
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .opponent-mini {
+    width: 72px;
+    padding: 4px 5px 5px;
+  }
+
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .opponent-mini-grid {
+    max-width: 62px;
+  }
+
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .arcade-panel {
+    padding: 5px 7px;
+    gap: 4px;
+  }
+
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .arcade-toolbar {
+    gap: 5px;
+  }
+
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .arcade-tool-button {
+    min-height: 34px;
+    padding: 3px 5px;
+  }
+
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .keypad-panel {
+    padding: 6px;
+    gap: 5px;
+  }
+
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .keypad-panel .input-mode-group .chip-button {
+    padding: 4px 10px;
+    font-size: 11.5px;
+  }
+
+  /* Six columns put 1-9 + Erase + Undo + Restart in two rows, not three. */
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .keypad {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .keypad-button {
+    min-height: 38px;
+    font-size: 16px;
+  }
+
+  /* Six narrow columns: the word labels need a smaller face than the digits. */
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .keypad-button.erase-button,
+  body[data-versus-rail="true"]:not([data-runtime-kind="discord"]) .keypad-button.action-button {
+    font-size: 12px;
+  }
 }

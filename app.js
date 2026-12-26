@@ -821,6 +821,111 @@ const STORAGE_KEY = "discord-sudoku-prototype-v4";
 const SOLO_STORAGE_KEY = "discord-sudoku-solo-v1";
 const SOLO_RANKED_STORAGE_KEY = "discord-sudoku-ranked-solo-v1";
 const GAME_MODE_STORAGE_KEY = "discord-sudoku-game-mode-v1";
+// The VS AI difficulty the player last chose. It is a per-device preference, not room state, so it
+// survives between sessions the way the game mode does; Balanced is the default the product promises
+// before anything is stored. It rides the room-creation payload so the server side of the duel knows
+// which of the three bands the resident AI should play in.
+const AI_DIFFICULTY_STORAGE_KEY = "discord-sudoku-ai-difficulty-v1";
+const AI_DIFFICULTIES = Object.freeze(["casual", "balanced", "challenge"]);
+const DEFAULT_AI_DIFFICULTY = "balanced";
+// The VS AI chooser is the one Classic surface that ships in three languages. The rest of the board
+// stays English; this small table exists only so the new entrances read in the player's own language.
+// The board itself never consults it.
+const AI_SETUP_DICTIONARIES = Object.freeze({
+  en: {
+    "ai.difficulty.eyebrow": "VS AI",
+    "ai.difficulty.title": "Choose AI Difficulty",
+    "ai.difficulty.copy": "Pick how hard Kali AI should push. You always get a moment to read the board before it starts.",
+    "ai.difficulty.casual.name": "Casual",
+    "ai.difficulty.casual.desc": "Kali plays at 75–90% of your pace. Plenty of room to think.",
+    "ai.difficulty.balanced.name": "Balanced",
+    "ai.difficulty.balanced.desc": "Kali matches your pace at 90–110%. A close, fair race.",
+    "ai.difficulty.challenge.name": "Challenge",
+    "ai.difficulty.challenge.desc": "Kali pushes at 110–125% of your pace. Stay sharp.",
+    "ai.difficulty.cancel": "Back",
+    "ai.difficulty.play": "Play",
+  },
+  ja: {
+    "ai.difficulty.eyebrow": "VS AI",
+    "ai.difficulty.title": "AIの難易度を選択",
+    "ai.difficulty.copy": "Kali AI の強さを選びます。開始前に盤面を確認する時間は必ずあります。",
+    "ai.difficulty.casual.name": "のんびり",
+    "ai.difficulty.casual.desc": "Kali はあなたの 75〜90% の速さで打ちます。考える余裕は十分です。",
+    "ai.difficulty.balanced.name": "ふつう",
+    "ai.difficulty.balanced.desc": "Kali はあなたの 90〜110% で並走します。接戦になります。",
+    "ai.difficulty.challenge.name": "挑戦",
+    "ai.difficulty.challenge.desc": "Kali はあなたの 110〜125% で攻めます。気を抜けません。",
+    "ai.difficulty.cancel": "戻る",
+    "ai.difficulty.play": "対戦開始",
+  },
+  zh: {
+    "ai.difficulty.eyebrow": "对战 AI",
+    "ai.difficulty.title": "选择 AI 难度",
+    "ai.difficulty.copy": "选择 Kali AI 的强度。开局后你始终有时间先看清棋盘。",
+    "ai.difficulty.casual.name": "轻松",
+    "ai.difficulty.casual.desc": "Kali 以你 75%–90% 的速度落子，有充足时间思考。",
+    "ai.difficulty.balanced.name": "均衡",
+    "ai.difficulty.balanced.desc": "Kali 以你 90%–110% 的速度并跑，势均力敌。",
+    "ai.difficulty.challenge.name": "挑战",
+    "ai.difficulty.challenge.desc": "Kali 以你 110%–125% 的速度紧逼，全神贯注。",
+    "ai.difficulty.cancel": "返回",
+    "ai.difficulty.play": "开始对战",
+  },
+});
+// The second Classic surface that reads the player's own language: the opponent mirror and the
+// player-facing result card. The board copy itself stays English; these two Versus surfaces speak
+// en / ja / zh through the same browser-locale collapse the AI chooser uses. Values are copied from
+// the shipped Discord Classic table so the two clients word a result identically.
+const BATTLE_SETUP_DICTIONARIES = Object.freeze({
+  en: {
+    "identity.guest": "Guest",
+    "mini.title": "Opponent board",
+    "mini.waiting": "Waiting for the round to start",
+    "mini.clean": "No active hit",
+    "mini.ink": "Ink",
+    "mini.freeze": "Frozen",
+    "mini.quake": "Shaking",
+    "mini.shield": "Shield",
+    "mini.blocked": "Blocked",
+    "result.youWin": "You Win!",
+    "result.youLose": "You Lose",
+    "result.draw": "Draw",
+    "result.seatWins": "{name} Wins",
+    "result.scoreLine": "Final score {a} : {b}.",
+  },
+  ja: {
+    "identity.guest": "ゲスト",
+    "mini.title": "相手の盤面",
+    "mini.waiting": "対戦開始を待っています",
+    "mini.clean": "攻撃なし",
+    "mini.ink": "インク",
+    "mini.freeze": "凍結",
+    "mini.quake": "振動",
+    "mini.shield": "シールド",
+    "mini.blocked": "防御",
+    "result.youWin": "勝利！",
+    "result.youLose": "敗北",
+    "result.draw": "引き分け",
+    "result.seatWins": "{name} の勝ち",
+    "result.scoreLine": "最終スコア {a} ： {b}",
+  },
+  zh: {
+    "identity.guest": "游客",
+    "mini.title": "对手棋盘",
+    "mini.waiting": "等待对战开始",
+    "mini.clean": "无攻击",
+    "mini.ink": "墨水",
+    "mini.freeze": "冻结",
+    "mini.quake": "震动",
+    "mini.shield": "护盾",
+    "mini.blocked": "被防御",
+    "result.youWin": "你赢了！",
+    "result.youLose": "你输了",
+    "result.draw": "平局",
+    "result.seatWins": "{name} 获胜",
+    "result.scoreLine": "最终比分 {a} ： {b}。",
+  },
+});
 // Marks the browsing context as one the app has already run. sessionStorage is exactly the right
 // store for it: it survives a refresh and every in-app page jump (the Lobby → VIP Room → back trip
 // is three real documents on the open web) but is empty in a brand-new tab or a freshly launched
@@ -1038,6 +1143,9 @@ const DISCORD_VOICE_CHANNEL_TYPES = new Set([2, 13, "2", "13"]);
 
 const state = {
   gameMode: readStoredGameMode(),
+  // The VS AI difficulty band the next AI duel is created on. It is a remembered preference, so it
+  // is read once here the same way the game mode is.
+  aiDifficulty: readStoredAiDifficulty(),
   // A plain operation sequence number, bumped by every navigation the *player* drove by hand:
   // choosing a mode, swapping a view chip, opening the room lobby or the Theme Rooms. A late
   // `ready()` handshake records the value it saw when it lost its race and refuses its "a brand-new
@@ -1084,6 +1192,10 @@ const state = {
     A: null,
     B: null,
   },
+  // The seat the server's synthetic Kali AI occupies, read from `room.botSeat`. Held apart from the
+  // seat entries so `isBotSeat()` is a protocol fact, not a name match that a human called "Kali AI"
+  // could spoof.
+  roomBotSeat: null,
   // When the server has armed a Quick Match AI backfill, this holds the local deadline (milliseconds)
   // the countdown renderer ticks against. It is derived from the server's remaining-ms reading so a
   // client clock that drifted from the server's still shows the same "AI joins in Ns".
@@ -1900,6 +2012,83 @@ function clearStoredGameMode() {
   }
 }
 
+function readStoredAiDifficulty() {
+  try {
+    const stored = localStorage.getItem(AI_DIFFICULTY_STORAGE_KEY);
+    return AI_DIFFICULTIES.includes(stored) ? stored : DEFAULT_AI_DIFFICULTY;
+  } catch (error) {
+    return DEFAULT_AI_DIFFICULTY;
+  }
+}
+
+function writeStoredAiDifficulty(value) {
+  const normalized = AI_DIFFICULTIES.includes(value) ? value : DEFAULT_AI_DIFFICULTY;
+
+  try {
+    localStorage.setItem(AI_DIFFICULTY_STORAGE_KEY, normalized);
+  } catch (error) {
+    // The choice still lives on `state.aiDifficulty` for this session.
+  }
+
+  return normalized;
+}
+
+// The three shipped locales collapse a browser locale (`zh-CN`, `ja-JP`, `en-GB`) onto one of the
+// three keys; anything unrecognised falls through to English rather than a half-translated mix.
+function resolveAiSetupLocale() {
+  const raw = String((window.navigator && window.navigator.language) || "").trim().toLowerCase();
+
+  if (raw.indexOf("zh") === 0) {
+    return "zh";
+  }
+
+  if (raw.indexOf("ja") === 0) {
+    return "ja";
+  }
+
+  return "en";
+}
+
+function translateAiSetup(key) {
+  const table = AI_SETUP_DICTIONARIES[resolveAiSetupLocale()] || AI_SETUP_DICTIONARIES.en;
+  return table[key] !== undefined ? table[key] : AI_SETUP_DICTIONARIES.en[key];
+}
+
+// The battle-surface translator: the same locale collapse as the AI chooser, with `{token}`
+// placeholder substitution so a word order can carry a player's nickname or a score line intact.
+function tr(key, params) {
+  const table = BATTLE_SETUP_DICTIONARIES[resolveAiSetupLocale()] || BATTLE_SETUP_DICTIONARIES.en;
+  const template = table[key] !== undefined ? table[key] : BATTLE_SETUP_DICTIONARIES.en[key];
+
+  if (template === undefined) {
+    return key;
+  }
+
+  if (!params) {
+    return template;
+  }
+
+  return template.replace(/\{(\w+)\}/g, (match, token) => (
+    params[token] !== undefined ? String(params[token]) : match
+  ));
+}
+
+// Rewrites every `data-i18n` element inside the VS AI chooser. Called once at boot and again whenever
+// the chooser opens, so the copy is correct on every entry without a full localization layer.
+function applyAiSetupI18n(root = aiDifficultyModal) {
+  if (!root) {
+    return;
+  }
+
+  root.querySelectorAll("[data-i18n]").forEach((element) => {
+    const text = translateAiSetup(element.dataset.i18n);
+
+    if (text !== undefined) {
+      element.textContent = text;
+    }
+  });
+}
+
 function sanitizeRankedPlayerName(value) {
   return String(value || "").trim().replace(/\s+/g, " ").slice(0, 20);
 }
@@ -2045,8 +2234,21 @@ const arcadeEnergy = document.querySelector("#arcade-energy");
 const arcadeStatus = document.querySelector("#arcade-status");
 const arcadeToolbar = document.querySelector("#arcade-toolbar");
 const arcadeBanner = document.querySelector("#arcade-banner");
+// The board column and the opponent mirror. The column gains `.board-panel--railed` for the whole
+// Versus session (waiting, live round and the result card), which is what moves the rail beside the
+// board on desktop and keeps the board from resizing between phases. Solo and Co-op never gain it.
+const boardPanel = document.querySelector(".board-panel");
+const opponentMini = document.querySelector("#opponent-mini");
+const opponentMiniTitle = document.querySelector("#opponent-mini-title");
+const opponentMiniGrid = document.querySelector("#opponent-mini-grid");
+const opponentMiniProgress = document.querySelector("#opponent-mini-progress");
+const opponentMiniStatus = document.querySelector("#opponent-mini-status");
 const roomHubVsBotRow = document.querySelector("#room-hub-vs-bot-row");
 const roomHubVsBotButton = document.querySelector("#room-hub-vs-bot-button");
+const aiDifficultyModal = document.querySelector("#ai-difficulty-modal");
+const aiDifficultyButtons = document.querySelectorAll("[data-ai-difficulty]");
+const aiSetupPlayButton = document.querySelector("#ai-difficulty-play-button");
+const aiDifficultyCancelButton = document.querySelector("#ai-difficulty-cancel-button");
 const boardLegend = document.querySelector(".legend");
 const newPuzzleButton = document.querySelector("#new-puzzle-button");
 const startGameButton = document.querySelector("#start-game-button");
@@ -4541,6 +4743,11 @@ async function createManualRoom(options = {}) {
     password,
     source: options.source || "web",
     bot: options.bot === true,
+    // The server reads this only when a bot seat is requested: it picks which of the three VS AI
+    // difficulty bands the resident AI plays in. A human room never sends it.
+    botDifficulty: options.bot === true
+      ? (AI_DIFFICULTIES.includes(options.aiDifficulty) ? options.aiDifficulty : state.aiDifficulty)
+      : undefined,
   });
 
   await finalizeRoomJoin(snapshot, {
@@ -5841,6 +6048,16 @@ function isArcadeActive() {
   return isVersusMode() && hasAuthoritativeMultiplayerRound() && state.activeRound.status === "active";
 }
 
+// Whether the battle rail owns the board layout right now. Deliberately a different question from
+// `isArcadeActive()`: that one means the *round* is live (power-ups armed, attack clock running),
+// while this one means the player is standing on a Versus surface at all. It switches on the moment
+// a Classic race with a rival opens and stays on through waiting, the live round and the result
+// card, so the board never changes size when the round starts or when the win modal closes. Solo and
+// Co-op never satisfy it, so they keep the plain single-column board.
+function isVersusRailActive() {
+  return isVersusMode() && hasActiveMultiplayerRoom();
+}
+
 function getSelfArcadeSeat() {
   if (state.operator !== "A" && state.operator !== "B") {
     return getDefaultArcadeSeat();
@@ -6127,6 +6344,14 @@ function syncArcadeSounds(now = Date.now()) {
   });
 }
 
+// The Ink Bomb now lands as the supplied splash art instead of geometry rebuilt on the client: one
+// transparent pour for the big board and one for the rival mirror. The covered squares still come
+// from the same seeded walk (`chooseArcadeInkCells`), so the range of disrupted cells and its logic
+// are unchanged — only the painted silhouette is. Neither image carries a digit, so an Ink Bomb can
+// never leak the answer it covers, and the player's own controls live outside `.board-stage`.
+const ARCADE_INK_SPLASH_SRC = "./assets/Kalis_Classic_InkSplash_Reference.png?v=20261226-ink-splash";
+const ARCADE_INK_MINI_SRC = "./assets/Kalis_Classic_InkSplash_Mini.png?v=20261226-ink-splash";
+
 function renderArcadeInkBlobs(attack) {
   if (!boardFxInk) {
     return;
@@ -6134,22 +6359,47 @@ function renderArcadeInkBlobs(attack) {
 
   const size = getSessionBoardSpec().size;
   const rng = createArcadeRng(attack.seed);
-  const cellSize = 100 / size;
+  const covered = chooseArcadeInkCells(rng, size);
 
-  chooseArcadeInkCells(rng, size).forEach((index) => {
-    const blob = document.createElement("span");
-    const expand = 1 + rng() * 0.18;
-    const width = cellSize * expand;
-    const height = cellSize * (1 + rng() * 0.18);
-    blob.className = "board-ink-blob";
-    blob.style.left = `${(index % size) * cellSize + (cellSize - width) / 2}%`;
-    blob.style.top = `${Math.floor(index / size) * cellSize + (cellSize - height) / 2}%`;
-    blob.style.width = `${width}%`;
-    blob.style.height = `${height}%`;
-    blob.style.borderRadius = `${24 + rng() * 34}% ${22 + rng() * 36}% ${26 + rng() * 32}% ${20 + rng() * 38}%`;
-    blob.style.animationDelay = `${Math.floor(rng() * 90)}ms`;
-    boardFxInk.appendChild(blob);
+  // The bomb's own window, straight off the server, keeps the pour on screen for exactly the effect
+  // and lifts it on the authoritative clock. Negative delay so a late joiner resumes mid-window.
+  const total = Math.max(1, Number(attack.expiresAt) - Number(attack.startedAt || Date.now()));
+  const elapsed = Math.max(0, Math.min(total, Date.now() - Number(attack.startedAt || Date.now())));
+  boardFxInk.style.setProperty("--arcade-ink-ms", `${total}ms`);
+  boardFxInk.style.setProperty("--arcade-ink-delay", `-${elapsed}ms`);
+
+  // Sit one splash over the middle of the covered squares, scaled to swallow them with a margin, so
+  // the pour still lands on the same disrupted patch the seed picked out.
+  let minCol = size;
+  let minRow = size;
+  let maxCol = -1;
+  let maxRow = -1;
+
+  covered.forEach((index) => {
+    const row = Math.floor(index / size);
+    const col = index % size;
+    minRow = Math.min(minRow, row);
+    minCol = Math.min(minCol, col);
+    maxRow = Math.max(maxRow, row);
+    maxCol = Math.max(maxCol, col);
   });
+
+  const centreX = ((minCol + maxCol + 1) / 2 / size) * 100;
+  const centreY = ((minRow + maxRow + 1) / 2 / size) * 100;
+  const span = Math.max(maxCol - minCol, maxRow - minRow) + 1 + 2;
+  const side = Math.min(104, Math.max(58, (span / size) * 100));
+
+  const img = document.createElement("img");
+  img.className = "board-ink-img";
+  img.src = ARCADE_INK_SPLASH_SRC;
+  img.alt = "";
+  img.setAttribute("aria-hidden", "true");
+  img.style.left = `${centreX}%`;
+  img.style.top = `${centreY}%`;
+  img.style.width = `${side}%`;
+  img.style.height = `${side}%`;
+
+  boardFxInk.replaceChildren(img);
 }
 
 function renderArcadeFreezeTiles(attack) {
@@ -6212,6 +6462,316 @@ function renderArcadeBoardFx(now = Date.now()) {
   const shieldBlocked = isArcadeActive()
     && getActiveRoundEffects(now).some((effect) => effect?.kind === "arcade_shield_block");
   boardStage.classList.toggle("arcade-hit", Boolean(shieldBlocked));
+}
+
+/* ------------------------------------------------------------------ *
+ * Versus identity + opponent mirror
+ * ------------------------------------------------------------------ */
+
+/**
+ * The seat this client is sitting in, when it holds one.
+ *
+ * `getOperatorFromRoomSeats()` re-derives the seat from the live snapshot and wins when it disagrees
+ * with `state.operator`, which only covers the window before the first snapshot lands.
+ */
+function getSelfSeat() {
+  const fromSeats = getOperatorFromRoomSeats();
+
+  if (fromSeats) {
+    return fromSeats;
+  }
+
+  return state.operator === "A" || state.operator === "B" ? state.operator : null;
+}
+
+// True when `seat` is the server's synthetic Kali AI. Read from the server's own `room.botSeat`
+// rather than sniffing the name, so a human who happens to be called "Kali AI" is never mislabelled.
+function isBotSeat(seat) {
+  return Boolean(seat) && state.roomBotSeat === seat;
+}
+
+// One seat as this client should paint it. The real display name is always preferred; the synthetic
+// opponent is "Kali AI"; a nameless guest gets a plain guest label rather than an invented profile.
+function getSeatIdentity(seat) {
+  const entry = state.roomSeats?.[seat] || null;
+  const rawName = typeof entry?.displayName === "string" ? entry.displayName.trim() : "";
+  const isBot = isBotSeat(seat);
+  const isSelf = Boolean(seat) && seat === getSelfSeat();
+  const guestName = tr("identity.guest");
+
+  return {
+    seat: seat || null,
+    isBot,
+    isSelf,
+    name: rawName || (isBot ? "Kali AI" : isSelf ? guestName : `${guestName} ${seat}`),
+  };
+}
+
+function getSeatDisplayName(seat) {
+  return getSeatIdentity(seat).name;
+}
+
+function getOpponentSeat(seat) {
+  if (seat === "A") {
+    return "B";
+  }
+
+  if (seat === "B") {
+    return "A";
+  }
+
+  return null;
+}
+
+/**
+ * Public fill progress for one seat — never a digit, an answer or a note.
+ *
+ * Versus shares one grid, so a seat's progress is the count of cells it already owns. The number is
+ * derived from the same round state every client already holds, so the mirror needs no extra payload
+ * and cannot leak the rival's solution.
+ */
+function getSeatFillProgress(seat) {
+  const session = getCurrentSession();
+  const cells = Array.isArray(session?.cells) ? session.cells : [];
+  let total = 0;
+  let done = 0;
+
+  cells.forEach((cell) => {
+    if (cell?.given) {
+      return;
+    }
+
+    total += 1;
+
+    if (cell?.owner === seat) {
+      done += 1;
+    }
+  });
+
+  return {
+    done,
+    total,
+    percent: total > 0 ? Math.round((done / total) * 100) : 0,
+  };
+}
+
+// The hit currently sitting on `seat`'s board, read straight off the authoritative arcade seat so the
+// mirror can only paint a hit the server still calls live — and it carries the server's own
+// `expiresAt`, so the effect's duration on the mirror is the clock the defender's board obeys.
+function getSeatLiveAttack(seat, now = Date.now()) {
+  if (!seat || !isArcadeActive()) {
+    return null;
+  }
+
+  const attack = state.activeRound.arcade?.[seat]?.attack;
+
+  if (!attack || !Number.isFinite(Number(attack.expiresAt)) || Number(attack.expiresAt) <= now) {
+    return null;
+  }
+
+  return attack;
+}
+
+function getSeatShield(seat) {
+  return Boolean(seat) && isArcadeActive() && Boolean(state.activeRound.arcade?.[seat]?.shield);
+}
+
+// The most recent Shield block where `seat` was the defender, if it is still live. The engine records
+// the block as `arcade_shield_block` with `winner === defender`, so the mirror reads the trade back
+// instead of inferring a hit from the cast that never landed.
+function getSeatRecentBlock(seat, now = Date.now()) {
+  if (!seat || !hasAuthoritativeMultiplayerRound()) {
+    return null;
+  }
+
+  return state.activeRound.effects.find((effect) => (
+    effect
+    && effect.kind === "arcade_shield_block"
+    && effect.winner === seat
+    && Number.isFinite(effect.expiresAt)
+    && effect.expiresAt > now
+  )) || null;
+}
+
+/**
+ * Paint the opponent's board at a glance.
+ *
+ * Every square comes from public round state only — given / theirs / mine / empty, plus the lock and
+ * freeze flags the server already publishes — so a rival taking fire can be shown without a single
+ * digit, answer or note crossing the wire. The attack overlay is driven by the same authoritative
+ * `arcade[seat].attack` the defender's own board obeys, so range and duration match, and a Shield
+ * block is read back as a block rather than a hit.
+ */
+function renderOpponentMiniBoard() {
+  if (!opponentMini) {
+    return;
+  }
+
+  const selfSeat = getSelfSeat();
+  const oppSeat = getOpponentSeat(selfSeat);
+  // Versus only: Co-op is a shared solve with no rival to preview, and this round of work is scoped
+  // to the VS AI / human-Versus surfaces, so Co-op keeps the exact UI it had before. The slab shows
+  // the moment the Versus room is open — before the rival is seated or the round starts — so its
+  // place in the rail is fixed and nothing shifts when play begins.
+  const visible = Boolean(oppSeat) && isVersusMode() && hasActiveMultiplayerRoom();
+  opponentMini.hidden = !visible;
+  // Mirrored onto the body the same way the Arcade flag is, so the Discord Activity can give the
+  // mirror its own band of height without a layout query the stylesheet cannot express.
+  document.body.dataset.miniVisible = visible ? "true" : "false";
+
+  if (!visible) {
+    opponentMiniGrid?.replaceChildren();
+    opponentMini.style.removeProperty("--mini-attack-ms");
+    opponentMini.style.removeProperty("--mini-attack-delay");
+    return;
+  }
+
+  const session = getCurrentSession();
+  const size = resolveClientBoardSize(state.boardSize);
+  const cells = Array.isArray(session?.cells) ? session.cells : [];
+  const now = Date.now();
+
+  if (opponentMiniTitle) {
+    opponentMiniTitle.textContent = tr("mini.title");
+  }
+
+  // No authoritative round yet: the rival may not even be seated. No live hit can exist on this
+  // clock, so the slab drops every attack class and shows a neutral, empty grid with a waiting note
+  // instead of the 0% a progress readout would report without a round to derive it from.
+  if (!hasAuthoritativeMultiplayerRound()) {
+    opponentMini.dataset.attack = "none";
+    opponentMini.classList.remove("is-inked", "is-quaking", "is-shielded");
+    opponentMini.style.removeProperty("--mini-attack-ms");
+    opponentMini.style.removeProperty("--mini-attack-delay");
+
+    if (opponentMiniProgress) {
+      opponentMiniProgress.textContent = "—";
+    }
+
+    if (opponentMiniGrid) {
+      opponentMiniGrid.style.setProperty("--board-size", String(size));
+      const fragment = document.createDocumentFragment();
+      const count = size * size;
+
+      for (let index = 0; index < count; index += 1) {
+        const square = document.createElement("span");
+        square.className = "mini-cell is-empty";
+        fragment.appendChild(square);
+      }
+
+      opponentMiniGrid.replaceChildren(fragment);
+    }
+
+    if (opponentMiniStatus) {
+      opponentMiniStatus.textContent = tr("mini.waiting");
+      opponentMiniStatus.className = "opponent-mini-status";
+    }
+
+    return;
+  }
+
+  const attack = getSeatLiveAttack(oppSeat, now);
+  const frozen = attack && attack.kind === "freeze_lock" && Array.isArray(attack.cells)
+    ? new Set(attack.cells.filter((index) => Number.isInteger(index)))
+    : new Set();
+  const shielded = getSeatShield(oppSeat);
+
+  opponentMini.dataset.attack = attack ? attack.kind : "none";
+  opponentMini.classList.toggle("is-inked", Boolean(attack && attack.kind === "ink_bomb"));
+  opponentMini.classList.toggle("is-quaking", Boolean(attack && attack.kind === "earthquake"));
+  opponentMini.classList.toggle("is-shielded", shielded);
+
+  if (attack) {
+    // The overlay's animation is pinned to the server's own window, so the ink clears exactly when
+    // the authoritative hit expires rather than on a guess the client made for itself.
+    const total = Math.max(1, Number(attack.expiresAt) - Number(attack.startedAt || now));
+    const elapsed = Math.max(0, Math.min(total, now - Number(attack.startedAt || now)));
+    opponentMini.style.setProperty("--mini-attack-ms", `${total}ms`);
+    opponentMini.style.setProperty("--mini-attack-delay", `-${elapsed}ms`);
+  } else {
+    opponentMini.style.removeProperty("--mini-attack-ms");
+    opponentMini.style.removeProperty("--mini-attack-delay");
+  }
+
+  const progress = getSeatFillProgress(oppSeat);
+
+  if (opponentMiniProgress) {
+    opponentMiniProgress.textContent = `${progress.percent}%`;
+  }
+
+  if (opponentMiniGrid) {
+    opponentMiniGrid.style.setProperty("--board-size", String(size));
+    const fragment = document.createDocumentFragment();
+    const count = size * size;
+
+    for (let index = 0; index < count; index += 1) {
+      const cell = cells[index] || null;
+      const square = document.createElement("span");
+      square.className = "mini-cell";
+
+      if (cell?.given) {
+        square.classList.add("is-given");
+      } else if (cell?.owner === oppSeat) {
+        square.classList.add("is-opponent");
+      } else if (cell?.owner === selfSeat) {
+        square.classList.add("is-self");
+      } else {
+        square.classList.add("is-empty");
+      }
+
+      if (cell?.locked === true) {
+        square.classList.add("is-locked");
+      }
+
+      if (frozen.has(index)) {
+        square.classList.add("is-frozen");
+      }
+
+      fragment.appendChild(square);
+    }
+
+    opponentMiniGrid.replaceChildren(fragment);
+
+    // The Ink Bomb rides on the slab as the supplied Mini splash: one transparent pour, centred and
+    // sized to cover most of the grid. It is rebuilt with the grid every render tick, and its
+    // animation is pinned to the server's own window through the `--mini-attack-ms` /
+    // `--mini-attack-delay` properties set above, so it clears on the authoritative clock. The image
+    // carries no digit, so the slab still only ever shows given / theirs / mine.
+    if (attack && attack.kind === "ink_bomb") {
+      const inkImg = document.createElement("img");
+      inkImg.className = "mini-ink-img";
+      inkImg.src = ARCADE_INK_MINI_SRC;
+      inkImg.alt = "";
+      inkImg.setAttribute("aria-hidden", "true");
+      opponentMiniGrid.appendChild(inkImg);
+    }
+  }
+
+  if (opponentMiniStatus) {
+    const block = getSeatRecentBlock(oppSeat, now);
+    let text = tr("mini.clean");
+    let tone = "";
+
+    if (block) {
+      text = `${ARCADE_TOOL_LABELS[block.tool] || "Power-up"} · ${tr("mini.blocked")}`;
+      tone = "is-blocked";
+    } else if (attack) {
+      text = attack.kind === "ink_bomb"
+        ? tr("mini.ink")
+        : attack.kind === "freeze_lock"
+          ? tr("mini.freeze")
+          : attack.kind === "earthquake"
+            ? tr("mini.quake")
+            : (ARCADE_TOOL_LABELS[attack.kind] || "Power-up");
+      tone = "is-hit";
+    } else if (shielded) {
+      text = tr("mini.shield");
+      tone = "is-shield";
+    }
+
+    opponentMiniStatus.textContent = text;
+    opponentMiniStatus.className = `opponent-mini-status${tone ? ` ${tone}` : ""}`;
+  }
 }
 
 function renderArcadePanel(now = Date.now()) {
@@ -7173,6 +7733,11 @@ function applyRoomSnapshot(snapshot, options = {}) {
     state.roomType = snapshot.room.kind || "";
     state.roomSource = snapshot.room.source || "";
     state.roomInviteUrl = snapshot.room.inviteUrl || "";
+    // The server names which seat its synthetic AI took through `room.botSeat`. Adopting it here is
+    // what lets the result card and the mirror label that seat as Kali AI without sniffing a name.
+    state.roomBotSeat = snapshot.room.botSeat === "A" || snapshot.room.botSeat === "B"
+      ? snapshot.room.botSeat
+      : null;
     // The server sends the AI-fill countdown as a remaining duration, which the client turns into a
     // local deadline so the ticking text stays correct even with a skewed browser clock.
     const aiFillRemainingMs = Number(snapshot.room.matchAiFillRemainingMs) || 0;
@@ -8609,13 +9174,24 @@ function openWinModal() {
       const scoreA = Number(scores.A || 0);
       const scoreB = Number(scores.B || 0);
       const winner = scoreA === scoreB ? "tie" : scoreA > scoreB ? "A" : "B";
+      // The authoritative winner is untouched; only the wording flips to this client's seat, so a
+      // player is never shown "Player B Wins" without knowing whether that was them. A/C seat swaps
+      // therefore read correctly from either side of the board.
+      const selfSeat = getSelfSeat();
+      const nameA = getSeatDisplayName("A");
+      const nameB = getSeatDisplayName("B");
+      const scoreLine = tr("result.scoreLine", { a: `${nameA} ${scoreA}`, b: `${nameB} ${scoreB}` });
 
       if (winner === "tie") {
-        winTitle.textContent = "Tie Game";
-        winCopy.textContent = `Final score A ${scoreA} : B ${scoreB}.`;
+        // A draw is a draw for both seats: there is no "you" to speak to.
+        winTitle.textContent = tr("result.draw");
+        winCopy.textContent = scoreLine;
+      } else if (selfSeat) {
+        winTitle.textContent = winner === selfSeat ? tr("result.youWin") : tr("result.youLose");
+        winCopy.textContent = scoreLine;
       } else {
-        winTitle.textContent = `Player ${winner} Wins`;
-        winCopy.textContent = `Final score A ${scoreA} : B ${scoreB}.`;
+        winTitle.textContent = tr("result.seatWins", { name: winner === "A" ? nameA : nameB });
+        winCopy.textContent = scoreLine;
       }
     } else if (isCoopMode()) {
       winTitle.textContent = "Co-op Complete";
@@ -9493,6 +10069,14 @@ function renderBoard() {
   updateGameStateAfterBoardChange();
   renderKeypad();
   renderArcadePanel();
+  // The rail takes the layout the moment a Classic race with a rival opens and keeps it until the
+  // player leaves the room, so Solo and Co-op stay single-column and a Versus board never changes
+  // size between the waiting screen, the live round and the result card. The body flag mirrors it
+  // for the stylesheet, which cannot read the class on a narrow layout without a descendant query.
+  const railed = isVersusRailActive();
+  boardPanel?.classList.toggle("board-panel--railed", railed);
+  document.body.dataset.versusRail = railed ? "true" : "false";
+  renderOpponentMiniBoard();
 }
 
 function setEntryMode(mode) {
@@ -10521,7 +11105,77 @@ function handleRoomCreateLinkClick() {
   });
 }
 
+/**
+ * Marks the difficulty chip that matches the remembered pick, so the chooser opens showing the
+ * current choice instead of a blank slate.
+ */
+function syncAiDifficultySelection() {
+  aiDifficultyButtons.forEach((button) => {
+    const active = button.dataset.aiDifficulty === state.aiDifficulty;
+    button.classList.toggle("is-active", active);
+    button.setAttribute("aria-pressed", active ? "true" : "false");
+  });
+}
+
+function openAiDifficultyModal() {
+  if (!aiDifficultyModal) {
+    // A document without the chooser (an older host page) still gets a working VS AI game on the
+    // remembered difficulty rather than a dead button.
+    launchRoomVsBot();
+    return;
+  }
+
+  applyAiSetupI18n();
+  syncAiDifficultySelection();
+  aiDifficultyModal.classList.remove("hidden");
+  aiDifficultyModal.setAttribute("aria-hidden", "false");
+}
+
+function closeAiDifficultyModal() {
+  if (!aiDifficultyModal) {
+    return;
+  }
+
+  aiDifficultyModal.classList.add("hidden");
+  aiDifficultyModal.setAttribute("aria-hidden", "true");
+}
+
+// A chip in the chooser only records its own pick; the match itself starts on the chooser's Play
+// button, so the difficulty is settled in the one dialog before the room is created.
+function handleAiDifficultyChoice(event) {
+  const value = event.currentTarget?.dataset.aiDifficulty;
+
+  if (!AI_DIFFICULTIES.includes(value)) {
+    return;
+  }
+
+  state.aiDifficulty = writeStoredAiDifficulty(value);
+  syncAiDifficultySelection();
+}
+
+function handleAiSetupConfirm() {
+  state.aiDifficulty = writeStoredAiDifficulty(state.aiDifficulty);
+  closeAiDifficultyModal();
+  launchRoomVsBot();
+}
+
+function handleAiDifficultyModalClick(event) {
+  if (event.target === aiDifficultyModal) {
+    closeAiDifficultyModal();
+  }
+}
+
+// The VS AI entrance opens the difficulty chooser first; the actual room is only created once a
+// difficulty is confirmed.
 function handleRoomVsBotClick() {
+  openAiDifficultyModal();
+}
+
+/**
+ * Creates the bot room on the chosen difficulty. Split out of `handleRoomVsBotClick` so the chooser
+ * can call it after the player picks — the room is not created until a difficulty is confirmed.
+ */
+function launchRoomVsBot() {
   void runRoomAction(async () => {
     state.roomCreateLinkReady = false;
     state.lastRoomError = "";
@@ -10534,6 +11188,7 @@ function handleRoomVsBotClick() {
       autoRoomName: true,
       password: "",
       bot: true,
+      aiDifficulty: state.aiDifficulty,
     });
 
     if (routeRoomEntryToLobby()) {
@@ -10887,6 +11542,11 @@ function bindAppEvents() {
 
     if (isVvipRoomsViewOpen()) {
       closeVvipRoomsView();
+      return;
+    }
+
+    if (aiDifficultyModal && !aiDifficultyModal.classList.contains("hidden")) {
+      closeAiDifficultyModal();
     }
   });
   window.addEventListener("storage", handleStorageSync);
@@ -10915,6 +11575,11 @@ function bindAppEvents() {
   roomJoinTabLinkButton?.addEventListener("click", () => setRoomHubJoinTab("link"));
   roomJoinAutoButton?.addEventListener("click", handleRoomJoinAutoClick);
   roomHubVsBotButton?.addEventListener("click", handleRoomVsBotClick);
+  aiDifficultyButtons.forEach((button) => button.addEventListener("click", handleAiDifficultyChoice));
+  aiSetupPlayButton?.addEventListener("click", handleAiSetupConfirm);
+  aiDifficultyCancelButton?.addEventListener("click", closeAiDifficultyModal);
+  aiDifficultyModal?.addEventListener("click", handleAiDifficultyModalClick);
+  applyAiSetupI18n();
   roomJoinByCodeButton?.addEventListener("click", handleRoomJoinByCodeClick);
   roomJoinByLinkButton?.addEventListener("click", handleRoomJoinByLinkClick);
   roomCreateButton?.addEventListener("click", handleRoomCreateClick);

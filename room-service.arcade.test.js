@@ -105,8 +105,8 @@ function getRoom(roomId) {
   return globalThis.__SUDOKU_ROOM_SERVICE_STATE__.rooms.get(roomId);
 }
 
-// The bot otherwise mutates the room on its own 900ms clock. Tests drive it by hand so a turn is
-// deterministic and nothing races the assertions.
+// The bot otherwise mutates the room on its own paced clock (see `ARCADE_BOT_TICK_MS`). Tests drive
+// it by hand so a turn is deterministic and nothing races the assertions.
 function pauseBotClock(room) {
   if (room && room.botTimer) {
     clearInterval(room.botTimer);
@@ -260,8 +260,10 @@ test("the AI fills squares, banks energy and turns a tool on the human, all serv
   const botSeat = room.botSeat;
   const humanSeat = botSeat === "A" ? "B" : "A";
 
+  // `force` skips the adaptive pacing gate (the AI now waits out the opening pause and the player's
+  // measured pace) so the test can drive deterministic turns without waiting on the wall clock.
   for (let tick = 0; tick < 4; tick += 1) {
-    runArcadeBotTick(room);
+    runArcadeBotTick(room, { force: true });
   }
 
   assert.ok(room.roundState.scores[botSeat] > 0, "the AI claimed at least one square");
@@ -594,4 +596,138 @@ test("a Co-op Quick Match room never arms the AI fill, which is a Versus promise
   assert.equal(joined.room.matchAiFillRemainingMs, 0, "Co-op must not promise an AI opponent");
   assert.equal(runQuickMatchAiFill(joined.room.roomId), null);
   assert.equal(getRoom(joined.room.roomId).botSeat, null);
+});
+
+test("a VS AI room carries the chosen difficulty band and the board size into the round", async (t) => {
+  const harness = await createTestHarness(t);
+  const human = harness.makeClient();
+  await waitForConnect(human);
+
+  const created = await emitAck(
+    human,
+    "room:create",
+    createBotRoomPayload(harness.baseUrl, "client-difficulty-1", 9, { botDifficulty: "challenge" }),
+  );
+  pauseBotClock(getRoom(created.room.roomId));
+
+  assert.equal(created.room.botSeat !== null, true, "the AI is seated in a bot room");
+  assert.equal(created.room.botDifficulty, "challenge", "the room echoes the chosen difficulty band");
+
+  const ready = await emitAck(human, "room:set_ready", {
+    clientId: "client-difficulty-1",
+    joinedAt: 1,
+    page: "index",
+    selection: createSelection(),
+  });
+  assert.equal(ready.roundState.boardSize, 9, "the 9×9 size rides into the round");
+
+  // An unknown band must never leak through: it falls back to the product default.
+  const other = harness.makeClient();
+  await waitForConnect(other);
+  const bogus = await emitAck(
+    other,
+    "room:create",
+    createBotRoomPayload(harness.baseUrl, "client-difficulty-2", 6, { botDifficulty: "insane" }),
+  );
+  pauseBotClock(getRoom(bogus.room.roomId));
+  assert.equal(getRoom(bogus.room.roomId).botDifficulty, "balanced", "an unknown band falls back to Balanced");
+  assert.equal(bogus.room.boardSize, 6);
+});
+
+test("the AI waits out the opening pause, then paces itself inside the difficulty rails", async (t) => {
+  const harness = await createTestHarness(t);
+  const human = harness.makeClient();
+  await waitForConnect(human);
+
+  const created = await emitAck(
+    human,
+    "room:create",
+    createBotRoomPayload(harness.baseUrl, "client-pacing-1", 9),
+  );
+  pauseBotClock(getRoom(created.room.roomId));
+
+  await emitAck(human, "room:set_ready", {
+    clientId: "client-pacing-1",
+    joinedAt: 1,
+    page: "index",
+    selection: createSelection(),
+  });
+
+  const room = getRoom(created.room.roomId);
+  const botSeat = room.botSeat;
+
+  // The opening pause is armed with the round, so the AI is due in the future rather than now.
+  assert.ok(room.botPacing.nextBotMoveAt > Date.now(), "the AI's first beat is scheduled ahead of the round start");
+
+  // A live tick before that deadline must not move the AI: the board is never raced before it is read.
+  runArcadeBotTick(room, { now: Date.now() });
+  assert.equal(room.roundState.scores[botSeat], 0, "no AI move before the opening pause elapses");
+
+  // Pin randomness so the difficulty ratio is the band's midpoint, jitter is neutral and the
+  // occasional pause never fires; the resulting delay is then a pure function of the inputs.
+  const originalRandom = Math.random;
+  Math.random = () => 0.5;
+
+  try {
+    const due = room.botPacing.nextBotMoveAt;
+    runArcadeBotTick(room, { force: true, now: due });
+    assert.ok(room.roundState.scores[botSeat] > 0, "the AI moves once the opening pause elapses");
+
+    const scheduledInterval = (ema) => {
+      room.botPacing.intervalEma = ema;
+      const now = 1_000_000_000;
+      runArcadeBotTick(room, { force: true, now });
+      return room.botPacing.nextBotMoveAt - now;
+    };
+
+    // Balanced midpoint ratio is 1.0, so the AI's beat mirrors the player's measured interval.
+    assert.equal(scheduledInterval(6000), 6000, "balanced matches the player's pace");
+
+    // The rails hold no matter how fast or slow the measured pace is: the AI can never sprint past
+    // the floor, and a very slow player never stalls the room past the ceiling.
+    assert.equal(scheduledInterval(100), 1400, "a very fast player is met with the 1.4s floor");
+    assert.equal(scheduledInterval(100000), 22000, "a very slow player does not stall past the ceiling");
+  } finally {
+    Math.random = originalRandom;
+  }
+});
+
+test("the player's measured pace pulls the AI toward a faster or slower rhythm", async (t) => {
+  const harness = await createTestHarness(t);
+  const human = harness.makeClient();
+  await waitForConnect(human);
+
+  const created = await emitAck(
+    human,
+    "room:create",
+    createBotRoomPayload(harness.baseUrl, "client-pacing-2", 9),
+  );
+  pauseBotClock(getRoom(created.room.roomId));
+
+  await emitAck(human, "room:set_ready", {
+    clientId: "client-pacing-2",
+    joinedAt: 1,
+    page: "index",
+    selection: createSelection(),
+  });
+
+  const room = getRoom(created.room.roomId);
+  const originalRandom = Math.random;
+  Math.random = () => 0.5;
+
+  try {
+    const scheduledInterval = (ema) => {
+      room.botPacing.intervalEma = ema;
+      const now = 1_000_000_000;
+      runArcadeBotTick(room, { force: true, now });
+      return room.botPacing.nextBotMoveAt - now;
+    };
+
+    const fast = scheduledInterval(3000);
+    const slow = scheduledInterval(9000);
+    assert.ok(fast < slow, "a faster measured pace yields a shorter AI beat");
+    assert.equal(slow - fast, 6000, "the beat scales linearly with the measured pace");
+  } finally {
+    Math.random = originalRandom;
+  }
 });
