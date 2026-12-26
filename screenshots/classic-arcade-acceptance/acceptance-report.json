@@ -1,0 +1,2453 @@
+{
+  "generatedAt": "2026-12-22T14:10:33.019Z",
+  "engine": "webkit",
+  "base": "http://127.0.0.1:3100/index.html",
+  "total": 407,
+  "passed": 407,
+  "failed": 0,
+  "ok": true,
+  "results": [
+    {
+      "area": "arcade/discord-1226x560/4x4",
+      "name": "the board is 4x4",
+      "ok": true,
+      "detail": "cells=16 size=4"
+    },
+    {
+      "area": "arcade/discord-1226x560/4x4",
+      "name": "combo pays every 2 fills",
+      "ok": true,
+      "detail": "combo=0/2 expected=0/2"
+    },
+    {
+      "area": "arcade/discord-1226x560/4x4",
+      "name": "the energy readout is 0/2",
+      "ok": true,
+      "detail": "energy=0/2"
+    },
+    {
+      "area": "arcade/discord-1226x560/4x4",
+      "name": "the Arcade rail is live",
+      "ok": true,
+      "detail": "data-arcade-active=true"
+    },
+    {
+      "area": "arcade/discord-1226x560/4x4",
+      "name": "the Arcade toolbar shows every hotkey badge",
+      "ok": true,
+      "detail": "1/Q,2/W,3/E,4/R"
+    },
+    {
+      "area": "arcade/discord-1226x560/4x4",
+      "name": "the keypad keeps only 4 digit keys",
+      "ok": true,
+      "detail": "visible=1234 hidden=56789"
+    },
+    {
+      "area": "arcade/discord-1226x560/4x4",
+      "name": "the AI seat fills the room",
+      "ok": true,
+      "detail": "players=2/2"
+    },
+    {
+      "area": "arcade/discord-1226x560/4x4",
+      "name": "the versus-only AI row is offered in the lobby",
+      "ok": true,
+      "detail": "hidden=false"
+    },
+    {
+      "area": "arcade/discord-1226x560/4x4",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=1226 window=1226"
+    },
+    {
+      "area": "arcade/discord-1226x560/4x4",
+      "name": "the Arcade rail stays inside the frame",
+      "ok": true,
+      "detail": "x=84 right=893 vw=1226"
+    },
+    {
+      "area": "arcade/discord-1226x560/4x4",
+      "name": "the keypad stays inside the frame",
+      "ok": true,
+      "detail": "x=929 right=1203 vw=1226"
+    },
+    {
+      "area": "arcade/discord-1226x560/4x4",
+      "name": "the toolbar stays inside the frame",
+      "ok": true,
+      "detail": "x=97 right=880 vw=1226"
+    },
+    {
+      "area": "arcade/discord-1226x560/4x4",
+      "name": "the hit status readout stays inside the frame",
+      "ok": true,
+      "detail": "x=97 right=880 vw=1226"
+    },
+    {
+      "area": "arcade/discord-1226x560/4x4",
+      "name": "the rail never covers the board",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/discord-1226x560/4x4",
+      "name": "the rail never covers the keypad",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/discord-1226x560/4x4",
+      "name": "the keypad never covers the board",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/discord-1226x560/4x4",
+      "name": "leaving lands on the room lobby",
+      "ok": true,
+      "detail": "roomLobby=true"
+    },
+    {
+      "area": "arcade/discord-1226x560/4x4",
+      "name": "leaving clears the stage effect classes",
+      "ok": true,
+      "detail": "(none)"
+    },
+    {
+      "area": "arcade/discord-1226x560/4x4",
+      "name": "leaving empties the ink layer",
+      "ok": true,
+      "detail": "children=0"
+    },
+    {
+      "area": "arcade/discord-1226x560/4x4",
+      "name": "leaving empties the frost layer",
+      "ok": true,
+      "detail": "children=0"
+    },
+    {
+      "area": "arcade/discord-1226x560/4x4",
+      "name": "leaving leaves no board or clash effects",
+      "ok": true,
+      "detail": "effects=0"
+    },
+    {
+      "area": "arcade/discord-1226x560/4x4",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "arcade/discord-1226x560/6x6",
+      "name": "the board is 6x6",
+      "ok": true,
+      "detail": "cells=36 size=6"
+    },
+    {
+      "area": "arcade/discord-1226x560/6x6",
+      "name": "combo pays every 3 fills",
+      "ok": true,
+      "detail": "combo=0/3 expected=0/3"
+    },
+    {
+      "area": "arcade/discord-1226x560/6x6",
+      "name": "the energy readout is 0/2",
+      "ok": true,
+      "detail": "energy=0/2"
+    },
+    {
+      "area": "arcade/discord-1226x560/6x6",
+      "name": "the Arcade rail is live",
+      "ok": true,
+      "detail": "data-arcade-active=true"
+    },
+    {
+      "area": "arcade/discord-1226x560/6x6",
+      "name": "the Arcade toolbar shows every hotkey badge",
+      "ok": true,
+      "detail": "1/Q,2/W,3/E,4/R"
+    },
+    {
+      "area": "arcade/discord-1226x560/6x6",
+      "name": "the keypad keeps only 6 digit keys",
+      "ok": true,
+      "detail": "visible=123456 hidden=789"
+    },
+    {
+      "area": "arcade/discord-1226x560/6x6",
+      "name": "the AI seat fills the room",
+      "ok": true,
+      "detail": "players=2/2"
+    },
+    {
+      "area": "arcade/discord-1226x560/6x6",
+      "name": "the versus-only AI row is offered in the lobby",
+      "ok": true,
+      "detail": "hidden=false"
+    },
+    {
+      "area": "arcade/discord-1226x560/6x6",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=1226 window=1226"
+    },
+    {
+      "area": "arcade/discord-1226x560/6x6",
+      "name": "the Arcade rail stays inside the frame",
+      "ok": true,
+      "detail": "x=84 right=893 vw=1226"
+    },
+    {
+      "area": "arcade/discord-1226x560/6x6",
+      "name": "the keypad stays inside the frame",
+      "ok": true,
+      "detail": "x=929 right=1203 vw=1226"
+    },
+    {
+      "area": "arcade/discord-1226x560/6x6",
+      "name": "the toolbar stays inside the frame",
+      "ok": true,
+      "detail": "x=97 right=880 vw=1226"
+    },
+    {
+      "area": "arcade/discord-1226x560/6x6",
+      "name": "the hit status readout stays inside the frame",
+      "ok": true,
+      "detail": "x=97 right=880 vw=1226"
+    },
+    {
+      "area": "arcade/discord-1226x560/6x6",
+      "name": "the rail never covers the board",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/discord-1226x560/6x6",
+      "name": "the rail never covers the keypad",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/discord-1226x560/6x6",
+      "name": "the keypad never covers the board",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/discord-1226x560/6x6",
+      "name": "leaving lands on the room lobby",
+      "ok": true,
+      "detail": "roomLobby=true"
+    },
+    {
+      "area": "arcade/discord-1226x560/6x6",
+      "name": "leaving clears the stage effect classes",
+      "ok": true,
+      "detail": "(none)"
+    },
+    {
+      "area": "arcade/discord-1226x560/6x6",
+      "name": "leaving empties the ink layer",
+      "ok": true,
+      "detail": "children=0"
+    },
+    {
+      "area": "arcade/discord-1226x560/6x6",
+      "name": "leaving empties the frost layer",
+      "ok": true,
+      "detail": "children=0"
+    },
+    {
+      "area": "arcade/discord-1226x560/6x6",
+      "name": "leaving leaves no board or clash effects",
+      "ok": true,
+      "detail": "effects=0"
+    },
+    {
+      "area": "arcade/discord-1226x560/6x6",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "arcade/discord-1226x560/9x9",
+      "name": "the board is 9x9",
+      "ok": true,
+      "detail": "cells=81 size=9"
+    },
+    {
+      "area": "arcade/discord-1226x560/9x9",
+      "name": "combo pays every 3 fills",
+      "ok": true,
+      "detail": "combo=0/3 expected=0/3"
+    },
+    {
+      "area": "arcade/discord-1226x560/9x9",
+      "name": "the energy readout is 0/2",
+      "ok": true,
+      "detail": "energy=0/2"
+    },
+    {
+      "area": "arcade/discord-1226x560/9x9",
+      "name": "the Arcade rail is live",
+      "ok": true,
+      "detail": "data-arcade-active=true"
+    },
+    {
+      "area": "arcade/discord-1226x560/9x9",
+      "name": "the Arcade toolbar shows every hotkey badge",
+      "ok": true,
+      "detail": "1/Q,2/W,3/E,4/R"
+    },
+    {
+      "area": "arcade/discord-1226x560/9x9",
+      "name": "the keypad keeps only 9 digit keys",
+      "ok": true,
+      "detail": "visible=123456789 hidden="
+    },
+    {
+      "area": "arcade/discord-1226x560/9x9",
+      "name": "the AI seat fills the room",
+      "ok": true,
+      "detail": "players=2/2"
+    },
+    {
+      "area": "arcade/discord-1226x560/9x9",
+      "name": "the versus-only AI row is offered in the lobby",
+      "ok": true,
+      "detail": "hidden=false"
+    },
+    {
+      "area": "arcade/discord-1226x560/9x9",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=1226 window=1226"
+    },
+    {
+      "area": "arcade/discord-1226x560/9x9",
+      "name": "the Arcade rail stays inside the frame",
+      "ok": true,
+      "detail": "x=84 right=893 vw=1226"
+    },
+    {
+      "area": "arcade/discord-1226x560/9x9",
+      "name": "the keypad stays inside the frame",
+      "ok": true,
+      "detail": "x=929 right=1203 vw=1226"
+    },
+    {
+      "area": "arcade/discord-1226x560/9x9",
+      "name": "the toolbar stays inside the frame",
+      "ok": true,
+      "detail": "x=97 right=880 vw=1226"
+    },
+    {
+      "area": "arcade/discord-1226x560/9x9",
+      "name": "the hit status readout stays inside the frame",
+      "ok": true,
+      "detail": "x=97 right=880 vw=1226"
+    },
+    {
+      "area": "arcade/discord-1226x560/9x9",
+      "name": "the rail never covers the board",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/discord-1226x560/9x9",
+      "name": "the rail never covers the keypad",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/discord-1226x560/9x9",
+      "name": "the keypad never covers the board",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/discord-1226x560/9x9",
+      "name": "leaving lands on the room lobby",
+      "ok": true,
+      "detail": "roomLobby=true"
+    },
+    {
+      "area": "arcade/discord-1226x560/9x9",
+      "name": "leaving clears the stage effect classes",
+      "ok": true,
+      "detail": "(none)"
+    },
+    {
+      "area": "arcade/discord-1226x560/9x9",
+      "name": "leaving empties the ink layer",
+      "ok": true,
+      "detail": "children=0"
+    },
+    {
+      "area": "arcade/discord-1226x560/9x9",
+      "name": "leaving empties the frost layer",
+      "ok": true,
+      "detail": "children=0"
+    },
+    {
+      "area": "arcade/discord-1226x560/9x9",
+      "name": "leaving leaves no board or clash effects",
+      "ok": true,
+      "detail": "effects=0"
+    },
+    {
+      "area": "arcade/discord-1226x560/9x9",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "arcade/short-1000x520/4x4",
+      "name": "the board is 4x4",
+      "ok": true,
+      "detail": "cells=16 size=4"
+    },
+    {
+      "area": "arcade/short-1000x520/4x4",
+      "name": "combo pays every 2 fills",
+      "ok": true,
+      "detail": "combo=0/2 expected=0/2"
+    },
+    {
+      "area": "arcade/short-1000x520/4x4",
+      "name": "the energy readout is 0/2",
+      "ok": true,
+      "detail": "energy=0/2"
+    },
+    {
+      "area": "arcade/short-1000x520/4x4",
+      "name": "the Arcade rail is live",
+      "ok": true,
+      "detail": "data-arcade-active=true"
+    },
+    {
+      "area": "arcade/short-1000x520/4x4",
+      "name": "the Arcade toolbar shows every hotkey badge",
+      "ok": true,
+      "detail": "1/Q,2/W,3/E,4/R"
+    },
+    {
+      "area": "arcade/short-1000x520/4x4",
+      "name": "the keypad keeps only 4 digit keys",
+      "ok": true,
+      "detail": "visible=1234 hidden=56789"
+    },
+    {
+      "area": "arcade/short-1000x520/4x4",
+      "name": "the AI seat fills the room",
+      "ok": true,
+      "detail": "players=2/2"
+    },
+    {
+      "area": "arcade/short-1000x520/4x4",
+      "name": "the versus-only AI row is offered in the lobby",
+      "ok": true,
+      "detail": "hidden=false"
+    },
+    {
+      "area": "arcade/short-1000x520/4x4",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=1000 window=1000"
+    },
+    {
+      "area": "arcade/short-1000x520/4x4",
+      "name": "the Arcade rail stays inside the frame",
+      "ok": true,
+      "detail": "x=73 right=667 vw=1000"
+    },
+    {
+      "area": "arcade/short-1000x520/4x4",
+      "name": "the keypad stays inside the frame",
+      "ok": true,
+      "detail": "x=703 right=977 vw=1000"
+    },
+    {
+      "area": "arcade/short-1000x520/4x4",
+      "name": "the toolbar stays inside the frame",
+      "ok": true,
+      "detail": "x=86 right=654 vw=1000"
+    },
+    {
+      "area": "arcade/short-1000x520/4x4",
+      "name": "the hit status readout stays inside the frame",
+      "ok": true,
+      "detail": "x=86 right=654 vw=1000"
+    },
+    {
+      "area": "arcade/short-1000x520/4x4",
+      "name": "the rail never covers the board",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/short-1000x520/4x4",
+      "name": "the rail never covers the keypad",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/short-1000x520/4x4",
+      "name": "the keypad never covers the board",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/short-1000x520/4x4",
+      "name": "leaving lands on the room lobby",
+      "ok": true,
+      "detail": "roomLobby=true"
+    },
+    {
+      "area": "arcade/short-1000x520/4x4",
+      "name": "leaving clears the stage effect classes",
+      "ok": true,
+      "detail": "(none)"
+    },
+    {
+      "area": "arcade/short-1000x520/4x4",
+      "name": "leaving empties the ink layer",
+      "ok": true,
+      "detail": "children=0"
+    },
+    {
+      "area": "arcade/short-1000x520/4x4",
+      "name": "leaving empties the frost layer",
+      "ok": true,
+      "detail": "children=0"
+    },
+    {
+      "area": "arcade/short-1000x520/4x4",
+      "name": "leaving leaves no board or clash effects",
+      "ok": true,
+      "detail": "effects=0"
+    },
+    {
+      "area": "arcade/short-1000x520/4x4",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "arcade/short-1000x520/6x6",
+      "name": "the board is 6x6",
+      "ok": true,
+      "detail": "cells=36 size=6"
+    },
+    {
+      "area": "arcade/short-1000x520/6x6",
+      "name": "combo pays every 3 fills",
+      "ok": true,
+      "detail": "combo=0/3 expected=0/3"
+    },
+    {
+      "area": "arcade/short-1000x520/6x6",
+      "name": "the energy readout is 0/2",
+      "ok": true,
+      "detail": "energy=0/2"
+    },
+    {
+      "area": "arcade/short-1000x520/6x6",
+      "name": "the Arcade rail is live",
+      "ok": true,
+      "detail": "data-arcade-active=true"
+    },
+    {
+      "area": "arcade/short-1000x520/6x6",
+      "name": "the Arcade toolbar shows every hotkey badge",
+      "ok": true,
+      "detail": "1/Q,2/W,3/E,4/R"
+    },
+    {
+      "area": "arcade/short-1000x520/6x6",
+      "name": "the keypad keeps only 6 digit keys",
+      "ok": true,
+      "detail": "visible=123456 hidden=789"
+    },
+    {
+      "area": "arcade/short-1000x520/6x6",
+      "name": "the AI seat fills the room",
+      "ok": true,
+      "detail": "players=2/2"
+    },
+    {
+      "area": "arcade/short-1000x520/6x6",
+      "name": "the versus-only AI row is offered in the lobby",
+      "ok": true,
+      "detail": "hidden=false"
+    },
+    {
+      "area": "arcade/short-1000x520/6x6",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=1000 window=1000"
+    },
+    {
+      "area": "arcade/short-1000x520/6x6",
+      "name": "the Arcade rail stays inside the frame",
+      "ok": true,
+      "detail": "x=73 right=667 vw=1000"
+    },
+    {
+      "area": "arcade/short-1000x520/6x6",
+      "name": "the keypad stays inside the frame",
+      "ok": true,
+      "detail": "x=703 right=977 vw=1000"
+    },
+    {
+      "area": "arcade/short-1000x520/6x6",
+      "name": "the toolbar stays inside the frame",
+      "ok": true,
+      "detail": "x=86 right=654 vw=1000"
+    },
+    {
+      "area": "arcade/short-1000x520/6x6",
+      "name": "the hit status readout stays inside the frame",
+      "ok": true,
+      "detail": "x=86 right=654 vw=1000"
+    },
+    {
+      "area": "arcade/short-1000x520/6x6",
+      "name": "the rail never covers the board",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/short-1000x520/6x6",
+      "name": "the rail never covers the keypad",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/short-1000x520/6x6",
+      "name": "the keypad never covers the board",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/short-1000x520/6x6",
+      "name": "leaving lands on the room lobby",
+      "ok": true,
+      "detail": "roomLobby=true"
+    },
+    {
+      "area": "arcade/short-1000x520/6x6",
+      "name": "leaving clears the stage effect classes",
+      "ok": true,
+      "detail": "(none)"
+    },
+    {
+      "area": "arcade/short-1000x520/6x6",
+      "name": "leaving empties the ink layer",
+      "ok": true,
+      "detail": "children=0"
+    },
+    {
+      "area": "arcade/short-1000x520/6x6",
+      "name": "leaving empties the frost layer",
+      "ok": true,
+      "detail": "children=0"
+    },
+    {
+      "area": "arcade/short-1000x520/6x6",
+      "name": "leaving leaves no board or clash effects",
+      "ok": true,
+      "detail": "effects=0"
+    },
+    {
+      "area": "arcade/short-1000x520/6x6",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "arcade/short-1000x520/9x9",
+      "name": "the board is 9x9",
+      "ok": true,
+      "detail": "cells=81 size=9"
+    },
+    {
+      "area": "arcade/short-1000x520/9x9",
+      "name": "combo pays every 3 fills",
+      "ok": true,
+      "detail": "combo=0/3 expected=0/3"
+    },
+    {
+      "area": "arcade/short-1000x520/9x9",
+      "name": "the energy readout is 0/2",
+      "ok": true,
+      "detail": "energy=0/2"
+    },
+    {
+      "area": "arcade/short-1000x520/9x9",
+      "name": "the Arcade rail is live",
+      "ok": true,
+      "detail": "data-arcade-active=true"
+    },
+    {
+      "area": "arcade/short-1000x520/9x9",
+      "name": "the Arcade toolbar shows every hotkey badge",
+      "ok": true,
+      "detail": "1/Q,2/W,3/E,4/R"
+    },
+    {
+      "area": "arcade/short-1000x520/9x9",
+      "name": "the keypad keeps only 9 digit keys",
+      "ok": true,
+      "detail": "visible=123456789 hidden="
+    },
+    {
+      "area": "arcade/short-1000x520/9x9",
+      "name": "the AI seat fills the room",
+      "ok": true,
+      "detail": "players=2/2"
+    },
+    {
+      "area": "arcade/short-1000x520/9x9",
+      "name": "the versus-only AI row is offered in the lobby",
+      "ok": true,
+      "detail": "hidden=false"
+    },
+    {
+      "area": "arcade/short-1000x520/9x9",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=1000 window=1000"
+    },
+    {
+      "area": "arcade/short-1000x520/9x9",
+      "name": "the Arcade rail stays inside the frame",
+      "ok": true,
+      "detail": "x=73 right=667 vw=1000"
+    },
+    {
+      "area": "arcade/short-1000x520/9x9",
+      "name": "the keypad stays inside the frame",
+      "ok": true,
+      "detail": "x=703 right=977 vw=1000"
+    },
+    {
+      "area": "arcade/short-1000x520/9x9",
+      "name": "the toolbar stays inside the frame",
+      "ok": true,
+      "detail": "x=86 right=654 vw=1000"
+    },
+    {
+      "area": "arcade/short-1000x520/9x9",
+      "name": "the hit status readout stays inside the frame",
+      "ok": true,
+      "detail": "x=86 right=654 vw=1000"
+    },
+    {
+      "area": "arcade/short-1000x520/9x9",
+      "name": "the rail never covers the board",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/short-1000x520/9x9",
+      "name": "the rail never covers the keypad",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/short-1000x520/9x9",
+      "name": "the keypad never covers the board",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/short-1000x520/9x9",
+      "name": "leaving lands on the room lobby",
+      "ok": true,
+      "detail": "roomLobby=true"
+    },
+    {
+      "area": "arcade/short-1000x520/9x9",
+      "name": "leaving clears the stage effect classes",
+      "ok": true,
+      "detail": "(none)"
+    },
+    {
+      "area": "arcade/short-1000x520/9x9",
+      "name": "leaving empties the ink layer",
+      "ok": true,
+      "detail": "children=0"
+    },
+    {
+      "area": "arcade/short-1000x520/9x9",
+      "name": "leaving empties the frost layer",
+      "ok": true,
+      "detail": "children=0"
+    },
+    {
+      "area": "arcade/short-1000x520/9x9",
+      "name": "leaving leaves no board or clash effects",
+      "ok": true,
+      "detail": "effects=0"
+    },
+    {
+      "area": "arcade/short-1000x520/9x9",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "arcade/mini-900x500/4x4",
+      "name": "the board is 4x4",
+      "ok": true,
+      "detail": "cells=16 size=4"
+    },
+    {
+      "area": "arcade/mini-900x500/4x4",
+      "name": "combo pays every 2 fills",
+      "ok": true,
+      "detail": "combo=0/2 expected=0/2"
+    },
+    {
+      "area": "arcade/mini-900x500/4x4",
+      "name": "the energy readout is 0/2",
+      "ok": true,
+      "detail": "energy=0/2"
+    },
+    {
+      "area": "arcade/mini-900x500/4x4",
+      "name": "the Arcade rail is live",
+      "ok": true,
+      "detail": "data-arcade-active=true"
+    },
+    {
+      "area": "arcade/mini-900x500/4x4",
+      "name": "the Arcade toolbar shows every hotkey badge",
+      "ok": true,
+      "detail": "1/Q,2/W,3/E,4/R"
+    },
+    {
+      "area": "arcade/mini-900x500/4x4",
+      "name": "the keypad keeps only 4 digit keys",
+      "ok": true,
+      "detail": "visible=1234 hidden=56789"
+    },
+    {
+      "area": "arcade/mini-900x500/4x4",
+      "name": "the AI seat fills the room",
+      "ok": true,
+      "detail": "players=2/2"
+    },
+    {
+      "area": "arcade/mini-900x500/4x4",
+      "name": "the versus-only AI row is offered in the lobby",
+      "ok": true,
+      "detail": "hidden=false"
+    },
+    {
+      "area": "arcade/mini-900x500/4x4",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=900 window=900"
+    },
+    {
+      "area": "arcade/mini-900x500/4x4",
+      "name": "the Arcade rail stays inside the frame",
+      "ok": true,
+      "detail": "x=71 right=567 vw=900"
+    },
+    {
+      "area": "arcade/mini-900x500/4x4",
+      "name": "the keypad stays inside the frame",
+      "ok": true,
+      "detail": "x=603 right=877 vw=900"
+    },
+    {
+      "area": "arcade/mini-900x500/4x4",
+      "name": "the toolbar stays inside the frame",
+      "ok": true,
+      "detail": "x=84 right=554 vw=900"
+    },
+    {
+      "area": "arcade/mini-900x500/4x4",
+      "name": "the hit status readout stays inside the frame",
+      "ok": true,
+      "detail": "x=84 right=554 vw=900"
+    },
+    {
+      "area": "arcade/mini-900x500/4x4",
+      "name": "the rail never covers the board",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/mini-900x500/4x4",
+      "name": "the rail never covers the keypad",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/mini-900x500/4x4",
+      "name": "the keypad never covers the board",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/mini-900x500/4x4",
+      "name": "leaving lands on the room lobby",
+      "ok": true,
+      "detail": "roomLobby=true"
+    },
+    {
+      "area": "arcade/mini-900x500/4x4",
+      "name": "leaving clears the stage effect classes",
+      "ok": true,
+      "detail": "(none)"
+    },
+    {
+      "area": "arcade/mini-900x500/4x4",
+      "name": "leaving empties the ink layer",
+      "ok": true,
+      "detail": "children=0"
+    },
+    {
+      "area": "arcade/mini-900x500/4x4",
+      "name": "leaving empties the frost layer",
+      "ok": true,
+      "detail": "children=0"
+    },
+    {
+      "area": "arcade/mini-900x500/4x4",
+      "name": "leaving leaves no board or clash effects",
+      "ok": true,
+      "detail": "effects=0"
+    },
+    {
+      "area": "arcade/mini-900x500/4x4",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "arcade/mini-900x500/6x6",
+      "name": "the board is 6x6",
+      "ok": true,
+      "detail": "cells=36 size=6"
+    },
+    {
+      "area": "arcade/mini-900x500/6x6",
+      "name": "combo pays every 3 fills",
+      "ok": true,
+      "detail": "combo=0/3 expected=0/3"
+    },
+    {
+      "area": "arcade/mini-900x500/6x6",
+      "name": "the energy readout is 0/2",
+      "ok": true,
+      "detail": "energy=0/2"
+    },
+    {
+      "area": "arcade/mini-900x500/6x6",
+      "name": "the Arcade rail is live",
+      "ok": true,
+      "detail": "data-arcade-active=true"
+    },
+    {
+      "area": "arcade/mini-900x500/6x6",
+      "name": "the Arcade toolbar shows every hotkey badge",
+      "ok": true,
+      "detail": "1/Q,2/W,3/E,4/R"
+    },
+    {
+      "area": "arcade/mini-900x500/6x6",
+      "name": "the keypad keeps only 6 digit keys",
+      "ok": true,
+      "detail": "visible=123456 hidden=789"
+    },
+    {
+      "area": "arcade/mini-900x500/6x6",
+      "name": "the AI seat fills the room",
+      "ok": true,
+      "detail": "players=2/2"
+    },
+    {
+      "area": "arcade/mini-900x500/6x6",
+      "name": "the versus-only AI row is offered in the lobby",
+      "ok": true,
+      "detail": "hidden=false"
+    },
+    {
+      "area": "arcade/mini-900x500/6x6",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=900 window=900"
+    },
+    {
+      "area": "arcade/mini-900x500/6x6",
+      "name": "the Arcade rail stays inside the frame",
+      "ok": true,
+      "detail": "x=71 right=567 vw=900"
+    },
+    {
+      "area": "arcade/mini-900x500/6x6",
+      "name": "the keypad stays inside the frame",
+      "ok": true,
+      "detail": "x=603 right=877 vw=900"
+    },
+    {
+      "area": "arcade/mini-900x500/6x6",
+      "name": "the toolbar stays inside the frame",
+      "ok": true,
+      "detail": "x=84 right=554 vw=900"
+    },
+    {
+      "area": "arcade/mini-900x500/6x6",
+      "name": "the hit status readout stays inside the frame",
+      "ok": true,
+      "detail": "x=84 right=554 vw=900"
+    },
+    {
+      "area": "arcade/mini-900x500/6x6",
+      "name": "the rail never covers the board",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/mini-900x500/6x6",
+      "name": "the rail never covers the keypad",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/mini-900x500/6x6",
+      "name": "the keypad never covers the board",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/mini-900x500/6x6",
+      "name": "leaving lands on the room lobby",
+      "ok": true,
+      "detail": "roomLobby=true"
+    },
+    {
+      "area": "arcade/mini-900x500/6x6",
+      "name": "leaving clears the stage effect classes",
+      "ok": true,
+      "detail": "(none)"
+    },
+    {
+      "area": "arcade/mini-900x500/6x6",
+      "name": "leaving empties the ink layer",
+      "ok": true,
+      "detail": "children=0"
+    },
+    {
+      "area": "arcade/mini-900x500/6x6",
+      "name": "leaving empties the frost layer",
+      "ok": true,
+      "detail": "children=0"
+    },
+    {
+      "area": "arcade/mini-900x500/6x6",
+      "name": "leaving leaves no board or clash effects",
+      "ok": true,
+      "detail": "effects=0"
+    },
+    {
+      "area": "arcade/mini-900x500/6x6",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "arcade/mini-900x500/9x9",
+      "name": "the board is 9x9",
+      "ok": true,
+      "detail": "cells=81 size=9"
+    },
+    {
+      "area": "arcade/mini-900x500/9x9",
+      "name": "combo pays every 3 fills",
+      "ok": true,
+      "detail": "combo=0/3 expected=0/3"
+    },
+    {
+      "area": "arcade/mini-900x500/9x9",
+      "name": "the energy readout is 0/2",
+      "ok": true,
+      "detail": "energy=0/2"
+    },
+    {
+      "area": "arcade/mini-900x500/9x9",
+      "name": "the Arcade rail is live",
+      "ok": true,
+      "detail": "data-arcade-active=true"
+    },
+    {
+      "area": "arcade/mini-900x500/9x9",
+      "name": "the Arcade toolbar shows every hotkey badge",
+      "ok": true,
+      "detail": "1/Q,2/W,3/E,4/R"
+    },
+    {
+      "area": "arcade/mini-900x500/9x9",
+      "name": "the keypad keeps only 9 digit keys",
+      "ok": true,
+      "detail": "visible=123456789 hidden="
+    },
+    {
+      "area": "arcade/mini-900x500/9x9",
+      "name": "the AI seat fills the room",
+      "ok": true,
+      "detail": "players=2/2"
+    },
+    {
+      "area": "arcade/mini-900x500/9x9",
+      "name": "the versus-only AI row is offered in the lobby",
+      "ok": true,
+      "detail": "hidden=false"
+    },
+    {
+      "area": "arcade/mini-900x500/9x9",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=900 window=900"
+    },
+    {
+      "area": "arcade/mini-900x500/9x9",
+      "name": "the Arcade rail stays inside the frame",
+      "ok": true,
+      "detail": "x=71 right=567 vw=900"
+    },
+    {
+      "area": "arcade/mini-900x500/9x9",
+      "name": "the keypad stays inside the frame",
+      "ok": true,
+      "detail": "x=603 right=877 vw=900"
+    },
+    {
+      "area": "arcade/mini-900x500/9x9",
+      "name": "the toolbar stays inside the frame",
+      "ok": true,
+      "detail": "x=84 right=554 vw=900"
+    },
+    {
+      "area": "arcade/mini-900x500/9x9",
+      "name": "the hit status readout stays inside the frame",
+      "ok": true,
+      "detail": "x=84 right=554 vw=900"
+    },
+    {
+      "area": "arcade/mini-900x500/9x9",
+      "name": "the rail never covers the board",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/mini-900x500/9x9",
+      "name": "the rail never covers the keypad",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/mini-900x500/9x9",
+      "name": "the keypad never covers the board",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/mini-900x500/9x9",
+      "name": "leaving lands on the room lobby",
+      "ok": true,
+      "detail": "roomLobby=true"
+    },
+    {
+      "area": "arcade/mini-900x500/9x9",
+      "name": "leaving clears the stage effect classes",
+      "ok": true,
+      "detail": "(none)"
+    },
+    {
+      "area": "arcade/mini-900x500/9x9",
+      "name": "leaving empties the ink layer",
+      "ok": true,
+      "detail": "children=0"
+    },
+    {
+      "area": "arcade/mini-900x500/9x9",
+      "name": "leaving empties the frost layer",
+      "ok": true,
+      "detail": "children=0"
+    },
+    {
+      "area": "arcade/mini-900x500/9x9",
+      "name": "leaving leaves no board or clash effects",
+      "ok": true,
+      "detail": "effects=0"
+    },
+    {
+      "area": "arcade/mini-900x500/9x9",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "arcade/phone-390x844/4x4",
+      "name": "the board is 4x4",
+      "ok": true,
+      "detail": "cells=16 size=4"
+    },
+    {
+      "area": "arcade/phone-390x844/4x4",
+      "name": "combo pays every 2 fills",
+      "ok": true,
+      "detail": "combo=0/2 expected=0/2"
+    },
+    {
+      "area": "arcade/phone-390x844/4x4",
+      "name": "the energy readout is 0/2",
+      "ok": true,
+      "detail": "energy=0/2"
+    },
+    {
+      "area": "arcade/phone-390x844/4x4",
+      "name": "the Arcade rail is live",
+      "ok": true,
+      "detail": "data-arcade-active=true"
+    },
+    {
+      "area": "arcade/phone-390x844/4x4",
+      "name": "the Arcade toolbar shows every hotkey badge",
+      "ok": true,
+      "detail": "1/Q,2/W,3/E,4/R"
+    },
+    {
+      "area": "arcade/phone-390x844/4x4",
+      "name": "the keypad keeps only 4 digit keys",
+      "ok": true,
+      "detail": "visible=1234 hidden=56789"
+    },
+    {
+      "area": "arcade/phone-390x844/4x4",
+      "name": "the AI seat fills the room",
+      "ok": true,
+      "detail": "players=2/2"
+    },
+    {
+      "area": "arcade/phone-390x844/4x4",
+      "name": "the versus-only AI row is offered in the lobby",
+      "ok": true,
+      "detail": "hidden=false"
+    },
+    {
+      "area": "arcade/phone-390x844/4x4",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=390 window=390"
+    },
+    {
+      "area": "arcade/phone-390x844/4x4",
+      "name": "the Arcade rail stays inside the frame",
+      "ok": true,
+      "detail": "x=27 right=363 vw=390"
+    },
+    {
+      "area": "arcade/phone-390x844/4x4",
+      "name": "the keypad stays inside the frame",
+      "ok": true,
+      "detail": "x=27 right=363 vw=390"
+    },
+    {
+      "area": "arcade/phone-390x844/4x4",
+      "name": "the toolbar stays inside the frame",
+      "ok": true,
+      "detail": "x=40 right=350 vw=390"
+    },
+    {
+      "area": "arcade/phone-390x844/4x4",
+      "name": "the hit status readout stays inside the frame",
+      "ok": true,
+      "detail": "x=40 right=350 vw=390"
+    },
+    {
+      "area": "arcade/phone-390x844/4x4",
+      "name": "the rail never covers the board",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/phone-390x844/4x4",
+      "name": "the rail never covers the keypad",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/phone-390x844/4x4",
+      "name": "the keypad never covers the board",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/phone-390x844/4x4",
+      "name": "leaving lands on the room lobby",
+      "ok": true,
+      "detail": "roomLobby=true"
+    },
+    {
+      "area": "arcade/phone-390x844/4x4",
+      "name": "leaving clears the stage effect classes",
+      "ok": true,
+      "detail": "(none)"
+    },
+    {
+      "area": "arcade/phone-390x844/4x4",
+      "name": "leaving empties the ink layer",
+      "ok": true,
+      "detail": "children=0"
+    },
+    {
+      "area": "arcade/phone-390x844/4x4",
+      "name": "leaving empties the frost layer",
+      "ok": true,
+      "detail": "children=0"
+    },
+    {
+      "area": "arcade/phone-390x844/4x4",
+      "name": "leaving leaves no board or clash effects",
+      "ok": true,
+      "detail": "effects=0"
+    },
+    {
+      "area": "arcade/phone-390x844/4x4",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "arcade/phone-390x844/6x6",
+      "name": "the board is 6x6",
+      "ok": true,
+      "detail": "cells=36 size=6"
+    },
+    {
+      "area": "arcade/phone-390x844/6x6",
+      "name": "combo pays every 3 fills",
+      "ok": true,
+      "detail": "combo=0/3 expected=0/3"
+    },
+    {
+      "area": "arcade/phone-390x844/6x6",
+      "name": "the energy readout is 0/2",
+      "ok": true,
+      "detail": "energy=0/2"
+    },
+    {
+      "area": "arcade/phone-390x844/6x6",
+      "name": "the Arcade rail is live",
+      "ok": true,
+      "detail": "data-arcade-active=true"
+    },
+    {
+      "area": "arcade/phone-390x844/6x6",
+      "name": "the Arcade toolbar shows every hotkey badge",
+      "ok": true,
+      "detail": "1/Q,2/W,3/E,4/R"
+    },
+    {
+      "area": "arcade/phone-390x844/6x6",
+      "name": "the keypad keeps only 6 digit keys",
+      "ok": true,
+      "detail": "visible=123456 hidden=789"
+    },
+    {
+      "area": "arcade/phone-390x844/6x6",
+      "name": "the AI seat fills the room",
+      "ok": true,
+      "detail": "players=2/2"
+    },
+    {
+      "area": "arcade/phone-390x844/6x6",
+      "name": "the versus-only AI row is offered in the lobby",
+      "ok": true,
+      "detail": "hidden=false"
+    },
+    {
+      "area": "arcade/phone-390x844/6x6",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=390 window=390"
+    },
+    {
+      "area": "arcade/phone-390x844/6x6",
+      "name": "the Arcade rail stays inside the frame",
+      "ok": true,
+      "detail": "x=27 right=363 vw=390"
+    },
+    {
+      "area": "arcade/phone-390x844/6x6",
+      "name": "the keypad stays inside the frame",
+      "ok": true,
+      "detail": "x=27 right=363 vw=390"
+    },
+    {
+      "area": "arcade/phone-390x844/6x6",
+      "name": "the toolbar stays inside the frame",
+      "ok": true,
+      "detail": "x=40 right=350 vw=390"
+    },
+    {
+      "area": "arcade/phone-390x844/6x6",
+      "name": "the hit status readout stays inside the frame",
+      "ok": true,
+      "detail": "x=40 right=350 vw=390"
+    },
+    {
+      "area": "arcade/phone-390x844/6x6",
+      "name": "the rail never covers the board",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/phone-390x844/6x6",
+      "name": "the rail never covers the keypad",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/phone-390x844/6x6",
+      "name": "the keypad never covers the board",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/phone-390x844/6x6",
+      "name": "leaving lands on the room lobby",
+      "ok": true,
+      "detail": "roomLobby=true"
+    },
+    {
+      "area": "arcade/phone-390x844/6x6",
+      "name": "leaving clears the stage effect classes",
+      "ok": true,
+      "detail": "(none)"
+    },
+    {
+      "area": "arcade/phone-390x844/6x6",
+      "name": "leaving empties the ink layer",
+      "ok": true,
+      "detail": "children=0"
+    },
+    {
+      "area": "arcade/phone-390x844/6x6",
+      "name": "leaving empties the frost layer",
+      "ok": true,
+      "detail": "children=0"
+    },
+    {
+      "area": "arcade/phone-390x844/6x6",
+      "name": "leaving leaves no board or clash effects",
+      "ok": true,
+      "detail": "effects=0"
+    },
+    {
+      "area": "arcade/phone-390x844/6x6",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "arcade/phone-390x844/9x9",
+      "name": "the board is 9x9",
+      "ok": true,
+      "detail": "cells=81 size=9"
+    },
+    {
+      "area": "arcade/phone-390x844/9x9",
+      "name": "combo pays every 3 fills",
+      "ok": true,
+      "detail": "combo=0/3 expected=0/3"
+    },
+    {
+      "area": "arcade/phone-390x844/9x9",
+      "name": "the energy readout is 0/2",
+      "ok": true,
+      "detail": "energy=0/2"
+    },
+    {
+      "area": "arcade/phone-390x844/9x9",
+      "name": "the Arcade rail is live",
+      "ok": true,
+      "detail": "data-arcade-active=true"
+    },
+    {
+      "area": "arcade/phone-390x844/9x9",
+      "name": "the Arcade toolbar shows every hotkey badge",
+      "ok": true,
+      "detail": "1/Q,2/W,3/E,4/R"
+    },
+    {
+      "area": "arcade/phone-390x844/9x9",
+      "name": "the keypad keeps only 9 digit keys",
+      "ok": true,
+      "detail": "visible=123456789 hidden="
+    },
+    {
+      "area": "arcade/phone-390x844/9x9",
+      "name": "the AI seat fills the room",
+      "ok": true,
+      "detail": "players=2/2"
+    },
+    {
+      "area": "arcade/phone-390x844/9x9",
+      "name": "the versus-only AI row is offered in the lobby",
+      "ok": true,
+      "detail": "hidden=false"
+    },
+    {
+      "area": "arcade/phone-390x844/9x9",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=390 window=390"
+    },
+    {
+      "area": "arcade/phone-390x844/9x9",
+      "name": "the Arcade rail stays inside the frame",
+      "ok": true,
+      "detail": "x=27 right=363 vw=390"
+    },
+    {
+      "area": "arcade/phone-390x844/9x9",
+      "name": "the keypad stays inside the frame",
+      "ok": true,
+      "detail": "x=27 right=363 vw=390"
+    },
+    {
+      "area": "arcade/phone-390x844/9x9",
+      "name": "the toolbar stays inside the frame",
+      "ok": true,
+      "detail": "x=40 right=350 vw=390"
+    },
+    {
+      "area": "arcade/phone-390x844/9x9",
+      "name": "the hit status readout stays inside the frame",
+      "ok": true,
+      "detail": "x=40 right=350 vw=390"
+    },
+    {
+      "area": "arcade/phone-390x844/9x9",
+      "name": "the rail never covers the board",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/phone-390x844/9x9",
+      "name": "the rail never covers the keypad",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/phone-390x844/9x9",
+      "name": "the keypad never covers the board",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/phone-390x844/9x9",
+      "name": "leaving lands on the room lobby",
+      "ok": true,
+      "detail": "roomLobby=true"
+    },
+    {
+      "area": "arcade/phone-390x844/9x9",
+      "name": "leaving clears the stage effect classes",
+      "ok": true,
+      "detail": "(none)"
+    },
+    {
+      "area": "arcade/phone-390x844/9x9",
+      "name": "leaving empties the ink layer",
+      "ok": true,
+      "detail": "children=0"
+    },
+    {
+      "area": "arcade/phone-390x844/9x9",
+      "name": "leaving empties the frost layer",
+      "ok": true,
+      "detail": "children=0"
+    },
+    {
+      "area": "arcade/phone-390x844/9x9",
+      "name": "leaving leaves no board or clash effects",
+      "ok": true,
+      "detail": "effects=0"
+    },
+    {
+      "area": "arcade/phone-390x844/9x9",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "arcade/phone-360x800/4x4",
+      "name": "the board is 4x4",
+      "ok": true,
+      "detail": "cells=16 size=4"
+    },
+    {
+      "area": "arcade/phone-360x800/4x4",
+      "name": "combo pays every 2 fills",
+      "ok": true,
+      "detail": "combo=0/2 expected=0/2"
+    },
+    {
+      "area": "arcade/phone-360x800/4x4",
+      "name": "the energy readout is 0/2",
+      "ok": true,
+      "detail": "energy=0/2"
+    },
+    {
+      "area": "arcade/phone-360x800/4x4",
+      "name": "the Arcade rail is live",
+      "ok": true,
+      "detail": "data-arcade-active=true"
+    },
+    {
+      "area": "arcade/phone-360x800/4x4",
+      "name": "the Arcade toolbar shows every hotkey badge",
+      "ok": true,
+      "detail": "1/Q,2/W,3/E,4/R"
+    },
+    {
+      "area": "arcade/phone-360x800/4x4",
+      "name": "the keypad keeps only 4 digit keys",
+      "ok": true,
+      "detail": "visible=1234 hidden=56789"
+    },
+    {
+      "area": "arcade/phone-360x800/4x4",
+      "name": "the AI seat fills the room",
+      "ok": true,
+      "detail": "players=2/2"
+    },
+    {
+      "area": "arcade/phone-360x800/4x4",
+      "name": "the versus-only AI row is offered in the lobby",
+      "ok": true,
+      "detail": "hidden=false"
+    },
+    {
+      "area": "arcade/phone-360x800/4x4",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=360 window=360"
+    },
+    {
+      "area": "arcade/phone-360x800/4x4",
+      "name": "the Arcade rail stays inside the frame",
+      "ok": true,
+      "detail": "x=27 right=333 vw=360"
+    },
+    {
+      "area": "arcade/phone-360x800/4x4",
+      "name": "the keypad stays inside the frame",
+      "ok": true,
+      "detail": "x=27 right=333 vw=360"
+    },
+    {
+      "area": "arcade/phone-360x800/4x4",
+      "name": "the toolbar stays inside the frame",
+      "ok": true,
+      "detail": "x=40 right=320 vw=360"
+    },
+    {
+      "area": "arcade/phone-360x800/4x4",
+      "name": "the hit status readout stays inside the frame",
+      "ok": true,
+      "detail": "x=40 right=320 vw=360"
+    },
+    {
+      "area": "arcade/phone-360x800/4x4",
+      "name": "the rail never covers the board",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/phone-360x800/4x4",
+      "name": "the rail never covers the keypad",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/phone-360x800/4x4",
+      "name": "the keypad never covers the board",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/phone-360x800/4x4",
+      "name": "leaving lands on the room lobby",
+      "ok": true,
+      "detail": "roomLobby=true"
+    },
+    {
+      "area": "arcade/phone-360x800/4x4",
+      "name": "leaving clears the stage effect classes",
+      "ok": true,
+      "detail": "(none)"
+    },
+    {
+      "area": "arcade/phone-360x800/4x4",
+      "name": "leaving empties the ink layer",
+      "ok": true,
+      "detail": "children=0"
+    },
+    {
+      "area": "arcade/phone-360x800/4x4",
+      "name": "leaving empties the frost layer",
+      "ok": true,
+      "detail": "children=0"
+    },
+    {
+      "area": "arcade/phone-360x800/4x4",
+      "name": "leaving leaves no board or clash effects",
+      "ok": true,
+      "detail": "effects=0"
+    },
+    {
+      "area": "arcade/phone-360x800/4x4",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "arcade/phone-360x800/6x6",
+      "name": "the board is 6x6",
+      "ok": true,
+      "detail": "cells=36 size=6"
+    },
+    {
+      "area": "arcade/phone-360x800/6x6",
+      "name": "combo pays every 3 fills",
+      "ok": true,
+      "detail": "combo=0/3 expected=0/3"
+    },
+    {
+      "area": "arcade/phone-360x800/6x6",
+      "name": "the energy readout is 0/2",
+      "ok": true,
+      "detail": "energy=0/2"
+    },
+    {
+      "area": "arcade/phone-360x800/6x6",
+      "name": "the Arcade rail is live",
+      "ok": true,
+      "detail": "data-arcade-active=true"
+    },
+    {
+      "area": "arcade/phone-360x800/6x6",
+      "name": "the Arcade toolbar shows every hotkey badge",
+      "ok": true,
+      "detail": "1/Q,2/W,3/E,4/R"
+    },
+    {
+      "area": "arcade/phone-360x800/6x6",
+      "name": "the keypad keeps only 6 digit keys",
+      "ok": true,
+      "detail": "visible=123456 hidden=789"
+    },
+    {
+      "area": "arcade/phone-360x800/6x6",
+      "name": "the AI seat fills the room",
+      "ok": true,
+      "detail": "players=2/2"
+    },
+    {
+      "area": "arcade/phone-360x800/6x6",
+      "name": "the versus-only AI row is offered in the lobby",
+      "ok": true,
+      "detail": "hidden=false"
+    },
+    {
+      "area": "arcade/phone-360x800/6x6",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=360 window=360"
+    },
+    {
+      "area": "arcade/phone-360x800/6x6",
+      "name": "the Arcade rail stays inside the frame",
+      "ok": true,
+      "detail": "x=27 right=333 vw=360"
+    },
+    {
+      "area": "arcade/phone-360x800/6x6",
+      "name": "the keypad stays inside the frame",
+      "ok": true,
+      "detail": "x=27 right=333 vw=360"
+    },
+    {
+      "area": "arcade/phone-360x800/6x6",
+      "name": "the toolbar stays inside the frame",
+      "ok": true,
+      "detail": "x=40 right=320 vw=360"
+    },
+    {
+      "area": "arcade/phone-360x800/6x6",
+      "name": "the hit status readout stays inside the frame",
+      "ok": true,
+      "detail": "x=40 right=320 vw=360"
+    },
+    {
+      "area": "arcade/phone-360x800/6x6",
+      "name": "the rail never covers the board",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/phone-360x800/6x6",
+      "name": "the rail never covers the keypad",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/phone-360x800/6x6",
+      "name": "the keypad never covers the board",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/phone-360x800/6x6",
+      "name": "leaving lands on the room lobby",
+      "ok": true,
+      "detail": "roomLobby=true"
+    },
+    {
+      "area": "arcade/phone-360x800/6x6",
+      "name": "leaving clears the stage effect classes",
+      "ok": true,
+      "detail": "(none)"
+    },
+    {
+      "area": "arcade/phone-360x800/6x6",
+      "name": "leaving empties the ink layer",
+      "ok": true,
+      "detail": "children=0"
+    },
+    {
+      "area": "arcade/phone-360x800/6x6",
+      "name": "leaving empties the frost layer",
+      "ok": true,
+      "detail": "children=0"
+    },
+    {
+      "area": "arcade/phone-360x800/6x6",
+      "name": "leaving leaves no board or clash effects",
+      "ok": true,
+      "detail": "effects=0"
+    },
+    {
+      "area": "arcade/phone-360x800/6x6",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "arcade/phone-360x800/9x9",
+      "name": "the board is 9x9",
+      "ok": true,
+      "detail": "cells=81 size=9"
+    },
+    {
+      "area": "arcade/phone-360x800/9x9",
+      "name": "combo pays every 3 fills",
+      "ok": true,
+      "detail": "combo=0/3 expected=0/3"
+    },
+    {
+      "area": "arcade/phone-360x800/9x9",
+      "name": "the energy readout is 0/2",
+      "ok": true,
+      "detail": "energy=0/2"
+    },
+    {
+      "area": "arcade/phone-360x800/9x9",
+      "name": "the Arcade rail is live",
+      "ok": true,
+      "detail": "data-arcade-active=true"
+    },
+    {
+      "area": "arcade/phone-360x800/9x9",
+      "name": "the Arcade toolbar shows every hotkey badge",
+      "ok": true,
+      "detail": "1/Q,2/W,3/E,4/R"
+    },
+    {
+      "area": "arcade/phone-360x800/9x9",
+      "name": "the keypad keeps only 9 digit keys",
+      "ok": true,
+      "detail": "visible=123456789 hidden="
+    },
+    {
+      "area": "arcade/phone-360x800/9x9",
+      "name": "the AI seat fills the room",
+      "ok": true,
+      "detail": "players=2/2"
+    },
+    {
+      "area": "arcade/phone-360x800/9x9",
+      "name": "the versus-only AI row is offered in the lobby",
+      "ok": true,
+      "detail": "hidden=false"
+    },
+    {
+      "area": "arcade/phone-360x800/9x9",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=360 window=360"
+    },
+    {
+      "area": "arcade/phone-360x800/9x9",
+      "name": "the Arcade rail stays inside the frame",
+      "ok": true,
+      "detail": "x=27 right=333 vw=360"
+    },
+    {
+      "area": "arcade/phone-360x800/9x9",
+      "name": "the keypad stays inside the frame",
+      "ok": true,
+      "detail": "x=27 right=333 vw=360"
+    },
+    {
+      "area": "arcade/phone-360x800/9x9",
+      "name": "the toolbar stays inside the frame",
+      "ok": true,
+      "detail": "x=40 right=320 vw=360"
+    },
+    {
+      "area": "arcade/phone-360x800/9x9",
+      "name": "the hit status readout stays inside the frame",
+      "ok": true,
+      "detail": "x=40 right=320 vw=360"
+    },
+    {
+      "area": "arcade/phone-360x800/9x9",
+      "name": "the rail never covers the board",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/phone-360x800/9x9",
+      "name": "the rail never covers the keypad",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/phone-360x800/9x9",
+      "name": "the keypad never covers the board",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/phone-360x800/9x9",
+      "name": "leaving lands on the room lobby",
+      "ok": true,
+      "detail": "roomLobby=true"
+    },
+    {
+      "area": "arcade/phone-360x800/9x9",
+      "name": "leaving clears the stage effect classes",
+      "ok": true,
+      "detail": "(none)"
+    },
+    {
+      "area": "arcade/phone-360x800/9x9",
+      "name": "leaving empties the ink layer",
+      "ok": true,
+      "detail": "children=0"
+    },
+    {
+      "area": "arcade/phone-360x800/9x9",
+      "name": "leaving empties the frost layer",
+      "ok": true,
+      "detail": "children=0"
+    },
+    {
+      "area": "arcade/phone-360x800/9x9",
+      "name": "leaving leaves no board or clash effects",
+      "ok": true,
+      "detail": "effects=0"
+    },
+    {
+      "area": "arcade/phone-360x800/9x9",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "arcade/desktop-1440x900/4x4",
+      "name": "the board is 4x4",
+      "ok": true,
+      "detail": "cells=16 size=4"
+    },
+    {
+      "area": "arcade/desktop-1440x900/4x4",
+      "name": "combo pays every 2 fills",
+      "ok": true,
+      "detail": "combo=0/2 expected=0/2"
+    },
+    {
+      "area": "arcade/desktop-1440x900/4x4",
+      "name": "the energy readout is 0/2",
+      "ok": true,
+      "detail": "energy=0/2"
+    },
+    {
+      "area": "arcade/desktop-1440x900/4x4",
+      "name": "the Arcade rail is live",
+      "ok": true,
+      "detail": "data-arcade-active=true"
+    },
+    {
+      "area": "arcade/desktop-1440x900/4x4",
+      "name": "the Arcade toolbar shows every hotkey badge",
+      "ok": true,
+      "detail": "1/Q,2/W,3/E,4/R"
+    },
+    {
+      "area": "arcade/desktop-1440x900/4x4",
+      "name": "the keypad keeps only 4 digit keys",
+      "ok": true,
+      "detail": "visible=1234 hidden=56789"
+    },
+    {
+      "area": "arcade/desktop-1440x900/4x4",
+      "name": "the AI seat fills the room",
+      "ok": true,
+      "detail": "players=2/2"
+    },
+    {
+      "area": "arcade/desktop-1440x900/4x4",
+      "name": "the versus-only AI row is offered in the lobby",
+      "ok": true,
+      "detail": "hidden=false"
+    },
+    {
+      "area": "arcade/desktop-1440x900/4x4",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=1440 window=1440"
+    },
+    {
+      "area": "arcade/desktop-1440x900/4x4",
+      "name": "the Arcade rail stays inside the frame",
+      "ok": true,
+      "detail": "x=191 right=1007 vw=1440"
+    },
+    {
+      "area": "arcade/desktop-1440x900/4x4",
+      "name": "the keypad stays inside the frame",
+      "ok": true,
+      "detail": "x=1051 right=1321 vw=1440"
+    },
+    {
+      "area": "arcade/desktop-1440x900/4x4",
+      "name": "the toolbar stays inside the frame",
+      "ok": true,
+      "detail": "x=204 right=994 vw=1440"
+    },
+    {
+      "area": "arcade/desktop-1440x900/4x4",
+      "name": "the hit status readout stays inside the frame",
+      "ok": true,
+      "detail": "x=204 right=994 vw=1440"
+    },
+    {
+      "area": "arcade/desktop-1440x900/4x4",
+      "name": "the rail never covers the board",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/desktop-1440x900/4x4",
+      "name": "the rail never covers the keypad",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/desktop-1440x900/4x4",
+      "name": "the keypad never covers the board",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/desktop-1440x900/4x4",
+      "name": "leaving lands on the room lobby",
+      "ok": true,
+      "detail": "roomLobby=true"
+    },
+    {
+      "area": "arcade/desktop-1440x900/4x4",
+      "name": "leaving clears the stage effect classes",
+      "ok": true,
+      "detail": "(none)"
+    },
+    {
+      "area": "arcade/desktop-1440x900/4x4",
+      "name": "leaving empties the ink layer",
+      "ok": true,
+      "detail": "children=0"
+    },
+    {
+      "area": "arcade/desktop-1440x900/4x4",
+      "name": "leaving empties the frost layer",
+      "ok": true,
+      "detail": "children=0"
+    },
+    {
+      "area": "arcade/desktop-1440x900/4x4",
+      "name": "leaving leaves no board or clash effects",
+      "ok": true,
+      "detail": "effects=0"
+    },
+    {
+      "area": "arcade/desktop-1440x900/4x4",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "arcade/desktop-1440x900/6x6",
+      "name": "the board is 6x6",
+      "ok": true,
+      "detail": "cells=36 size=6"
+    },
+    {
+      "area": "arcade/desktop-1440x900/6x6",
+      "name": "combo pays every 3 fills",
+      "ok": true,
+      "detail": "combo=0/3 expected=0/3"
+    },
+    {
+      "area": "arcade/desktop-1440x900/6x6",
+      "name": "the energy readout is 0/2",
+      "ok": true,
+      "detail": "energy=0/2"
+    },
+    {
+      "area": "arcade/desktop-1440x900/6x6",
+      "name": "the Arcade rail is live",
+      "ok": true,
+      "detail": "data-arcade-active=true"
+    },
+    {
+      "area": "arcade/desktop-1440x900/6x6",
+      "name": "the Arcade toolbar shows every hotkey badge",
+      "ok": true,
+      "detail": "1/Q,2/W,3/E,4/R"
+    },
+    {
+      "area": "arcade/desktop-1440x900/6x6",
+      "name": "the keypad keeps only 6 digit keys",
+      "ok": true,
+      "detail": "visible=123456 hidden=789"
+    },
+    {
+      "area": "arcade/desktop-1440x900/6x6",
+      "name": "the AI seat fills the room",
+      "ok": true,
+      "detail": "players=2/2"
+    },
+    {
+      "area": "arcade/desktop-1440x900/6x6",
+      "name": "the versus-only AI row is offered in the lobby",
+      "ok": true,
+      "detail": "hidden=false"
+    },
+    {
+      "area": "arcade/desktop-1440x900/6x6",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=1440 window=1440"
+    },
+    {
+      "area": "arcade/desktop-1440x900/6x6",
+      "name": "the Arcade rail stays inside the frame",
+      "ok": true,
+      "detail": "x=191 right=1007 vw=1440"
+    },
+    {
+      "area": "arcade/desktop-1440x900/6x6",
+      "name": "the keypad stays inside the frame",
+      "ok": true,
+      "detail": "x=1051 right=1321 vw=1440"
+    },
+    {
+      "area": "arcade/desktop-1440x900/6x6",
+      "name": "the toolbar stays inside the frame",
+      "ok": true,
+      "detail": "x=204 right=994 vw=1440"
+    },
+    {
+      "area": "arcade/desktop-1440x900/6x6",
+      "name": "the hit status readout stays inside the frame",
+      "ok": true,
+      "detail": "x=204 right=994 vw=1440"
+    },
+    {
+      "area": "arcade/desktop-1440x900/6x6",
+      "name": "the rail never covers the board",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/desktop-1440x900/6x6",
+      "name": "the rail never covers the keypad",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/desktop-1440x900/6x6",
+      "name": "the keypad never covers the board",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/desktop-1440x900/6x6",
+      "name": "leaving lands on the room lobby",
+      "ok": true,
+      "detail": "roomLobby=true"
+    },
+    {
+      "area": "arcade/desktop-1440x900/6x6",
+      "name": "leaving clears the stage effect classes",
+      "ok": true,
+      "detail": "(none)"
+    },
+    {
+      "area": "arcade/desktop-1440x900/6x6",
+      "name": "leaving empties the ink layer",
+      "ok": true,
+      "detail": "children=0"
+    },
+    {
+      "area": "arcade/desktop-1440x900/6x6",
+      "name": "leaving empties the frost layer",
+      "ok": true,
+      "detail": "children=0"
+    },
+    {
+      "area": "arcade/desktop-1440x900/6x6",
+      "name": "leaving leaves no board or clash effects",
+      "ok": true,
+      "detail": "effects=0"
+    },
+    {
+      "area": "arcade/desktop-1440x900/6x6",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "arcade/desktop-1440x900/9x9",
+      "name": "the board is 9x9",
+      "ok": true,
+      "detail": "cells=81 size=9"
+    },
+    {
+      "area": "arcade/desktop-1440x900/9x9",
+      "name": "combo pays every 3 fills",
+      "ok": true,
+      "detail": "combo=0/3 expected=0/3"
+    },
+    {
+      "area": "arcade/desktop-1440x900/9x9",
+      "name": "the energy readout is 0/2",
+      "ok": true,
+      "detail": "energy=0/2"
+    },
+    {
+      "area": "arcade/desktop-1440x900/9x9",
+      "name": "the Arcade rail is live",
+      "ok": true,
+      "detail": "data-arcade-active=true"
+    },
+    {
+      "area": "arcade/desktop-1440x900/9x9",
+      "name": "the Arcade toolbar shows every hotkey badge",
+      "ok": true,
+      "detail": "1/Q,2/W,3/E,4/R"
+    },
+    {
+      "area": "arcade/desktop-1440x900/9x9",
+      "name": "the keypad keeps only 9 digit keys",
+      "ok": true,
+      "detail": "visible=123456789 hidden="
+    },
+    {
+      "area": "arcade/desktop-1440x900/9x9",
+      "name": "the AI seat fills the room",
+      "ok": true,
+      "detail": "players=2/2"
+    },
+    {
+      "area": "arcade/desktop-1440x900/9x9",
+      "name": "the versus-only AI row is offered in the lobby",
+      "ok": true,
+      "detail": "hidden=false"
+    },
+    {
+      "area": "arcade/desktop-1440x900/9x9",
+      "name": "no horizontal overflow",
+      "ok": true,
+      "detail": "doc=1440 window=1440"
+    },
+    {
+      "area": "arcade/desktop-1440x900/9x9",
+      "name": "the Arcade rail stays inside the frame",
+      "ok": true,
+      "detail": "x=191 right=1007 vw=1440"
+    },
+    {
+      "area": "arcade/desktop-1440x900/9x9",
+      "name": "the keypad stays inside the frame",
+      "ok": true,
+      "detail": "x=1051 right=1321 vw=1440"
+    },
+    {
+      "area": "arcade/desktop-1440x900/9x9",
+      "name": "the toolbar stays inside the frame",
+      "ok": true,
+      "detail": "x=204 right=994 vw=1440"
+    },
+    {
+      "area": "arcade/desktop-1440x900/9x9",
+      "name": "the hit status readout stays inside the frame",
+      "ok": true,
+      "detail": "x=204 right=994 vw=1440"
+    },
+    {
+      "area": "arcade/desktop-1440x900/9x9",
+      "name": "the rail never covers the board",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/desktop-1440x900/9x9",
+      "name": "the rail never covers the keypad",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/desktop-1440x900/9x9",
+      "name": "the keypad never covers the board",
+      "ok": true,
+      "detail": "overlap=0"
+    },
+    {
+      "area": "arcade/desktop-1440x900/9x9",
+      "name": "leaving lands on the room lobby",
+      "ok": true,
+      "detail": "roomLobby=true"
+    },
+    {
+      "area": "arcade/desktop-1440x900/9x9",
+      "name": "leaving clears the stage effect classes",
+      "ok": true,
+      "detail": "(none)"
+    },
+    {
+      "area": "arcade/desktop-1440x900/9x9",
+      "name": "leaving empties the ink layer",
+      "ok": true,
+      "detail": "children=0"
+    },
+    {
+      "area": "arcade/desktop-1440x900/9x9",
+      "name": "leaving empties the frost layer",
+      "ok": true,
+      "detail": "children=0"
+    },
+    {
+      "area": "arcade/desktop-1440x900/9x9",
+      "name": "leaving leaves no board or clash effects",
+      "ok": true,
+      "detail": "effects=0"
+    },
+    {
+      "area": "arcade/desktop-1440x900/9x9",
+      "name": "no page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "two-client/versus-6x6",
+      "name": "client A sees the 6x6 board",
+      "ok": true,
+      "detail": "cells=36"
+    },
+    {
+      "area": "two-client/versus-6x6",
+      "name": "client B sees the 6x6 board",
+      "ok": true,
+      "detail": "cells=36"
+    },
+    {
+      "area": "two-client/versus-6x6",
+      "name": "both clients place two players in the room",
+      "ok": true,
+      "detail": "A=2/2 B=2/2"
+    },
+    {
+      "area": "two-client/versus-6x6",
+      "name": "client A's Arcade rail is live",
+      "ok": true,
+      "detail": "A=true"
+    },
+    {
+      "area": "two-client/versus-6x6",
+      "name": "client B's Arcade rail is live",
+      "ok": true,
+      "detail": "B=true"
+    },
+    {
+      "area": "two-client/versus-6x6",
+      "name": "client A has no horizontal overflow",
+      "ok": true,
+      "detail": "doc=1226"
+    },
+    {
+      "area": "two-client/versus-6x6",
+      "name": "client B has no horizontal overflow",
+      "ok": true,
+      "detail": "doc=1226"
+    },
+    {
+      "area": "two-client/versus-6x6",
+      "name": "no page errors on either client",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "runtime",
+      "name": "a Discord frame without a handshake falls back to the web surface",
+      "ok": true,
+      "detail": "data-runtime-kind=web"
+    },
+    {
+      "area": "runtime",
+      "name": "the fallback paints no page error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "area": "runtime",
+      "name": "the diagnostics panel reports no Discord identity on the web",
+      "ok": true,
+      "detail": "Runtime diagnosticsclosepage entryLobby / player=A / /index.htmlpage url originhttp://127.0.0.1 (not a Discord proxy host)full-page navigationno, first document"
+    }
+  ]
+}

@@ -2,6 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const crypto = require("node:crypto");
+const boardSpec = require("./board-spec.js");
 
 const ROUND_PROTOCOL_VERSION = 3;
 const ROUND_ENGINE_VERSION = "p2-phase-d";
@@ -21,6 +22,36 @@ const VERSUS_SCORING_RULES = Object.freeze({
   bombPenaltyPoints: 0,
 });
 
+// Classic Arcade (Versus powerups). Every timer below is authoritative on the server: the client
+// only renders what this state says, so a laggy or patched client can never shorten a hit or grant
+// itself extra energy.
+const ARCADE_RULES = Object.freeze({
+  comboPerEnergy: 3,
+  maxEnergy: 2,
+  globalCooldownMs: 3000,
+  inkBombDurationMs: 2500,
+  earthquakeDurationMs: 2000,
+  freezeLockDurationMs: 3000,
+  freezeLockMaxCells: 2,
+  shieldBlockEffectMs: 900,
+  castFlashEffectMs: 700,
+});
+
+// Hotkey order is the array order: 1 Ink Bomb, 2 Earthquake, 3 Freeze Lock, 4 Shield.
+const ARCADE_TOOLS = Object.freeze(["ink_bomb", "earthquake", "freeze_lock", "shield"]);
+const ARCADE_ATTACK_TOOLS = Object.freeze(["ink_bomb", "earthquake", "freeze_lock"]);
+
+// `ARCADE_RULES` is the 9×9 baseline and every value in it holds for the 6×6 board too. A 4×4 board
+// simply has too few empty squares for a three-fill combo to pay out inside a short match, so the one
+// size-dependent rule — how many first-correct fills buy a power-up — is read from the shared board
+// spec here rather than frozen into the constant.
+function resolveArcadeRules(boardSize) {
+  return {
+    ...ARCADE_RULES,
+    comboPerEnergy: boardSpec.getArcadeComboPerEnergy(boardSize),
+  };
+}
+
 const MAX_REQUEST_LEDGER_SIZE = 256;
 const MAX_UNDO_STACK_SIZE = 64;
 
@@ -39,6 +70,20 @@ const PUZZLE_BANK_FILES = Object.freeze({
   hard: {
     filePath: path.join(__dirname, "puzzle-bank", "hard.js"),
     globalName: "SUDOKU_PUZZLE_BANK_HARD",
+  },
+});
+
+// The 4×4 and 6×6 banks ship one file per board size rather than one per difficulty: each file is an
+// object keyed by the same `{ easy, medium, hard }` the 9×9 banks are flattened into, so a caller can
+// pick a puzzle by board size and difficulty with a single lookup.
+const BOARD_SIZE_BANK_FILES = Object.freeze({
+  4: {
+    filePath: path.join(__dirname, "puzzle-bank", "board4.js"),
+    globalName: "SUDOKU_PUZZLE_BANK_4",
+  },
+  6: {
+    filePath: path.join(__dirname, "puzzle-bank", "board6.js"),
+    globalName: "SUDOKU_PUZZLE_BANK_6",
   },
 });
 
@@ -95,11 +140,144 @@ function cloneUndoEntry(entry) {
   };
 }
 
+function createArcadePlayerState() {
+  return {
+    // combo counts first-correct fills toward the next energy point. It resets on a wrong entry and
+    // whenever it pays out, so it never grows past `comboPerEnergy`.
+    combo: 0,
+    energy: 0,
+    cooldownUntil: 0,
+    shield: false,
+    // scoredCells remembers every cell that already paid combo credit, so clearing and refilling the
+    // same cell cannot be farmed for a second point of energy.
+    scoredCells: [],
+    // The single negative effect this player is currently suffering, or null. Versus only ever lets
+    // one land per player, which is what makes a fresh hit show as "immune" instead of stacking.
+    attack: null,
+  };
+}
+
+function cloneArcadePlayerState(state) {
+  const source = state && typeof state === "object" ? state : {};
+
+  return {
+    combo: Number.isInteger(source.combo) && source.combo > 0 ? source.combo : 0,
+    energy: Number.isInteger(source.energy) && source.energy > 0 ? source.energy : 0,
+    cooldownUntil: Number.isFinite(source.cooldownUntil) ? Number(source.cooldownUntil) : 0,
+    shield: source.shield === true,
+    scoredCells: Array.isArray(source.scoredCells)
+      ? source.scoredCells.filter((index) => Number.isInteger(index) && index >= 0)
+      : [],
+    attack: source.attack && typeof source.attack === "object"
+      ? {
+        ...source.attack,
+        cells: Array.isArray(source.attack.cells) ? [...source.attack.cells] : [],
+      }
+      : null,
+  };
+}
+
+function cloneArcadeState(arcade) {
+  const source = arcade && typeof arcade === "object" ? arcade : {};
+
+  return {
+    A: cloneArcadePlayerState(source.A),
+    B: cloneArcadePlayerState(source.B),
+  };
+}
+
+// Per-seat telemetry that the post-match highlight badges and the Discord battle report are built
+// from. Every field is incremented at the one authoritative place its event happens, and the whole
+// block is frozen into `matchSummary` the moment the round completes — before `resetArcadeState()`
+// throws away the seat state those numbers were read from.
+function createMatchStats() {
+  return {
+    // `arcade.combo` cannot stand in for this: it is zeroed whenever it pays out an energy point, so
+    // the longest run of first-try correct fills needs a counter of its own.
+    maxStreak: 0,
+    currentStreak: 0,
+    // Offensive casts and the subset that actually landed. A cast eaten by a shield or by an already
+    // live attack is a cast, never a hit.
+    attacksCast: 0,
+    attacksHit: 0,
+    // Correct fills made while this seat was the one blinded by an Ink Bomb / shaken by an
+    // Earthquake.
+    blindCellsFilled: 0,
+    quakeCellsFilled: 0,
+    // Incoming attacks this seat's own shield ate, and incoming attacks that landed on it.
+    shieldsTriggered: 0,
+    timesFrozen: 0,
+    timesInked: 0,
+    // Co-op bookkeeping: how much of the board each seat solved, and how often it guessed wrong.
+    correctFills: 0,
+    mistakes: 0,
+  };
+}
+
+function readMatchCount(value) {
+  return Number.isInteger(value) && value > 0 ? value : 0;
+}
+
+function cloneMatchStats(stats) {
+  const source = stats && typeof stats === "object" ? stats : {};
+
+  return {
+    maxStreak: readMatchCount(source.maxStreak),
+    currentStreak: readMatchCount(source.currentStreak),
+    attacksCast: readMatchCount(source.attacksCast),
+    attacksHit: readMatchCount(source.attacksHit),
+    blindCellsFilled: readMatchCount(source.blindCellsFilled),
+    quakeCellsFilled: readMatchCount(source.quakeCellsFilled),
+    shieldsTriggered: readMatchCount(source.shieldsTriggered),
+    timesFrozen: readMatchCount(source.timesFrozen),
+    timesInked: readMatchCount(source.timesInked),
+    correctFills: readMatchCount(source.correctFills),
+    mistakes: readMatchCount(source.mistakes),
+  };
+}
+
+function cloneMatchSummary(summary) {
+  if (!summary || typeof summary !== "object") {
+    return null;
+  }
+
+  return {
+    matchMode: summary.matchMode === "versus" ? "versus" : "coop",
+    boardSize: readMatchCount(summary.boardSize),
+    winner: summary.winner === "A" || summary.winner === "B" ? summary.winner : "",
+    completedAt: Number.isFinite(summary.completedAt) ? Number(summary.completedAt) : null,
+    stats: {
+      A: cloneMatchStats(summary.stats?.A),
+      B: cloneMatchStats(summary.stats?.B),
+    },
+    // Non-given squares this seat never claimed. In Versus that is exactly the number of cells the
+    // opponent took, which is what "lost with 1 cell left" is measured against.
+    cellsLeft: {
+      A: readMatchCount(summary.cellsLeft?.A),
+      B: readMatchCount(summary.cellsLeft?.B),
+    },
+    contributionPct: {
+      A: readMatchCount(summary.contributionPct?.A),
+      B: readMatchCount(summary.contributionPct?.B),
+    },
+    totalMistakes: readMatchCount(summary.totalMistakes),
+    streakBroken: readMatchCount(summary.streakBroken),
+    winStreak: readMatchCount(summary.winStreak),
+  };
+}
+
 function cloneRoundState(roundState) {
   return {
     ...roundState,
     scoringRules: { ...roundState.scoringRules },
     timings: { ...roundState.timings },
+    arcadeRules: { ...roundState.arcadeRules },
+    arcade: cloneArcadeState(roundState.arcade),
+    matchStats: {
+      A: cloneMatchStats(roundState.matchStats?.A),
+      B: cloneMatchStats(roundState.matchStats?.B),
+    },
+    matchSummary: cloneMatchSummary(roundState.matchSummary),
     scores: { ...roundState.scores },
     restartVotes: {
       A: roundState.restartVotes?.A === true,
@@ -172,12 +350,15 @@ function cloneNotes(notes) {
   return nextNotes;
 }
 
-function readPuzzleBank(difficulty) {
-  if (puzzleBankCache.has(difficulty)) {
-    return puzzleBankCache.get(difficulty);
+function readPuzzleBank(difficulty, boardSize = 9) {
+  const size = boardSpec.resolveBoardSize(boardSize);
+  const cacheKey = `${size}:${difficulty}`;
+
+  if (puzzleBankCache.has(cacheKey)) {
+    return puzzleBankCache.get(cacheKey);
   }
 
-  const descriptor = PUZZLE_BANK_FILES[difficulty];
+  const descriptor = size === 9 ? PUZZLE_BANK_FILES[difficulty] : BOARD_SIZE_BANK_FILES[size];
 
   if (!descriptor) {
     throw new Error(`Unsupported puzzle difficulty: ${difficulty}`);
@@ -186,11 +367,13 @@ function readPuzzleBank(difficulty) {
   const code = fs.readFileSync(descriptor.filePath, "utf8");
   const sandbox = { window: {} };
   vm.runInNewContext(code, sandbox, { filename: descriptor.filePath });
-  const puzzles = Array.isArray(sandbox.window[descriptor.globalName])
-    ? sandbox.window[descriptor.globalName].map((entry) => ({ ...entry }))
-    : [];
+  const raw = sandbox.window[descriptor.globalName];
+  // A 9×9 bank file is the bare array of puzzles; a size bank file is the `{ easy, medium, hard }`
+  // object those arrays are grouped into, so the level is selected here instead of at the call site.
+  const source = size === 9 ? raw : raw ? raw[difficulty] : null;
+  const puzzles = Array.isArray(source) ? source.map((entry) => ({ ...entry })) : [];
 
-  puzzleBankCache.set(difficulty, puzzles);
+  puzzleBankCache.set(cacheKey, puzzles);
   return puzzles;
 }
 
@@ -245,8 +428,9 @@ function greatestCommonDivisor(a, b) {
   return left || 1;
 }
 
-function getDailyPuzzleConfigs(difficulty, requestedCount = getStandardDailyPuzzleCount()) {
-  const puzzles = readPuzzleBank(difficulty);
+function getDailyPuzzleConfigs(difficulty, boardSize = 9, requestedCount = getStandardDailyPuzzleCount()) {
+  const size = boardSpec.resolveBoardSize(boardSize);
+  const puzzles = readPuzzleBank(difficulty, size);
 
   if (puzzles.length <= requestedCount) {
     return puzzles;
@@ -254,8 +438,10 @@ function getDailyPuzzleConfigs(difficulty, requestedCount = getStandardDailyPuzz
 
   const todayKey = getDailyPuzzleDateKey();
   const selected = [];
-  const start = hashString(`${todayKey}:${difficulty}:start`) % puzzles.length;
-  let step = (hashString(`${todayKey}:${difficulty}:step`) % (puzzles.length - 1)) + 1;
+  // The size is part of the seed so the 4×4, 6×6 and 9×9 dailies rotate independently instead of
+  // always landing on the same offset within their own, differently-sized banks.
+  const start = hashString(`${todayKey}:${size}:${difficulty}:start`) % puzzles.length;
+  let step = (hashString(`${todayKey}:${size}:${difficulty}:step`) % (puzzles.length - 1)) + 1;
 
   while (greatestCommonDivisor(step, puzzles.length) !== 1) {
     step = (step % (puzzles.length - 1)) + 1;
@@ -270,16 +456,25 @@ function getDailyPuzzleConfigs(difficulty, requestedCount = getStandardDailyPuzz
 
 function solvePuzzleString(puzzleString) {
   const cells = String(puzzleString || "").split("");
-  const rows = Array.from({ length: 9 }, () => new Set());
-  const cols = Array.from({ length: 9 }, () => new Set());
-  const boxes = Array.from({ length: 9 }, () => new Set());
+  const spec = boardSpec.boardSpecForLength(cells.length);
+
+  if (!spec) {
+    return "";
+  }
+
+  const { size, digits, boxRows, boxCols } = spec;
+  const boxesPerBand = size / boxCols;
+  const boxOf = (row, col) => Math.floor(row / boxRows) * boxesPerBand + Math.floor(col / boxCols);
+  const rows = Array.from({ length: size }, () => new Set());
+  const cols = Array.from({ length: size }, () => new Set());
+  const boxes = Array.from({ length: size }, () => new Set());
   const empties = [];
 
-  for (let index = 0; index < 81; index += 1) {
+  for (let index = 0; index < cells.length; index += 1) {
     const digit = cells[index];
-    const row = Math.floor(index / 9);
-    const col = index % 9;
-    const box = Math.floor(row / 3) * 3 + Math.floor(col / 3);
+    const row = Math.floor(index / size);
+    const col = index % size;
+    const box = boxOf(row, col);
 
     if (digit === "0") {
       empties.push(index);
@@ -301,12 +496,12 @@ function solvePuzzleString(puzzleString) {
 
     for (let cursor = emptyIndex; cursor < empties.length; cursor += 1) {
       const cellIndex = empties[cursor];
-      const row = Math.floor(cellIndex / 9);
-      const col = cellIndex % 9;
-      const box = Math.floor(row / 3) * 3 + Math.floor(col / 3);
+      const row = Math.floor(cellIndex / size);
+      const col = cellIndex % size;
+      const box = boxOf(row, col);
       const options = [];
 
-      for (let digit = 1; digit <= 9; digit += 1) {
+      for (let digit = 1; digit <= digits; digit += 1) {
         const value = String(digit);
 
         if (!rows[row].has(value) && !cols[col].has(value) && !boxes[box].has(value)) {
@@ -326,9 +521,9 @@ function solvePuzzleString(puzzleString) {
 
     [empties[emptyIndex], empties[bestIndex]] = [empties[bestIndex], empties[emptyIndex]];
     const cellIndex = empties[emptyIndex];
-    const row = Math.floor(cellIndex / 9);
-    const col = cellIndex % 9;
-    const box = Math.floor(row / 3) * 3 + Math.floor(col / 3);
+    const row = Math.floor(cellIndex / size);
+    const col = cellIndex % size;
+    const box = boxOf(row, col);
 
     for (const value of bestOptions) {
       cells[cellIndex] = value;
@@ -356,7 +551,7 @@ function getPuzzleConfigForSelection(selection = {}) {
   const difficulty = String(selection.difficulty || "").trim().toLowerCase();
   const puzzleId = String(selection.puzzleId || "").trim();
   const puzzleIndex = Number(selection.puzzleIndex);
-  const puzzles = readPuzzleBank(difficulty);
+  const puzzles = readPuzzleBank(difficulty, selection.boardSize);
 
   if (puzzleId) {
     const byId = puzzles.find((entry) => entry.id === puzzleId);
@@ -373,15 +568,28 @@ function getPuzzleConfigForSelection(selection = {}) {
   return null;
 }
 
+// Whether a bank exists for this difficulty at this board size. The 9×9 banks are keyed by difficulty
+// alone; the small boards ship one file per size holding the same three levels.
+function hasPuzzleBank(difficulty, boardSize) {
+  const size = boardSpec.resolveBoardSize(boardSize);
+
+  if (size === 9) {
+    return Boolean(PUZZLE_BANK_FILES[difficulty]);
+  }
+
+  return Boolean(BOARD_SIZE_BANK_FILES[size]) && ["easy", "medium", "hard"].includes(difficulty);
+}
+
 function resolveAuthoritativeSelection(selection = {}) {
   const difficulty = String(selection.difficulty || "").trim().toLowerCase();
   const puzzleIndex = Number(selection.puzzleIndex);
+  const boardSize = boardSpec.resolveBoardSize(selection.boardSize);
 
-  if (!PUZZLE_BANK_FILES[difficulty] || !Number.isInteger(puzzleIndex) || puzzleIndex < 0) {
+  if (!hasPuzzleBank(difficulty, boardSize) || !Number.isInteger(puzzleIndex) || puzzleIndex < 0) {
     return null;
   }
 
-  const puzzles = getDailyPuzzleConfigs(difficulty);
+  const puzzles = getDailyPuzzleConfigs(difficulty, boardSize);
 
   if (puzzleIndex >= puzzles.length) {
     return null;
@@ -391,8 +599,11 @@ function resolveAuthoritativeSelection(selection = {}) {
 
   return {
     difficulty,
+    boardSize,
     puzzleId: config.id,
     puzzleIndex,
+    // The puzzle id already carries the board size (e.g. `b4-easy-001`), so the session key stays the
+    // same `difficulty:puzzleId` string every existing caller and test already compares.
     sessionKey: `${difficulty}:${config.id}`,
   };
 }
@@ -451,14 +662,18 @@ function createAuthoritativeRoundState(options = {}) {
   const puzzleIndex = selection.puzzleIndex;
   const createdAt = Number.isFinite(options.createdAt) ? Number(options.createdAt) : Date.now();
   const puzzleString = String(config.puzzle || "");
+  const boardSize = boardSpec.resolveBoardSize(selection.boardSize);
+  const spec = boardSpec.getBoardSpec(boardSize);
 
-  if (!/^[0-9]{81}$/.test(puzzleString)) {
-    throw new Error("Authoritative round state requires a valid 81-cell puzzle string.");
+  if (!new RegExp(`^[0-9]{${spec.cellCount}}$`).test(puzzleString)) {
+    throw new Error(
+      `Authoritative round state requires a valid ${spec.cellCount}-cell puzzle string.`,
+    );
   }
 
   const solution = getPuzzleSolution(difficulty, config.id, puzzleString);
 
-  if (!/^[1-9]{81}$/.test(solution)) {
+  if (!new RegExp(`^[1-${spec.digits}]{${spec.cellCount}}$`).test(solution)) {
     throw new Error("Authoritative round state requires a solvable puzzle.");
   }
 
@@ -470,6 +685,7 @@ function createAuthoritativeRoundState(options = {}) {
     matchMode: String(options.matchMode || "coop").trim().toLowerCase() === "versus" ? "versus" : "coop",
     sessionKey: String(selection.sessionKey || `${difficulty}:${config.id}`).trim(),
     difficulty,
+    boardSize,
     puzzleId: config.id,
     puzzleIndex,
     puzzle: puzzleString,
@@ -484,6 +700,17 @@ function createAuthoritativeRoundState(options = {}) {
     undoStackByPlayer: { A: [], B: [] },
     scoringRules: { ...VERSUS_SCORING_RULES },
     timings: { ...ROUND_TIMINGS },
+    arcadeRules: resolveArcadeRules(boardSize),
+    arcade: {
+      A: createArcadePlayerState(),
+      B: createArcadePlayerState(),
+    },
+    matchStats: {
+      A: createMatchStats(),
+      B: createMatchStats(),
+    },
+    // Null while the round is live; the frozen, shareable result of the match once it completes.
+    matchSummary: null,
     scores: { A: 0, B: 0 },
     playerStates: {
       A: {
@@ -525,6 +752,31 @@ function toPublicNotes(cell, viewer) {
   );
 }
 
+function toPublicArcadeSeat(arcade, now) {
+  const source = arcade && typeof arcade === "object" ? arcade : {};
+  const attack = source.attack && typeof source.attack === "object"
+    ? {
+      effectId: source.attack.effectId,
+      kind: source.attack.kind,
+      caster: source.attack.caster,
+      startedAt: source.attack.startedAt,
+      expiresAt: source.attack.expiresAt,
+      remainingMs: Math.max(0, Number(source.attack.expiresAt || 0) - now),
+      seed: Number(source.attack.seed || 0),
+      cells: Array.isArray(source.attack.cells) ? [...source.attack.cells] : [],
+    }
+    : null;
+
+  return {
+    combo: Number(source.combo || 0),
+    energy: Number(source.energy || 0),
+    shield: source.shield === true,
+    cooldownUntil: Number(source.cooldownUntil || 0),
+    cooldownRemainingMs: Math.max(0, Number(source.cooldownUntil || 0) - now),
+    attack,
+  };
+}
+
 function toPublicRoundState(roundState, now = Date.now(), viewer = null) {
   if (!roundState || typeof roundState !== "object") {
     return null;
@@ -538,6 +790,11 @@ function toPublicRoundState(roundState, now = Date.now(), viewer = null) {
     matchMode: roundState.matchMode,
     sessionKey: roundState.sessionKey,
     difficulty: roundState.difficulty,
+    // Derived, not copied, so a hand-built round state from a test or an older snapshot still reports
+    // the right geometry for whatever puzzle it carries (the length of the puzzle is its square).
+    boardSize: boardSpec.resolveBoardSize(
+      roundState.boardSize || Math.round(Math.sqrt(String(roundState.puzzle || "").length)),
+    ),
     puzzleId: roundState.puzzleId,
     puzzleIndex: roundState.puzzleIndex,
     revision: roundState.revision,
@@ -552,6 +809,11 @@ function toPublicRoundState(roundState, now = Date.now(), viewer = null) {
     },
     scoringRules: { ...roundState.scoringRules },
     timings: { ...roundState.timings },
+    arcadeRules: { ...roundState.arcadeRules },
+    arcade: {
+      A: toPublicArcadeSeat(roundState.arcade?.A, now),
+      B: toPublicArcadeSeat(roundState.arcade?.B, now),
+    },
     scores: { ...roundState.scores },
     playerStates: {
       A: {
@@ -567,6 +829,9 @@ function toPublicRoundState(roundState, now = Date.now(), viewer = null) {
       ...cloneCell(cell),
       notes: toPublicNotes(cell, viewer),
     })),
+    // The settlement popup and the copyable Discord battle report both read this, so it travels with
+    // every snapshot. It stays null until the round completes.
+    matchSummary: cloneMatchSummary(roundState.matchSummary),
     recentEffects: roundState.recentEffects
       .filter((effect) => !Number.isFinite(effect.expiresAt) || effect.expiresAt > now)
       .map((effect) => ({ ...effect })),
@@ -598,21 +863,23 @@ function updateAuthoritativeRoundState(roundState, options = {}) {
   return nextRoundState;
 }
 
-function getRelatedIndexes(index) {
-  const row = Math.floor(index / 9);
-  const col = index % 9;
-  const boxRow = Math.floor(row / 3) * 3;
-  const boxCol = Math.floor(col / 3) * 3;
+function getRelatedIndexes(index, boardSize = 9) {
+  const spec = boardSpec.getBoardSpec(boardSize) || boardSpec.getBoardSpec(9);
+  const size = spec.size;
+  const row = Math.floor(index / size);
+  const col = index % size;
+  const bandStart = Math.floor(row / spec.boxRows) * spec.boxRows;
+  const stackStart = Math.floor(col / spec.boxCols) * spec.boxCols;
   const related = new Set();
 
-  for (let i = 0; i < 9; i += 1) {
-    related.add(row * 9 + i);
-    related.add(i * 9 + col);
+  for (let i = 0; i < size; i += 1) {
+    related.add(row * size + i);
+    related.add(i * size + col);
   }
 
-  for (let r = boxRow; r < boxRow + 3; r += 1) {
-    for (let c = boxCol; c < boxCol + 3; c += 1) {
-      related.add(r * 9 + c);
+  for (let r = bandStart; r < bandStart + spec.boxRows; r += 1) {
+    for (let c = stackStart; c < stackStart + spec.boxCols; c += 1) {
+      related.add(r * size + c);
     }
   }
 
@@ -625,7 +892,8 @@ function clearPeerNotesForDigit(cells, index, digit) {
     return;
   }
 
-  getRelatedIndexes(index).forEach((relatedIndex) => {
+  const spec = boardSpec.boardSpecForLength(cells.length);
+  getRelatedIndexes(index, spec ? spec.size : 9).forEach((relatedIndex) => {
     const relatedCell = cells[relatedIndex];
 
     if (!relatedCell || relatedCell.given || relatedCell.value) {
@@ -654,13 +922,14 @@ function sanitizeAction(action, matchMode) {
   return "set";
 }
 
-function sanitizeSubmissionDigit(digit, action) {
+function sanitizeSubmissionDigit(digit, action, boardSize = 9) {
   if (action === "clear") {
     return "";
   }
 
+  const spec = boardSpec.getBoardSpec(boardSize) || boardSpec.getBoardSpec(9);
   const normalized = String(digit || "").trim();
-  return /^[1-9]$/.test(normalized) ? normalized : "";
+  return new RegExp(`^[1-${spec.digits}]$`).test(normalized) ? normalized : "";
 }
 
 function sanitizeRequestId(value) {
@@ -699,6 +968,157 @@ function pruneInteractionLedger(nextRoundState, now) {
   );
 }
 
+function pruneExpiredArcadeState(nextRoundState, now) {
+  ["A", "B"].forEach((seat) => {
+    const arcade = nextRoundState.arcade?.[seat];
+
+    if (!arcade) {
+      return;
+    }
+
+    if (arcade.attack && Number.isFinite(arcade.attack.expiresAt) && arcade.attack.expiresAt <= now) {
+      arcade.attack = null;
+    }
+
+    if (Number.isFinite(arcade.cooldownUntil) && arcade.cooldownUntil <= now) {
+      arcade.cooldownUntil = 0;
+    }
+  });
+}
+
+function resetArcadeState(nextRoundState) {
+  nextRoundState.arcade = {
+    A: createArcadePlayerState(),
+    B: createArcadePlayerState(),
+  };
+}
+
+function getOtherSeat(player) {
+  return player === "A" ? "B" : "A";
+}
+
+function sanitizeArcadeToolId(value) {
+  const normalized = String(value || "").trim().toLowerCase();
+  return ARCADE_TOOLS.includes(normalized) ? normalized : "";
+}
+
+// A combo point is only ever paid once per cell, which is what stops a player from clearing and
+// refilling the same square to farm energy.
+function applyArcadeCorrectClaim(nextRoundState, player, cellIndex) {
+  const arcade = nextRoundState.arcade?.[player];
+
+  if (!arcade) {
+    return;
+  }
+
+  if (arcade.scoredCells.includes(cellIndex)) {
+    return;
+  }
+
+  arcade.scoredCells.push(cellIndex);
+  arcade.combo += 1;
+
+  if (arcade.combo >= nextRoundState.arcadeRules.comboPerEnergy) {
+    arcade.combo = 0;
+    arcade.energy = Math.min(nextRoundState.arcadeRules.maxEnergy, arcade.energy + 1);
+  }
+}
+
+// The negative effect this seat is currently suffering from, or "" when it is free. Read from the
+// same authoritative `attack` the renderer draws, so "filled a cell while blinded" counts exactly
+// the fills that happened under the ink.
+function getLiveSelfAttackKind(roundState, player, now) {
+  const attack = roundState.arcade?.[player]?.attack;
+
+  if (!attack) {
+    return "";
+  }
+
+  if (Number.isFinite(attack.expiresAt) && attack.expiresAt <= now) {
+    return "";
+  }
+
+  return typeof attack.kind === "string" ? attack.kind : "";
+}
+
+function recordMatchCorrectFill(nextRoundState, player, now) {
+  const stats = nextRoundState.matchStats?.[player];
+
+  if (!stats) {
+    return;
+  }
+
+  stats.correctFills += 1;
+  stats.currentStreak += 1;
+  stats.maxStreak = Math.max(stats.maxStreak, stats.currentStreak);
+
+  const selfAttack = getLiveSelfAttackKind(nextRoundState, player, now);
+
+  if (selfAttack === "ink_bomb") {
+    stats.blindCellsFilled += 1;
+  } else if (selfAttack === "earthquake") {
+    stats.quakeCellsFilled += 1;
+  }
+}
+
+function recordMatchMistake(nextRoundState, player) {
+  const stats = nextRoundState.matchStats?.[player];
+
+  if (!stats) {
+    return;
+  }
+
+  stats.mistakes += 1;
+  stats.currentStreak = 0;
+}
+
+function isPlayerArcadeLocked(roundState, player, cellIndex, now = Date.now()) {
+  const attack = roundState?.arcade?.[player]?.attack;
+
+  if (!attack || attack.kind !== "freeze_lock") {
+    return false;
+  }
+
+  if (Number.isFinite(attack.expiresAt) && attack.expiresAt <= now) {
+    return false;
+  }
+
+  return Array.isArray(attack.cells) && attack.cells.includes(cellIndex);
+}
+
+function isAttackLive(arcade, now) {
+  return Boolean(arcade?.attack && (!Number.isFinite(arcade.attack.expiresAt) || arcade.attack.expiresAt > now));
+}
+
+// Freeze Lock only ever takes empty, not-yet-correct squares: a given clue is untouchable and a cell
+// the player already filled (right or wrong) would let the lock erase work the rules never mention.
+// The pool can be empty late in a match, so an empty result is a legal answer, never an error.
+function chooseArcadeFreezeCells(roundState, player, rng = Math.random) {
+  const candidates = [];
+
+  roundState.cells.forEach((cell, index) => {
+    if (cell.given || cell.value) {
+      return;
+    }
+
+    if (isCellSolved(roundState, cell, index)) {
+      return;
+    }
+
+    candidates.push(index);
+  });
+
+  const limit = Math.min(roundState.arcadeRules.freezeLockMaxCells, candidates.length);
+  const chosen = [];
+
+  for (let index = 0; index < limit; index += 1) {
+    const pick = Math.floor(rng() * candidates.length);
+    chosen.push(candidates.splice(pick, 1)[0]);
+  }
+
+  return chosen;
+}
+
 function createRoundEffect(kind, options = {}) {
   const startedAt = Number.isFinite(options.startedAt) ? Number(options.startedAt) : Date.now();
   const durationMs = Number.isFinite(options.durationMs) ? Number(options.durationMs) : 0;
@@ -706,11 +1126,12 @@ function createRoundEffect(kind, options = {}) {
   return {
     effectId: createEffectId(),
     kind,
-    cellIndex: Number(options.cellIndex),
+    cellIndex: Number.isFinite(Number(options.cellIndex)) ? Number(options.cellIndex) : null,
     digit: typeof options.digit === "string" ? options.digit : "",
     players: Array.isArray(options.players) ? [...options.players] : [],
     winner: options.winner === "A" || options.winner === "B" ? options.winner : null,
     loser: options.loser === "A" || options.loser === "B" ? options.loser : null,
+    tool: typeof options.tool === "string" ? options.tool : "",
     startedAt,
     expiresAt: startedAt + durationMs,
   };
@@ -808,8 +1229,12 @@ function applyVersusCellSubmit(nextRoundState, cell, player, digit, now) {
 
   if (isCorrect) {
     nextRoundState.scores[player] += nextRoundState.scoringRules.correctClaimPoints;
+    applyArcadeCorrectClaim(nextRoundState, player, cell.index);
+    recordMatchCorrectFill(nextRoundState, player, now);
   } else {
     nextRoundState.scores[player] += nextRoundState.scoringRules.wrongClaimPoints;
+    nextRoundState.arcade[player].combo = 0;
+    recordMatchMistake(nextRoundState, player);
   }
 
   registerCellInteraction(nextRoundState, cell.index, {
@@ -929,12 +1354,15 @@ function applyCoopCellSubmit(nextRoundState, cell, player, action, digit, now) {
       && previousSubmission.isCorrect
     ) ? null : player;
     cell.peerEdited = Boolean(previousOwner && previousOwner !== player && cell.value && cell.value !== digit);
+    recordMatchCorrectFill(nextRoundState, player, now);
   } else if (currentCorrect) {
     cell.value = solutionDigit;
+    recordMatchMistake(nextRoundState, player);
   } else {
     cell.value = digit;
     cell.owner = player;
     cell.peerEdited = wasPeerEdited;
+    recordMatchMistake(nextRoundState, player);
   }
 
   cell.claimCorrect = null;
@@ -960,6 +1388,48 @@ function isCellSolved(nextRoundState, cell, index) {
   return cell.locked || cell.value === nextRoundState.solution[index];
 }
 
+function countCellsLeftForSeat(roundState, seat) {
+  return roundState.cells.reduce((total, cell) => (
+    cell.given || cell.owner === seat ? total : total + 1
+  ), 0);
+}
+
+// The round's shareable result. Built the instant the board completes and never recomputed, so the
+// numbers the settlement popup and the Discord battle report quote survive the `resetArcadeState()`
+// that immediately follows — that call is what frees the seat state these counts were read from.
+function buildMatchSummary(nextRoundState, now) {
+  const versus = nextRoundState.matchMode === "versus";
+  const scoreA = Number(nextRoundState.scores.A || 0);
+  const scoreB = Number(nextRoundState.scores.B || 0);
+  const winner = versus && scoreA !== scoreB ? (scoreA > scoreB ? "A" : "B") : "";
+  const statsA = cloneMatchStats(nextRoundState.matchStats?.A);
+  const statsB = cloneMatchStats(nextRoundState.matchStats?.B);
+  const totalFills = statsA.correctFills + statsB.correctFills;
+  const pctA = totalFills > 0 ? Math.round((statsA.correctFills / totalFills) * 100) : 50;
+
+  return {
+    matchMode: versus ? "versus" : "coop",
+    boardSize: Number(nextRoundState.boardSize) || 0,
+    winner,
+    completedAt: now,
+    stats: { A: statsA, B: statsB },
+    cellsLeft: {
+      A: countCellsLeftForSeat(nextRoundState, "A"),
+      B: countCellsLeftForSeat(nextRoundState, "B"),
+    },
+    // The two shares always add up to 100, so the Co-op report can never print 33% vs 66%.
+    contributionPct: {
+      A: totalFills > 0 ? pctA : 50,
+      B: totalFills > 0 ? 100 - pctA : 50,
+    },
+    totalMistakes: statsA.mistakes + statsB.mistakes,
+    // Both fields belong to the room's cross-round history, not to this round's own telemetry, so
+    // the room fills them in when it records the win. They stay 0 on a room that has no history.
+    streakBroken: 0,
+    winStreak: 0,
+  };
+}
+
 function maybeCompleteRound(nextRoundState, now) {
   if (nextRoundState.status !== "active") {
     return;
@@ -974,10 +1444,12 @@ function maybeCompleteRound(nextRoundState, now) {
   nextRoundState.status = "completed";
   nextRoundState.completedAt = now;
   nextRoundState.completedEventId = nextRoundState.completedEventId || `complete-${nextRoundState.roundId}-${now}`;
+  nextRoundState.matchSummary = buildMatchSummary(nextRoundState, now);
   nextRoundState.restartVotes = { A: false, B: false };
   nextRoundState.undoStackByPlayer = { A: [], B: [] };
   nextRoundState.recentEffects = [];
   nextRoundState.interactionLedger.byCell = {};
+  resetArcadeState(nextRoundState);
   nextRoundState.playerStates.A.freezeUntil = 0;
   nextRoundState.playerStates.B.freezeUntil = 0;
 }
@@ -1021,6 +1493,7 @@ function applyVersusContestLoss(nextRoundState, cell, player, now, interaction) 
   );
 
   interaction.resolvedLosers[player] = true;
+  recordMatchMistake(nextRoundState, player);
   nextRoundState.recentEffects.push(createRoundEffect("versus_contest", {
     cellIndex: cell.index,
     digit: interaction.digit,
@@ -1030,6 +1503,253 @@ function applyVersusContestLoss(nextRoundState, cell, player, now, interaction) 
     startedAt: now,
     durationMs: nextRoundState.timings.versusEffectDurationMs,
   }));
+}
+
+function castAuthoritativeArcadeTool(roundState, options = {}) {
+  if (!roundState || typeof roundState !== "object") {
+    throw new Error("Round state is required.");
+  }
+
+  const player = options.player === "A" || options.player === "B" ? options.player : "";
+  const requestId = sanitizeRequestId(options.requestId);
+  const tool = sanitizeArcadeToolId(options.tool);
+  const now = Number.isFinite(options.receivedAt) ? Number(options.receivedAt) : Date.now();
+
+  if (!player) {
+    throw new Error("Player seat is required.");
+  }
+
+  if (roundState.status !== "active") {
+    throw new Error("Round is not active.");
+  }
+
+  if (roundState.matchMode !== "versus") {
+    throw new Error("Arcade tools are only available in Versus mode.");
+  }
+
+  if (options.roundId !== roundState.roundId) {
+    throw new Error("Round has changed. Refresh to continue.");
+  }
+
+  if (!requestId) {
+    throw new Error("Request id is required.");
+  }
+
+  if (isDuplicateRequest(roundState, requestId)) {
+    return {
+      roundState,
+      duplicate: true,
+      accepted: false,
+    };
+  }
+
+  if (!tool) {
+    throw new Error("Unknown tool.");
+  }
+
+  const nextRoundState = cloneRoundState(roundState);
+  pruneExpiredArcadeState(nextRoundState, now);
+  pruneExpiredEffects(nextRoundState, now);
+  pruneInteractionLedger(nextRoundState, now);
+
+  const arcade = nextRoundState.arcade[player];
+  const rules = nextRoundState.arcadeRules;
+  const isAttack = ARCADE_ATTACK_TOOLS.includes(tool);
+
+  // A shield is a one-layer state, so "already up" is an invalid-state readout and is reported ahead
+  // of the resource checks — it stays true whether or not the caster still has energy.
+  if (tool === "shield" && arcade.shield) {
+    throw new Error("Shield is already active.");
+  }
+
+  if (arcade.energy < 1) {
+    throw new Error("Not enough energy.");
+  }
+
+  if (isAttack && Number(arcade.cooldownUntil || 0) > now) {
+    throw new Error("Skill is cooling down.");
+  }
+
+  registerRequest(nextRoundState, requestId, player, Number(options.clientSeq));
+  arcade.energy = Math.max(0, arcade.energy - 1);
+
+  let blocked = false;
+  let reason = "";
+  let target = null;
+
+  if (tool === "shield") {
+    arcade.shield = true;
+    nextRoundState.recentEffects.push(createRoundEffect("arcade_shield_cast", {
+      players: [player],
+      winner: player,
+      tool,
+      startedAt: now,
+      durationMs: rules.castFlashEffectMs,
+    }));
+  } else {
+    arcade.cooldownUntil = now + rules.globalCooldownMs;
+    nextRoundState.matchStats[player].attacksCast += 1;
+    target = getOtherSeat(player);
+    const targetArcade = nextRoundState.arcade[target];
+
+    if (targetArcade.shield) {
+      // The shield eats the whole hit and is spent doing it — the caster still pays energy and
+      // cooldown, so the trade is real for both sides.
+      targetArcade.shield = false;
+      blocked = true;
+      reason = "shield";
+      nextRoundState.matchStats[target].shieldsTriggered += 1;
+      nextRoundState.recentEffects.push(createRoundEffect("arcade_shield_block", {
+        players: [player, target],
+        winner: target,
+        loser: player,
+        tool,
+        startedAt: now,
+        durationMs: rules.shieldBlockEffectMs,
+      }));
+    } else if (isAttackLive(targetArcade, now)) {
+      // One hit at a time. A second tool never extends the clock; it lands as an "immune" readout.
+      blocked = true;
+      reason = "immune";
+      nextRoundState.recentEffects.push(createRoundEffect("arcade_immune", {
+        players: [player, target],
+        winner: player,
+        loser: target,
+        tool,
+        startedAt: now,
+        durationMs: rules.castFlashEffectMs,
+      }));
+    } else {
+      const durationMs = tool === "ink_bomb"
+        ? rules.inkBombDurationMs
+        : tool === "earthquake"
+          ? rules.earthquakeDurationMs
+          : rules.freezeLockDurationMs;
+      const rng = typeof options.rng === "function" ? options.rng : Math.random;
+      const seed = Number.isFinite(Number(options.seed))
+        ? Math.floor(Number(options.seed))
+        : crypto.randomInt(0, 2147483647);
+
+      targetArcade.attack = {
+        effectId: `atk-${crypto.randomBytes(6).toString("hex")}`,
+        kind: tool,
+        caster: player,
+        startedAt: now,
+        expiresAt: now + durationMs,
+        seed,
+        // Freeze Lock carries the concrete squares it took, so both the input gate and the frost
+        // overlay read from one authoritative list rather than each guessing its own.
+        cells: tool === "freeze_lock" ? chooseArcadeFreezeCells(nextRoundState, target, rng) : [],
+      };
+
+      nextRoundState.matchStats[player].attacksHit += 1;
+
+      if (tool === "ink_bomb") {
+        nextRoundState.matchStats[target].timesInked += 1;
+      } else if (tool === "freeze_lock") {
+        nextRoundState.matchStats[target].timesFrozen += 1;
+      }
+
+      nextRoundState.recentEffects.push(createRoundEffect(`arcade_${tool}`, {
+        players: [player, target],
+        winner: player,
+        loser: target,
+        tool,
+        startedAt: now,
+        durationMs: rules.castFlashEffectMs,
+      }));
+    }
+  }
+
+  nextRoundState.updatedAt = now;
+  nextRoundState.revision += 1;
+
+  return {
+    roundState: nextRoundState,
+    duplicate: false,
+    accepted: true,
+    blocked,
+    reason,
+    tool,
+    target,
+  };
+}
+
+// A bot is only ever a seat driven by the same authoritative functions a socket uses, so an AI
+// opponent obeys the identical energy, cooldown and freeze-lock rules a human does.
+function chooseBotSudokuMove(roundState, seat, options = {}) {
+  if (!roundState || roundState.status !== "active") {
+    return null;
+  }
+
+  if (seat !== "A" && seat !== "B") {
+    return null;
+  }
+
+  const now = Number.isFinite(options.now) ? Number(options.now) : Date.now();
+
+  if (isPlayerFrozen(roundState, seat, now)) {
+    return null;
+  }
+
+  const rng = typeof options.rng === "function" ? options.rng : Math.random;
+  const candidates = [];
+
+  roundState.cells.forEach((cell, index) => {
+    // Only untouched squares: a filled-but-wrong tile already belongs to a seat, so attempting it
+    // would just bounce off "Cell is already claimed." and burn the bot's tick.
+    if (cell.given || cell.value || isCellSolved(roundState, cell, index)) {
+      return;
+    }
+
+    if (isPlayerArcadeLocked(roundState, seat, index, now)) {
+      return;
+    }
+
+    candidates.push({ cellIndex: index, digit: roundState.solution[index] });
+  });
+
+  if (!candidates.length) {
+    return null;
+  }
+
+  return candidates[Math.floor(rng() * candidates.length)];
+}
+
+function chooseBotArcadeTool(roundState, seat, options = {}) {
+  if (!roundState || roundState.matchMode !== "versus" || roundState.status !== "active") {
+    return null;
+  }
+
+  const arcade = roundState.arcade?.[seat];
+
+  if (!arcade || arcade.energy < 1) {
+    return null;
+  }
+
+  const now = Number.isFinite(options.now) ? Number(options.now) : Date.now();
+  const rng = typeof options.rng === "function" ? options.rng : Math.random;
+  const target = getOtherSeat(seat);
+  const gcdReady = Number(arcade.cooldownUntil || 0) <= now;
+  const legal = [];
+
+  if (!arcade.shield && (isAttackLive(arcade, now) || rng() < 0.35)) {
+    legal.push("shield");
+  }
+
+  if (gcdReady && !isAttackLive(roundState.arcade?.[target], now)) {
+    legal.push("ink_bomb", "earthquake");
+
+    if (chooseArcadeFreezeCells(roundState, target, () => 0).length > 0) {
+      legal.push("freeze_lock");
+    }
+  }
+
+  if (!legal.length) {
+    return null;
+  }
+
+  return legal[Math.floor(rng() * legal.length)];
 }
 
 function submitAuthoritativeCell(roundState, options = {}) {
@@ -1078,7 +1798,8 @@ function submitAuthoritativeCell(roundState, options = {}) {
   }
 
   const action = sanitizeAction(options.action, roundState.matchMode);
-  const digit = sanitizeSubmissionDigit(options.digit, action);
+  const boardSize = roundState.boardSize || Math.round(Math.sqrt(roundState.cells.length));
+  const digit = sanitizeSubmissionDigit(options.digit, action, boardSize);
 
   if (action !== "clear" && !digit) {
     throw new Error("Digit is invalid.");
@@ -1086,12 +1807,17 @@ function submitAuthoritativeCell(roundState, options = {}) {
 
   const nextRoundState = cloneRoundState(roundState);
   pruneExpiredEffects(nextRoundState, now);
+  pruneExpiredArcadeState(nextRoundState, now);
   pruneInteractionLedger(nextRoundState, now);
   const cell = nextRoundState.cells[cellIndex];
   cell.index = cellIndex;
 
   if (!cell || cell.given) {
     throw new Error("Cell cannot be edited.");
+  }
+
+  if (nextRoundState.matchMode === "versus" && isPlayerArcadeLocked(nextRoundState, player, cellIndex, now)) {
+    throw new Error("Cell is frozen.");
   }
 
   registerRequest(nextRoundState, requestId, player, clientSeq);
@@ -1213,6 +1939,7 @@ function undoAuthoritativeCell(roundState, options = {}) {
 
   const nextRoundState = cloneRoundState(roundState);
   pruneExpiredEffects(nextRoundState, now);
+  pruneExpiredArcadeState(nextRoundState, now);
   pruneInteractionLedger(nextRoundState, now);
   registerRequest(nextRoundState, requestId, player, Number(options.clientSeq));
 
@@ -1292,9 +2019,12 @@ function setAuthoritativeRestartVote(roundState, options = {}) {
   nextRoundState.restartEventId = `restart-${roundState.roundId}-${now}`;
   nextRoundState.undoStackByPlayer = { A: [], B: [] };
   nextRoundState.scores = { A: 0, B: 0 };
+  nextRoundState.matchStats = { A: createMatchStats(), B: createMatchStats() };
+  nextRoundState.matchSummary = null;
   nextRoundState.cells = freshCells;
   nextRoundState.recentEffects = [];
   nextRoundState.interactionLedger = { byCell: {} };
+  resetArcadeState(nextRoundState);
   nextRoundState.playerStates.A.freezeUntil = 0;
   nextRoundState.playerStates.B.freezeUntil = 0;
   nextRoundState.createdAt = createdAt;
@@ -1308,13 +2038,20 @@ function setAuthoritativeRestartVote(roundState, options = {}) {
 }
 
 module.exports = {
+  ARCADE_ATTACK_TOOLS,
+  ARCADE_RULES,
+  ARCADE_TOOLS,
   ROUND_ENGINE_VERSION,
   ROUND_PROTOCOL_VERSION,
   ROUND_TIMINGS,
   VERSUS_SCORING_RULES,
   RoundRevisionMismatchError,
+  castAuthoritativeArcadeTool,
+  chooseBotArcadeTool,
+  chooseBotSudokuMove,
   createAuthoritativeRoundState,
   getPuzzleConfigForSelection,
+  isPlayerArcadeLocked,
   isPlayerFrozen,
   resolveAuthoritativeSelection,
   setAuthoritativeRestartVote,

@@ -483,8 +483,10 @@ body[data-controls-open="true"] .control-drawer-toggle {
 
 .board {
   display: grid;
-  grid-template-columns: repeat(9, minmax(0, 1fr));
-  grid-template-rows: repeat(9, minmax(0, 1fr));
+  /* `--board-size` is written by `renderBoard()` (4, 6 or 9) so one rule covers every Classic board
+   * and a future size only has to reach the DOM, not this file. */
+  grid-template-columns: repeat(var(--board-size, 9), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--board-size, 9), minmax(0, 1fr));
   width: min(100%, calc(100dvh - 240px), 940px);
   aspect-ratio: 1;
   container-type: inline-size;
@@ -497,6 +499,300 @@ body[data-controls-open="true"] .control-drawer-toggle {
     gap: 0;
     -webkit-backdrop-filter: var(--board-backdrop);
     backdrop-filter: var(--board-backdrop);
+}
+
+/* ------------------------------------------------------------------ *
+ * Classic Arcade (Versus powerups)
+ * ------------------------------------------------------------------ */
+
+/*
+ * The stage is the one box an Arcade hit acts on. It shrink-wraps the board so the overlay layers
+ * (`inset: 0`) line up with the grid to the pixel, and the Earthquake shake can be a
+ * `transform: translate()` here without ever entering the board's own layout flow.
+ */
+.board-stage {
+  position: relative;
+  width: min(100%, calc(100dvh - 240px), 940px);
+  margin: 0 auto;
+}
+
+.board-stage > .board {
+  width: 100%;
+}
+
+.board-fx {
+  position: absolute;
+  /* `.board` paints a 3px border and 4px of padding before the first cell, so the overlay starts
+     past both to sit exactly on the cell grid. */
+  inset: 7px;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.board-fx-ink,
+.board-fx-freeze {
+  position: absolute;
+  inset: 0;
+}
+
+.board-fx-ink {
+  opacity: 0;
+}
+
+.board-stage.arcade-ink .board-fx-ink {
+  opacity: 1;
+}
+
+/*
+ * Ink blobs. Each one is a dark, blurred blob with an irregular outline; they hide the tile beneath
+ * without ever drawing a digit, so an Ink Bomb cannot leak the answer it is covering.
+ */
+.board-ink-blob {
+  position: absolute;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(10, 9, 22, 0.97) 44%,
+    rgba(10, 9, 22, 0.74) 70%,
+    rgba(10, 9, 22, 0) 100%
+  );
+  filter: blur(1.6px);
+  mix-blend-mode: multiply;
+  animation: arcade-ink-splat 260ms ease-out both;
+}
+
+@keyframes arcade-ink-splat {
+  from { opacity: 0; transform: scale(0.5); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.freeze-tile {
+  position: absolute;
+  border-radius: 6px;
+  border: 1px solid rgba(238, 252, 255, 0.92);
+  background: linear-gradient(150deg, rgba(198, 240, 255, 0.88), rgba(120, 196, 236, 0.7));
+  box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.72), 0 0 10px rgba(126, 208, 245, 0.55);
+  animation: arcade-freeze-in 180ms ease-out both;
+}
+
+.freeze-tile::after {
+  content: "❄";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: clamp(10px, 2.2vw, 20px);
+  color: rgba(255, 255, 255, 0.94);
+  text-shadow: 0 1px 2px rgba(24, 74, 104, 0.7);
+}
+
+@keyframes arcade-freeze-in {
+  from { opacity: 0; transform: scale(1.3); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* Earthquake. Only `transform` moves, and dropping the class returns the stage to zero, so the
+   click targets are back exactly where they started the moment the hit is over. */
+.board-stage.arcade-quake {
+  animation: arcade-quake 130ms linear infinite;
+}
+
+@keyframes arcade-quake {
+  0% { transform: translate(0, 0); }
+  15% { transform: translate(-6px, 3px); }
+  30% { transform: translate(5px, -4px); }
+  45% { transform: translate(-4px, -5px); }
+  60% { transform: translate(6px, 2px); }
+  75% { transform: translate(-5px, 4px); }
+  90% { transform: translate(4px, -2px); }
+  100% { transform: translate(0, 0); }
+}
+
+/* The Shield rides as a ring over the board, so its owner can see the next hit is paid for. */
+.board-stage.arcade-shielded::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  z-index: 3;
+  border-radius: 14px;
+  border: 2px solid rgba(126, 224, 255, 0.9);
+  box-shadow: 0 0 18px rgba(96, 206, 255, 0.7), inset 0 0 22px rgba(96, 206, 255, 0.4);
+  pointer-events: none;
+  animation: arcade-shield-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes arcade-shield-pulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+/* A blocked hit flashes both boards for one beat, so attacker and defender both read the trade. */
+.board-stage.arcade-hit {
+  animation: arcade-hit-flash 420ms ease-out both;
+}
+
+@keyframes arcade-hit-flash {
+  0% { box-shadow: 0 0 0 0 rgba(255, 226, 122, 0); }
+  30% { box-shadow: 0 0 26px 5px rgba(255, 226, 122, 0.85); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 226, 122, 0); }
+}
+
+/* Accessibility: identical interference, no motion. The shake becomes a pulse of blur, exactly as
+   the Arcade spec asks for the reduced-motion path. */
+@media (prefers-reduced-motion: reduce) {
+  .board-stage.arcade-quake {
+    animation: none;
+  }
+
+  .board-stage.arcade-quake > .board {
+    animation: arcade-quake-blur 320ms ease-in-out infinite;
+  }
+
+  .board-stage.arcade-shielded::after,
+  .board-stage.arcade-hit,
+  .board-ink-blob,
+  .freeze-tile {
+    animation: none;
+  }
+}
+
+@keyframes arcade-quake-blur {
+  0%, 100% { filter: blur(0); }
+  50% { filter: blur(3px); }
+}
+
+.arcade-panel {
+  margin-top: 12px;
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--panel-border);
+  border-radius: 16px;
+  background: var(--panel);
+  background-image: var(--panel-surface);
+  box-shadow: var(--panel-inset);
+}
+
+.arcade-readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  min-width: 0;
+}
+
+.arcade-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.arcade-stat-label {
+  font-size: 10.5px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.arcade-stat strong {
+  font-size: 14px;
+  color: var(--text);
+}
+
+.arcade-stat-status strong {
+  font-size: 12.5px;
+  color: color-mix(in srgb, var(--text) 78%, var(--muted) 22%);
+}
+
+.arcade-panel.arcade-status-alert .arcade-stat-status strong {
+  color: var(--danger-text);
+}
+
+.arcade-toolbar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+
+.arcade-tool-button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid var(--button-border);
+  border-radius: 12px;
+  background: var(--button-bg);
+  background-image: var(--button-surface);
+  box-shadow: var(--button-shadow);
+  color: var(--button-text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.arcade-tool-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.arcade-tool-button:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.arcade-tool-key {
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--line) 58%, transparent);
+  color: var(--button-bg);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.arcade-tool-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.arcade-tool-button.is-armed {
+  border-color: rgba(96, 206, 255, 0.9);
+  box-shadow: 0 0 0 1px rgba(96, 206, 255, 0.5) inset, 0 0 12px rgba(96, 206, 255, 0.4);
+}
+
+.arcade-tool-button.is-cooling {
+  border-color: color-mix(in srgb, var(--danger-text) 42%, var(--panel-border) 58%);
+}
+
+.arcade-banner {
+  min-height: 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.arcade-banner:empty {
+  display: none;
+}
+
+.arcade-banner.is-alert {
+  color: var(--danger-text);
+  font-weight: 600;
+}
+
+.arcade-banner.is-good {
+  color: #1f5130;
+  font-weight: 600;
 }
 
 body[data-runtime-kind="discord"] {
@@ -945,6 +1241,13 @@ body[data-runtime-kind="discord"] .board {
   max-width: calc(100vw - 24px);
 }
 
+/* The stage wraps the board, so it has to track the same width at every Discord breakpoint or the
+ * ink / frost overlays drift off the grid they are meant to sit on. */
+body[data-runtime-kind="discord"] .board-stage {
+  width: var(--discord-board-width);
+  max-width: calc(100vw - 24px);
+}
+
 /*
  * Discord landscape — three columns whenever the viewport is wide enough:
  *   left rail (header / status / controls) | board | right rail (keypad)
@@ -1063,6 +1366,51 @@ body[data-runtime-kind="discord"] .board {
     grid-column: span 3;
     width: 100%;
   }
+
+  /*
+   * Classic Arcade rail. The stage and the board must share one width so the ink / frost overlays
+   * stay pixel-aligned with the grid, and the rail drops onto its own wrapped line below the board
+   * so it can never grow the centre column into the number rail.
+   */
+  body[data-runtime-kind="discord"] .board-panel {
+    flex-wrap: wrap;
+  }
+
+  body[data-runtime-kind="discord"] .board-panel > .board-stage {
+    flex: 0 0 auto;
+  }
+
+  body[data-runtime-kind="discord"] .arcade-panel {
+    flex: 1 1 100%;
+    width: 100%;
+    margin-top: 8px;
+    padding: 8px 10px;
+    gap: 6px;
+    border-radius: 12px;
+  }
+
+  body[data-runtime-kind="discord"] .arcade-toolbar {
+    gap: 5px;
+  }
+
+  body[data-runtime-kind="discord"] .arcade-tool-button {
+    min-height: 34px;
+    padding: 4px 7px;
+    font-size: 11px;
+  }
+
+  /*
+   * A duel needs a band under the board for its rail, so the board yields the height back and the
+   * whole stage still fits the panel. The gate is the rail's own state flag (`renderArcadePanel`
+   * mirrors it onto the body): the plain Classic and Co-op boards keep their full size because the
+   * rail never reports itself live for them.
+   */
+  body[data-runtime-kind="discord"][data-arcade-active="true"] {
+    --discord-board-width: min(
+      calc(100dvh - 200px),
+      calc(100vw - var(--discord-side-left) - var(--discord-side-right) - 56px)
+    );
+  }
 }
 
 /*
@@ -1156,6 +1504,29 @@ body[data-runtime-kind="discord"] .board {
   body[data-runtime-kind="discord"] .rail-help {
     margin-top: 5px;
   }
+
+  /* A short panel has even less room under the board, so the Arcade rail tightens again and the
+   * board gives back a little more height. */
+  body[data-runtime-kind="discord"][data-arcade-active="true"] {
+    --discord-board-width: min(
+      calc(100dvh - 220px),
+      calc(100vw - var(--discord-side-left) - var(--discord-side-right) - 56px)
+    );
+  }
+
+  body[data-runtime-kind="discord"] .arcade-panel {
+    margin-top: 6px;
+    padding: 6px 8px;
+    gap: 5px;
+  }
+
+  body[data-runtime-kind="discord"] .arcade-tool-button {
+    min-height: 30px;
+  }
+
+  body[data-runtime-kind="discord"] .arcade-banner {
+    font-size: 11px;
+  }
 }
 
 /* Discord narrow (portrait phone / slim panel): single stacked, page-scrolling column. */
@@ -1218,17 +1589,16 @@ body[data-runtime-kind="discord"] .board {
   background-image: var(--board-surface-alt, var(--cell-surface));
 }
 
-.cell:nth-child(3n) {
+/* Box separators. `renderBoard()` marks the cells that sit on a sub-grid boundary with
+ * `data-box-right` / `data-box-bottom`, so one rule pair draws the 2x2, 2x3 and 3x3 boxes of the
+ * 4x4, 6x6 and 9x9 boards. The last row and column never carry the flag — the board's own 3px
+ * frame already closes those edges, which is what the old `:nth-child(9n)` reset used to do. */
+.cell[data-box-right="true"] {
   border-right-width: 3px;
   border-right-color: var(--board-subgrid, var(--line));
 }
 
-.cell:nth-child(9n) {
-  border-right-width: 0;
-}
-
-.cell[data-row="2"],
-.cell[data-row="5"] {
+.cell[data-box-bottom="true"] {
   border-bottom-width: 3px;
   border-bottom-color: var(--board-subgrid, var(--line));
 }
@@ -1272,6 +1642,12 @@ body[data-runtime-kind="discord"] .board {
 }
 
 .cell.paused {
+  cursor: not-allowed;
+}
+
+/* A Freeze-Locked square. The frost itself is the `.freeze-tile` overlay above the board (so the
+ * digit underneath is preserved); this class only removes the square's own affordances. */
+.cell.arcade-frozen {
   cursor: not-allowed;
 }
 
@@ -1586,6 +1962,18 @@ body[data-runtime-kind="discord"] .board {
   line-height: 1;
 }
 
+/* The candidate sub-grid shrinks with the alphabet: 9 digits need 3x3, the 6x6 board needs 3x2 and
+ * the 4x4 board 2x2. `createCellContent()` writes the matching `notes-grid-<digits>` class. */
+.notes-grid-4 {
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+}
+
+.notes-grid-6 {
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+}
+
 .note {
   font-size: inherit;
   line-height: 1;
@@ -1774,6 +2162,13 @@ body[data-vip-theme="hacker"] .note-slot {
   border-color: color-mix(in srgb, var(--button-border) 32%, transparent);
   cursor: not-allowed;
   transform: none;
+}
+
+/* Digits the active board does not use (5-9 on a 4x4, 7-9 on a 6x6) leave the grid entirely, so the
+ * keypad collapses to the board's alphabet instead of padding the short Discord strip with dead
+ * keys. `renderKeypad()` sets the class from the session's digit count. */
+.keypad-digit-hidden {
+  display: none;
 }
 
 .erase-button,
@@ -2589,6 +2984,100 @@ body.vvip-rooms-open {
 
 .modal-close-button:hover {
   transform: translateY(-2px) scale(1.01);
+}
+
+/* ------------------------------------------------------------------ *
+ * Settlement highlights and the copyable Discord battle report.
+ *
+ * The win modal calls out the match's one or two best moments as badge
+ * chips and offers a one-click export of the same result as a Discord-ready
+ * battle report. Both are painted from the frozen `matchSummary`, so a Solo
+ * or Ranked clear — which ships no summary — keeps this modal exactly as it
+ * was before the feature existed.
+ * ------------------------------------------------------------------ */
+
+.win-highlights {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 0 18px;
+}
+
+.win-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 249, 226, 0.98), rgba(255, 238, 197, 0.96));
+  border: 1px solid rgba(226, 181, 78, 0.36);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    0 8px 16px rgba(226, 170, 53, 0.16);
+  color: #7a5316;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.win-badge-emoji {
+  font-size: 15px;
+  line-height: 1;
+}
+
+.win-badge-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.win-modal-actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.win-modal-actions .chip-button {
+  min-width: 0;
+}
+
+/* Discord runs the Activity in a short, very wide landscape iframe. The settlement card is centred
+ * in the viewport, so on those short viewports every block above is tightened rather than allowed to
+ * grow past the fold — the popup has to fit without introducing a scrollbar. */
+@media (max-height: 620px) {
+  .modal-card {
+    padding: 20px 20px 18px;
+  }
+
+  .modal-card h2 {
+    margin-bottom: 8px;
+    font-size: clamp(24px, 4.4vw, 30px);
+  }
+
+  .modal-copy {
+    margin-bottom: 12px;
+    line-height: 1.45;
+  }
+
+  .modal-time {
+    margin-bottom: 14px;
+    padding: 8px 14px;
+    font-size: 15px;
+  }
+
+  .win-highlights {
+    margin-bottom: 12px;
+  }
 }
 
 @keyframes modal-pop {
@@ -3855,6 +4344,71 @@ body.universe-home-open {
   }
 }
 
+/* The Classic page's board-size row. It spans the whole mode grid, so the sizes read as the heading
+   over the four mode tiles rather than as a fifth tile, and the same four modes sit below whichever
+   size is chosen. */
+.universe-size-section {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.universe-size-title {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--arena-muted);
+}
+
+.universe-size-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(8px, 1vw, 12px);
+}
+
+.universe-size-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  text-align: left;
+  color: var(--arena-ink);
+  font: inherit;
+  cursor: pointer;
+  border-radius: 12px;
+  border: 1px solid var(--arena-border);
+  background: linear-gradient(180deg, rgba(34, 52, 76, 0.72), rgba(23, 37, 59, 0.72));
+  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.universe-size-chip:hover {
+  transform: translateY(-1px);
+  border-color: var(--arena-classic);
+}
+
+.universe-size-chip:focus-visible {
+  outline: 2px solid var(--arena-classic);
+  outline-offset: 2px;
+}
+
+.universe-size-chip[data-selected="true"] {
+  border-color: var(--arena-classic);
+  box-shadow: 0 0 0 1px var(--arena-classic);
+  background: linear-gradient(180deg, rgba(48, 76, 112, 0.9), rgba(30, 50, 78, 0.9));
+}
+
+.universe-size-label {
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.universe-size-tagline {
+  font-size: 11.5px;
+  color: var(--arena-muted);
+}
+
 /* The Shape and Dimension catalogues list many equal entries, so they take a fixed rhythm instead of
    the auto-fit track that squeezed four narrow tiles onto a wide Activity: three across on a
    desktop, two on a tablet, one on a phone. Only the catalogues carry `data-grid="catalog"`; the
@@ -3990,4 +4544,48 @@ body[data-runtime-kind="discord"] .universe-arena-hero h2 {
   .universe-card:focus-visible {
     transform: none;
   }
+}
+
+/*
+ * The series lock and the Discord embed isolation.
+ *
+ * A *locked* build serves exactly one Sudoku series. It is a dedicated Discord Activity (traditional
+ * / shape / 3D Sudoku, each its own Application) or any launch that carries an explicit `?series=`.
+ * In that build the sibling series' cards are removed rather than merely reflowed, so the sub-app
+ * offers only the series it was opened for.
+ *
+ * The Home chip (which opens the aggregator's multi-series lobby) is shut *only* inside a Discord
+ * embed, keyed off `data-discord-embed`. A locked launch on the open web — `/classic`, `/shape`,
+ * `/3d` or `?series=` — still keeps its way back to the Universe hall: the short paths are public
+ * share links, and the plain web must never strand a player without a route home. Clicking Home
+ * releases the lock and returns the aggregator's full series picker (see `bindAppEvents`).
+ *
+ * `data-locked-series` is set on the open web too, so the sibling-card rule is testable with
+ * `?series=` alone, without the host. Its value is the registry's own `seriesId`, so the `:not()`
+ * below compares like with like.
+ *
+ * The top nav (`.page-switcher`) is deliberately *kept*: its Theme Rooms chip is a skin switch
+ * inside this same sub-app — it changes the look of the board and never leaves Discord — so the
+ * player must still be able to reach it. Only the Home chip beside it is removed, and only in the
+ * embed.
+ *
+ * `display: none !important` is deliberate: the rules that lay out `.universe-arena-nav` as a flex
+ * row and the series grid as a tile grid both outrank a bare `display: none`, and a hidden control
+ * that still paints is exactly what these rules must not allow.
+ */
+body[data-discord-embed="true"] #open-universe-home-button,
+body[data-locked-series="classic"] .universe-series-card:not([data-series-id="classic"]),
+body[data-locked-series="shape"] .universe-series-card:not([data-series-id="shape"]),
+body[data-locked-series="dimension"] .universe-series-card:not([data-series-id="dimension"]) {
+  display: none !important;
+}
+
+/*
+ * The aggregator's own Classic-rooms nav (`.universe-arena-nav`) is a second copy of the site's page
+ * links inside the Universe page, so it stays shut inside the embed. The key is `data-discord-embed`,
+ * not `data-runtime-kind`: isolation has to hold even when the SDK handshake has not resolved and the
+ * runtime is still falling back to the web layout.
+ */
+body[data-discord-embed="true"] .universe-arena-nav {
+  display: none !important;
 }

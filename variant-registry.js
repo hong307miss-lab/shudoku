@@ -73,6 +73,29 @@
     },
   ];
 
+  // The board sizes the Classic variant ships. A size is deliberately *not* its own variant: the
+  // variant is "Classic Sudoku", the size is one board parameter below it, and all four modes run on
+  // every size. `boardSize` is the exact value the runtime already uses (`state.boardSize`) and the
+  // one the room server keeps a room on, so the lobby hands over a number, never a second vocabulary.
+  // Order is largest first, so the default 9×9 leads and the rows below it are the shorter games.
+  var CLASSIC_BOARD_SIZES = [
+    {
+      boardSize: 9,
+      displayName: "9×9",
+      tagline: "The full grid",
+    },
+    {
+      boardSize: 6,
+      displayName: "6×6",
+      tagline: "A quicker grid",
+    },
+    {
+      boardSize: 4,
+      displayName: "4×4",
+      tagline: "The lightning grid",
+    },
+  ];
+
   // Every variant that is either implemented or on the drawing board. Only `implementationStatus
   // === "available"` may be entered from the lobby; everything else is a catalogue entry that shows
   // its own status.
@@ -443,6 +466,7 @@
     modes: MODES,
     series: SERIES,
     variants: VARIANTS,
+    classicBoardSizes: CLASSIC_BOARD_SIZES,
 
     getSeries: function (seriesId) {
       return SERIES.find(function (entry) {

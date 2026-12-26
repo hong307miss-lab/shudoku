@@ -1,8 +1,12 @@
 const crypto = require("node:crypto");
 const { URL } = require("node:url");
+const boardSpec = require("./board-spec.js");
 const { verifyDiscordActivitySessionToken } = require("./discord-auth");
 const {
   ROUND_PROTOCOL_VERSION,
+  castAuthoritativeArcadeTool,
+  chooseBotArcadeTool,
+  chooseBotSudokuMove,
   createAuthoritativeRoundState,
   resolveAuthoritativeSelection,
   setAuthoritativeRestartVote,
@@ -11,9 +15,19 @@ const {
   undoAuthoritativeCell,
 } = require("./room-round-engine");
 
+const BOT_SOCKET_PREFIX = "bot:";
+
 const ROOM_REJOIN_GRACE_MS = 15_000;
 const ROOM_CAPACITY = 2;
 const SOCKET_IO_PATH = "/api/socket-io.js";
+const BOT_DISPLAY_NAME = "Kali AI";
+// The AI opponent acts on the same authoritative engine a human socket does, just driven by this
+// clock. A touch under a second keeps it a lively rival without spamming the shared revision.
+const ARCADE_BOT_TICK_MS = 900;
+// How long a Versus quick-match room waits for a second human before the resident AI takes the empty
+// seat. Ten seconds is enough for two friends who tap Quick Match a few beats apart to be paired, and
+// short enough that a lone player is not left staring at an empty room.
+const QUICK_MATCH_AI_FILL_MS = 10_000;
 
 function getRoomServiceState() {
   if (!globalThis.__SUDOKU_ROOM_SERVICE_STATE__) {
@@ -58,6 +72,11 @@ function sanitizeReadySelection(selection) {
     difficulty: sanitizeString(selection.difficulty || "", 16).toLowerCase(),
     puzzleId: sanitizeString(selection.puzzleId || "", 64),
     puzzleIndex,
+    // A queued puzzle id already names its board size (`b4-…`, `b6-…`), and the client's
+    // rematch-after-completion path only sends the id, so the id is the fallback whenever the
+    // explicit size is missing or unrecognised. Without it the rematch would silently resolve to the
+    // 9×9 bank and start the wrong board.
+    boardSize: sanitizeBoardSize(selection.boardSize || boardSpec.boardSizeFromPuzzleId(selection.puzzleId)),
   });
 
   if (!resolved) {
@@ -65,6 +84,12 @@ function sanitizeReadySelection(selection) {
   }
 
   return resolved;
+}
+
+// Any size the shared spec does not list falls back to 9×9, so an unknown or missing value can never
+// strand a room on a board no bank can serve.
+function sanitizeBoardSize(value) {
+  return boardSpec.resolveBoardSize(value);
 }
 
 function sanitizeMatchMode(value) {
@@ -122,6 +147,267 @@ function generateInviteRoomName() {
 
 function getRoomPlayerCount(room) {
   return [...room.players.values()].filter((player) => !player.pendingDisconnect).length;
+}
+
+function getRoomHumanCount(room) {
+  return [...room.players.values()].filter((player) => !player.pendingDisconnect && !player.isBot).length;
+}
+
+function createArcadeBotPlayer(room) {
+  const now = Date.now();
+  const id = `${BOT_SOCKET_PREFIX}${room.roomId}`;
+
+  return {
+    socketId: id,
+    clientId: id,
+    identityKey: `bot:${room.roomId}`,
+    identitySource: "bot",
+    authUserId: "",
+    joinedAt: now,
+    lastSeenAt: now,
+    page: "",
+    displayName: BOT_DISPLAY_NAME,
+    avatarUrl: "",
+    operator: null,
+    pendingDisconnect: false,
+    isBot: true,
+  };
+}
+
+function stopArcadeBotTimer(room) {
+  if (room && room.botTimer) {
+    clearInterval(room.botTimer);
+    room.botTimer = null;
+  }
+}
+
+function startArcadeBotTimer(room) {
+  stopArcadeBotTimer(room);
+  room.botTimer = setInterval(() => {
+    try {
+      runArcadeBotTick(room);
+    } catch (_error) {
+      // One bad tick must never take the room down; the next tick simply tries again.
+    }
+  }, ARCADE_BOT_TICK_MS);
+
+  if (typeof room.botTimer.unref === "function") {
+    room.botTimer.unref();
+  }
+}
+
+// The bot is a synthetic player, not a socket. Seating it as a normal player keeps seat assignment,
+// capacity, ready-check and round-start identical to a two-human room, so nothing downstream needs a
+// special case.
+function maybeAttachArcadeBot(room) {
+  if (!room || room.matchMode !== "versus" || !room.botEnabled || room.botSeat) {
+    return null;
+  }
+
+  if (getRoomPlayerCount(room) >= ROOM_CAPACITY) {
+    return null;
+  }
+
+  const botPlayer = createArcadeBotPlayer(room);
+  room.players.set(botPlayer.socketId, botPlayer);
+  assignRoomSeats(room);
+  room.botPlayerId = botPlayer.socketId;
+  room.botSeat = botPlayer.operator;
+  startArcadeBotTimer(room);
+  return room.botSeat;
+}
+
+// The bot mirrors whatever the human ready-checks, so pressing Ready against the AI starts the round
+// the same way two humans do.
+function syncArcadeBotReady(room) {
+  if (!room || !room.botSeat) {
+    return;
+  }
+
+  const humanSeat = room.botSeat === "A" ? "B" : "A";
+  const humanReady = room.readyBy ? room.readyBy[humanSeat] : null;
+
+  if (humanReady) {
+    room.readyBy[room.botSeat] = { ...humanReady };
+  }
+}
+
+function stopQuickMatchAiFill(room) {
+  if (room && room.matchFillTimer) {
+    clearTimeout(room.matchFillTimer);
+    room.matchFillTimer = null;
+  }
+}
+
+// Disarms the pending AI fill and forgets its deadline, so the next snapshot no longer advertises a
+// countdown.
+function cancelQuickMatchAiFill(room) {
+  stopQuickMatchAiFill(room);
+
+  if (room) {
+    room.matchAiFillAt = 0;
+  }
+}
+
+// Seats the AI opponent the fill countdown promised. Only a quick-match Versus room with exactly one
+// human still waiting qualifies; anything else — a second human arrived, the room is gone — is a
+// no-op, so a late timer can never drop a bot into a full or finished room.
+function applyQuickMatchAiFill(room) {
+  if (!room || getRoomHumanCount(room) !== 1 || room.botSeat) {
+    return null;
+  }
+
+  // The AI is now the resident opponent, so no later auto-match may drop a human into this room.
+  room.botEnabled = true;
+  const seat = maybeAttachArcadeBot(room);
+  room.matchAiFillAt = 0;
+  emitRoomSnapshot(room);
+  return seat;
+}
+
+// Arms the one-shot fill countdown for a Versus quick-match room that is still down to one human.
+// Co-op and Discord Activity rooms are never filled: the promise is a Versus quick-match only.
+function scheduleQuickMatchAiFill(room) {
+  if (!room || room.kind !== "quick-match" || room.matchMode !== "versus") {
+    return;
+  }
+
+  if (room.botSeat || room.matchFillTimer || getRoomHumanCount(room) !== 1) {
+    return;
+  }
+
+  room.matchAiFillAt = Date.now() + QUICK_MATCH_AI_FILL_MS;
+  room.matchFillTimer = setTimeout(() => {
+    room.matchFillTimer = null;
+
+    if (getRoomServiceState().rooms.has(room.roomId)) {
+      applyQuickMatchAiFill(room);
+    }
+  }, QUICK_MATCH_AI_FILL_MS);
+
+  if (typeof room.matchFillTimer.unref === "function") {
+    room.matchFillTimer.unref();
+  }
+}
+
+// Reconciles the fill countdown with the room's current population after a join: a room that filled
+// up — or already has its AI — disarms, and a lone human leaves the countdown armed.
+function syncQuickMatchAiFill(room) {
+  if (!room || room.kind !== "quick-match" || room.matchMode !== "versus") {
+    return;
+  }
+
+  if (room.botSeat || getRoomHumanCount(room) >= ROOM_CAPACITY) {
+    cancelQuickMatchAiFill(room);
+    return;
+  }
+
+  scheduleQuickMatchAiFill(room);
+}
+
+// Exposed so integration tests can fire the countdown on demand instead of sleeping on the clock.
+function runQuickMatchAiFill(roomId) {
+  return applyQuickMatchAiFill(getRoomServiceState().rooms.get(roomId));
+}
+
+function nextBotRequestId(room, tag) {
+  room.botRequestSeq += 1;
+  return `bot-${tag}-${room.roomId}-${room.botRequestSeq}`;
+}
+
+// Stamps the room's cross-round win history onto the round's frozen match summary. The engine owns
+// everything the round can know about itself, but "this win ended a three-game streak" can only be
+// answered by the room, so the answer is written once, right after the round completes, and travels
+// to the client with the very next snapshot.
+function recordRoomMatchOutcome(room) {
+  const summary = room.roundState?.matchSummary;
+
+  if (!summary) {
+    return;
+  }
+
+  // Already stamped: the summary is frozen at completion, so a second pass would double-count.
+  if (summary.winStreak > 0 || summary.streakBroken > 0) {
+    return;
+  }
+
+  const winner = summary.winner === "A" || summary.winner === "B" ? summary.winner : "";
+
+  // A tie, or the co-op board the two players solved together, leaves both streaks alone.
+  if (!winner) {
+    return;
+  }
+
+  const loser = winner === "A" ? "B" : "A";
+  const streaks = room.winStreaks || { A: 0, B: 0 };
+  const brokenStreak = Math.max(0, Number(streaks[loser] || 0));
+
+  summary.streakBroken = brokenStreak;
+  summary.winStreak = Number(streaks[winner] || 0) + 1;
+  room.winStreaks = {
+    A: winner === "A" ? summary.winStreak : 0,
+    B: winner === "B" ? summary.winStreak : 0,
+  };
+}
+
+function runArcadeBotTick(room) {
+  if (!room || room.matchMode !== "versus" || !room.botSeat) {
+    return;
+  }
+
+  let roundState = room.roundState;
+
+  if (!roundState || roundState.status !== "active") {
+    return;
+  }
+
+  const seat = room.botSeat;
+  let changed = false;
+
+  const move = chooseBotSudokuMove(roundState, seat, { now: Date.now() });
+
+  if (move) {
+    try {
+      const submitted = submitAuthoritativeCell(roundState, {
+        player: seat,
+        requestId: nextBotRequestId(room, "cell"),
+        roundId: roundState.roundId,
+        cellIndex: move.cellIndex,
+        digit: move.digit,
+        action: "set",
+        receivedAt: Date.now(),
+      });
+      roundState = submitted.roundState;
+      changed = true;
+    } catch (_error) {
+      // The human claimed the square a beat earlier. Nothing to do.
+    }
+  }
+
+  const tool = chooseBotArcadeTool(roundState, seat, { now: Date.now() });
+
+  if (tool) {
+    try {
+      const casted = castAuthoritativeArcadeTool(roundState, {
+        player: seat,
+        requestId: nextBotRequestId(room, "tool"),
+        roundId: roundState.roundId,
+        tool,
+        receivedAt: Date.now(),
+      });
+      roundState = casted.roundState;
+      changed = true;
+    } catch (_error) {
+      // Out of energy or on cooldown; try again on the next tick.
+    }
+  }
+
+  if (changed) {
+    room.roundState = roundState;
+    recordRoomMatchOutcome(room);
+    room.revision += 1;
+    emitRoomSnapshot(room);
+  }
 }
 
 function normalizeRoomReadyState(room) {
@@ -186,7 +472,13 @@ function buildRoomSnapshot(room, viewerSeat = null) {
       source: room.source,
       visibility: room.visibility,
       matchMode: room.matchMode,
+      boardSize: room.roundState?.boardSize || room.boardSize || boardSpec.DEFAULT_BOARD_SIZE,
       maxPlayers: room.maxPlayers,
+      botSeat: room.botSeat || null,
+      // The countdown a client paints while it waits for the AI to take an empty Versus seat. It is
+      // sent as a *remaining* duration rather than a wall-clock deadline so a client whose clock is
+      // skewed from the server still counts down correctly.
+      matchAiFillRemainingMs: room.matchAiFillAt ? Math.max(0, room.matchAiFillAt - Date.now()) : 0,
       hasPassword: Boolean(room.passwordHash),
       createdAt: room.createdAt,
       updatedAt: room.updatedAt,
@@ -214,6 +506,7 @@ function buildRoomSnapshot(room, viewerSeat = null) {
       displayName: player.displayName,
       avatarUrl: player.avatarUrl,
       operator: player.operator,
+      isBot: player.isBot === true,
     })),
     playerCount: activePlayers.filter((player) => player.operator).length,
   };
@@ -256,6 +549,19 @@ function createRoom(options) {
     source: options.source || "web",
     visibility: options.visibility || "private",
     matchMode: sanitizeMatchMode(options.matchMode),
+    // The Classic board size the room plays on. It is chosen when the room is created and travels all
+    // the way to the authoritative round, so both seats always resolve the same bank.
+    boardSize: sanitizeBoardSize(options.boardSize),
+    // A Versus room can be opened against the resident AI so a single player (and the Y8 review
+    // pass) still gets a real opponent. The bot is a synthetic player, not a socket.
+    botEnabled: options.bot === true,
+    botSeat: null,
+    botPlayerId: "",
+    botTimer: null,
+    botRequestSeq: 0,
+    // The pending "no human showed up" timer of a Versus quick-match room. Null unless one is armed.
+    matchFillTimer: null,
+    matchAiFillAt: 0,
     channelId: options.channelId || "",
     instanceId: options.instanceId || "",
     activityKey: options.activityKey || "",
@@ -267,6 +573,10 @@ function createRoom(options) {
     revision: 0,
     sharedState: null,
     roundState: null,
+    // How many rounds in a row each seat has won in this room. It lives on the room rather than on
+    // the round because it has to survive a restart, and it is what the settlement popup's "ended a
+    // 3-win streak" line and the Boss Slayer badge are measured against.
+    winStreaks: { A: 0, B: 0 },
     seats: { A: null, B: null },
     readyBy: { A: null, B: null },
     startedSessionKey: null,
@@ -330,6 +640,8 @@ function getOrCreateDiscordActivityRoom(req, options = {}) {
     source: "discord",
     visibility: "discord-activity",
     matchMode: options.matchMode || "coop",
+    boardSize: options.boardSize,
+    bot: options.bot === true,
     channelId: sanitizeGenericRoomId(options.channelId),
     instanceId: sanitizeGenericRoomId(options.instanceId),
     activityKey,
@@ -366,6 +678,8 @@ function createManualRoom(req, options) {
     source: options.source || "web",
     visibility: "private",
     matchMode: options.matchMode || "coop",
+    boardSize: options.boardSize,
+    bot: options.bot === true,
     passwordHash: password ? hashPassword(password) : "",
     inviteUrl: getAbsoluteInviteUrl(req, roomId, password),
   });
@@ -377,6 +691,8 @@ function createQuickMatchRoom(req, options = {}) {
     password: "",
     source: "web",
     matchMode: options.matchMode || "coop",
+    boardSize: options.boardSize,
+    bot: options.bot === true,
     autoRoomName: true,
   });
 
@@ -385,21 +701,28 @@ function createQuickMatchRoom(req, options = {}) {
   return room;
 }
 
-function findWebAutoMatchRoom(matchMode = "coop") {
+function findWebAutoMatchRoom(matchMode = "coop", boardSize = boardSpec.DEFAULT_BOARD_SIZE) {
   const { rooms } = getRoomServiceState();
   let candidate = null;
   const normalizedMatchMode = sanitizeMatchMode(matchMode);
+  const normalizedBoardSize = sanitizeBoardSize(boardSize);
 
   rooms.forEach((room) => {
     if (candidate) {
       return;
     }
 
-    if (room.visibility !== "public" || room.passwordHash) {
+    if (room.visibility !== "public" || room.passwordHash || room.botEnabled) {
       return;
     }
 
     if (room.matchMode !== normalizedMatchMode) {
+      return;
+    }
+
+    // A public room only ever pairs players who asked for the same board, so an auto-match on 4×4
+    // never drops a player into a 9×9 room that happens to be open.
+    if (sanitizeBoardSize(room.boardSize) !== normalizedBoardSize) {
       return;
     }
 
@@ -446,6 +769,9 @@ function destroyRoom(roomId) {
     return;
   }
 
+  stopArcadeBotTimer(room);
+  stopQuickMatchAiFill(room);
+
   if (io) {
     io.to(roomId).emit("room:destroyed", { roomId });
   }
@@ -457,7 +783,7 @@ function scheduleRoomCleanup(roomId) {
   const { rooms } = getRoomServiceState();
   const room = rooms.get(roomId);
 
-  if (!room || getRoomPlayerCount(room) > 0) {
+  if (!room || getRoomHumanCount(room) > 0) {
     return;
   }
 
@@ -510,7 +836,8 @@ function removeSocketFromRoom(socket) {
 
   assignRoomSeats(room);
 
-  if (getRoomPlayerCount(room) === 0) {
+  // Only a resident human keeps a room alive; a bot left alone is torn down with it.
+  if (getRoomHumanCount(room) === 0) {
     scheduleRoomCleanup(currentRoomId);
     return;
   }
@@ -615,6 +942,8 @@ function joinRoom(socket, room, payload = {}) {
   socket.data.clientId = identity.clientId;
   socket.data.identityKey = identity.identityKey;
   const joinedPlayer = upsertPlayerInRoom(room, socket, payload, identity);
+  maybeAttachArcadeBot(room);
+  syncQuickMatchAiFill(room);
   emitRoomSnapshot(room);
   return buildRoomSnapshot(room, joinedPlayer ? joinedPlayer.operator : null);
 }
@@ -642,6 +971,7 @@ function setPlayerReadySelection(room, socket, selection) {
   }
 
   room.readyBy[player.operator] = sanitizeReadySelection(selection);
+  syncArcadeBotReady(room);
   const matchedSelection = (
     getRoomPlayerCount(room) >= ROOM_CAPACITY
     && room.readyBy.A
@@ -724,6 +1054,13 @@ function startRoomRound(room, socket, selection) {
 }
 
 function resetRoomServiceState() {
+  const { rooms } = getRoomServiceState();
+
+  rooms.forEach((room) => {
+    stopArcadeBotTimer(room);
+    stopQuickMatchAiFill(room);
+  });
+
   globalThis.__SUDOKU_ROOM_SERVICE_STATE__ = {
     rooms: new Map(),
     socketRoomIndex: new Map(),
@@ -765,6 +1102,8 @@ function attachRoomSocketHandlers(io) {
           password: payload.password || "",
           source: payload.source === "discord" ? "discord" : "web",
           matchMode: payload.matchMode || "coop",
+          boardSize: payload.boardSize,
+          bot: payload.bot === true,
         });
         const snapshot = joinRoom(socket, room, payload);
         callback({ ok: true, snapshot });
@@ -776,6 +1115,8 @@ function attachRoomSocketHandlers(io) {
     socket.on("room:auto_join", (payload = {}, callback = () => {}) => {
       try {
         const reqLike = { headers: getInviteRequestHeaders(payload) };
+        const wantsBot = payload.bot === true;
+        const requestedBoardSize = sanitizeBoardSize(payload.boardSize);
         let room;
 
         if (payload.runtimeKind === "discord") {
@@ -785,13 +1126,24 @@ function attachRoomSocketHandlers(io) {
             channelId: activity.channelId,
             instanceId: activity.instanceId,
             matchMode: payload.matchMode || "coop",
+            boardSize: requestedBoardSize,
+            bot: wantsBot,
+          });
+        } else if (wantsBot) {
+          // A solo-vs-AI match never shares a public room: the AI takes the second seat, so the room
+          // is created fresh and kept to the one human who asked for it.
+          room = createQuickMatchRoom(reqLike, {
+            matchMode: payload.matchMode || "coop",
+            boardSize: requestedBoardSize,
+            bot: true,
           });
         } else {
-          room = findWebAutoMatchRoom(payload.matchMode || "coop");
+          room = findWebAutoMatchRoom(payload.matchMode || "coop", requestedBoardSize);
 
           if (!room) {
             room = createQuickMatchRoom(reqLike, {
               matchMode: payload.matchMode || "coop",
+              boardSize: requestedBoardSize,
             });
           }
         }
@@ -938,6 +1290,7 @@ function attachRoomSocketHandlers(io) {
         });
 
         room.roundState = result.roundState;
+        recordRoomMatchOutcome(room);
         room.revision += 1;
         emitRoomSnapshot(room);
         callback({
@@ -954,6 +1307,60 @@ function attachRoomSocketHandlers(io) {
         callback({
           ok: false,
           error: error.message || "Cell submission failed.",
+          snapshot: room ? buildRoomSnapshot(room, viewer ? viewer.operator : null) : undefined,
+        });
+      }
+    });
+
+    socket.on("room:arcade_cast", (payload = {}, callback = () => {}) => {
+      try {
+        const { rooms, socketRoomIndex } = getRoomServiceState();
+        const roomId = socketRoomIndex.get(socket.id);
+
+        if (!roomId || !rooms.has(roomId)) {
+          throw new Error("Room not found.");
+        }
+
+        const room = rooms.get(roomId);
+        const player = upsertPlayerInRoom(room, socket, payload);
+
+        if (!room.roundState) {
+          throw new Error("Round is not active.");
+        }
+
+        if (!player || (player.operator !== "A" && player.operator !== "B")) {
+          throw new Error("Join the room as Player A or Player B before casting.");
+        }
+
+        const result = castAuthoritativeArcadeTool(room.roundState, {
+          player: player.operator,
+          requestId: payload.requestId,
+          roundId: payload.roundId,
+          tool: payload.tool,
+          clientSeq: payload.clientSeq,
+          receivedAt: Date.now(),
+        });
+
+        room.roundState = result.roundState;
+        room.revision += 1;
+        emitRoomSnapshot(room);
+        callback({
+          ok: true,
+          duplicate: result.duplicate,
+          blocked: result.blocked,
+          reason: result.reason,
+          tool: result.tool,
+          snapshot: buildRoomSnapshot(room, player.operator),
+        });
+      } catch (error) {
+        const { rooms, socketRoomIndex } = getRoomServiceState();
+        const roomId = socketRoomIndex.get(socket.id);
+        const room = roomId && rooms.has(roomId) ? rooms.get(roomId) : null;
+        const viewer = room ? getSocketPlayer(room, socket) : null;
+
+        callback({
+          ok: false,
+          error: error.message || "Arcade cast failed.",
           snapshot: room ? buildRoomSnapshot(room, viewer ? viewer.operator : null) : undefined,
         });
       }
@@ -988,6 +1395,7 @@ function attachRoomSocketHandlers(io) {
         });
 
         room.roundState = result.roundState;
+        recordRoomMatchOutcome(room);
         room.revision += 1;
         emitRoomSnapshot(room);
         callback({
@@ -1157,4 +1565,10 @@ module.exports = {
   attachRoomSocketHandlers,
   getRoomServiceHealth,
   resetRoomServiceState,
+  // Exposed so integration tests can drive one deterministic AI turn instead of sleeping on the
+  // wall-clock interval.
+  runArcadeBotTick,
+  // Exposed so integration tests can fire the Quick Match fill countdown on demand instead of
+  // sleeping the full ten seconds.
+  runQuickMatchAiFill,
 };

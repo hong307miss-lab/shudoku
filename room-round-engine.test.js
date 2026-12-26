@@ -2,10 +2,15 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 
 const {
+  ARCADE_RULES,
   ROUND_PROTOCOL_VERSION,
   VERSUS_SCORING_RULES,
   RoundRevisionMismatchError,
+  castAuthoritativeArcadeTool,
+  chooseBotArcadeTool,
+  chooseBotSudokuMove,
   createAuthoritativeRoundState,
+  isPlayerArcadeLocked,
   resolveAuthoritativeSelection,
   setAuthoritativeRestartVote,
   submitAuthoritativeCell,
@@ -795,4 +800,271 @@ test("maybeCompleteRound completes the round exactly once when the solution is r
   assert.equal(publicState.status, "completed");
   assert.equal(publicState.completedEventId, solved.completedEventId);
   assert.equal(publicState.updatedAt, solved.completedAt);
+});
+
+// ---------------------------------------------------------------------------------------------
+// Classic Arcade (Versus powerups)
+// ---------------------------------------------------------------------------------------------
+
+const ARCADE_TEST_TIME = 1_730_100_000_000;
+
+function createVersusRound() {
+  return createAuthoritativeRoundState({
+    matchMode: "versus",
+    selection: createSelection(),
+    createdAt: ARCADE_TEST_TIME,
+  });
+}
+
+function submitArcadeCell(roundState, player, cellIndex, digit, seq, receivedAt, action = "set") {
+  return submitAuthoritativeCell(roundState, {
+    player,
+    requestId: `req-arcade-${player}-${seq}`,
+    roundId: roundState.roundId,
+    cellIndex,
+    digit,
+    action,
+    clientSeq: seq,
+    receivedAt,
+  }).roundState;
+}
+
+function fillCorrectCells(roundState, player, indexes, seqStart) {
+  let next = roundState;
+
+  indexes.forEach((index, offset) => {
+    next = submitArcadeCell(next, player, index, next.solution[index], seqStart + offset, ARCADE_TEST_TIME + seqStart + offset);
+  });
+
+  return next;
+}
+
+function castArcade(roundState, player, tool, seq, receivedAt, extra = {}) {
+  return castAuthoritativeArcadeTool(roundState, {
+    player,
+    requestId: `req-cast-${player}-${seq}`,
+    roundId: roundState.roundId,
+    tool,
+    clientSeq: seq,
+    receivedAt,
+    rng: () => 0,
+    ...extra,
+  });
+}
+
+test("versus rounds expose arcade rules and a per-seat public arcade view", () => {
+  const roundState = createVersusRound();
+  const publicState = toPublicRoundState(roundState, ARCADE_TEST_TIME);
+
+  assert.deepEqual(publicState.arcadeRules, ARCADE_RULES);
+  assert.deepEqual(publicState.arcade.A, {
+    combo: 0,
+    energy: 0,
+    shield: false,
+    cooldownUntil: 0,
+    cooldownRemainingMs: 0,
+    attack: null,
+  });
+  assert.deepEqual(publicState.arcade.B, publicState.arcade.A);
+});
+
+test("three first-correct fills grant one energy and the combo resets; a wrong digit zeroes it", () => {
+  const roundState = createVersusRound();
+  const indexes = getEditableIndexes(roundState);
+  let next = fillCorrectCells(roundState, "A", indexes.slice(0, 3), 1);
+
+  assert.equal(next.arcade.A.energy, 1);
+  assert.equal(next.arcade.A.combo, 0);
+  assert.equal(next.arcade.B.energy, 0);
+
+  // A wrong digit wipes the running chain before the next energy point.
+  next = submitArcadeCell(next, "A", indexes[3], getWrongDigit(next, indexes[3]), 4, ARCADE_TEST_TIME + 4);
+  next = fillCorrectCells(next, "A", indexes.slice(4, 6), 5);
+  assert.equal(next.arcade.A.combo, 2);
+  assert.equal(next.arcade.A.energy, 1);
+});
+
+test("energy is capped at two and a re-opened square never re-pays the combo (scoredCells)", () => {
+  const roundState = createVersusRound();
+  const indexes = getEditableIndexes(roundState);
+  let next = roundState;
+
+  next = submitArcadeCell(next, "A", indexes[0], next.solution[indexes[0]], 1, ARCADE_TEST_TIME + 1);
+  assert.equal(next.arcade.A.combo, 1);
+  assert.deepEqual(next.arcade.A.scoredCells, [indexes[0]]);
+
+  // A correct claim latches the square, so simulate the one state that could ever hand it back — a
+  // reconnect/edge sync that reopens an already-scored tile. Re-claiming it must not tick the combo.
+  next.cells[indexes[0]] = { ...next.cells[indexes[0]], value: "", owner: null, locked: false, claimCorrect: null };
+  next = submitArcadeCell(next, "A", indexes[0], next.solution[indexes[0]], 3, ARCADE_TEST_TIME + 3);
+  assert.equal(next.arcade.A.combo, 1);
+  assert.deepEqual(next.arcade.A.scoredCells, [indexes[0]]);
+
+  // Two more fresh squares finish the chain and pay one energy.
+  next = fillCorrectCells(next, "A", indexes.slice(1, 3), 4);
+  assert.equal(next.arcade.A.combo, 0);
+  assert.equal(next.arcade.A.energy, 1);
+
+  // And the tank never climbs above the cap.
+  next = fillCorrectCells(next, "A", indexes.slice(3, 15), 10);
+  assert.equal(next.arcade.A.energy, ARCADE_RULES.maxEnergy);
+});
+
+test("Ink Bomb blinds the target for 2.5s, spends energy and starts the 3s global cooldown", () => {
+  const seeded = createVersusRound();
+  const indexes = getEditableIndexes(seeded);
+  let next = fillCorrectCells(seeded, "A", indexes.slice(0, 6), 1);
+  const result = castArcade(next, "A", "ink_bomb", 10, ARCADE_TEST_TIME + 10);
+  next = result.roundState;
+
+  assert.equal(result.accepted, true);
+  assert.equal(result.blocked, false);
+  assert.equal(result.target, "B");
+  assert.equal(next.arcade.A.energy, 1);
+  assert.equal(next.arcade.A.cooldownUntil, ARCADE_TEST_TIME + 10 + ARCADE_RULES.globalCooldownMs);
+  assert.equal(next.arcade.B.attack.kind, "ink_bomb");
+  assert.equal(next.arcade.B.attack.caster, "A");
+  assert.equal(next.arcade.B.attack.expiresAt - next.arcade.B.attack.startedAt, ARCADE_RULES.inkBombDurationMs);
+  assert.ok(next.recentEffects.some((effect) => effect.kind === "arcade_ink_bomb"));
+
+  // A second attack while the cooldown is running is refused outright.
+  assert.throws(
+    () => castArcade(next, "A", "earthquake", 11, ARCADE_TEST_TIME + 10 + 1000),
+    /cooling down/,
+  );
+});
+
+test("Earthquake, Freeze Lock and the 1-effect immunity guard behave per spec", () => {
+  const base = createVersusRound();
+  const indexes = getEditableIndexes(base);
+  let next = fillCorrectCells(base, "A", indexes.slice(0, 6), 1);
+  assert.equal(next.arcade.A.energy, ARCADE_RULES.maxEnergy);
+
+  next = castArcade(next, "A", "earthquake", 10, ARCADE_TEST_TIME + 10).roundState;
+  assert.equal(next.arcade.B.attack.kind, "earthquake");
+  assert.equal(next.arcade.B.attack.expiresAt - next.arcade.B.attack.startedAt, ARCADE_RULES.earthquakeDurationMs);
+
+  // Simulate a still-running hit past the caster's cooldown to exercise the immunity branch: the
+  // second tool never lands and never extend the first hit's clock.
+  next.arcade.B.attack.expiresAt = ARCADE_TEST_TIME + 10 + 10_000;
+  const previousExpiry = next.arcade.B.attack.expiresAt;
+  const immune = castArcade(next, "A", "freeze_lock", 11, ARCADE_TEST_TIME + 10 + ARCADE_RULES.globalCooldownMs + 1);
+  assert.equal(immune.blocked, true);
+  assert.equal(immune.reason, "immune");
+  assert.equal(immune.roundState.arcade.B.attack.kind, "earthquake");
+  assert.equal(immune.roundState.arcade.B.attack.expiresAt, previousExpiry);
+  assert.ok(immune.roundState.recentEffects.some((effect) => effect.kind === "arcade_immune"));
+});
+
+test("Shield blocks exactly one incoming attack, is spent doing it, and cannot be re-cast while up", () => {
+  const base = createVersusRound();
+  const indexes = getEditableIndexes(base);
+  let next = fillCorrectCells(base, "B", indexes.slice(0, 3), 1);
+  next = fillCorrectCells(next, "A", indexes.slice(3, 6), 10);
+
+  const shielded = castArcade(next, "B", "shield", 20, ARCADE_TEST_TIME + 20);
+  next = shielded.roundState;
+  assert.equal(next.arcade.B.shield, true);
+  assert.equal(next.arcade.B.energy, 0);
+  assert.ok(next.recentEffects.some((effect) => effect.kind === "arcade_shield_cast"));
+
+  // While the bubble is up it cannot be layered.
+  assert.throws(() => castArcade(next, "B", "shield", 21, ARCADE_TEST_TIME + 21), /already active/);
+
+  const blocked = castArcade(next, "A", "ink_bomb", 22, ARCADE_TEST_TIME + 22);
+  assert.equal(blocked.blocked, true);
+  assert.equal(blocked.reason, "shield");
+  assert.equal(blocked.roundState.arcade.B.shield, false);
+  assert.equal(blocked.roundState.arcade.B.attack, null);
+  assert.equal(blocked.roundState.arcade.A.energy, 0);
+  assert.ok(blocked.roundState.recentEffects.some((effect) => effect.kind === "arcade_shield_block"));
+});
+
+test("Freeze Lock takes empty squares only, never a given/clue cell, and blocks input until it expires", () => {
+  const base = createVersusRound();
+  const editable = getEditableIndexes(base);
+  const givenIndexes = base.cells.map((cell, index) => (cell.given ? index : -1)).filter((index) => index >= 0);
+  let next = fillCorrectCells(base, "A", editable.slice(0, 3), 1);
+
+  const result = castArcade(next, "A", "freeze_lock", 10, ARCADE_TEST_TIME + 10);
+  next = result.roundState;
+  const cells = next.arcade.B.attack.cells;
+
+  assert.equal(next.arcade.B.attack.kind, "freeze_lock");
+  assert.equal(next.arcade.B.attack.expiresAt - next.arcade.B.attack.startedAt, ARCADE_RULES.freezeLockDurationMs);
+  assert.equal(cells.length, ARCADE_RULES.freezeLockMaxCells);
+  assert.equal(cells.some((index) => givenIndexes.includes(index)), false);
+  assert.equal(cells.some((index) => Boolean(next.cells[index].value)), false);
+  assert.equal(isPlayerArcadeLocked(next, "B", cells[0], ARCADE_TEST_TIME + 10), true);
+
+  // B cannot touch a frozen square, but A is unaffected by B's lock.
+  assert.throws(
+    () => submitArcadeCell(next, "B", cells[0], next.solution[cells[0]], 40, ARCADE_TEST_TIME + 11),
+    /frozen/,
+  );
+
+  const afterExpiry = submitArcadeCell(next, "B", cells[0], next.solution[cells[0]], 41, ARCADE_TEST_TIME + 10 + ARCADE_RULES.freezeLockDurationMs + 1);
+  assert.equal(afterExpiry.cells[cells[0]].value, afterExpiry.solution[cells[0]]);
+  assert.equal(isPlayerArcadeLocked(afterExpiry, "B", cells[0], ARCADE_TEST_TIME + 10 + ARCADE_RULES.freezeLockDurationMs + 1), false);
+});
+
+test("Freeze Lock stays legal in the endgame: one empty square locks one, none locks zero without error", () => {
+  const base = createVersusRound();
+  const editable = getEditableIndexes(base);
+
+  // Exactly one editable square left.
+  let oneLeft = fillCorrectCells(base, "A", editable.slice(0, editable.length - 1), 1);
+  oneLeft.arcade.A.energy = ARCADE_RULES.maxEnergy;
+  const single = castArcade(oneLeft, "A", "freeze_lock", 10, ARCADE_TEST_TIME + 10);
+  assert.equal(single.roundState.arcade.B.attack.cells.length, 1);
+  assert.equal(single.roundState.arcade.B.attack.cells[0], editable[editable.length - 1]);
+
+  // No empty squares at all: a board filled entirely with wrong digits stays active with an empty pool.
+  let fullWrong = base;
+  editable.forEach((index, offset) => {
+    fullWrong = submitArcadeCell(fullWrong, "A", index, getWrongDigit(fullWrong, index), 100 + offset, ARCADE_TEST_TIME + 100 + offset);
+  });
+  assert.equal(fullWrong.status, "active");
+  fullWrong.arcade.A.energy = ARCADE_RULES.maxEnergy;
+  const empty = castArcade(fullWrong, "A", "freeze_lock", 11, ARCADE_TEST_TIME + 11);
+  assert.equal(empty.blocked, false);
+  assert.deepEqual(empty.roundState.arcade.B.attack.cells, []);
+});
+
+test("Arcade tools are refused outside Versus and without energy", () => {
+  const coop = createAuthoritativeRoundState({
+    matchMode: "coop",
+    selection: createSelection(),
+    createdAt: ARCADE_TEST_TIME,
+  });
+  assert.throws(() => castArcade(coop, "A", "ink_bomb", 1, ARCADE_TEST_TIME + 1), /Versus mode/);
+
+  const versus = createVersusRound();
+  assert.throws(() => castArcade(versus, "A", "ink_bomb", 2, ARCADE_TEST_TIME + 2), /Not enough energy/);
+  assert.throws(() => castArcade(versus, "A", "mystery", 3, ARCADE_TEST_TIME + 3), /Unknown tool/);
+});
+
+test("the AI chooses only empty squares and only legal tools, mirroring the human rules", () => {
+  const base = createVersusRound();
+  const editable = getEditableIndexes(base);
+  const move = chooseBotSudokuMove(base, "B", { now: ARCADE_TEST_TIME, rng: () => 0 });
+
+  assert.equal(move.cellIndex, editable[0]);
+  assert.equal(move.digit, base.solution[editable[0]]);
+
+  // No energy, no tool.
+  assert.equal(chooseBotArcadeTool(base, "B", { now: ARCADE_TEST_TIME, rng: () => 0 }), null);
+
+  const energised = createVersusRound();
+  const indexes = getEditableIndexes(energised);
+  const withEnergy = fillCorrectCells(energised, "B", indexes.slice(0, 3), 1);
+  const tool = chooseBotArcadeTool(withEnergy, "B", { now: ARCADE_TEST_TIME + 10, rng: () => 0.99 });
+  assert.ok(["ink_bomb", "earthquake", "freeze_lock"].includes(tool));
+
+  // A board with nothing left to fill gives the bot no move.
+  let fullWrong = base;
+  editable.forEach((index, offset) => {
+    fullWrong = submitArcadeCell(fullWrong, "A", index, getWrongDigit(fullWrong, index), 200 + offset, ARCADE_TEST_TIME + 200 + offset);
+  });
+  assert.equal(chooseBotSudokuMove(fullWrong, "B", { now: ARCADE_TEST_TIME, rng: () => 0 }), null);
 });

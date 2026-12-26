@@ -3,10 +3,19 @@ window.SUDOKU_CONTENT = {
     standardDailyCount: 3,
     vipReservedDailyCount: 10,
   },
+  // The original 9×9 banks. `puzzleBank` stays the flat, size-9 form the app has always read, so no
+  // existing lookup has to change shape.
   puzzleBank: {
     easy: Array.isArray(window.SUDOKU_PUZZLE_BANK_EASY) ? window.SUDOKU_PUZZLE_BANK_EASY : [],
     medium: Array.isArray(window.SUDOKU_PUZZLE_BANK_MEDIUM) ? window.SUDOKU_PUZZLE_BANK_MEDIUM : [],
     hard: Array.isArray(window.SUDOKU_PUZZLE_BANK_HARD) ? window.SUDOKU_PUZZLE_BANK_HARD : [],
+  },
+  // Size-specific Classic banks added later. Each entry mirrors `puzzleBank` (`{ easy, medium, hard }`)
+  // and is `null` when that board's script has not been loaded, which lets every consumer fall back to
+  // 9×9 instead of assuming a bank exists.
+  boardSizeBanks: {
+    4: window.SUDOKU_PUZZLE_BANK_4 || null,
+    6: window.SUDOKU_PUZZLE_BANK_6 || null,
   },
   vipThemes: [
     { id: "retro", label: "Wood", bundle: "base-room", skinCssPath: "./skins/retro/skin.css", decorPath: "./skins/retro/decor.html" },

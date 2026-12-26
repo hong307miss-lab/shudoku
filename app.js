@@ -19,6 +19,33 @@ const ACTIVITY_PAGE_LOAD_STORAGE_KEY = "discord-sudoku-activity-page-loads-v1";
 // may keep the same browsing context alive across a close and reopen, which is exactly how a stale
 // Coop / Versus board used to greet a brand-new launch.
 const ACTIVITY_INSTANCE_STORAGE_KEY = "discord-sudoku-activity-instance-v1";
+// The isolation marker of a Discord embed. It is a plain flag rather than a re-derivation of the
+// host signals on purpose: the isolation rules have to hold for the whole browsing context, and an
+// internal refresh or an in-app view swap must never be able to drop the marker and re-expose the
+// public site chrome. sessionStorage is exactly the store that survives those two and dies with the
+// Activity, the same reasoning that puts the Activity session marker there.
+const DISCORD_EMBED_STORAGE_KEY = "discord_embed";
+// The one Sudoku series a *locked* build is pinned to. A locked build is either a dedicated Discord
+// Activity (traditional / shape / 3D Sudoku, each its own Application) or any launch that carries an
+// explicit `?series=`. Like the embed marker it lives in sessionStorage, so an in-app navigation that
+// drops the query string cannot release the lock, and it dies with the Activity.
+const LOCKED_SERIES_STORAGE_KEY = "locked_series";
+// Which series each Discord Application serves, keyed by the Application (Client) ID the build was
+// launched as. That id is the one signal that survives a URL carrying no parameters at all, which is
+// exactly the case the lock exists for. The first release ships the Classic Activity; the Shape and
+// 3D apps are added here as their own Application IDs exist, and nothing else in the routing changes.
+const DISCORD_APP_SERIES_MAP = Object.freeze({
+  "1541798952150499349": "classic",
+});
+// The spellings the `?series=` parameter and the short series paths accept, normalized to the
+// registry's own `seriesId`. `3d` is the public name of the third series; `dimension` is its
+// registry id.
+const LOCKED_SERIES_ALIASES = Object.freeze({
+  classic: "classic",
+  shape: "shape",
+  "3d": "dimension",
+  dimension: "dimension",
+});
 // The three nav destinations. On the open web they are three real documents; inside a Discord
 // Activity they are three views of the one document that already holds a resolved SDK session. A
 // full-page jump is the single operation the real host cannot be trusted to survive, so the Activity
@@ -61,6 +88,36 @@ let sharedRevision = 0;
 let roomCellRequestSeq = 0;
 let roundEffectSweepId = null;
 let freezeCountdownTickId = null;
+// Classic Arcade (Versus powerups). Hotkey order is the array order: 1 Ink Bomb, 2 Earthquake,
+// 3 Freeze Lock, 4 Shield.
+const ARCADE_TOOLS = Object.freeze(["ink_bomb", "earthquake", "freeze_lock", "shield"]);
+// The letter row for the same four tools, in the same order. Unlike the 1-4 digits — which have to
+// yield the number row to cell entry and so only fire while no cell is selected — Q/W/E/R are
+// unambiguous power-ups, so they work even with a cell selected. That is what makes a mid-fill
+// counter-attack possible.
+const ARCADE_TOOL_HOTKEYS = Object.freeze({
+  q: "ink_bomb",
+  w: "earthquake",
+  e: "freeze_lock",
+  r: "shield",
+});
+const ARCADE_TOOL_LABELS = Object.freeze({
+  ink_bomb: "Ink Bomb",
+  earthquake: "Earthquake",
+  freeze_lock: "Freeze Lock",
+  shield: "Shield",
+});
+const ARCADE_BANNER_TTL_MS = 3200;
+let arcadeRequestSeq = 0;
+let arcadeCastPending = false;
+// The board FX currently on screen, keyed by the live hit. It is rebuilt only when that key changes,
+// so a periodic re-render can never restart an ink splat or a shake mid-flight.
+let arcadeFxSignature = "";
+// Effect ids already turned into a sound, so one broadcast is heard once. It is pruned against the
+// live effect list on every pass, which keeps it bounded by the effects actually on screen.
+const arcadeHeardEffectIds = new Set();
+let arcadeBannerToken = 0;
+let arcadeAudioContext = null;
 let sessionStorageFallback = {};
 let discordSdk = null;
 // The `ready()` promise is kept so a handshake that outlives the timeout can still promote the
@@ -205,6 +262,211 @@ function getDiscordHostSignals() {
 function isLikelyDiscordFrame() {
   const signals = getDiscordHostSignals();
   return signals.byHostname || signals.byQueryParam || signals.byReferrer;
+}
+
+/**
+ * The isolation signal for a Discord embed, and the reusable entry point every sibling Sudoku
+ * Activity (the future Shape / Dimension builds) can call.
+ *
+ * This is deliberately wider than `isLikelyDiscordFrame()`. That one only decides whether fetching
+ * the SDK is worth attempting; the isolation below is a *safety* property that has to hold even
+ * when the handshake is slow, fails, or never starts, so it also honours the explicit
+ * `discord=1` / `embed=1` opt-in, a nested browsing context, and the persisted marker. Like the
+ * frame gate it never writes `state.runtime.kind`: the kind still comes from a resolved `ready()`
+ * alone, and the `kind` is only *read* here as one more signal that the embed already succeeded.
+ */
+function isDiscordEmbed() {
+  const search = window.location.search || "";
+
+  // The host-supplied frame parameters are the strongest URL signal: a real Activity iframe always
+  // carries them, and the vendored SDK refuses to boot without them.
+  if (search.includes("frame_id=") || search.includes("instance_id=")) {
+    return true;
+  }
+
+  const params = new URLSearchParams(search);
+
+  if (params.get("discord") === "1" || params.get("embed") === "1") {
+    return true;
+  }
+
+  if ((window.location.hostname || "").includes("discordsays.com")) {
+    return true;
+  }
+
+  // A nested browsing context is structural proof of an embed: a top-level page can never have a
+  // distinct `self` and `top`. Reading `top` across origins throws, which is that same fact.
+  try {
+    if (window.self !== window.top) {
+      return true;
+    }
+  } catch (error) {
+    return true;
+  }
+
+  // The marker, written the moment the embed was first detected, keeps an internal refresh or an
+  // in-app view swap — both of which can land on a URL without the frame parameters — isolated.
+  if (readSessionValue(DISCORD_EMBED_STORAGE_KEY) === "1") {
+    return true;
+  }
+
+  return state.runtime.kind === "discord";
+}
+
+/**
+ * The reusable alias future Discord verticals call. Kept as a named wrapper so the sibling builds
+ * depend on a stable entry point rather than on the internals of the detector above.
+ */
+function isDiscordMode() {
+  return isDiscordEmbed();
+}
+
+/**
+ * Pins the browsing context to the isolated Discord surface and stamps the marker.
+ *
+ * Called on every runtime outcome, so a Discord embed stays isolated whether the handshake resolved,
+ * failed or timed out. `body[data-discord-embed="true"]` is what the stylesheet hides the public
+ * site chrome behind; the sessionStorage marker is what survives an internal refresh or an in-app
+ * view swap so neither can re-expose that chrome. On the open web the detector above is false and
+ * this is a no-op.
+ */
+function applyDiscordEmbedIsolation() {
+  if (!isDiscordEmbed()) {
+    return false;
+  }
+
+  writeSessionValue(DISCORD_EMBED_STORAGE_KEY, "1");
+
+  if (document.body) {
+    document.body.dataset.discordEmbed = "true";
+  }
+
+  return true;
+}
+
+/**
+ * Normalizes one series spelling to the registry's own `seriesId`, or null when it names no series.
+ *
+ * The URL is the one input here that comes from outside the build, so it is matched against the known
+ * aliases rather than trusted: an unknown value is ignored and the lock falls through to the next
+ * priority, instead of pinning the app to a series that does not exist.
+ */
+function normalizeLockedSeriesId(value) {
+  if (typeof value !== "string") {
+    return null;
+  }
+
+  return LOCKED_SERIES_ALIASES[value.trim().toLowerCase()] || null;
+}
+
+/**
+ * The series a *short path* names, or null when the path names none.
+ *
+ * `/classic`, `/shape` and `/3d` (plus `/dimension`) are the three series' own entry points — the
+ * links meant to be shared on their own, and the URLs a Discord Application can be mapped to. Only
+ * the first path segment is read, so both spellings of the entry document (`/classic` and
+ * `/classic/`) and any document below the mount resolve to the same series.
+ */
+function getLockedSeriesFromPath() {
+  const pathname = window.location.pathname || "";
+  const [firstSegment = ""] = pathname.split("/").filter(Boolean);
+
+  return normalizeLockedSeriesId(firstSegment);
+}
+
+/**
+ * The one series this browsing context is locked to, or null on the open multi-series site.
+ *
+ * Priorities, highest first:
+ *   1. the explicit `?series=` parameter;
+ *   2. the series' own short path — `/classic`, `/shape`, `/3d` or `/dimension`;
+ *   3. the lock this browsing context already carries;
+ *   4. the Discord Application this build was launched as, through `DISCORD_APP_SERIES_MAP`;
+ *   5. any other Discord embed, which defaults to Classic.
+ *
+ * The first three are URL-borne choices, and each is persisted the moment it is read, so the lock
+ * outlives the in-app navigation that drops both the query string and the path — the sibling
+ * documents live at the site root, not under the mount. The last two only exist inside Discord:
+ * there is no Activity to be locked to on the open web, and the public site has to keep all three
+ * series on offer, so a plain web visit that carries none of these is not locked.
+ */
+function getLockedSeriesId() {
+  // 1. An explicit choice on the URL — recorded so it outlives a navigation that loses the query.
+  const fromUrl = normalizeLockedSeriesId(
+    new URLSearchParams(window.location.search || "").get("series"),
+  );
+
+  if (fromUrl) {
+    writeSessionValue(LOCKED_SERIES_STORAGE_KEY, fromUrl);
+    return fromUrl;
+  }
+
+  // 2. The series' own short path.
+  const fromPath = getLockedSeriesFromPath();
+
+  if (fromPath) {
+    writeSessionValue(LOCKED_SERIES_STORAGE_KEY, fromPath);
+    return fromPath;
+  }
+
+  // 3. A lock this browsing context already carries.
+  const stored = normalizeLockedSeriesId(readSessionValue(LOCKED_SERIES_STORAGE_KEY));
+
+  if (stored) {
+    return stored;
+  }
+
+  // The last two priorities only exist inside Discord: there is no Activity to be locked to on the
+  // open web, and the public site has to keep all three series on offer.
+  if (isDiscordEmbed()) {
+    // 4. The Discord Application this build was launched as…
+    // 5. …or, for any other embed, Classic.
+    return DISCORD_APP_SERIES_MAP[DISCORD_CLIENT_ID] || "classic";
+  }
+
+  return null;
+}
+
+/**
+ * Stamps the locked series on the document, the way `applyDiscordEmbedIsolation()` stamps the embed
+ * marker. `body[data-locked-series]` is what the stylesheet removes the doors to the other series
+ * behind, so it is set from the one decision `getLockedSeriesId()` makes and cleared when the build
+ * is not locked — which is how the ordinary web keeps all three series on offer.
+ */
+function applyLockedSeriesSurface() {
+  const lockedSeriesId = getLockedSeriesId();
+
+  if (document.body) {
+    if (lockedSeriesId) {
+      document.body.dataset.lockedSeries = lockedSeriesId;
+    } else {
+      delete document.body.dataset.lockedSeries;
+    }
+  }
+
+  return lockedSeriesId;
+}
+
+/**
+ * Rewrites the address bar to the aggregator's own entry point, releasing every URL-borne series
+ * lock the current page carries.
+ *
+ * Both lock sources on the URL are undone, because `openUniverseHome()` re-derives the lock from the
+ * URL it is still looking at: the explicit `?series=` parameter is dropped, and a short series path
+ * (`/classic`, `/shape`, `/3d`) loses its mount segment. Anything else — a sub-path, `?roomId=`, a
+ * hash — is preserved, so the caller lands on the same document with only the lock removed.
+ */
+function resetUniverseLockUrl() {
+  const url = new URL(window.location.href);
+  url.searchParams.delete("series");
+
+  const [firstSegment, ...rest] = url.pathname.split("/").filter(Boolean);
+
+  if (firstSegment && normalizeLockedSeriesId(firstSegment)) {
+    url.pathname = `/${rest.join("/")}`;
+  }
+
+  window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
 }
 
 /**
@@ -443,6 +705,13 @@ function recordActivityPageLoad() {
 async function initRuntimeEnvironment() {
   const DiscordSDKConstructor = await resolveDiscordSdkConstructor();
   setDiscordAuthState(readStoredDiscordAuth());
+  // The isolation is decided before the handshake can settle, so the site chrome is hidden even
+  // while the SDK is still loading — and it stays hidden when the handshake later fails or times
+  // out, because the URL / iframe / marker signals do not depend on the SDK.
+  applyDiscordEmbedIsolation();
+  // The series lock is resolved from the same signals (URL parameter, Application id, embed), so it
+  // is stamped here too and therefore holds whether or not the handshake ever settles.
+  applyLockedSeriesSurface();
 
   if (!DiscordSDKConstructor) {
     state.runtime.kind = "web";
@@ -479,6 +748,10 @@ async function initRuntimeEnvironment() {
     state.runtime.kind = "discord";
     state.runtime.readyState = "resolved";
     applyDiscordRuntimeDetails();
+    // The handshake is the third isolation signal: an embed that only reveals itself through a
+    // resolved `ready()` is stamped here, once, for the rest of the browsing context.
+    applyDiscordEmbedIsolation();
+    applyLockedSeriesSurface();
     // A new Activity launch must start from the initial lobby, so a board finished in the previous
     // launch is dropped before the launch decision runs. An in-app page jump lands on the very same
     // Activity session and therefore keeps the marker, so nothing is dropped there.
@@ -580,6 +853,53 @@ const difficultyLabels = {
   medium: "Medium",
   hard: "Hard",
 };
+
+/* ---------------------------------------------------------------------------
+ * Board geometry (4×4 / 6×6 / 9×9)
+ * ---------------------------------------------------------------------------
+ * `board-spec.js` is the one source of truth for how big a board is, how many digits it holds and
+ * where its boxes fall. Every render, validation and Arcade path below reads the size from here so a
+ * small board paints and plays exactly like the original 9×9 one.
+ */
+const BOARD_SPEC = window.SUDOKU_BOARD_SPEC || null;
+
+function getBoardSpecForSize(size) {
+  return BOARD_SPEC ? BOARD_SPEC.getBoardSpec(size) : null;
+}
+
+function resolveClientBoardSize(size) {
+  return BOARD_SPEC ? BOARD_SPEC.resolveBoardSize(size) : 9;
+}
+
+function boardSpecForPuzzleLength(length) {
+  return BOARD_SPEC ? BOARD_SPEC.boardSpecForLength(length) : null;
+}
+
+// The geometry of the board on screen. A puzzle's length is its size squared, so the spec is read
+// straight back off the session's cells; `boardSize` is the fallback for an empty or absent session.
+function getSessionBoardSpec(session = getCurrentSession()) {
+  return (session && boardSpecForPuzzleLength(session.cells.length))
+    || getBoardSpecForSize(session && session.boardSize)
+    || getBoardSpecForSize(9);
+}
+
+function getSessionDigitCount(session = getCurrentSession()) {
+  return getSessionBoardSpec(session)?.digits || 9;
+}
+
+// The 4×4 and 6×6 banks ship grouped by size; the 9×9 bank stays the flat `PUZZLES` object.
+const BOARD_SIZE_BANKS = CONTENT_CONFIG.boardSizeBanks || {};
+
+function getPuzzleBank(difficulty, boardSize = state.boardSize) {
+  const size = resolveClientBoardSize(boardSize);
+
+  if (size === 9) {
+    return PUZZLES[difficulty] || [];
+  }
+
+  const bank = BOARD_SIZE_BANKS[size];
+  return bank && Array.isArray(bank[difficulty]) ? bank[difficulty] : [];
+}
 
 const entryModeLabels = {
   value: "Digit",
@@ -727,6 +1047,10 @@ const state = {
   // page they opened must never be yanked back.
   navigationVersion: 0,
   difficulty: "easy",
+  // The Classic board size the lobby is configured for. It is chosen on the Universe entry and
+  // rides every session, ready selection and room payload so a 4×4 or 6×6 round is fully
+  // self-describing on the wire.
+  boardSize: 9,
   operator: null,
   entryMode: "value",
   selectedIndex: null,
@@ -760,6 +1084,10 @@ const state = {
     A: null,
     B: null,
   },
+  // When the server has armed a Quick Match AI backfill, this holds the local deadline (milliseconds)
+  // the countdown renderer ticks against. It is derived from the server's remaining-ms reading so a
+  // client clock that drifted from the server's still shows the same "AI joins in Ns".
+  roomMatchAiFillAt: 0,
   runtime: {
     kind: "pending",
     channelId: "",
@@ -803,6 +1131,13 @@ const state = {
     restartEventId: "",
     restartVotes: { A: false, B: false },
     scores: { A: 0, B: 0 },
+    // Classic Arcade readouts. Every number here is a copy of the authoritative round state, so the
+    // rail can only ever show the energy, combo and cooldown the server already granted.
+    arcadeRules: getDefaultArcadeRules(),
+    arcade: {
+      A: getDefaultArcadeSeat(),
+      B: getDefaultArcadeSeat(),
+    },
     playerStates: {
       A: { freezeUntil: 0, freezeRemainingMs: 0 },
       B: { freezeUntil: 0, freezeRemainingMs: 0 },
@@ -844,6 +1179,9 @@ let gameModeStorageFallback = null;
 let vipThemeStorageFallback = null;
 let rankedPlayerNameStorageFallback = "";
 let roomHeartbeatId = null;
+// The one-second repaint that ticks a Quick Match room's "AI joins in Ns" countdown. Null whenever
+// no fill is pending.
+let roomMatchAiFillTimerId = null;
 
 function getDefaultDiscordAuthState() {
   return {
@@ -1310,6 +1648,10 @@ function createRoomActionIntent(action, params = {}) {
     roomName: typeof params.roomName === "string" ? params.roomName.trim().slice(0, 32) : "",
     password: typeof params.password === "string" ? params.password.trim().slice(0, 32) : "",
     roomCode: typeof params.roomCode === "string" ? params.roomCode.trim().slice(0, 64) : "",
+    // The board size the request was made on. It is part of what the player asked for — a 6×6 room is
+    // a different room from a 9×9 one — so a replay of this record after a reload rebuilds the same
+    // board instead of silently falling back to the default nine-by-nine.
+    boardSize: resolveClientBoardSize(params.boardSize || state.boardSize),
     createdAt: Date.now(),
   };
 
@@ -1345,6 +1687,7 @@ function readRoomActionIntent() {
       roomName: typeof parsed?.roomName === "string" ? parsed.roomName : "",
       password: typeof parsed?.password === "string" ? parsed.password : "",
       roomCode: typeof parsed?.roomCode === "string" ? parsed.roomCode : "",
+      boardSize: resolveClientBoardSize(parsed?.boardSize),
       createdAt,
     };
   } catch (error) {
@@ -1691,6 +2034,19 @@ const openVvipRoomsButton = document.querySelector("#open-vvip-rooms-button");
 const closeVvipRoomsButton = document.querySelector("#close-vvip-rooms-button");
 const vipSkinRoot = document.querySelector("#vip-skin-root");
 const keypad = document.querySelector("#keypad");
+// Classic Arcade surface: the stage the hits move, the two pointer-transparent overlay layers, and
+// the Versus-only power-up rail.
+const boardStage = document.querySelector("#board-stage");
+const boardFxInk = document.querySelector("#board-fx-ink");
+const boardFxFreeze = document.querySelector("#board-fx-freeze");
+const arcadePanel = document.querySelector("#arcade-panel");
+const arcadeCombo = document.querySelector("#arcade-combo");
+const arcadeEnergy = document.querySelector("#arcade-energy");
+const arcadeStatus = document.querySelector("#arcade-status");
+const arcadeToolbar = document.querySelector("#arcade-toolbar");
+const arcadeBanner = document.querySelector("#arcade-banner");
+const roomHubVsBotRow = document.querySelector("#room-hub-vs-bot-row");
+const roomHubVsBotButton = document.querySelector("#room-hub-vs-bot-button");
 const boardLegend = document.querySelector(".legend");
 const newPuzzleButton = document.querySelector("#new-puzzle-button");
 const startGameButton = document.querySelector("#start-game-button");
@@ -1782,6 +2138,8 @@ const winModal = document.querySelector("#win-modal");
 const winTitle = document.querySelector("#win-title");
 const winCopy = document.querySelector("#win-copy");
 const winTime = document.querySelector("#win-time");
+const winHighlights = document.querySelector("#win-highlights");
+const copyBattleReportButton = document.querySelector("#copy-battle-report-button");
 const closeWinModalButton = document.querySelector("#close-win-modal");
 const pageLinkButtons = document.querySelectorAll(".page-link-button");
 // The Classic board shell. While a full-screen overlay (the Universe lobby, the butterfly, the
@@ -1836,6 +2194,11 @@ const universeNav = {
   view: "series",
   seriesId: null,
   variantId: null,
+  // The Classic board size the player has picked in the lobby, or null when they have not picked one
+  // — in which case the live board's own size stands. It is a *pending* choice on purpose: the lobby
+  // overlays a running game, so nothing here may move `state.boardSize` until the player actually
+  // enters a mode, where the one mode entry adopts it.
+  boardSize: null,
 };
 
 function getVariantRegistry() {
@@ -2290,6 +2653,72 @@ function createShapeCatalogSection(title, gridClassName, cards) {
   return section;
 }
 
+/**
+ * The board the Classic mode cards will enter: the size the player picked in the lobby, or — when
+ * they have not picked one — the size of the board already on screen. It is a read for display;
+ * `applyGameModeSelection()` is what actually moves `state.boardSize`.
+ */
+function getUniverseBoardSize() {
+  return resolveClientBoardSize(universeNav.boardSize || state.boardSize);
+}
+
+/**
+ * The Classic page's board-size selector: one compact chip per size the registry ships, with the
+ * chosen one marked. It is the step *above* the four mode tiles — the same modes run on every size,
+ * so a size is never modelled as a mode — and picking a chip only records the choice in the lobby's
+ * own navigation state.
+ */
+function createUniverseBoardSizeSection(registry) {
+  const sizes = Array.isArray(registry.classicBoardSizes) ? registry.classicBoardSizes : [];
+  const currentSize = getUniverseBoardSize();
+
+  const section = document.createElement("section");
+  section.className = "universe-size-section";
+
+  const heading = document.createElement("h4");
+  heading.className = "universe-size-title";
+  heading.id = "universe-board-size-label";
+  heading.textContent = "Board size";
+  section.appendChild(heading);
+
+  const group = document.createElement("div");
+  group.className = "universe-size-grid";
+  group.setAttribute("role", "group");
+  group.setAttribute("aria-labelledby", heading.id);
+
+  sizes.forEach((entry) => {
+    const size = resolveClientBoardSize(entry.boardSize);
+    const isSelected = size === currentSize;
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "universe-size-chip";
+    chip.dataset.universeAction = "choose-size";
+    chip.dataset.boardSize = String(size);
+    chip.setAttribute("aria-pressed", isSelected ? "true" : "false");
+
+    if (isSelected) {
+      chip.dataset.selected = "true";
+    }
+
+    const label = document.createElement("strong");
+    label.className = "universe-size-label";
+    label.textContent = entry.displayName;
+    chip.appendChild(label);
+
+    if (entry.tagline) {
+      const tagline = document.createElement("span");
+      tagline.className = "universe-size-tagline";
+      tagline.textContent = entry.tagline;
+      chip.appendChild(tagline);
+    }
+
+    group.appendChild(chip);
+  });
+
+  section.appendChild(group);
+  return section;
+}
+
 function renderUniverseCardsGrid(registry, series) {
   if (!universeVariantGrid) {
     return;
@@ -2301,6 +2730,10 @@ function renderUniverseCardsGrid(registry, series) {
     // The Classic series opens its four live modes as a fixed 2x2 block — the four modes must read as
     // one block rather than the ragged 3+1 an auto-fit track produced at some widths.
     universeVariantGrid.dataset.grid = "modes";
+
+    // Above the modes sits the one board parameter the four of them share: the size. The same four
+    // modes run on every size, so the size is a choice *below* the mode, never a fifth mode tile.
+    universeVariantGrid.appendChild(createUniverseBoardSizeSection(registry));
 
     // Classic ships exactly one implemented variant and all four of its modes are live, so the
     // series card opens those modes directly rather than adding a catalogue step in front of a game
@@ -2488,7 +2921,11 @@ function renderUniverseHome() {
   // so "Back" never leaves the player guessing which series they are walking out of: the series
   // root is the Universe, the catalogue of a series is that series.
   if (universeHomeBackButton) {
-    universeHomeBackButton.hidden = view === "series";
+    // A locked build has no aggregator root above it — that root is the main site's multi-series
+    // lobby, the one surface the lock keeps shut — so the step that would walk up from the series'
+    // mode cards to it is removed rather than merely painted over.
+    const lockedBuildAtCards = Boolean(getLockedSeriesId()) && view === "cards";
+    universeHomeBackButton.hidden = view === "series" || lockedBuildAtCards;
     universeHomeBackButton.textContent = view === "room"
       ? "Back to modes"
       : view === "variant"
@@ -2564,9 +3001,32 @@ function openUniverseHome() {
     return;
   }
 
+  // A locked build serves exactly one series, so it never passes through the aggregator's series
+  // picker: the lobby opens one level deeper, directly on that series' own entry pane. Inside a
+  // Discord embed this is what keeps the player off the main site's lobby and on the sub-app's mode
+  // cards (Classic / Arcade Versus / Co-op); with an explicit `?series=` it is the same door taken on
+  // the open web, so the lock is testable without the host.
+  const lockedSeriesId = getLockedSeriesId();
+
+  if (lockedSeriesId) {
+    universeNav.view = "cards";
+    universeNav.seriesId = lockedSeriesId;
+    universeNav.variantId = null;
+    universeNav.boardSize = null;
+    renderUniverseHome();
+    universeHome.classList.remove("hidden");
+    universeHome.setAttribute("aria-hidden", "false");
+    document.body.classList.add("universe-home-open");
+    syncAppShellInert();
+    return;
+  }
+
   universeNav.view = "series";
   universeNav.seriesId = null;
   universeNav.variantId = null;
+  // A fresh visit to the lobby starts with no pending size, so the selector opens on the board that
+  // is actually on screen rather than a size left over from an earlier visit.
+  universeNav.boardSize = null;
   renderUniverseHome();
   universeHome.classList.remove("hidden");
   universeHome.setAttribute("aria-hidden", "false");
@@ -2713,13 +3173,24 @@ function handleUniverseHomeClick(event) {
     return;
   }
 
+  if (action === "choose-size") {
+    // The Classic page's size selector. It only records the choice in the lobby's navigation state —
+    // the same place the series and variant live — so a chip can be tapped over a running 9×9 board
+    // without disturbing it. The one mode entry below is what adopts the size.
+    universeNav.boardSize = resolveClientBoardSize(trigger.dataset.boardSize);
+    renderUniverseHome();
+    return;
+  }
+
   if (action === "choose-mode") {
     const mode = trigger.dataset.universeMode;
 
     if (mode) {
       // The single implemented path: hand the exact runtime id to the one mode-selection entry, the
       // same one the old picker fed. Nothing shape- or dimension-specific is reachable from here.
-      applyGameModeSelection(mode);
+      // The lobby's pending size rides along, so the chosen board is built at the size the player
+      // picked rather than whatever the surface happened to be on.
+      applyGameModeSelection(mode, universeNav.boardSize);
     }
   }
 }
@@ -3545,6 +4016,52 @@ function getRoomSummaryTitle() {
   return state.roomCode ? `${baseLabel} · ${state.roomCode}` : baseLabel;
 }
 
+/**
+ * The milliseconds left before a Quick Match room hands its empty seat to the AI, or 0 when no fill
+ * is pending.
+ *
+ * The server sends the remaining duration with each snapshot and the client turns it into a local
+ * deadline, so the countdown is correct even when the browser clock is skewed from the server's.
+ */
+function getRoomMatchAiFillRemainingMs() {
+  if (!state.roomMatchAiFillAt) {
+    return 0;
+  }
+
+  return Math.max(0, state.roomMatchAiFillAt - Date.now());
+}
+
+function stopRoomMatchAiFillTicker() {
+  if (roomMatchAiFillTimerId) {
+    window.clearInterval(roomMatchAiFillTimerId);
+    roomMatchAiFillTimerId = null;
+  }
+}
+
+/**
+ * Keeps a one-second repaint running while a Quick Match room waits for its AI fill, so the
+ * "AI joins in Ns" line actually ticks. It stops itself the moment the countdown is over — a fresh
+ * snapshot with the bot seated clears `matchAiFillAt`, and this ticker with it.
+ */
+function syncRoomMatchAiFillTicker() {
+  if (getRoomMatchAiFillRemainingMs() <= 0) {
+    stopRoomMatchAiFillTicker();
+    return;
+  }
+
+  if (roomMatchAiFillTimerId) {
+    return;
+  }
+
+  roomMatchAiFillTimerId = window.setInterval(() => {
+    if (getRoomMatchAiFillRemainingMs() <= 0) {
+      stopRoomMatchAiFillTicker();
+    }
+
+    renderRoomHub();
+  }, 1000);
+}
+
 function getRoomSummaryCopy() {
   if (isRankedSoloMode()) {
     return "Play alone, submit your time to the same-puzzle leaderboard, and compare against the top 10 clears.";
@@ -3577,6 +4094,14 @@ function getRoomSummaryCopy() {
   if (state.roomType === "discord-activity") {
     const participants = getRoomParticipantSummary();
     return `${gameModeLabels[state.gameMode] || "Multiplayer"} room linked to this Discord Activity. Player B joins the same room when opening the same Activity instance.${participants ? ` ${participants}.` : ""}`;
+  }
+
+  // A Quick Match room that is still waiting for a second human advertises the countdown to the AI
+  // fill, so the player knows an opponent is on the way rather than that the room is stuck.
+  const aiFillRemainingMs = getRoomMatchAiFillRemainingMs();
+
+  if (aiFillRemainingMs > 0) {
+    return `Searching for opponent... (AI joins in ${Math.ceil(aiFillRemainingMs / 1000)}s)`;
   }
 
   if (state.roomInviteUrl) {
@@ -3935,6 +4460,9 @@ function renderRoomHub() {
   roomJoinByLinkButton?.toggleAttribute("disabled", !isRoomMultiplayerMode());
   roomCreateButton?.toggleAttribute("disabled", !isRoomMultiplayerMode());
   roomCreateLinkButton?.toggleAttribute("disabled", !isRoomMultiplayerMode());
+  // The AI-opponent route is a Versus feature: the Arcade power-ups only exist in a Versus round, so
+  // the row stays hidden in Co-op and Solo.
+  roomHubVsBotRow?.toggleAttribute("hidden", !isVersusMode());
 }
 
 async function copyInviteLink() {
@@ -3978,13 +4506,14 @@ async function joinDiscordAutoRoom() {
 
   // Durable before the first `await`: the authorization round-trip below is the one step that can
   // reload this document, and a request that only lived in memory did not survive it.
-  createRoomActionIntent("auto-join", { mode: getRoomMatchMode() });
+  createRoomActionIntent("auto-join", { mode: getRoomMatchMode(), boardSize: state.boardSize });
 
   updateSyncStatus("Connecting...");
   renderRoomHub();
   const snapshot = await roomSocketRequest("room:auto_join", {
     matchMode: getRoomMatchMode(),
     runtimeKind: "discord",
+    boardSize: resolveClientBoardSize(state.boardSize),
   });
 
   await finalizeRoomJoin(snapshot, {
@@ -4002,16 +4531,18 @@ async function createManualRoom(options = {}) {
   renderRoomHub();
   const password = String(options.password || "").trim();
   const roomName = sanitizeRoomNameInput(options.roomName || "");
-  createRoomActionIntent("create", { mode: getRoomMatchMode(), roomName, password });
+  createRoomActionIntent("create", { mode: getRoomMatchMode(), roomName, password, boardSize: state.boardSize });
   const snapshot = await roomSocketRequest("room:create", {
     clientId: roomClientId,
     joinedAt: roomJoinedAt,
     page: getCurrentPageLabel(),
     matchMode: getRoomMatchMode(),
+    boardSize: resolveClientBoardSize(state.boardSize),
     roomName,
     autoRoomName: options.autoRoomName === true,
     password,
     source: options.source || "web",
+    bot: options.bot === true,
   });
 
   await finalizeRoomJoin(snapshot, {
@@ -4049,6 +4580,7 @@ async function quickMatchRoom() {
     matchMode: getRoomMatchMode(),
     runtimeKind: "web",
     channelId: "",
+    boardSize: resolveClientBoardSize(state.boardSize),
   });
 
   await finalizeRoomJoin(snapshot, {
@@ -4213,6 +4745,9 @@ async function resumePendingRoomActionIfAny() {
     return false;
   }
 
+  // The board size the request was made on travels with the record, so the authorized retry rebuilds
+  // the same board. Without it a reload mid-authorization dropped a 6×6 request back to the default.
+  state.boardSize = resolveClientBoardSize(intent.boardSize);
   activateGameMode(intent.mode === "versus" ? "versus" : "coop");
 
   await runRoomAction(async () => {
@@ -4246,7 +4781,7 @@ function resetInMemoryRoundForModeSwitch() {
   ensureSession("hard");
 }
 
-function applyGameModeSelection(mode) {
+function applyGameModeSelection(mode, boardSize) {
   if (mode !== "single" && mode !== "ranked" && mode !== "coop" && mode !== "versus") {
     return;
   }
@@ -4258,22 +4793,30 @@ function applyGameModeSelection(mode) {
   const previousMode = state.gameMode;
   const modeChanged = previousMode !== mode;
   const wasMultiplayer = previousMode === "coop" || previousMode === "versus";
+  // The board the new round is built on. A size is a parameter *below* the mode — the same four modes
+  // run on every size — so it is adopted here, at the one entry, rather than at each of the four mode
+  // cards. A caller that names no size (the legacy picker) keeps the board it is already on.
+  const previousSize = resolveClientBoardSize(state.boardSize);
+  const nextSize = resolveClientBoardSize(boardSize || state.boardSize);
+  const sizeChanged = nextSize !== previousSize;
   // Picking a mode supersedes whatever room request was in flight for the previous one, so a late
   // authorization result can never create the room the player just navigated away from. The new
   // request records its own intent below.
   clearRoomActionIntent();
   state.gameMode = mode;
+  state.boardSize = nextSize;
   if (isVersusMode()) {
     state.entryMode = "value";
   }
   writeStoredGameMode(mode);
 
-  if (modeChanged) {
+  if (modeChanged || sizeChanged) {
     // `state.sessions` is one in-memory object shared by every mode, and the room binding (`roomId`,
     // its seats, the local operator, the authoritative round) survives a mode switch on its own.
     // Both belong to the mode that produced them: without this a Co-op room surfaced under Versus,
-    // and a Solo board carried the previous mode's room into the next round.
-    if (wasMultiplayer) {
+    // and a Solo board carried the previous mode's room into the next round. A board that changed
+    // size is a different board for the same reason, so it resets on exactly the same terms.
+    if (wasMultiplayer && (modeChanged || sizeChanged)) {
       clearMultiplayerRoomBinding();
     }
 
@@ -4499,8 +5042,13 @@ function greatestCommonDivisor(a, b) {
   return left || 1;
 }
 
-function getDailyPuzzleConfigs(difficulty, requestedCount = STANDARD_DAILY_PUZZLE_COUNT) {
-  const puzzles = PUZZLES[difficulty] || [];
+function getDailyPuzzleConfigs(
+  difficulty,
+  boardSize = state.boardSize,
+  requestedCount = STANDARD_DAILY_PUZZLE_COUNT,
+) {
+  const size = resolveClientBoardSize(boardSize);
+  const puzzles = getPuzzleBank(difficulty, size);
 
   if (puzzles.length <= requestedCount) {
     return puzzles;
@@ -4508,8 +5056,10 @@ function getDailyPuzzleConfigs(difficulty, requestedCount = STANDARD_DAILY_PUZZL
 
   const todayKey = getDailyPuzzleDateKey();
   const selected = [];
-  const start = hashString(`${todayKey}:${difficulty}:start`) % puzzles.length;
-  let step = (hashString(`${todayKey}:${difficulty}:step`) % (puzzles.length - 1)) + 1;
+  // The size is part of the seed so the 4×4, 6×6 and 9×9 dailies rotate independently, exactly as
+  // the authoritative engine computes them.
+  const start = hashString(`${todayKey}:${size}:${difficulty}:start`) % puzzles.length;
+  let step = (hashString(`${todayKey}:${size}:${difficulty}:step`) % (puzzles.length - 1)) + 1;
 
   while (greatestCommonDivisor(step, puzzles.length) !== 1) {
     step = (step % (puzzles.length - 1)) + 1;
@@ -4522,29 +5072,38 @@ function getDailyPuzzleConfigs(difficulty, requestedCount = STANDARD_DAILY_PUZZL
   return selected;
 }
 
-function getAvailablePuzzleCount(difficulty) {
-  return getDailyPuzzleConfigs(difficulty).length;
+function getAvailablePuzzleCount(difficulty, boardSize = state.boardSize) {
+  return getDailyPuzzleConfigs(difficulty, boardSize).length;
 }
 
-function getPuzzleConfig(difficulty) {
-  const puzzles = getDailyPuzzleConfigs(difficulty);
+function getPuzzleConfig(difficulty, boardSize = state.boardSize) {
+  const puzzles = getDailyPuzzleConfigs(difficulty, boardSize);
   const index = state.puzzleIndexes[difficulty] ?? 0;
   const safeIndex = index >= 0 && index < puzzles.length ? index : 0;
   return puzzles[safeIndex];
 }
 
 function solvePuzzleString(puzzleString) {
-  const cells = puzzleString.split("");
-  const rows = Array.from({ length: 9 }, () => new Set());
-  const cols = Array.from({ length: 9 }, () => new Set());
-  const boxes = Array.from({ length: 9 }, () => new Set());
+  const cells = String(puzzleString || "").split("");
+  const spec = boardSpecForPuzzleLength(cells.length);
+
+  if (!spec) {
+    return "";
+  }
+
+  const { size, digits, boxRows, boxCols } = spec;
+  const boxesPerBand = size / boxCols;
+  const boxOf = (row, col) => Math.floor(row / boxRows) * boxesPerBand + Math.floor(col / boxCols);
+  const rows = Array.from({ length: size }, () => new Set());
+  const cols = Array.from({ length: size }, () => new Set());
+  const boxes = Array.from({ length: size }, () => new Set());
   const empties = [];
 
-  for (let index = 0; index < 81; index += 1) {
+  for (let index = 0; index < cells.length; index += 1) {
     const digit = cells[index];
-    const row = Math.floor(index / 9);
-    const col = index % 9;
-    const box = Math.floor(row / 3) * 3 + Math.floor(col / 3);
+    const row = Math.floor(index / size);
+    const col = index % size;
+    const box = boxOf(row, col);
 
     if (digit === "0") {
       empties.push(index);
@@ -4566,12 +5125,12 @@ function solvePuzzleString(puzzleString) {
 
     for (let cursor = emptyIndex; cursor < empties.length; cursor += 1) {
       const cellIndex = empties[cursor];
-      const row = Math.floor(cellIndex / 9);
-      const col = cellIndex % 9;
-      const box = Math.floor(row / 3) * 3 + Math.floor(col / 3);
+      const row = Math.floor(cellIndex / size);
+      const col = cellIndex % size;
+      const box = boxOf(row, col);
       const options = [];
 
-      for (let digit = 1; digit <= 9; digit += 1) {
+      for (let digit = 1; digit <= digits; digit += 1) {
         const value = String(digit);
 
         if (!rows[row].has(value) && !cols[col].has(value) && !boxes[box].has(value)) {
@@ -4591,9 +5150,9 @@ function solvePuzzleString(puzzleString) {
 
     [empties[emptyIndex], empties[bestIndex]] = [empties[bestIndex], empties[emptyIndex]];
     const cellIndex = empties[emptyIndex];
-    const row = Math.floor(cellIndex / 9);
-    const col = cellIndex % 9;
-    const box = Math.floor(row / 3) * 3 + Math.floor(col / 3);
+    const row = Math.floor(cellIndex / size);
+    const col = cellIndex % size;
+    const box = boxOf(row, col);
 
     for (const value of bestOptions) {
       cells[cellIndex] = value;
@@ -4617,14 +5176,14 @@ function solvePuzzleString(puzzleString) {
   return backtrack() ? cells.join("") : "";
 }
 
-function getPuzzleSolution(difficulty, puzzleId) {
+function getPuzzleSolution(difficulty, puzzleId, boardSize = state.boardSize) {
   const cacheKey = `${difficulty}:${puzzleId}`;
 
   if (puzzleSolutionCache.has(cacheKey)) {
     return puzzleSolutionCache.get(cacheKey);
   }
 
-  const config = getDailyPuzzleConfigs(difficulty).find((item) => item.id === puzzleId);
+  const config = getDailyPuzzleConfigs(difficulty, boardSize).find((item) => item.id === puzzleId);
   const solution = config ? solvePuzzleString(config.puzzle) : "";
   puzzleSolutionCache.set(cacheKey, solution);
   return solution;
@@ -4634,12 +5193,12 @@ function getSessionKey(difficulty, puzzleId) {
   return `${difficulty}:${puzzleId}`;
 }
 
-function normalizePuzzleIndexes(puzzleIndexes) {
+function normalizePuzzleIndexes(puzzleIndexes, boardSize = state.boardSize) {
   const nextIndexes = {};
 
-  Object.keys(PUZZLES).forEach((difficulty) => {
+  Object.keys(difficultyLabels).forEach((difficulty) => {
     const value = puzzleIndexes?.[difficulty];
-    const max = getAvailablePuzzleCount(difficulty);
+    const max = getAvailablePuzzleCount(difficulty, boardSize);
     nextIndexes[difficulty] =
       Number.isInteger(value) && value >= 0 && value < max ? value : 0;
   });
@@ -4647,7 +5206,7 @@ function normalizePuzzleIndexes(puzzleIndexes) {
   return nextIndexes;
 }
 
-function normalizeReadySelection(selection) {
+function normalizeReadySelection(selection, boardSize = state.boardSize) {
   if (!selection || typeof selection !== "object") {
     return null;
   }
@@ -4656,7 +5215,9 @@ function normalizeReadySelection(selection) {
     return null;
   }
 
-  const config = getDailyPuzzleConfigs(selection.difficulty)[selection.puzzleIndex];
+  // The queued selection carries its own board size, so a snapshot that arrived while the local board
+  // was still on another size normalises against the puzzle that was actually queued.
+  const config = getDailyPuzzleConfigs(selection.difficulty, selection.boardSize || boardSize)[selection.puzzleIndex];
 
   if (!config || config.id !== selection.puzzleId) {
     return null;
@@ -4845,11 +5406,13 @@ function createSessionRunId() {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-function createSession(difficulty) {
-  const config = getPuzzleConfig(difficulty);
+function createSession(difficulty, boardSize = state.boardSize) {
+  const size = resolveClientBoardSize(boardSize);
+  const config = getPuzzleConfig(difficulty, size);
 
   return {
     difficulty,
+    boardSize: size,
     puzzleId: config.id,
     runId: createSessionRunId(),
     hasWon: false,
@@ -5056,6 +5619,10 @@ function resetActiveRoundState() {
     freezeCountdownTickId = null;
   }
 
+  // A round that ends must take every Arcade mark with it: the ink blobs, the frost tiles, the
+  // shake and the flash all live on the stage, outside the board this function redraws.
+  clearArcadeBoardFx();
+
   state.activeRound = {
     id: "",
     sessionKey: "",
@@ -5067,8 +5634,48 @@ function resetActiveRoundState() {
     restartEventId: "",
     restartVotes: { A: false, B: false },
     scores: { A: 0, B: 0 },
+    // The room's frozen match result, or null while a round is still live.
+    matchSummary: null,
+    arcadeRules: getDefaultArcadeRules(),
+    arcade: {
+      A: getDefaultArcadeSeat(),
+      B: getDefaultArcadeSeat(),
+    },
     playerStates: getDefaultActiveRoundPlayerStates(),
   };
+}
+
+function clearArcadeBoardFx() {
+  arcadeFxSignature = "";
+  arcadeHeardEffectIds.clear();
+
+  if (boardStage) {
+    boardStage.classList.remove("arcade-ink", "arcade-quake", "arcade-shielded", "arcade-hit");
+  }
+
+  boardFxInk?.replaceChildren();
+  boardFxFreeze?.replaceChildren();
+}
+
+function normalizeArcadeSeat(value) {
+  const seat = getDefaultArcadeSeat();
+
+  if (!value || typeof value !== "object") {
+    return seat;
+  }
+
+  seat.combo = Math.max(0, Number(value.combo) || 0);
+  seat.energy = Math.max(0, Number(value.energy) || 0);
+  seat.shield = value.shield === true;
+  seat.cooldownUntil = Number(value.cooldownUntil) || 0;
+  seat.cooldownRemainingMs = Math.max(0, Number(value.cooldownRemainingMs) || 0);
+  seat.attack = value.attack && typeof value.attack === "object"
+    ? {
+      ...value.attack,
+      cells: Array.isArray(value.attack.cells) ? [...value.attack.cells] : [],
+    }
+    : null;
+  return seat;
 }
 
 function createRoomRequestId() {
@@ -5134,10 +5741,17 @@ function scheduleRoundEffectSweep() {
     roundEffectSweepId = null;
   }
 
-  pruneActiveRoundEffects();
+  const now = Date.now();
+
+  pruneActiveRoundEffects(now);
   scheduleFreezeCountdownTick();
 
-  if (!state.activeRound.effects.length && !isSelfFrozen()) {
+  // The Arcade rail shows live seconds for a cooldown and for an incoming hit, so a sweep has to
+  // keep running while either is counting even when no shared effect is on screen.
+  const arcadeCounting = isArcadeActive()
+    && (getSelfArcadeCooldownRemainingMs(now) > 0 || Boolean(getSelfArcadeAttack(now)));
+
+  if (!state.activeRound.effects.length && !isSelfFrozen(now) && !arcadeCounting) {
     return;
   }
 
@@ -5145,8 +5759,8 @@ function scheduleRoundEffectSweep() {
     .map((effect) => Number(effect.expiresAt))
     .filter((expiresAt) => Number.isFinite(expiresAt));
 
-  if (isSelfFrozen()) {
-    expiries.push(Date.now() + 100);
+  if (isSelfFrozen(now) || arcadeCounting) {
+    expiries.push(now + 100);
   }
 
   const nextExpiry = Math.min(...expiries);
@@ -5185,13 +5799,560 @@ function getFreezeCountdownLabel(milliseconds) {
   return `${(Math.max(0, milliseconds) / 1000).toFixed(1)}s`;
 }
 
+/* ------------------------------------------------------------------ *
+ * Classic Arcade (Versus powerups)
+ * ------------------------------------------------------------------ */
+
+// Fallbacks only. The live numbers always come from the authoritative round state, which ships its
+// own `arcadeRules`, so a rebalanced server never needs a matching client release. The one rule that
+// varies by board size — the combo that buys energy — reads from the shared board spec (4×4 pays
+// every 2 fills, 6×6 and 9×9 every 3).
+function getDefaultArcadeRules(boardSize = 9) {
+  const spec = BOARD_SPEC ? BOARD_SPEC.getBoardSpec(boardSize) : null;
+
+  return {
+    comboPerEnergy: spec ? spec.arcadeComboPerEnergy : 3,
+    maxEnergy: 2,
+    globalCooldownMs: 3000,
+    inkBombDurationMs: 2500,
+    earthquakeDurationMs: 2000,
+    freezeLockDurationMs: 3000,
+    freezeLockMaxCells: 2,
+    shieldBlockEffectMs: 900,
+    castFlashEffectMs: 700,
+  };
+}
+
+function getDefaultArcadeSeat() {
+  return {
+    combo: 0,
+    energy: 0,
+    shield: false,
+    cooldownUntil: 0,
+    cooldownRemainingMs: 0,
+    attack: null,
+  };
+}
+
+function getArcadeRules() {
+  const rules = state.activeRound.arcadeRules;
+  return rules && typeof rules === "object" ? rules : getDefaultArcadeRules();
+}
+
+function isArcadeActive() {
+  return isVersusMode() && hasAuthoritativeMultiplayerRound() && state.activeRound.status === "active";
+}
+
+function getSelfArcadeSeat() {
+  if (state.operator !== "A" && state.operator !== "B") {
+    return getDefaultArcadeSeat();
+  }
+
+  return state.activeRound.arcade?.[state.operator] || getDefaultArcadeSeat();
+}
+
+// The live hit on *this* board. The server stamps `expiresAt`, so the overlay and the input gate
+// read one clock and can never disagree about whether a cell is still frozen. The round status is
+// part of the check too: the engine keeps the seat's `attack` after a round completes, so without
+// this the ink and the frost would outlive the match they belong to.
+function getSelfArcadeAttack(now = Date.now()) {
+  if (!isArcadeActive()) {
+    return null;
+  }
+
+  const attack = getSelfArcadeSeat().attack;
+
+  if (!attack || !Number.isFinite(Number(attack.expiresAt)) || Number(attack.expiresAt) <= now) {
+    return null;
+  }
+
+  return attack;
+}
+
+function getArcadeFrozenIndexes(now = Date.now()) {
+  const attack = getSelfArcadeAttack(now);
+
+  if (!attack || attack.kind !== "freeze_lock" || !Array.isArray(attack.cells)) {
+    return new Set();
+  }
+
+  return new Set(attack.cells.filter((index) => Number.isInteger(index)));
+}
+
+function isCellArcadeLocked(index, now = Date.now()) {
+  return getArcadeFrozenIndexes(now).has(index);
+}
+
+function getSelfArcadeCooldownRemainingMs(now = Date.now()) {
+  return Math.max(0, Number(getSelfArcadeSeat().cooldownUntil || 0) - now);
+}
+
+function createArcadeRng(seed) {
+  let value = Number(seed);
+
+  if (!Number.isFinite(value)) {
+    value = 0;
+    const text = String(seed ?? "");
+
+    for (let index = 0; index < text.length; index += 1) {
+      value = (value * 31 + text.charCodeAt(index)) % 2147483647;
+    }
+  }
+
+  let cursor = (Math.floor(value) % 2147483647) || 1;
+
+  return () => {
+    cursor = (cursor * 48271) % 2147483647;
+    return cursor / 2147483647;
+  };
+}
+
+// Two or three connected blobs, seeded from the server so both clients paint the same ink. The walk
+// only ever steps to a neighbouring square, which is what gives each blob an irregular outline
+// instead of a rectangle. Coverage stays in the 30-40% band the rules call for, scaled to whatever
+// board is showing so a 4×4 blots a similar share of its (far fewer) cells as a 9×9 does.
+function chooseArcadeInkCells(rng, boardSize = getSessionBoardSpec().size) {
+  const spec = getBoardSpecForSize(boardSize) || getBoardSpecForSize(9);
+  const size = spec.size;
+  const totalCells = spec.cellCount;
+  const target = Math.round(totalCells * (0.3 + rng() * 0.1));
+  const clusterCount = 2 + (rng() < 0.5 ? 0 : 1);
+  const perCluster = Math.ceil(target / clusterCount);
+  const covered = new Set();
+
+  for (let cluster = 0; cluster < clusterCount && covered.size < target; cluster += 1) {
+    let cursor = Math.floor(rng() * totalCells);
+    let steps = 0;
+
+    while (steps < perCluster && covered.size < target) {
+      covered.add(cursor);
+      steps += 1;
+
+      const row = Math.floor(cursor / size);
+      const col = cursor % size;
+      const moves = [];
+
+      if (col > 0) moves.push(cursor - 1);
+      if (col < size - 1) moves.push(cursor + 1);
+      if (row > 0) moves.push(cursor - size);
+      if (row < size - 1) moves.push(cursor + size);
+
+      const fresh = moves.filter((next) => !covered.has(next));
+      cursor = fresh.length && rng() < 0.85
+        ? fresh[Math.floor(rng() * fresh.length)]
+        : Math.floor(rng() * totalCells);
+    }
+  }
+
+  return [...covered];
+}
+
+function setArcadeBanner(text, tone = "") {
+  if (!arcadeBanner) {
+    return;
+  }
+
+  arcadeBanner.textContent = text || "";
+  arcadeBanner.classList.toggle("is-alert", tone === "alert");
+  arcadeBanner.classList.toggle("is-good", tone === "good");
+  arcadeBannerToken += 1;
+  const token = arcadeBannerToken;
+
+  if (text) {
+    window.setTimeout(() => {
+      if (token === arcadeBannerToken) {
+        setArcadeBanner("", "");
+      }
+    }, ARCADE_BANNER_TTL_MS);
+  }
+}
+
+function getArcadeAudioContext() {
+  if (arcadeAudioContext) {
+    return arcadeAudioContext;
+  }
+
+  const Ctor = window.AudioContext || window.webkitAudioContext;
+
+  if (!Ctor) {
+    return null;
+  }
+
+  try {
+    arcadeAudioContext = new Ctor();
+  } catch (error) {
+    arcadeAudioContext = null;
+  }
+
+  return arcadeAudioContext;
+}
+
+async function unlockArcadeAudio() {
+  const context = getArcadeAudioContext();
+
+  if (context && context.state === "suspended") {
+    try {
+      await context.resume();
+    } catch (error) {
+      // A refused resume only means silence; the hit itself still lands.
+    }
+  }
+}
+
+// A tiny procedural synth: the Arcade spec asks for a distinct sound per hit, and an oscillator
+// pair is enough to tell a splat from a freeze from shattering glass without shipping audio files.
+function playArcadeSound(kind) {
+  const context = getArcadeAudioContext();
+
+  if (!context || context.state !== "running") {
+    return;
+  }
+
+  const start = context.currentTime;
+
+  const tone = (type, fromHz, toHz, duration, gain = 0.18, delay = 0) => {
+    const osc = context.createOscillator();
+    const amp = context.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(fromHz, start + delay);
+    osc.frequency.linearRampToValueAtTime(toHz, start + delay + duration);
+    amp.gain.setValueAtTime(0.0001, start + delay);
+    amp.gain.exponentialRampToValueAtTime(gain, start + delay + Math.min(0.02, duration / 3));
+    amp.gain.exponentialRampToValueAtTime(0.0001, start + delay + duration);
+    osc.connect(amp).connect(context.destination);
+    osc.start(start + delay);
+    osc.stop(start + delay + duration + 0.02);
+  };
+
+  const noise = (duration, cutoffHz, gain = 0.22) => {
+    const frames = Math.max(1, Math.floor(context.sampleRate * duration));
+    const buffer = context.createBuffer(1, frames, context.sampleRate);
+    const data = buffer.getChannelData(0);
+
+    for (let index = 0; index < frames; index += 1) {
+      data[index] = (Math.random() * 2 - 1) * (1 - index / frames);
+    }
+
+    const source = context.createBufferSource();
+    const filter = context.createBiquadFilter();
+    const amp = context.createGain();
+    source.buffer = buffer;
+    filter.type = "lowpass";
+    filter.frequency.value = cutoffHz;
+    amp.gain.value = gain;
+    source.connect(filter).connect(amp).connect(context.destination);
+    source.start(start);
+    source.stop(start + duration);
+  };
+
+  switch (kind) {
+    case "ink_bomb":
+      noise(0.32, 900, 0.24);
+      tone("sine", 320, 90, 0.26, 0.12);
+      break;
+    case "earthquake":
+      tone("square", 70, 44, 0.5, 0.16);
+      tone("sine", 52, 34, 0.5, 0.14, 0.04);
+      break;
+    case "freeze_lock":
+      tone("triangle", 900, 1500, 0.24, 0.14);
+      tone("sine", 1400, 2100, 0.3, 0.1, 0.05);
+      break;
+    case "shield_cast":
+      tone("sine", 380, 900, 0.22, 0.16);
+      break;
+    case "shield_block":
+      noise(0.2, 5200, 0.18);
+      tone("triangle", 1500, 2600, 0.26, 0.16);
+      tone("triangle", 1180, 2100, 0.26, 0.12, 0.02);
+      break;
+    case "immune":
+      tone("square", 190, 150, 0.2, 0.14);
+      break;
+    case "error":
+      tone("sawtooth", 220, 130, 0.22, 0.12);
+      break;
+    case "cast":
+    default:
+      tone("sine", 660, 320, 0.18, 0.14);
+      break;
+  }
+}
+
+// One sound per effect broadcast. The seen-set is pruned against the live list every pass, so it is
+// bounded by the effects actually on screen and a rebroadcast of the same id never double-plays.
+function syncArcadeSounds(now = Date.now()) {
+  const effects = getActiveRoundEffects(now);
+  const liveIds = new Set();
+
+  effects.forEach((effect) => {
+    const id = effect?.effectId;
+
+    if (!id) {
+      return;
+    }
+
+    liveIds.add(id);
+
+    if (!String(effect.kind || "").startsWith("arcade_") || arcadeHeardEffectIds.has(id)) {
+      return;
+    }
+
+    arcadeHeardEffectIds.add(id);
+
+    if (effect.kind === "arcade_shield_block") {
+      playArcadeSound("shield_block");
+      return;
+    }
+
+    if (effect.winner !== state.operator) {
+      return;
+    }
+
+    if (effect.kind === "arcade_shield_cast") {
+      playArcadeSound("shield_cast");
+    } else if (effect.kind === "arcade_immune") {
+      playArcadeSound("immune");
+    } else if (
+      effect.kind === "arcade_ink_bomb"
+      || effect.kind === "arcade_earthquake"
+      || effect.kind === "arcade_freeze_lock"
+    ) {
+      playArcadeSound("cast");
+    }
+  });
+
+  arcadeHeardEffectIds.forEach((id) => {
+    if (!liveIds.has(id)) {
+      arcadeHeardEffectIds.delete(id);
+    }
+  });
+}
+
+function renderArcadeInkBlobs(attack) {
+  if (!boardFxInk) {
+    return;
+  }
+
+  const size = getSessionBoardSpec().size;
+  const rng = createArcadeRng(attack.seed);
+  const cellSize = 100 / size;
+
+  chooseArcadeInkCells(rng, size).forEach((index) => {
+    const blob = document.createElement("span");
+    const expand = 1 + rng() * 0.18;
+    const width = cellSize * expand;
+    const height = cellSize * (1 + rng() * 0.18);
+    blob.className = "board-ink-blob";
+    blob.style.left = `${(index % size) * cellSize + (cellSize - width) / 2}%`;
+    blob.style.top = `${Math.floor(index / size) * cellSize + (cellSize - height) / 2}%`;
+    blob.style.width = `${width}%`;
+    blob.style.height = `${height}%`;
+    blob.style.borderRadius = `${24 + rng() * 34}% ${22 + rng() * 36}% ${26 + rng() * 32}% ${20 + rng() * 38}%`;
+    blob.style.animationDelay = `${Math.floor(rng() * 90)}ms`;
+    boardFxInk.appendChild(blob);
+  });
+}
+
+function renderArcadeFreezeTiles(attack) {
+  if (!boardFxFreeze || !Array.isArray(attack.cells)) {
+    return;
+  }
+
+  const size = getSessionBoardSpec().size;
+  const cellSize = 100 / size;
+
+  attack.cells.forEach((index) => {
+    if (!Number.isInteger(index)) {
+      return;
+    }
+
+    const tile = document.createElement("span");
+    tile.className = "freeze-tile";
+    tile.style.left = `${(index % size) * cellSize}%`;
+    tile.style.top = `${Math.floor(index / size) * cellSize}%`;
+    tile.style.width = `${cellSize}%`;
+    tile.style.height = `${cellSize}%`;
+    boardFxFreeze.appendChild(tile);
+  });
+}
+
+function renderArcadeBoardFx(now = Date.now()) {
+  if (!boardStage) {
+    return;
+  }
+
+  const attack = getSelfArcadeAttack(now);
+  const signature = attack ? `${attack.effectId}|${attack.kind}` : "";
+
+  if (signature !== arcadeFxSignature) {
+    arcadeFxSignature = signature;
+    boardStage.classList.remove("arcade-ink", "arcade-quake");
+    boardFxInk?.replaceChildren();
+    boardFxFreeze?.replaceChildren();
+
+    if (attack) {
+      if (attack.kind === "ink_bomb") {
+        boardStage.classList.add("arcade-ink");
+        renderArcadeInkBlobs(attack);
+      } else if (attack.kind === "earthquake") {
+        boardStage.classList.add("arcade-quake");
+      } else if (attack.kind === "freeze_lock") {
+        renderArcadeFreezeTiles(attack);
+      }
+
+      // The defender hears the hit land; the caster already heard the launch.
+      playArcadeSound(attack.kind);
+      setArcadeBanner(`${ARCADE_TOOL_LABELS[attack.kind] || "Power-up"} hit you!`, "alert");
+    }
+  }
+
+  boardStage.classList.toggle("arcade-shielded", isArcadeActive() && Boolean(getSelfArcadeSeat().shield));
+
+  // Both boards flash for one beat when a Shield eats an attack, so attacker and defender read the
+  // same trade. The class rides the effect's own lifetime, so it clears itself.
+  const shieldBlocked = isArcadeActive()
+    && getActiveRoundEffects(now).some((effect) => effect?.kind === "arcade_shield_block");
+  boardStage.classList.toggle("arcade-hit", Boolean(shieldBlocked));
+}
+
+function renderArcadePanel(now = Date.now()) {
+  const active = isArcadeActive();
+
+  arcadePanel?.classList.toggle("hidden", !active);
+  // The Discord layout shrinks the board when the rail is up, so the flag lives on the body the same
+  // way the other shell states do. A class-based check beats `:has()` here — the Activity runs in a
+  // host browser this client cannot pin to a version.
+  document.body.dataset.arcadeActive = active ? "true" : "false";
+  renderArcadeBoardFx(now);
+  syncArcadeSounds(now);
+
+  if (!active) {
+    return;
+  }
+
+  const rules = getArcadeRules();
+  const seat = getSelfArcadeSeat();
+  const combo = Math.max(0, Number(seat.combo) || 0);
+  const energy = Math.max(0, Number(seat.energy) || 0);
+  const cooldownMs = getSelfArcadeCooldownRemainingMs(now);
+  const attack = getSelfArcadeAttack(now);
+  const shieldUp = Boolean(seat.shield);
+
+  if (arcadeCombo) {
+    arcadeCombo.textContent = `${combo}/${Number(rules.comboPerEnergy) || 3}`;
+  }
+
+  if (arcadeEnergy) {
+    arcadeEnergy.textContent = `${energy}/${Number(rules.maxEnergy) || 2}`;
+  }
+
+  let statusText = "Ready";
+  let statusAlert = false;
+
+  if (attack) {
+    statusText = `${ARCADE_TOOL_LABELS[attack.kind] || "Hit"} ${getFreezeCountdownLabel(Number(attack.expiresAt) - now)}`;
+    statusAlert = true;
+  } else if (shieldUp) {
+    statusText = "Shield up";
+  } else if (cooldownMs > 0) {
+    statusText = `Cooldown ${getFreezeCountdownLabel(cooldownMs)}`;
+    statusAlert = true;
+  }
+
+  if (arcadeStatus) {
+    arcadeStatus.textContent = statusText;
+  }
+
+  arcadePanel?.classList.toggle("arcade-status-alert", statusAlert);
+
+  arcadeToolbar?.querySelectorAll("[data-arcade-tool]").forEach((button) => {
+    const tool = button.dataset.arcadeTool;
+    const isAttack = tool !== "shield";
+    const disabled = energy < 1
+      || (tool === "shield" && shieldUp)
+      || (isAttack && cooldownMs > 0);
+    button.disabled = disabled;
+    button.setAttribute("aria-disabled", disabled ? "true" : "false");
+    button.classList.toggle("is-cooling", isAttack && cooldownMs > 0);
+    button.classList.toggle("is-armed", tool === "shield" && shieldUp);
+  });
+}
+
+function nextArcadeRequestSeq() {
+  arcadeRequestSeq += 1;
+  return arcadeRequestSeq;
+}
+
+async function castArcadeTool(tool) {
+  if (!isArcadeActive() || arcadeCastPending || !ARCADE_TOOLS.includes(tool)) {
+    return;
+  }
+
+  arcadeCastPending = true;
+  void unlockArcadeAudio();
+
+  try {
+    const response = await roomSocketRequest("room:arcade_cast", {
+      roundId: state.activeRound.id,
+      requestId: createRoomRequestId(),
+      clientSeq: nextArcadeRequestSeq(),
+      tool,
+    }, { returnResponse: true });
+
+    handleArcadeCastResult(tool, response);
+  } catch (error) {
+    setArcadeBanner(error?.message || "Power-up failed.", "alert");
+    playArcadeSound("error");
+  } finally {
+    arcadeCastPending = false;
+    renderArcadePanel();
+  }
+}
+
+function handleArcadeCastResult(tool, response = {}) {
+  const label = ARCADE_TOOL_LABELS[tool] || "Power-up";
+
+  if (response.duplicate) {
+    return;
+  }
+
+  if (response.blocked && response.reason === "shield") {
+    setArcadeBanner(`${label} was blocked by a Shield.`, "alert");
+    return;
+  }
+
+  if (response.blocked && response.reason === "immune") {
+    setArcadeBanner("Target is already under a hit — they are immune.", "alert");
+    return;
+  }
+
+  setArcadeBanner(tool === "shield" ? "Shield activated." : `${label} launched!`, "good");
+}
+
+// One delegated listener for the rail of four buttons. `renderArcadePanel` already disables a button
+// the state will refuse, so the click only has to forward the tool id.
+function handleArcadeToolbarClick(event) {
+  const button = event.target.closest("[data-arcade-tool]");
+
+  if (!button || button.disabled) {
+    return;
+  }
+
+  void castArcadeTool(button.dataset.arcadeTool);
+}
+
 function buildSessionFromRoundState(roundState) {
   if (!roundState || typeof roundState !== "object") {
     return null;
   }
 
   const difficulty = roundState.difficulty || state.difficulty;
-  const puzzleId = roundState.puzzleId || getPuzzleConfig(difficulty)?.id;
+  // The round carries its own board size; when it is absent the size is read back off the puzzle.
+  const boardSize = resolveClientBoardSize(
+    roundState.boardSize || boardSpecForPuzzleLength(String(roundState.puzzle || "").length)?.size,
+  );
+  const puzzleId = roundState.puzzleId || getPuzzleConfig(difficulty, boardSize)?.id;
   const puzzleIndex = Number.isInteger(roundState.puzzleIndex)
     ? roundState.puzzleIndex
     : (state.puzzleIndexes[difficulty] ?? 0);
@@ -5200,7 +6361,7 @@ function buildSessionFromRoundState(roundState) {
   const isSameRound = state.activeRound.id && state.activeRound.id === roundState.roundId;
 
   state.puzzleIndexes[difficulty] = puzzleIndex;
-  const nextSession = createSession(difficulty);
+  const nextSession = createSession(difficulty, boardSize);
   nextSession.puzzleId = puzzleId;
   nextSession.cells = Array.isArray(roundState.cells)
     ? roundState.cells.map((cell) => normalizeCell({
@@ -5248,6 +6409,7 @@ function applyAuthoritativeRoundState(roundState) {
   }
 
   state.difficulty = roundState.difficulty || state.difficulty;
+  state.boardSize = built.session.boardSize || state.boardSize;
   if (roundState.status === "active" && roundState.sessionKey) {
     state.gameStart.startedSessionKey = roundState.sessionKey;
   }
@@ -5256,6 +6418,7 @@ function applyAuthoritativeRoundState(roundState) {
     id: roundState.roundId || "",
     sessionKey: built.sessionKey,
     status: typeof roundState.status === "string" ? roundState.status : "",
+    boardSize: built.session.boardSize || state.boardSize,
     revision: Number.isFinite(roundState.revision) ? Number(roundState.revision) : 0,
     protocolVersion: Number.isFinite(roundState.protocolVersion)
       ? Number(roundState.protocolVersion)
@@ -5272,6 +6435,14 @@ function applyAuthoritativeRoundState(roundState) {
     scores: {
       A: Number(roundState.scores?.A || 0),
       B: Number(roundState.scores?.B || 0),
+    },
+    matchSummary: normalizeMatchSummary(roundState.matchSummary),
+    arcadeRules: roundState.arcadeRules && typeof roundState.arcadeRules === "object"
+      ? { ...getDefaultArcadeRules(), ...roundState.arcadeRules }
+      : getDefaultArcadeRules(),
+    arcade: {
+      A: normalizeArcadeSeat(roundState.arcade?.A),
+      B: normalizeArcadeSeat(roundState.arcade?.B),
     },
     playerStates: roundState.playerStates
       ? {
@@ -5917,7 +7088,7 @@ async function ensureRoomSocket() {
   return roomSocketReadyPromise;
 }
 
-async function roomSocketRequest(eventName, payload = {}) {
+async function roomSocketRequest(eventName, payload = {}, options = {}) {
   // Stage markers: the authorization page, the socket handshake and the server's answer all used to
   // collapse into one rejected promise, so the diagnostics panel could not say which one stopped.
   roomFlowStage = "room:payload";
@@ -5958,7 +7129,9 @@ async function roomSocketRequest(eventName, payload = {}) {
       }
 
       roomFlowStage = `room:${eventName}:confirmed`;
-      resolve(response.snapshot || response);
+      // Most callers only want the fresh snapshot. Arcade needs the whole answer — the `blocked` /
+      // `reason` readout is not part of the snapshot — so it asks for the raw response instead.
+      resolve(options.returnResponse ? response : (response.snapshot || response));
     });
   });
 }
@@ -6002,6 +7175,15 @@ function applyRoomSnapshot(snapshot, options = {}) {
     state.roomType = snapshot.room.kind || "";
     state.roomSource = snapshot.room.source || "";
     state.roomInviteUrl = snapshot.room.inviteUrl || "";
+    // The server sends the AI-fill countdown as a remaining duration, which the client turns into a
+    // local deadline so the ticking text stays correct even with a skewed browser clock.
+    const aiFillRemainingMs = Number(snapshot.room.matchAiFillRemainingMs) || 0;
+    state.roomMatchAiFillAt = aiFillRemainingMs > 0 ? Date.now() + aiFillRemainingMs : 0;
+    // The room owns the board geometry. Adopting it here keeps the local board on the same size as
+    // everyone else's before the round starts, so a 4×4 or 6×6 room never renders a 9×9 grid while
+    // the ready-check is still queued. The stored session for the old size is rebuilt on the next
+    // `ensureSession()` because its cell count no longer matches.
+    state.boardSize = resolveClientBoardSize(snapshot.room.boardSize);
     if (snapshot.room.matchMode === "coop" || snapshot.room.matchMode === "versus") {
       state.gameMode = snapshot.room.matchMode;
       writeStoredGameMode(state.gameMode);
@@ -6064,6 +7246,7 @@ function applyRoomSnapshot(snapshot, options = {}) {
   }
 
   renderRoomHub();
+  syncRoomMatchAiFillTicker();
 }
 
 function connectRoomEventStream() {
@@ -6219,13 +7402,16 @@ function ensureSession(difficulty) {
 
   const session = state.sessions[sessionKey];
 
-  if (!Array.isArray(session.cells) || session.cells.length !== 81) {
+  // A session's puzzle id fixes its board size, so the freshly-built fallback's cell count is the
+  // authority a stored session is checked against — not a hard-coded 81 any more.
+  if (!Array.isArray(session.cells) || session.cells.length !== fallback.cells.length) {
     state.sessions[sessionKey] = fallback;
     return state.sessions[sessionKey];
   }
 
   session.cells = session.cells.map(normalizeCell);
   session.puzzleId = session.puzzleId || fallback.puzzleId;
+  session.boardSize = resolveClientBoardSize(session.boardSize || fallback.boardSize);
   session.runId = typeof session.runId === "string" && session.runId ? session.runId : fallback.runId;
   session.difficulty = difficulty;
   session.hasWon = Boolean(session.hasWon);
@@ -6247,15 +7433,33 @@ function ensureSession(difficulty) {
 
 function getCurrentSelection() {
   const difficulty = state.difficulty;
+  const boardSize = resolveClientBoardSize(state.boardSize);
   const puzzleIndex = state.puzzleIndexes[difficulty] ?? 0;
-  const config = getPuzzleConfig(difficulty);
+  const config = getPuzzleConfig(difficulty, boardSize);
 
   return {
     difficulty,
+    boardSize,
     puzzleIndex,
     puzzleId: config.id,
     sessionKey: getSessionKey(difficulty, config.id),
   };
+}
+
+// A puzzle id is prefixed with its board size (e.g. `b4-easy-001`), so the size — and thus which bank
+// to search — is recovered by walking the supported sizes until one owns the id.
+function findSelectionForPuzzleId(difficulty, puzzleId) {
+  const sizes = BOARD_SPEC?.SUPPORTED_SIZES || [9];
+
+  for (const candidate of sizes) {
+    const index = getDailyPuzzleConfigs(difficulty, candidate).findIndex((item) => item?.id === puzzleId);
+
+    if (index >= 0) {
+      return { boardSize: resolveClientBoardSize(candidate), puzzleIndex: index };
+    }
+  }
+
+  return null;
 }
 
 function getSelectionFromSessionKey(sessionKey) {
@@ -6273,16 +7477,17 @@ function getSelectionFromSessionKey(sessionKey) {
     return null;
   }
 
-  const puzzleIndex = getDailyPuzzleConfigs(difficulty).findIndex((item) => item?.id === puzzleId);
+  const located = findSelectionForPuzzleId(difficulty, puzzleId);
 
-  if (puzzleIndex < 0) {
+  if (!located) {
     return null;
   }
 
   return {
     difficulty,
+    boardSize: located.boardSize,
     puzzleId,
-    puzzleIndex,
+    puzzleIndex: located.puzzleIndex,
     sessionKey: getSessionKey(difficulty, puzzleId),
   };
 }
@@ -6857,21 +8062,23 @@ function syncHarmonyEffects() {
   });
 }
 
-function getRelatedIndexes(index) {
-  const row = Math.floor(index / 9);
-  const col = index % 9;
-  const boxRow = Math.floor(row / 3) * 3;
-  const boxCol = Math.floor(col / 3) * 3;
+function getRelatedIndexes(index, boardSize = state.boardSize) {
+  const spec = getBoardSpecForSize(boardSize) || getBoardSpecForSize(9);
+  const { size, boxRows, boxCols } = spec;
+  const row = Math.floor(index / size);
+  const col = index % size;
+  const boxRow = Math.floor(row / boxRows) * boxRows;
+  const boxCol = Math.floor(col / boxCols) * boxCols;
   const related = new Set();
 
-  for (let i = 0; i < 9; i += 1) {
-    related.add(row * 9 + i);
-    related.add(i * 9 + col);
+  for (let i = 0; i < size; i += 1) {
+    related.add(row * size + i);
+    related.add(i * size + col);
   }
 
-  for (let r = boxRow; r < boxRow + 3; r += 1) {
-    for (let c = boxCol; c < boxCol + 3; c += 1) {
-      related.add(r * 9 + c);
+  for (let r = boxRow; r < boxRow + boxRows; r += 1) {
+    for (let c = boxCol; c < boxCol + boxCols; c += 1) {
+      related.add(r * size + c);
     }
   }
 
@@ -6884,7 +8091,10 @@ function clearPeerNotesForDigit(cells, index, digit) {
     return;
   }
 
-  getRelatedIndexes(index).forEach((relatedIndex) => {
+  const spec = boardSpecForPuzzleLength(cells.length);
+  const boardSize = spec ? spec.size : state.boardSize;
+
+  getRelatedIndexes(index, boardSize).forEach((relatedIndex) => {
     const relatedCell = cells[relatedIndex];
 
     if (!relatedCell || relatedCell.given || relatedCell.value || !relatedCell.notes[digit]) {
@@ -6896,6 +8106,8 @@ function clearPeerNotesForDigit(cells, index, digit) {
 }
 
 function getConflictIndexes(cells) {
+  const spec = boardSpecForPuzzleLength(cells.length) || getBoardSpecForSize(9);
+  const { size, boxRows, boxCols } = spec;
   const conflictIndexes = new Set();
 
   for (let index = 0; index < cells.length; index += 1) {
@@ -6905,14 +8117,14 @@ function getConflictIndexes(cells) {
       continue;
     }
 
-    const row = Math.floor(index / 9);
-    const col = index % 9;
-    const boxRow = Math.floor(row / 3) * 3;
-    const boxCol = Math.floor(col / 3) * 3;
+    const row = Math.floor(index / size);
+    const col = index % size;
+    const boxRow = Math.floor(row / boxRows) * boxRows;
+    const boxCol = Math.floor(col / boxCols) * boxCols;
 
-    for (let i = 0; i < 9; i += 1) {
-      const rowIndex = row * 9 + i;
-      const colIndex = i * 9 + col;
+    for (let i = 0; i < size; i += 1) {
+      const rowIndex = row * size + i;
+      const colIndex = i * size + col;
 
       if (rowIndex !== index && cells[rowIndex].value === cell.value) {
         conflictIndexes.add(index);
@@ -6925,9 +8137,9 @@ function getConflictIndexes(cells) {
       }
     }
 
-    for (let r = boxRow; r < boxRow + 3; r += 1) {
-      for (let c = boxCol; c < boxCol + 3; c += 1) {
-        const boxIndex = r * 9 + c;
+    for (let r = boxRow; r < boxRow + boxRows; r += 1) {
+      for (let c = boxCol; c < boxCol + boxCols; c += 1) {
+        const boxIndex = r * size + c;
 
         if (boxIndex !== index && cells[boxIndex].value === cell.value) {
           conflictIndexes.add(index);
@@ -6957,9 +8169,11 @@ function getConflictSummary(cells) {
     };
   }
 
+  const spec = boardSpecForPuzzleLength(cells.length) || getBoardSpecForSize(9);
+
   return {
     conflictIndexes,
-    message: "Duplicate digits detected. Each row, column, and 3x3 box must contain unique numbers.",
+    message: `Duplicate digits detected. Each row, column, and ${spec.boxRows}x${spec.boxCols} box must contain unique numbers.`,
   };
 }
 
@@ -6982,7 +8196,12 @@ function getDigitCounts(cells) {
 
 function isDigitCompleted(digit, cells = getCurrentSession().cells) {
   const counts = getDigitCounts(cells);
-  return (counts[digit] || 0) >= 9;
+  // A digit is exhausted once the board already holds it `size` times, and for the Classic boards the
+  // size is the square root of the cell count (16→4, 36→6, 81→9). Anything that is not one of those
+  // shipped cell counts keeps the classic nine.
+  const cellCount = cells.length;
+  const size = cellCount === 16 ? 4 : cellCount === 36 ? 6 : 9;
+  return (counts[digit] || 0) >= size;
 }
 
 function isBoardFilled(cells) {
@@ -6995,6 +8214,389 @@ function updateFeedback(message, tone = "") {
 
   if (tone) {
     feedbackElement.classList.add(tone);
+  }
+}
+
+// ------------------------------------------------------------------ *
+// Match highlights and the shareable Discord battle report
+// ------------------------------------------------------------------ *
+
+// The room publishes `matchSummary` as part of the round snapshot; it is null until the round
+// completes, and the settlement popup is the only place that reads it.
+function normalizeMatchSummary(summary) {
+  if (!summary || typeof summary !== "object") {
+    return null;
+  }
+
+  const readCount = (value) => (Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : 0);
+  const readStats = (seat) => ({
+    maxStreak: readCount(summary.stats?.[seat]?.maxStreak),
+    attacksCast: readCount(summary.stats?.[seat]?.attacksCast),
+    attacksHit: readCount(summary.stats?.[seat]?.attacksHit),
+    blindCellsFilled: readCount(summary.stats?.[seat]?.blindCellsFilled),
+    quakeCellsFilled: readCount(summary.stats?.[seat]?.quakeCellsFilled),
+    shieldsTriggered: readCount(summary.stats?.[seat]?.shieldsTriggered),
+    timesFrozen: readCount(summary.stats?.[seat]?.timesFrozen),
+    timesInked: readCount(summary.stats?.[seat]?.timesInked),
+    correctFills: readCount(summary.stats?.[seat]?.correctFills),
+    mistakes: readCount(summary.stats?.[seat]?.mistakes),
+  });
+
+  return {
+    matchMode: summary.matchMode === "coop" ? "coop" : "versus",
+    boardSize: readCount(summary.boardSize),
+    winner: summary.winner === "A" || summary.winner === "B" ? summary.winner : "",
+    completedAt: Number.isFinite(Number(summary.completedAt)) ? Number(summary.completedAt) : 0,
+    stats: { A: readStats("A"), B: readStats("B") },
+    cellsLeft: { A: readCount(summary.cellsLeft?.A), B: readCount(summary.cellsLeft?.B) },
+    contributionPct: {
+      A: readCount(summary.contributionPct?.A),
+      B: readCount(summary.contributionPct?.B),
+    },
+    totalMistakes: readCount(summary.totalMistakes),
+    streakBroken: readCount(summary.streakBroken),
+    winStreak: readCount(summary.winStreak),
+  };
+}
+
+function getActiveMatchSummary() {
+  return normalizeMatchSummary(state.activeRound?.matchSummary);
+}
+
+// The badge table, in priority order. Every rule is judged against the frozen `matchSummary` — never
+// against live board state — so the badges in the popup and the badge quoted in the copied report can
+// never disagree. At most two survive: the popup is meant to call out the match's best moment, not to
+// list everything that happened.
+function resolveMatchHighlights(summary) {
+  const result = normalizeMatchSummary(summary);
+
+  if (!result) {
+    return [];
+  }
+
+  const winner = result.winner;
+  const loser = winner === "A" ? "B" : winner === "B" ? "A" : "";
+  const winnerStats = result.stats[winner] || {};
+  const loserStats = result.stats[loser] || {};
+  const badges = [];
+  const add = (id, emoji, name) => {
+    badges.push({ id, emoji, name });
+  };
+
+  if (result.matchMode === "coop") {
+    // Telepathy Duo ✨ — flawless teamwork: nobody guessed wrong and neither seat sat it out.
+    if (
+      result.totalMistakes === 0
+      && result.contributionPct.A >= 40
+      && result.contributionPct.B >= 40
+    ) {
+      add("telepathy_duo", "✨", "Telepathy Duo");
+    }
+  } else if (winner) {
+    if (result.streakBroken >= 3) {
+      add("boss_slayer", "🐉", "Boss Slayer");
+    }
+
+    if (winnerStats.blindCellsFilled >= 2) {
+      add("blindfolded_master", "🕶️", "Blindfolded Master");
+    }
+
+    if (winnerStats.shieldsTriggered >= 1) {
+      add("mind_reader", "🛡️", "Mind Reader");
+    }
+
+    if (winnerStats.quakeCellsFilled >= 2) {
+      add("quake_survivor", "🌋", "Quake Survivor");
+    }
+
+    if (loserStats.timesFrozen >= 3) {
+      add("sub_zero_bully", "🧊", "Sub-Zero Bully");
+    }
+
+    if (winnerStats.attacksCast === 0) {
+      add("pacifist", "🕊️", "Pacifist");
+    }
+  }
+
+  // The two consolation badges only ever apply to a seat that lost.
+  if (result.matchMode !== "coop" && loser) {
+    if (loserStats.timesInked >= 3) {
+      add("ink_connoisseur", "🦑", "Ink Connoisseur");
+    }
+
+    if (result.cellsLeft[loser] === 1) {
+      add("heartbreak", "💔", "0.1s Heartbreak");
+    }
+  }
+
+  return badges.slice(0, 2);
+}
+
+function getBattleReportBanter(group) {
+  if (group === "loss") {
+    return [
+      "This isn't Sudoku, it's a horror game! Send backup!",
+      "My screen was 90% ink and earthquakes. Rematch!",
+      "Off by ONE cell... I demand a recount!",
+    ];
+  }
+
+  if (group === "coop") {
+    return [
+      "Braincells synced. Who can beat our time?",
+      "Smooth carry. Best duo in the server!",
+    ];
+  }
+
+  return [
+    "Ink bombs won't save you. GG!",
+    "Pure brain diff. Who's next?",
+    "Shields up, grid cleared. Easy.",
+    "Too fast, too clean. Step up!",
+  ];
+}
+
+function pickBattleReportBanter(group, rng = Math.random) {
+  const lines = getBattleReportBanter(group);
+  const roll = Number(rng());
+  const normalized = Number.isFinite(roll) ? Math.min(0.999999, Math.max(0, roll)) : 0;
+  return lines[Math.floor(normalized * lines.length)] || lines[0];
+}
+
+// A copy of the settlement popup, formatted for a Discord channel: the `>` quote blocks keep every
+// stat on its own line inside one card, and the emoji carry the personalities the badges name.
+function buildBattleReportText(input, rng = Math.random) {
+  const source = input && typeof input === "object" ? input : {};
+  const summary = normalizeMatchSummary(source.summary) || normalizeMatchSummary({});
+  const size = summary.boardSize > 0 ? summary.boardSize : 9;
+  const gridLabel = `${size}×${size}`;
+  const duration = typeof source.duration === "string" && source.duration ? source.duration : "00:00";
+  const names = source.names && typeof source.names === "object" ? source.names : {};
+  const seatName = (seat) => (
+    typeof names[seat] === "string" && names[seat].trim() ? names[seat].trim() : `Player ${seat}`
+  );
+  const badges = (Array.isArray(source.badges) ? source.badges : []).filter(Boolean);
+  const badgeLabel = badges.length ? `${badges[0].emoji} ${badges[0].name}` : "";
+  const winner = summary.winner;
+  const loser = winner === "A" ? "B" : winner === "B" ? "A" : "";
+
+  if (summary.matchMode === "coop") {
+    const lines = [
+      `🤝 **Co-op Victory!** | \`${gridLabel} Co-op\``,
+      `> 🧩 Duo: **${seatName("A")}** & **${seatName("B")}**`,
+      `> ⏱️ Time: \`${duration}\` | ❌ Mistakes: \`${summary.totalMistakes}\``,
+      `> 📊 Split: \`${summary.contributionPct.A}%\` vs \`${summary.contributionPct.B}%\``,
+    ];
+
+    if (badgeLabel) {
+      lines.push(`> 🏅 Team Badge: **[${badgeLabel}]**`);
+    }
+
+    lines.push(`💬 *"${pickBattleReportBanter("coop", rng)}"*`);
+    return lines.join("\n");
+  }
+
+  // No winner means the two seats finished level: the win card still stands, its first line just
+  // reports the dead heat instead of a crown.
+  if (!winner) {
+    const lines = [
+      `🤝 **Dead Heat!** | \`${gridLabel} Arcade\``,
+      `> ⚖️ **${seatName("A")}** and **${seatName("B")}** tied at \`${source.scoreA || 0} : ${source.scoreB || 0}\``,
+      `> ⏱️ Time: \`${duration}\``,
+    ];
+
+    if (badgeLabel) {
+      lines.push(`> 🏅 Highlight: **[${badgeLabel}]**`);
+    }
+
+    lines.push(`💬 *"${pickBattleReportBanter("win", rng)}"*`);
+    return lines.join("\n");
+  }
+
+  // Scene C is the loser's own card, so it is chosen by who the report is about rather than by the
+  // result alone — the same board reads very differently from the two seats.
+  if (source.viewerSeat === loser) {
+    const loserStats = summary.stats[loser] || {};
+    const lines = [
+      `🦑 **Survived a Chaotic Match!** | \`${gridLabel} Arcade\``,
+      `> 💀 **${seatName(loser)}** fell to 👑 **${seatName(winner)}** (\`${summary.cellsLeft[loser]}\` cells left)`,
+      `> 🧊 Frozen: \`${loserStats.timesFrozen || 0}x\` | 🦑 Inked: \`${loserStats.timesInked || 0}x\``,
+    ];
+
+    if (badgeLabel) {
+      lines.push(`> 🏅 Consolation Badge: **[${badgeLabel}]**`);
+    }
+
+    lines.push(`💬 *"${pickBattleReportBanter("loss", rng)}"*`);
+    return lines.join("\n");
+  }
+
+  const winnerStats = summary.stats[winner] || {};
+  const clutch = summary.cellsLeft[loser] === 1;
+
+  if (summary.streakBroken >= 3 || clutch) {
+    const lines = [
+      `🚨 **UPSET ALERT!** | \`${gridLabel} Arcade\``,
+      summary.streakBroken >= 3
+        ? `> 🗡️ **${seatName(winner)}** ended **${seatName(loser)}**'s **${summary.streakBroken}-Win Streak**!`
+        : `> 🗡️ **${seatName(winner)}** snatched the last cell from **${seatName(loser)}**!`,
+      "> 🔥 Clutch Rating: `⭐⭐⭐⭐⭐`",
+    ];
+
+    if (badgeLabel) {
+      lines.push(`> 🏅 Unlocked: **[${badgeLabel}]**`);
+    }
+
+    lines.push(`💬 *"${pickBattleReportBanter("win", rng)}"*`);
+    return lines.join("\n");
+  }
+
+  const streakText = summary.winStreak >= 2 ? ` (🔥 ${summary.winStreak} Win Streak)` : "";
+  const lines = [
+    `🏆 **Kali’s Sudoku Battle Report** | \`${gridLabel} Arcade\``,
+    `> 👑 **${seatName(winner)}**${streakText} defeated 💀 **${seatName(loser)}**`,
+    `> ⏱️ Time: \`${duration}\` | ⚡ Max Streak: \`${winnerStats.maxStreak || 0}\` | 🎯 Hits: \`${winnerStats.attacksHit || 0}\``,
+  ];
+
+  if (badgeLabel) {
+    lines.push(`> 🏅 Highlight: **[${badgeLabel}]**`);
+  }
+
+  lines.push(`💬 *"${pickBattleReportBanter("win", rng)}"* 👉 Ready for a rematch?`);
+  return lines.join("\n");
+}
+
+function getSeatBattleName(seat) {
+  const seatEntry = state.roomSeats?.[seat];
+  const displayName = typeof seatEntry?.displayName === "string" ? seatEntry.displayName.trim() : "";
+  return displayName || `Player ${seat}`;
+}
+
+function buildActiveBattleReportInput(session) {
+  const summary = getActiveMatchSummary();
+
+  if (!summary) {
+    return null;
+  }
+
+  const scores = state.activeRound.scores || { A: 0, B: 0 };
+  const localSeat = state.operator === "A" || state.operator === "B" ? state.operator : "A";
+  const badges = resolveMatchHighlights(summary);
+
+  return {
+    summary,
+    badges,
+    duration: formatElapsedTime(getElapsedSeconds(session)),
+    names: { A: getSeatBattleName("A"), B: getSeatBattleName("B") },
+    // The report is written from the seat that is reading it: the same decisive result is a victory
+    // card for the winner and a "survived a chaotic match" card for the loser.
+    viewerSeat: localSeat,
+    scoreA: Number(scores.A || 0),
+    scoreB: Number(scores.B || 0),
+  };
+}
+
+// Discord runs the Activity in an iframe whose permissions policy blocks
+// `navigator.clipboard` outright, and the rejection is a promise, not a thrown error — so the
+// fallback has to live in both the `catch` and the no-API branch. `execCommand("copy")` is deprecated
+// everywhere else, which is exactly why it is only ever the second choice.
+function copyTextWithHiddenTextarea(text) {
+  try {
+    const textarea = document.createElement("textarea");
+    textarea.value = text;
+    textarea.setAttribute("readonly", "");
+    textarea.style.position = "fixed";
+    textarea.style.top = "-1000px";
+    textarea.style.left = "-1000px";
+    textarea.style.opacity = "0";
+    document.body.appendChild(textarea);
+    textarea.select();
+    textarea.setSelectionRange(0, textarea.value.length);
+    const copied = document.execCommand("copy");
+    textarea.remove();
+    return copied === true;
+  } catch (error) {
+    return false;
+  }
+}
+
+function writeClipboardText(text) {
+  const clipboard = globalThis.navigator?.clipboard;
+
+  if (clipboard && typeof clipboard.writeText === "function") {
+    return Promise.resolve(clipboard.writeText(text))
+      .then(() => true)
+      .catch(() => copyTextWithHiddenTextarea(text));
+  }
+
+  return Promise.resolve(copyTextWithHiddenTextarea(text));
+}
+
+let battleReportFeedbackId = null;
+
+function showBattleReportCopyFeedback(message) {
+  if (!copyBattleReportButton) {
+    return;
+  }
+
+  window.clearTimeout(battleReportFeedbackId);
+  copyBattleReportButton.textContent = message;
+  battleReportFeedbackId = window.setTimeout(() => {
+    battleReportFeedbackId = null;
+    copyBattleReportButton.textContent = "📋 Copy Battle Report";
+  }, 2000);
+}
+
+async function handleCopyBattleReportClick() {
+  const input = buildActiveBattleReportInput(getCurrentSession());
+
+  if (!input) {
+    return;
+  }
+
+  const copied = await writeClipboardText(buildBattleReportText(input));
+  showBattleReportCopyFeedback(copied ? "✅ Copied to Clipboard!" : "⚠️ Copy failed");
+}
+
+// Badges are painted from the frozen summary, so re-opening the popup for the same completed round
+// always shows the same highlights — and a Solo / Ranked win, which has no summary at all, shows
+// neither the badge rail nor the copy button.
+function renderWinModalHighlights() {
+  const summary = getActiveMatchSummary();
+  const badges = summary ? resolveMatchHighlights(summary) : [];
+
+  if (winHighlights) {
+    winHighlights.replaceChildren();
+
+    badges.forEach((badge) => {
+      const chip = document.createElement("span");
+      chip.className = "win-badge";
+      chip.dataset.badgeId = badge.id;
+
+      const emoji = document.createElement("span");
+      emoji.className = "win-badge-emoji";
+      emoji.setAttribute("aria-hidden", "true");
+      emoji.textContent = badge.emoji;
+
+      const label = document.createElement("span");
+      label.className = "win-badge-name";
+      label.textContent = badge.name;
+
+      chip.append(emoji, label);
+      winHighlights.appendChild(chip);
+    });
+
+    winHighlights.classList.toggle("hidden", badges.length === 0);
+  }
+
+  if (copyBattleReportButton) {
+    copyBattleReportButton.classList.toggle("hidden", !summary);
+    copyBattleReportButton.textContent = "📋 Copy Battle Report";
+  }
+
+  if (battleReportFeedbackId) {
+    window.clearTimeout(battleReportFeedbackId);
+    battleReportFeedbackId = null;
   }
 }
 
@@ -7034,6 +8636,7 @@ function openWinModal() {
   }
 
   winTime.textContent = `Time: ${formattedTime}`;
+  renderWinModalHighlights();
   syncTimerDisplay();
   winModal.classList.remove("hidden");
   winModal.setAttribute("aria-hidden", "false");
@@ -7381,8 +8984,10 @@ function renderControls() {
         ? isVersusMode()
           ? "Match paused. Resume to keep claiming cells."
           : "Timer paused. Press Resume to continue playing."
+        : isVersusMode() && isArcadeActive() && getSelfArcadeAttack()
+        ? `${ARCADE_TOOL_LABELS[getSelfArcadeAttack().kind] || "Power-up"} hit you — recover in ${getFreezeCountdownLabel(Number(getSelfArcadeAttack().expiresAt) - Date.now())}.`
         : isVersusMode() && isSelfFrozen()
-        ? `Bomb hit. Your inputs unlock in ${getFreezeCountdownLabel(getSelfFreezeRemainingMs())}.`
+        ? `Your rival took that cell first. Your inputs unlock in ${getFreezeCountdownLabel(getSelfFreezeRemainingMs())}.`
         : isVersusMode()
         ? `Versus score A ${versusSummary?.scores.A ?? 0} : B ${versusSummary?.scores.B ?? 0}. ${versusSummary?.remainingCells ?? 0} cells remain.`
         : state.entryMode === "note"
@@ -7392,23 +8997,29 @@ function renderControls() {
 
 function renderKeypad() {
   const session = getCurrentSession();
+  const digitLimit = getSessionDigitCount(session);
   const digitCounts = getDigitCounts(session.cells);
   const inputsLocked = !isSessionInteractive(session);
   let activeDigitChanged = false;
 
-  if (state.activeDigit && (digitCounts[state.activeDigit] || 0) >= 9) {
+  if (state.activeDigit && (digitCounts[state.activeDigit] || 0) >= digitLimit) {
     state.activeDigit = null;
     activeDigitChanged = true;
   }
 
   keypad.querySelectorAll("[data-value]").forEach((button) => {
+    const digit = Number(button.dataset.value);
+    // Digits the board does not use (5-9 on a 4×4, 7-9 on a 6×6) are hidden outright, so the keypad
+    // shrinks to the board instead of offering a number that can never be placed.
+    const outOfRange = digit > digitLimit;
     const count = digitCounts[button.dataset.value] || 0;
-    const completed = count >= 9;
+    const completed = count >= digitLimit;
 
-    button.classList.toggle("active", !completed && button.dataset.value === state.activeDigit);
+    button.classList.toggle("keypad-digit-hidden", outOfRange);
+    button.classList.toggle("active", !completed && !outOfRange && button.dataset.value === state.activeDigit);
     button.classList.toggle("completed", completed);
-    button.disabled = completed || inputsLocked;
-    button.setAttribute("aria-disabled", completed || inputsLocked ? "true" : "false");
+    button.disabled = completed || outOfRange || inputsLocked;
+    button.setAttribute("aria-disabled", completed || outOfRange || inputsLocked ? "true" : "false");
   });
 
   const eraseButton = keypad.querySelector("[data-action=\"erase\"]");
@@ -7649,7 +9260,7 @@ async function requestRoomRestart(vote) {
 }
 
 function createCellContent(cell, index, options = {}) {
-  const { activeDigitTone = null } = options;
+  const { activeDigitTone = null, digitCount = 9 } = options;
   const content = document.createElement("div");
   content.className = "cell-content";
   const heartEffect = isAuthoritativeMultiplayerRoundActive() ? getActiveRoundEffect(index, "coop_heart") : null;
@@ -7723,9 +9334,9 @@ function createCellContent(cell, index, options = {}) {
   }
 
   const notesGrid = document.createElement("div");
-  notesGrid.className = "notes-grid";
+  notesGrid.className = `notes-grid notes-grid-${digitCount}`;
 
-  for (let digit = 1; digit <= 9; digit += 1) {
+  for (let digit = 1; digit <= digitCount; digit += 1) {
     const key = String(digit);
     const owner = cell.notes[key];
     const note = document.createElement("span");
@@ -7751,24 +9362,37 @@ function createCellContent(cell, index, options = {}) {
 
 function renderBoard() {
   const session = getCurrentSession();
+  const spec = getSessionBoardSpec(session);
+  const { size, digits, boxRows, boxCols } = spec;
   const { conflictIndexes } = getConflictSummary(session.cells);
   const relatedIndexes =
-    state.selectedIndex === null ? new Set() : getRelatedIndexes(state.selectedIndex);
+    state.selectedIndex === null ? new Set() : getRelatedIndexes(state.selectedIndex, size);
   const matchedDigitIndexes = getMatchedDigitIndexes(session.cells);
   const activeDigitTone = getActiveDigitTone(session.cells);
 
+  // The grid geometry rides on data attributes so the stylesheet can size the columns/rows and draw
+  // the thick box rules for whichever board is showing, without a per-size stylesheet branch.
+  boardElement.dataset.boardSize = String(size);
+  boardElement.style.setProperty("--board-size", String(size));
+  boardElement.style.setProperty("--box-rows", String(size / boxRows));
+  boardElement.style.setProperty("--box-cols", String(size / boxCols));
+  boardElement.setAttribute("aria-label", `${size}x${size} Sudoku board`);
   boardElement.innerHTML = "";
 
   session.cells.forEach((cell, index) => {
     const button = document.createElement("button");
-    const row = Math.floor(index / 9);
-    const col = index % 9;
+    const row = Math.floor(index / size);
+    const col = index % size;
 
     button.type = "button";
     button.className = "cell";
     button.dataset.index = String(index);
     button.dataset.row = String(row);
     button.dataset.col = String(col);
+    // The thick box rules are drawn from these edges instead of `nth-child`, so they line up for any
+    // box shape (2×2, 2×3, 3×3) the board spec supports.
+    button.dataset.boxRight = (col + 1) % boxCols === 0 && col + 1 < size ? "true" : "false";
+    button.dataset.boxBottom = (row + 1) % boxRows === 0 && row + 1 < size ? "true" : "false";
     button.setAttribute("aria-label", `Cell ${row + 1},${col + 1}`);
 
     if (cell.given) {
@@ -7802,6 +9426,13 @@ function renderBoard() {
       button.setAttribute("aria-disabled", "true");
     }
 
+    // A Freeze-Locked square is frozen by the server, not by the pause state, so it is blocked on its
+    // own — the rest of the board stays playable while the frost holds.
+    if (isArcadeActive() && isCellArcadeLocked(index)) {
+      button.classList.add("arcade-frozen");
+      button.setAttribute("aria-disabled", "true");
+    }
+
     if (hasCellDuel(cell)) {
       button.classList.add("dual-value");
     }
@@ -7814,7 +9445,7 @@ function renderBoard() {
     const clashEffect = isAuthoritativeMultiplayerRoundActive() ? getActiveRoundEffect(index, "coop_clash") : null;
     const versusContestEffect = isAuthoritativeMultiplayerRoundActive() ? getActiveRoundEffect(index, "versus_contest") : null;
 
-      button.appendChild(createCellContent(cell, index, { activeDigitTone }));
+      button.appendChild(createCellContent(cell, index, { activeDigitTone, digitCount: digits }));
 
     if (state.explodingCells[getCellKey(index, session)]) {
       const explosion = document.createElement("span");
@@ -7863,6 +9494,7 @@ function renderBoard() {
 
   updateGameStateAfterBoardChange();
   renderKeypad();
+  renderArcadePanel();
 }
 
 function setEntryMode(mode) {
@@ -8042,6 +9674,12 @@ function toggleCellNote(index, digit) {
 function clearCell(index) {
   syncSharedStateFromStorage();
 
+  // A Freeze-Lock square refuses erasure for the same reason it refuses entry: the server holds the
+  // frost, so a local clear would only bounce off the authoritative round.
+  if (isCellArcadeLocked(index)) {
+    return;
+  }
+
   if (isAuthoritativeMultiplayerRoundActive()) {
     void submitAuthoritativeCellChange(index, {
       action: "clear",
@@ -8098,7 +9736,7 @@ function applyDigitInput(digit) {
   const session = getCurrentSession();
   const cell = session.cells[state.selectedIndex];
 
-  if (!cell || cell.given || (isVersusMode() && cell.locked)) {
+  if (!cell || cell.given || (isVersusMode() && cell.locked) || isCellArcadeLocked(state.selectedIndex)) {
     return;
   }
 
@@ -8128,7 +9766,7 @@ function handleBoardClick(event) {
     const session = getCurrentSession();
     const cell = session.cells[index];
 
-    if (!cell || cell.given || cell.value) {
+    if (!cell || cell.given || cell.value || isCellArcadeLocked(index)) {
       return;
     }
 
@@ -8616,6 +10254,37 @@ function handleKeyboardInput(event) {
     return;
   }
 
+  // Classic Arcade hotkeys: 1 Ink Bomb, 2 Earthquake, 3 Freeze Lock, 4 Shield. The 1-9 row is still
+  // how cells are filled, so the power-ups only claim the key while no cell is selected — picking a
+  // cell (or Shift+digit for a note) keeps the full number row intact.
+  if (
+    isArcadeActive()
+    && state.selectedIndex === null
+    && !event.ctrlKey
+    && !event.metaKey
+    && !event.altKey
+    && /^[1-4]$/.test(event.key)
+  ) {
+    event.preventDefault();
+    void castArcadeTool(ARCADE_TOOLS[Number(event.key) - 1]);
+    return;
+  }
+
+  // The letter row casts the same four tools and, because Q/W/E/R never collide with cell entry, it
+  // works with a cell selected too. This is the shortcut the player reaches for mid-fill.
+  if (
+    isArcadeActive()
+    && !event.ctrlKey
+    && !event.metaKey
+    && !event.altKey
+    && !event.shiftKey
+    && Object.prototype.hasOwnProperty.call(ARCADE_TOOL_HOTKEYS, String(event.key).toLowerCase())
+  ) {
+    event.preventDefault();
+    void castArcadeTool(ARCADE_TOOL_HOTKEYS[String(event.key).toLowerCase()]);
+    return;
+  }
+
   if (/^[1-9]$/.test(event.key)) {
     applyDigitInput(event.key);
     return;
@@ -8854,6 +10523,29 @@ function handleRoomCreateLinkClick() {
   });
 }
 
+function handleRoomVsBotClick() {
+  void runRoomAction(async () => {
+    state.roomCreateLinkReady = false;
+    state.lastRoomError = "";
+    // The server seats a synthetic Kali AI in the second seat, so the Arcade duel runs end to end
+    // with one human. This is the solo-testing and storefront-review route.
+    await createManualRoom({
+      source: state.runtime.kind === "discord" ? "discord" : "web",
+      kind: "bot",
+      roomName: "",
+      autoRoomName: true,
+      password: "",
+      bot: true,
+    });
+
+    if (routeRoomEntryToLobby()) {
+      return;
+    }
+
+    closeRoomHubModal();
+  });
+}
+
 function handleEnterCreatedRoomClick() {
   state.roomCreateLinkReady = false;
   state.lastRoomError = "";
@@ -8909,6 +10601,10 @@ async function leaveCurrentRoom() {
 function clearMultiplayerRoomBinding() {
   disconnectRoomEventStream();
   stopRoomHeartbeat();
+  // A room that is gone has no AI-fill countdown either; leaving the ticker alive would repaint a
+  // lobby that is no longer showing.
+  stopRoomMatchAiFillTicker();
+  state.roomMatchAiFillAt = 0;
   resetCurrentRoundGate();
   clearRoomActionIntent();
   sharedRevision = 0;
@@ -9073,6 +10769,68 @@ function guardActivityNavClick(event) {
 }
 
 /**
+ * The anchors an isolated embed must never follow.
+ *
+ * Four doors are shut, and only those four:
+ *
+ *   1. a `target="_blank"` jump, which leaves Discord for a new tab;
+ *   2. any anchor whose resolved origin is not this document's — the outbound link the store review
+ *      exists to catch;
+ *   3. the aggregator's own Classic-rooms nav (`.universe-arena-nav`), a second copy of the site's
+ *      page links that lives inside the Universe page;
+ *   4. a card that opens a series other than the locked one — the other games of the main site.
+ *
+ * The Theme Rooms chip is deliberately *not* in this set. It is a skin switch inside this same
+ * sub-app: it repaints the Classic board and never leaves Discord, so it keeps working.
+ */
+function isDiscordBlockedDestination(anchor) {
+  if (anchor.target === "_blank" || anchor.rel.includes("external")) {
+    return true;
+  }
+
+  try {
+    if (new URL(anchor.href, window.location.href).origin !== window.location.origin) {
+      return true;
+    }
+  } catch (error) {
+    // A href the browser cannot resolve to a URL is never a same-document view swap.
+    return true;
+  }
+
+  if (anchor.closest(".universe-arena-nav")) {
+    return true;
+  }
+
+  // Only the locked series is this build's own game; every other series card is a door out of it.
+  const seriesId = anchor.getAttribute("data-series-id");
+  return Boolean(seriesId) && seriesId !== getLockedSeriesId();
+}
+
+/**
+ * The isolation gate for navigation inside a Discord embed.
+ *
+ * Installed in the capture phase at boot, so it runs before any bubble-phase handler and can stop a
+ * click from leaving the embedded sub-app before anything else acts on it. It only ever *suppresses*
+ * a jump, and it never grants a Discord identity: the runtime kind still comes from `ready()` alone
+ * and the layout from `data-runtime-kind`. On the open web `isDiscordMode()` is false and the gate
+ * does nothing, so every link keeps its ordinary behaviour.
+ */
+function guardDiscordEmbedNavigation(event) {
+  if (!isDiscordMode()) {
+    return;
+  }
+
+  const anchor = event.target instanceof Element ? event.target.closest("a[href]") : null;
+
+  if (!anchor || !isDiscordBlockedDestination(anchor)) {
+    return;
+  }
+
+  event.preventDefault();
+  event.stopPropagation();
+}
+
+/**
  * Replays an intent the guard held while the runtime was unresolved. Called after the launch
  * decision has run, so the swap lands on exactly the state a click made after the handshake would
  * have produced, and the round, notes, theme and multiplayer socket are left as they were.
@@ -9117,6 +10875,7 @@ function bindAppEvents() {
   closeVvipRoomsButton?.addEventListener("click", handleCloseVvipRoomsClick);
   vvipRoomsView?.addEventListener("click", handleVvipRoomsViewClick);
   keypad.addEventListener("click", handleKeypadClick);
+  arcadeToolbar?.addEventListener("click", handleArcadeToolbarClick);
   window.addEventListener("keydown", handleKeyboardInput);
   window.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") {
@@ -9140,6 +10899,9 @@ function bindAppEvents() {
   });
   window.addEventListener("beforeunload", releaseRoomSeatOnUnload);
   closeWinModalButton.addEventListener("click", handleWinModalClose);
+  copyBattleReportButton?.addEventListener("click", () => {
+    void handleCopyBattleReportClick();
+  });
   winModal.addEventListener("click", handleWinModalClick);
   rankedProfileModal?.addEventListener("click", handleRankedProfileModalClick);
   openRoomHubButton?.addEventListener("click", handleOpenRoomHubClick);
@@ -9154,6 +10916,7 @@ function bindAppEvents() {
   roomJoinTabCodeButton?.addEventListener("click", () => setRoomHubJoinTab("code"));
   roomJoinTabLinkButton?.addEventListener("click", () => setRoomHubJoinTab("link"));
   roomJoinAutoButton?.addEventListener("click", handleRoomJoinAutoClick);
+  roomHubVsBotButton?.addEventListener("click", handleRoomVsBotClick);
   roomJoinByCodeButton?.addEventListener("click", handleRoomJoinByCodeClick);
   roomJoinByLinkButton?.addEventListener("click", handleRoomJoinByLinkClick);
   roomCreateButton?.addEventListener("click", handleRoomCreateClick);
@@ -9175,7 +10938,16 @@ function bindAppEvents() {
   // The Home chip and the lobby it opens. The lobby is a view over the live board, so it is bound
   // with the rest of the shell and never triggers a page load — the delegated handler walks the
   // series → variant → mode path in place.
+  //
+  // Home always returns to the aggregator's three-in-one series picker, even from a short-path
+  // launch (`/classic`, `/shape`, `/3d`) or a `?series=` parameter. Those launches set the series
+  // lock, which lives in sessionStorage and would otherwise re-pin the lobby one level deeper, so
+  // the click releases the lock on both the store and the URL before opening the lobby. Inside a
+  // Discord embed the chip is never painted, so this can never release an Activity's lock.
   openUniverseHomeButton?.addEventListener("click", () => {
+    removeSessionValue(LOCKED_SERIES_STORAGE_KEY);
+    resetUniverseLockUrl();
+    applyLockedSeriesSurface();
     openUniverseHome();
   });
   universeHome?.addEventListener("click", handleUniverseHomeClick);
@@ -9542,6 +11314,29 @@ window.addEventListener("keydown", (event) => {
 // Installed synchronously, before `initRuntimeEnvironment()` starts the SDK race, so no nav-chip
 // click can ever fall through to a full-page load while the view handlers are still unbound.
 document.addEventListener("click", guardActivityNavClick, true);
+
+// The isolation gate is installed in the capture phase for the same reason: it has to be live from
+// the first paint, before the runtime — and therefore `data-runtime-kind` — is decided. It reads
+// `isDiscordMode()` at click time, so it is inert on the open web.
+document.addEventListener("click", guardDiscordEmbedNavigation, true);
+
+// Resolved once at boot as well, so the series the build is locked to — from the URL parameter, the
+// Application id or the embed itself — is stamped on the document before the first paint can offer
+// the doors to the other series.
+applyLockedSeriesSurface();
+
+// The reusable surface the sibling Sudoku Activities (the future Shape / Dimension builds) call:
+// one frozen namespace so those builds can import the isolation decision, the series lock and the
+// marker writer without copying the detector's internals.
+window.SUDOKU_DISCORD_ISOLATION = Object.freeze({
+  isDiscordMode,
+  isDiscordEmbed,
+  getLockedSeriesId,
+  applyDiscordEmbedIsolation,
+  applyLockedSeriesSurface,
+  DISCORD_EMBED_STORAGE_KEY,
+  LOCKED_SERIES_STORAGE_KEY,
+});
 
 recordActivityPageLoad();
 

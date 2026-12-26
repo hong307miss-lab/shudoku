@@ -127,10 +127,33 @@ function maybeServeStatic(res, pathname) {
   return true;
 }
 
+// The three series also answer on a short path of their own, so one game can be linked or mapped as
+// a Discord Activity URL directly: `/classic`, `/shape` and `/3d`, with `/dimension` accepted as the
+// registry's own name for the third one.
+//
+// They are *mounted*, never redirected: the address bar keeps the short path, and a request whose
+// first segment is an alias is served from the root as if that segment were not there. That covers
+// both spellings of the entry document (`/classic` and `/classic/`) and every relative URL a browser
+// or app.js resolves against the trailing-slash form (`/classic/styles.css`, `/classic/app.js`,
+// `/classic/assets/...`, `/classic/api/...`). A redirect would instead hand the host a fresh
+// navigation and drop the Discord launch parameters (`frame_id`, `instance_id`, …) on the query.
+const SERIES_PATH_PREFIXES = new Set(["classic", "shape", "3d", "dimension"]);
+
+function stripSeriesPathPrefix(pathname) {
+  const segments = pathname.split("/");
+
+  // Segment 0 is the empty string in front of an absolute path, so the alias sits at index 1.
+  if (segments.length > 1 && SERIES_PATH_PREFIXES.has(segments[1].toLowerCase())) {
+    return `/${segments.slice(2).join("/")}`;
+  }
+
+  return pathname;
+}
+
 const server = http.createServer((req, res) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
-    const { pathname } = url;
+    const pathname = stripSeriesPathPrefix(url.pathname);
     const corsHeaders = getApiCorsHeaders();
 
     if (pathname.startsWith(SOCKET_IO_PATH)) {

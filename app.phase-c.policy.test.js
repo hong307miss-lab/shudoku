@@ -1519,6 +1519,7 @@ const resumeFactory = new Function(
   "executeRoomActionIntent",
   "routeRoomEntryToLobby",
   "closeRoomHubModal",
+  "resolveClientBoardSize",
   `async ${extractFunctionSource("resumePendingRoomActionIfAny")}; return resumePendingRoomActionIfAny;`,
 );
 
@@ -1544,6 +1545,9 @@ function buildResume(overrides = {}) {
     async () => {},
     () => false,
     () => {},
+    // `resolveClientBoardSize` is the real board-spec lookup; the isolated stub keeps the three sizes
+    // the app supports and falls back to the 9×9 default exactly as the spec does.
+    overrides.resolveBoardSize || ((size) => (size === 4 || size === 6 || size === 9 ? size : 9)),
   );
   return { resume, calls, state };
 }
@@ -1570,6 +1574,19 @@ test("an authorized continuing request is still resumed, never discarded", async
   assert.equal(calls.discardedWith, false, "a continuing session is never discarded");
   assert.deepEqual(calls.activated, ["coop"], "the authorized request still activates its mode");
   assert.equal(calls.ranAction, 1, "and still runs");
+});
+
+test("the board size the request was made on survives the authorization round-trip", async () => {
+  const { resume, state } = buildResume({
+    state: { runtime: { kind: "discord", activitySession: "continuing" }, boardSize: 9 },
+    readIntent: () => ({ action: "create", mode: "versus", id: "intent-2", boardSize: 6 }),
+  });
+
+  await resume();
+
+  // The record is the description of the room the player asked for, so the retry rebuilds the same
+  // board rather than dropping a 6×6 request back to the 9×9 default.
+  assert.equal(state.boardSize, 6);
 });
 
 test("a plain web page never reads or clears the room request", async () => {

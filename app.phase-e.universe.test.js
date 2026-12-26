@@ -212,8 +212,10 @@ test("entering and leaving a mode always dismisses the lobby", () => {
 test("the lobby navigates in place and enters a game only through the one mode entry", () => {
   const clickSource = extractFunctionSource("handleUniverseHomeClick");
 
-  // `choose-mode` is the only action that reaches the game, and it does so via the shared entry.
-  assert.match(clickSource, /applyGameModeSelection\(mode\);/);
+  // `choose-mode` is the only action that reaches the game, and it does so via the shared entry. The
+  // lobby's pending board size rides along, so the four modes are entered on the size the player
+  // picked rather than on whatever board happened to be showing.
+  assert.match(clickSource, /applyGameModeSelection\(mode, universeNav\.boardSize\);/);
   assert.equal(clickSource.split("applyGameModeSelection(").length - 1, 1);
   // A card click is a view change, never a document load, and never a direct mode write.
   assert.doesNotMatch(clickSource, /location\.(href|assign|replace)|window\.open\(|state\.gameMode\s*=/);
@@ -227,10 +229,109 @@ test("the lobby reads the authoritative mode but never writes it", () => {
 test("the lobby keeps its navigation state outside the authoritative game state", () => {
   assert.match(appSource, /const universeNav = \{/);
   assert.match(appSource, /universeNav\.view\s*=/);
-  // It carries series/variant only — never a copy of the chosen mode or the round.
+  // It carries series / variant / the pending board size only — never a copy of the chosen mode or
+  // the round.
   assert.match(appSource, /universeNav\.seriesId/);
   assert.match(appSource, /universeNav\.variantId/);
+  assert.match(appSource, /universeNav\.boardSize/);
   assert.doesNotMatch(appSource, /universeNav\.(mode|round|session)/);
+});
+
+test("the Classic page offers the shipped board sizes as a step above the four modes", () => {
+  const cardsSource = extractFunctionSource("renderUniverseCardsGrid");
+  const sizeSource = extractFunctionSource("createUniverseBoardSizeSection");
+
+  // The sizes are registry data, not a second list baked into the view. Largest first, so the
+  // default 9×9 leads.
+  assert.deepEqual(
+    registry.classicBoardSizes.map((entry) => entry.boardSize),
+    [9, 6, 4],
+  );
+  assert.match(cardsSource, /createUniverseBoardSizeSection\(registry\)/);
+
+  // A size is deliberately not a fifth mode: the chips carry their own action and hand the runtime's
+  // own size value (`state.boardSize`) to the lobby, never a parallel vocabulary.
+  assert.match(sizeSource, /chip\.dataset\.universeAction = "choose-size"/);
+  assert.match(sizeSource, /chip\.dataset\.boardSize = String\(size\)/);
+  // The chip is a selectable group member, so it reports its state and marks the chosen size.
+  assert.match(sizeSource, /aria-pressed/);
+
+  // Picking a chip only records the choice in the lobby's own navigation state; the one mode entry
+  // (`applyGameModeSelection`) is what adopts it, so a tap over a running board disturbs nothing.
+  const clickSource = extractFunctionSource("handleUniverseHomeClick");
+  assert.match(clickSource, /universeNav\.boardSize = resolveClientBoardSize\(trigger\.dataset\.boardSize\)/);
+  assert.match(
+    extractFunctionSource("applyGameModeSelection"),
+    /state\.boardSize = nextSize;/,
+  );
+});
+
+/* The size selector is rendering code, so it is exercised rather than only pattern-matched. */
+
+function createFakeDocument() {
+  return {
+    createElement(tagName) {
+      return {
+        tagName: String(tagName).toUpperCase(),
+        className: "",
+        id: "",
+        textContent: "",
+        dataset: {},
+        children: [],
+        attributes: {},
+        appendChild(child) {
+          this.children.push(child);
+          return child;
+        },
+        setAttribute(name, value) {
+          this.attributes[name] = String(value);
+        },
+      };
+    },
+  };
+}
+
+const sizeSectionFactory = new Function(
+  "document",
+  "resolveClientBoardSize",
+  "universeNav",
+  "state",
+  `${extractFunctionSource("getUniverseBoardSize")}
+   ${extractFunctionSource("createUniverseBoardSizeSection")}
+   return createUniverseBoardSizeSection;`,
+);
+
+function renderSizeSection(pendingBoardSize, liveBoardSize) {
+  const buildSection = sizeSectionFactory(
+    createFakeDocument(),
+    (size) => (size === 4 || size === 6 || size === 9 ? size : 9),
+    { boardSize: pendingBoardSize },
+    { boardSize: liveBoardSize },
+  );
+
+  return buildSection(registry);
+}
+
+test("the size selector paints one chip per shipped size and marks the chosen one", () => {
+  const defaultSection = renderSizeSection(null, 9);
+  const [heading, group] = defaultSection.children;
+  const chips = group.children;
+  const labels = chips.map((chip) => chip.children[0].textContent);
+
+  assert.equal(heading.textContent, "Board size");
+  assert.deepEqual(labels, ["9×9", "6×6", "4×4"]);
+  assert.deepEqual(chips.map((chip) => chip.dataset.universeAction), ["choose-size", "choose-size", "choose-size"]);
+  assert.deepEqual(chips.map((chip) => chip.dataset.boardSize), ["9", "6", "4"]);
+  // With no pending choice the size of the board on screen is the active chip.
+  assert.deepEqual(chips.map((chip) => chip.attributes["aria-pressed"]), ["true", "false", "false"]);
+  assert.deepEqual(chips.map((chip) => chip.dataset.selected), ["true", undefined, undefined]);
+
+  // A pending 6×6 moves the mark on its own; the live board is untouched until a mode is entered.
+  const pendingSection = renderSizeSection(6, 9);
+  assert.deepEqual(
+    pendingSection.children[1].children.map((chip) => chip.attributes["aria-pressed"]),
+    ["false", "true", "false"],
+  );
 });
 
 /* ----------------------------------------------------------------- *
